@@ -17,6 +17,7 @@ Goal (user's words): a clean, minimal UI with a great experience for the end use
 - `GLOSSARY.md`: **uncommitted** edit widening **Review** (moving Question start/end, splitting or merging Sub-parts, discarding; never changes Source PDF content). Its name is open (Q22). Belongs on master with the first real PR, not on this branch.
 - Engine fact: `ReviewOverrides` (`src/engine/types.ts`) supports only `splitFlips` (whole Question) and `discarded`. Moving boundaries, per-boundary Sub-part merges, splitting a Question to create a new one, and promoting a label match are all **new Engine work**.
 - Engine fact (for Q23): rendering needs no text, only Regions plus `plan.layout`. `renderWorksheet` vector-crops source pages (`embedPage` + `drawPage`). Detection stops at `isUnreadable` (`buildWorksheet.ts:34`) and `no-questions` (`:111`). `previousPlan` skips detection when `status === 'ok' && layout` (`:24`), so a hand-built Plan could go straight to layout. On a scan each page is one graphic mark, so a tall Question cuts at the page limit, not at a gap. Without text: no Sub-parts (kind `plain`), and overrides are keyed by Question `number` (needs a numbering scheme for hand-made Questions).
+- Current UI facts (for rounds 5+): single page, `ui/App.svelte`, no modals or routes. Rule Set picker (`ruleSets/RuleSetPicker.svelte`) offers New, Copy, Copy Share Link, Save to file, Import, Edit, Delete; the editor (`RuleSetEditor.svelte`, ~25 inputs in six sections plus a sample-PDF preview with draggable Ignore Zone bands, ~1,200 lines with the picker) and import panel render **inline under the picker**. Share Link: `#rule-set=1…`, handled in picker `onMount`, fragment cleared with `replaceState`, import panel "A Rule Set was shared with you" with Keep both / Replace mine on name clash; no UI test for that path. Enforced limits: **100 files, 500 MB** per Batch (`batch/limits.ts`). No Batch-level failure summary; ZIP errors show raw `e.message`. Batch settings outside Rule Sets: Working Space amount, **Working Space style (Blank/Lined/Grid)**, Keep Front Matter.
 - Routing constraint: Share Links live in the URL fragment (ADR 0002), so no hash routing.
 
 ## Settled
@@ -46,10 +47,23 @@ Goal (user's words): a clean, minimal UI with a great experience for the end use
 | Q22 | **"Review" retired; the term is Editor.** GLOSSARY.md updated (uncommitted, for master). Code renames Review → Editor within the editor issue. |
 | Q23 | **Hand-marking** of Questions and Sub-parts in the Editor for text PDFs with no label match and for Unreadable PDFs. Message: "Margin couldn't find Questions. Mark them yourself in the Editor." Hand-marked Questions numbered in page order, renamable. Unreadable PDF keeps its definition. |
 | Q24 | **Not now, kept in view (KIV) for the next development cycle**: "Add this Question Label to your Rule Set" / "suggest a Rule Set fix from my edits". Splits belong to one Source PDF for now. |
+| Q25 | **One workspace; a single PDF is a Batch of one.** The Editor shows one Source PDF at a time, picked from the Batch list; the list folds away when the Batch has one paper, so its pages fill the canvas at once. |
+| Q26 | **Landing sections**: hero (headline, one-line lede, CTA, before/after loop) → four feature cards (**short, uncluttered: a title and one short line each**) → Editor showcase loop (drag a boundary, merge a Sub-part) → How it works (Drop → Edit, optional → Download) → short FAQ (free? uploaded? which papers? scans?) → final CTA + footer with open-source link. |
+| Q27 | Glossary **words** everywhere, **sentence case in user-facing copy** (question, worksheet, working space, rule set); capitals stay in docs and code. |
+| Q28 | **Only claims Margin can back up**: no timing claims; "up to 100 papers" is fine (enforced: 100 files / 500 MB). |
+| Q29 | "Your PDFs never leave your device" accepted. **"No upload" rejected**: misleading, since students do pick/drop files onto the site. Replacement wording asked in Q29b. |
+| Q30 | **No drop on the landing page**; every CTA links to `/app`. |
 
+| Q32 | Rule Set chip in the top bar opens a menu: pick (own + starters), New, Import; for the current one Edit, Copy, Copy Share Link, Save to file, Delete. Delete uses a real dialog, not `confirm()`. |
+| Q34 | `/` with `#rule-set=…` does `location.replace('/app#rule-set=…')` before rendering; other fragments stay on the landing. `/app` shows the existing import as a **dialog** over the empty workspace (Save my copy / Cancel; Keep both / Replace mine on name clash). Adds a UI test for the load path. |
+| Q35 | Batch list header **"28 ready · 2 errors"** (user's wording). Failed rows: short reason plus next action ("Mark them in the Editor" for no-questions and Unreadable; a one-line fix for encrypted or damaged). Download all takes only ready Worksheets, with the count in its label. ZIP failure: plain message plus Try again, never raw `e.message`. **Failure messages must be well designed** (prototype them). |
+| Q36 | Phones can **pick, import (incl. Share Links) and share** Rule Sets; **editing needs tablet/desktop**, and the Edit entry says so in one line. |
 ## Open frontier (round 5)
 
-- **Q25 Entry**: user asked what "Batch of one" means; clarified (one PDF is just a Batch containing one paper, same workspace; the Editor always works on one Source PDF at a time, chosen from the Batch list). Awaiting answer.
 - Prototype round 3 (Graphite, polish pass) running via subagent.
+- Q29b: user wants "we don't store your PDFs" or "serverless" framing; agent pushes back on "serverless" (see round 6).
+- Q31: user likes picking the Rule Set **before** dropping PDFs (today's flow); option (c) alone would leave the drop page empty. Agent to propose options and prototype them (round 4 prototype).
+- Q33: user can't picture Batch settings in the right panel; prototype it (round 4 prototype).
+- Q37: follows Q29b wording; user doubts the tool needs a privacy note at all. ADR 0002 says "the privacy statement on the main page", which the landing now satisfies.
 
 Not yet reached: landing page copy and sections in detail, Rule Set editor placement in the new shell, empty/error states, the issue breakdown itself, Share Link redirect details.
