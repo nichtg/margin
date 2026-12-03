@@ -88,7 +88,12 @@ Each round is: a subagent fixes the issues, then a **fresh** reviewer subagent (
 - Round 4 (`4cc053d`): the Q31 A/B/C empty states, Rule Set mode and drawer, chip menu (Q32), Batch settings panel (Q33), failure states (Q35), phone limits (Q36), and the Q37 privacy line.
 - Round 5 (`e19e7df`): fixed review 1 across all screens. **Review 2: NOT YET** (0 blockers, 6 majors).
 - Round 6 (`0aac7ff`): fixed review 2. **Review 3: NOT YET** (0 blockers, 5 majors, all interaction patterns). Review 3 signed off the visual language.
-- Round 7 (`9ad5103`): fixed review 3. Notable changes: one ZIP failure bar, Download disabled while rebuilding, the menu item now reads "Duplicate", and button hover applies only on devices that can hover. One deviation: the narrow right panel's four Working Space options use a 2×2 grid (the reviewer suggested smaller text or full width). **Review 4: running at pause time; verdict appended below when it lands.**
+- Round 7 (`9ad5103`): fixed review 3. Notable changes: one ZIP failure bar, Download disabled while rebuilding, the menu item now reads "Duplicate", and button hover applies only on devices that can hover. One deviation: the narrow right panel's four Working Space options use a 2×2 grid (the reviewer suggested smaller text or full width). **Review 4: NOT YET**, with 0 blockers and **2 majors**, both cheap to fix:
+  1. The phone preview scrolls inside the scrolling page.
+  2. The workspace uses three status vocabularies; see Q39.
+
+  The rest is minor, and it judges option C too heavy (ship A or B).
+- **Next round (round 8), not started; it waits for the user's answer to Q39:** fix the 2 majors from `prototype-reviews/review-round7.md`, plus the cheap minors. Then run review 5. If review 5 finds no majors, the prototype is signed off and the remaining minors go into the build issues.
 - **Stop rule:** a review with no blockers and no majors counts as signed off, and its remaining minor items go on the build issues. This stops reviewers from finding fresh nitpicks forever.
 - Review texts: `prototype-reviews/review-roundN.md` on this branch. Each file is the review **of** round N. Backup of the uncommitted GLOSSARY.md edit: `prototype-reviews/glossary-for-master.patch`. Apply it on master with `git apply` if the working-tree copy is lost.
 - Screenshot scripts: `prototype-reviews/shots/`. Copy them to a scratch folder, then run `npm i playwright && npx playwright install chromium` and `node shootN.mjs <outdir>` with the dev server on :5178. Never add Playwright to package.json.
@@ -117,6 +122,12 @@ Re-ask these verbatim, with their recommendations.
 - **Q37 Privacy note in the tool.** This follows Q29b; the user doubts the tool needs one at all. ADR 0002 only says "the privacy statement on the main page", which the landing page satisfies.
   - The options: (a) none; (b) one quiet line under the drop zone in the empty state; (c) a lock badge in the top bar with a popover.
   - ➡️ Recommend: **(b)**. It appears at the moment of handing over files, and it reaches students who arrive by Share Link and skip the landing page.
+- **Q39 Paper status wording (raised by review 4, revisits Q35).** The workspace currently says "N errors" in red. Its section heading is "Needs you". Scans and no-questions papers get red dots even though they aren't broken; they only need the student to mark questions. The reviewer wants one model.
+  - ➡️ Recommend: header **"28 ready · 6 need you"**.
+  - ➡️ Red is kept for files Margin can't open (damaged, password-protected).
+  - ➡️ Amber or neutral is used for papers that need the student (scan, no questions found).
+  - ➡️ Papers with warnings stay under "Ready" with an amber dot.
+  - This replaces the user's Q35 wording "28 ready · 2 errors", so it needs the user's yes.
 - **Q38 Capitalising "Editor".**
   - ➡️ Recommend: capitalise **Editor** as a screen name ("Mark them in the Editor"). Everything else stays in sentence case (Q27).
 
