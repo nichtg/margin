@@ -67,14 +67,11 @@
       grid-column: 1 / -1;
     }
   }
-  /* Narrow panels keep one row of four: columns size to their labels, with tighter padding. */
+  /* Narrow panels (the workspace's right panel) can't fit four labelled segments in a row with real padding, so they make two rows of two. */
   @container (max-width: 320px) {
     .amounts {
-      grid-auto-columns: auto;
-    }
-    .amounts button {
-      padding: 0 4px;
-      font-size: 12px;
+      grid-auto-flow: row;
+      grid-template-columns: 1fr 1fr;
     }
   }
   .styles {

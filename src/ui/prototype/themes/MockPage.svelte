@@ -1,27 +1,31 @@
 <script lang="ts">
   // PROTOTYPE, throwaway: a fake paper page. Working Space grows in when mode switches to "worksheet".
+  // "labels" off hides question labels, "scan" looks photographed, "trim" ends the page on a whole box (landing hero).
   interface Props {
     mode: 'source' | 'worksheet';
     first?: number;
     selected?: number | null;
     onselect?: (q: number) => void;
-    fade?: boolean;
+    labels?: boolean;
+    scan?: boolean;
+    trim?: boolean;
   }
-  let { mode, first = 1, selected = null, onselect, fade = false }: Props = $props();
+  let { mode, first = 1, selected = null, onselect, labels = true, scan = false, trim = false }: Props = $props();
 
-  const questions = [
+  const all = [
     { lines: [92, 80, 64], parts: ['(a)', '(b)'] },
     { lines: [88, 70], parts: [] },
     { lines: [95, 82, 90, 40], parts: ['(a)', '(b)', '(c)'] },
   ];
+  const questions = $derived(trim ? all.map((q, i) => (i === 2 ? { lines: q.lines.slice(0, 2), parts: q.parts.slice(0, 1) } : q)) : all);
 </script>
 
-<div class="page" class:worksheet={mode === 'worksheet'} class:fade>
+<div class="page" class:worksheet={mode === 'worksheet'} class:scan>
   {#each questions as q, i (i)}
     {@const n = first + i}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div class="q" class:sel={selected === n} class:clickable={!!onselect} onclick={() => onselect?.(n)}>
-      <div class="qlabel">Question {n}</div>
+      {#if labels}<div class="qlabel">Question {n}</div>{:else}<div class="txt lead" style:width="34%"></div>{/if}
       {#each q.lines as w, j (j)}
         <div class="txt" style:width="{w}%"></div>
       {/each}
@@ -50,19 +54,19 @@
     font-family: Georgia, serif;
     font-size: 10px;
   }
-  /* A page cut off at the bottom fades out over its last 48px instead of clipping a box mid-way. */
-  .page.fade {
-    position: relative;
+  /* A photographed page: grey, slightly skewed, soft-edged lines. */
+  .page.scan {
+    background: linear-gradient(170deg, #efe8da, #ddd3bf);
   }
-  .page.fade::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 48px;
-    background: linear-gradient(to bottom, color-mix(in srgb, var(--paper) 0%, transparent), var(--paper) 85%);
-    pointer-events: none;
+  .scan .q {
+    transform: rotate(-0.8deg);
+    filter: blur(0.4px);
+  }
+  .scan .txt {
+    background: #b3a993;
+  }
+  .scan .qlabel {
+    color: #5a5245;
   }
   .q {
     padding: 4px 6px;
@@ -87,6 +91,11 @@
   .qlabel {
     font-weight: 700;
     margin-bottom: 4px;
+  }
+  /* With no labels, each block opens with a short heavier line, like a sentence that isn't a label. */
+  .txt.lead {
+    height: 6px;
+    margin: 2px 0 6px;
   }
   .txt {
     height: 5px;

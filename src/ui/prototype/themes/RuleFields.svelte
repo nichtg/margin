@@ -10,12 +10,15 @@
     top?: number;
     bottom?: number;
     initiallyOpen?: string[];
+    // Sections another part of the page already shows, such as the name in the chip and the batch settings beside the drop zone.
+    omit?: string[];
   }
   let {
     subparts = $bindable(true),
     top = $bindable(9),
     bottom = $bindable(7),
     initiallyOpen = ['name', 'labels'],
+    omit = [],
   }: Props = $props();
 
   // svelte-ignore state_referenced_locally
@@ -45,7 +48,7 @@
     { k: 'defaults', title: 'Defaults', summary: '½ page of space · no cover page' },
     { k: 'zones', title: 'Ignore zones', summary: zones === 'auto' ? 'Found automatically' : `Top ${top}% · bottom ${bottom}%` },
     { k: 'end', title: 'End marker', summary: end === 'auto' ? 'Found automatically' : end === 'manual' ? '“End of paper”' : 'None' },
-  ]);
+  ].filter((s) => !omit.includes(s.k)));
 </script>
 
 <div class="fields">

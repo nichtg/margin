@@ -85,7 +85,7 @@
       <div class="behind b2"></div>
       <div class="behind b1"></div>
       <div class="front">
-        <MockPage {mode} fade />
+        <MockPage {mode} trim />
       </div>
       <div class="pill" class:right={mode === 'worksheet'} role="group" aria-label="Preview">
         <span class="knob" aria-hidden="true"></span>

@@ -294,8 +294,11 @@
     .dbody {
       display: none;
     }
+    /* Same background as the full-window version (flow A), so the page looks the same whichever way it opened. */
     .drawer {
       width: 100%;
+      background: var(--bg) var(--grain);
+      border-left: 0;
     }
     .phone-block {
       flex: 1;

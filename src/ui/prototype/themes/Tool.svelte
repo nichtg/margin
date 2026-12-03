@@ -36,8 +36,9 @@
   const fixes: Record<Failure, { reason: string; fix: string }> = {
     none: { reason: 'No questions found', fix: 'Mark them in the Editor' },
     scan: { reason: 'Scanned, so no text to read', fix: 'Mark them in the Editor' },
-    locked: { reason: 'Password-protected', fix: 'Remove its password' },
-    damaged: { reason: 'File is damaged', fix: 'Download it again' },
+    // The row names the same next step as the card's button, so the two never disagree.
+    locked: { reason: 'Password-protected', fix: 'Add the unlocked copy' },
+    damaged: { reason: 'File is damaged', fix: 'Add a new copy' },
   };
 
   const small: Paper[] = [
@@ -69,11 +70,11 @@
   const bad = $derived(files.filter((f) => f.fail));
   const good = $derived(files.filter((f) => !f.fail));
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-  // What the download button skips, said in its tooltip.
-  const left = $derived(
+  // What the download button skips, said in visible text (tooltips never show on touch), and tied to the button by aria-describedby.
+  const skips = $derived(
     bad.every((f) => f.fail === 'none' || f.fail === 'scan')
-      ? `Skips ${plural(bad.length, 'paper that needs', 'papers that need')} questions marked.`
-      : `Skips ${plural(bad.length, 'paper that needs', 'papers that need')} you first.`,
+      ? `Download skips ${plural(bad.length, 'paper', 'papers')} until ${bad.length === 1 ? 'its' : 'their'} questions are marked.`
+      : `Download skips ${plural(bad.length, 'paper', 'papers')} until ${bad.length === 1 ? 'it is' : 'each one is'} fixed.`,
   );
 
   let active = $state(0);
@@ -100,7 +101,7 @@
     selected = null;
   });
 
-  // Changing a batch setting rebuilds every worksheet; a short cue shows that it happened.
+  // Changing a batch setting rebuilds every worksheet. Download waits until the rebuild ends, and the panel says so.
   let rebuilding = $state(false);
   let rebuildTimer: ReturnType<typeof setTimeout>;
   function rebuild() {
@@ -112,7 +113,9 @@
   // svelte-ignore state_referenced_locally
   let zipFailed = $state(zip);
   let zipBusy = $state(false);
+  let zipH = $state(0);
   function download() {
+    if (rebuilding || zipBusy) return;
     zipBusy = true;
     setTimeout(() => {
       zipBusy = false;
@@ -126,6 +129,25 @@
   function canvasClick(e: MouseEvent) {
     if (!(e.target as HTMLElement).closest('.q')) selected = null;
   }
+
+  // The status bar names the page in view (the one across the middle of the scroller), or the selected question and its page.
+  // The canvas scrolls on tablet and desktop; on phones the whole work area does.
+  const PAGES = 2;
+  let viewPage = $state(1);
+  function track(e: Event) {
+    const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const line = Math.max(box.top, 0) + Math.min(box.height, innerHeight) / 2;
+    let n = 1;
+    document.querySelectorAll('.pages > div').forEach((p, i) => {
+      if (p.getBoundingClientRect().top <= line) n = i + 1;
+    });
+    viewPage = n;
+  }
+  const pageOf = (q: number) => (q <= 3 ? 1 : 2);
+  $effect(() => {
+    void active;
+    viewPage = 1;
+  });
 
   // Fakes a Batch running: each file finishes in turn after the drop. With "hold" it stops halfway, for screenshots.
   let done = $state(0);
@@ -200,16 +222,17 @@
         <button class="btn ghost small add" aria-label="Add PDFs" use:tooltip={{ text: 'Add PDFs to this batch' }}>
           <Icon name="file-plus" size={18} /><span class="wide-only">Add PDFs</span>
         </button>
+        <!-- No tooltip: every reason it is off, and what it skips, is visible text it points to with aria-describedby. -->
         {#if processing}
-          <button class="btn small dl-all" aria-disabled="true" use:tooltip={{ text: `Ready when all ${small.length} papers are done` }}>
+          <button class="btn small dl-all" aria-disabled="true" aria-describedby="dl-why">
             <Icon name="download" size={18} /><span>Download</span>
           </button>
         {:else}
           <button
             class="btn small dl-all"
             onclick={download}
-            disabled={zipBusy}
-            use:tooltip={{ text: bad.length ? left : `Download all ${good.length} as one ZIP file` }}
+            aria-disabled={rebuilding || zipBusy}
+            aria-describedby={rebuilding ? 'rebuild-why' : bad.length ? 'skip-why' : undefined}
           >
             <Icon name="download" size={18} />
             {#if bad.length}
@@ -244,7 +267,7 @@
               </li>
             {/each}
           </ul>
-          <p class="pwhy">Download turns on when all {small.length} papers are done.</p>
+          <p class="pwhy" id="dl-why">Download turns on when all {small.length} papers are done.</p>
         </div>
       </main>
     {/if}
@@ -252,7 +275,7 @@
       <RuleSetMode layout="drawer" onclose={ondone} />
     {/if}
   {:else}
-    <div class="work" in:fade={{ duration: ms(240) }}>
+    <div class="work" in:fade={{ duration: ms(240) }} onscroll={track} style:--zip-pad="{zipFailed ? zipH + 16 : 0}px">
       <aside class="files" aria-label="Batch">
         <div class="band">
           <h2 class="band-title">Batch</h2>
@@ -260,6 +283,7 @@
         </div>
         {#if bad.length}
           <div class="label group-label">Needs you</div>
+          <p class="skip" id="skip-why">{skips}</p>
           <ul>
             {#each bad as f (f.name)}{@render row(f, files.indexOf(f))}{/each}
           </ul>
@@ -281,7 +305,7 @@
           <span class="pk-text">
             <span class="pk-name"><FileName name={current.name} /></span>
             <span class="pk-note" class:reason={!!current.fail} class:busy={rebuilding && !current.fail}>
-              {current.fail ? fixes[current.fail].reason : rebuilding ? `Rebuilding ${good.length} worksheets…` : current.note}
+              {current.fail ? fixes[current.fail].reason : rebuilding ? 'Rebuilding · download waits until it’s done' : current.note}
             </span>
           </span>
           <span class="pk-pos">{active + 1} of {files.length}</span>
@@ -299,6 +323,7 @@
             {/if}
           </select>
         </label>
+        {#if bad.length}<p class="skip pk-skip">{skips}</p>{/if}
       </div>
 
       <section class="editor" aria-label="Editor">
@@ -334,22 +359,22 @@
             </button>
           </div>
           <span class="divider edit-only"></span>
-          <button class="tool dl" aria-label="Download this worksheet" disabled={!!current.fail} use:tooltip={{ text: 'Download this worksheet only' }}>
+          <button class="tool dl" aria-label="Download this worksheet" disabled={!!current.fail || rebuilding} use:tooltip={{ text: 'Download this worksheet only' }}>
             <Icon name="download" size={18} />
           </button>
         </div>
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-        <div class="canvas" onclick={canvasClick}>
+        <div class="canvas" onclick={canvasClick} onscroll={track}>
           {#if current.fail}
             {#key current.name}
-              <!-- "No questions found": the readable source pages sit beside the card (below it when narrow), so it is clear the text is there. -->
-              <div in:fade={{ duration: ms(200) }} class="fail-stack" class:with-pages={current.fail === 'none'}>
+              <!-- No questions and scans share one layout: the source pages sit beside the card (below it when narrow), so the paper itself is in view. -->
+              <div in:fade={{ duration: ms(200) }} class="fail-stack" class:with-pages={current.fail === 'none' || current.fail === 'scan'}>
                 <div class="fail-wrap">
                   <FailurePanel kind={current.fail} name={current.name} pages={current.fail === 'scan' ? 8 : 6} ready={good.length} />
                 </div>
-                {#if current.fail === 'none'}
+                {#if current.fail === 'none' || current.fail === 'scan'}
                   <div class="side-pages" aria-label="Source PDF pages">
-                    {#each [1, 4] as first (first)}<MockPage mode="source" {first} />{/each}
+                    {#each [1, 4] as first (first)}<MockPage mode="source" {first} labels={current.fail === 'scan'} scan={current.fail === 'scan'} />{/each}
                   </div>
                 {/if}
               </div>
@@ -371,11 +396,25 @@
             </div>
           {/if}
         </div>
+        {#if zipFailed}
+          <!-- One pattern at every size: a bar docked above the status bar, in the flow, so it covers nothing. Phones get it as a bottom sheet, and the work area pads for it. -->
+          <div class="zipbar" role="alert" bind:clientHeight={zipH} transition:fly={{ y: 16, duration: ms(240), easing: cubicOut }}>
+            <span class="ticon"><Icon name="alert" size={18} /></span>
+            <div class="ztext">
+              <p class="ttitle">Couldn’t make the ZIP file</p>
+              <p class="ttext">Your {good.length} worksheets are fine. Try again, or download them one at a time.</p>
+            </div>
+            <div class="tact">
+              <button class="btn small" onclick={retry}><Icon name="refresh" size={16} />Try again</button>
+              <button class="btn ghost small" onclick={() => (zipFailed = false)}>Dismiss</button>
+            </div>
+          </div>
+        {/if}
         <div class="status">
           {#if current.fail}
             <span>{offReason}</span>
           {:else}
-            <span>Page 1 of 4 · 6 questions · working space adds 3 pages</span>
+            <span>{selected === null ? `Page ${viewPage}` : `Question ${selected} · page ${pageOf(selected)}`} of {PAGES} · 6 questions</span>
           {/if}
           <span class="phone-only">Open Margin on a tablet or computer to use the Editor.</span>
         </div>
@@ -400,27 +439,28 @@
                 {:else}
                   <p class="muted none">No sub-parts in this question.</p>
                 {/if}
+                <p class="tools-hint">Move <kbd>M</kbd> changes where it starts or ends. Split <kbd>S</kbd> cuts it in two.</p>
               </div>
               {#if warnings[selected]}
                 <div class="label pad">Warnings</div>
                 <div class="callout"><Icon name="alert" size={16} /><span>{warnings[selected]}</span></div>
               {/if}
-              <div class="group discard">
-                <button class="btn ghost small danger full"><Icon name="trash" size={16} />Not a question</button>
-              </div>
               <div class="label pad">Skipped label matches</div>
               <p class="muted inset">2 label matches were not treated as questions. <button class="link">Show them</button></p>
+              <div class="discard">
+                <button class="tertiary"><Icon name="trash" size={16} />Not a question</button>
+              </div>
             {:else}
               <div class="band">
                 <h2 class="band-title">Batch settings</h2>
               </div>
-              <p class="isub" role="status">
-                {#if rebuilding}
-                  <span class="busy"><span class="spin"><Icon name="refresh" size={14} /></span>Rebuilding {good.length} worksheets…</span>
-                {:else}
-                  Applies to all {good.length} worksheets. Changing a setting rebuilds them.
-                {/if}
-              </p>
+              <!-- A fixed slot: both messages share one grid cell, so swapping them never moves the controls below. -->
+              <div class="isub" role="status">
+                <p class:gone={rebuilding}>Applies to all {good.length} worksheets. Changing a setting rebuilds them.</p>
+                <p class="busy" class:gone={!rebuilding} id="rebuild-why">
+                  <span class="spin"><Icon name="refresh" size={14} /></span><span>Rebuilding {good.length} worksheets. Download waits for it.</span>
+                </p>
+              </div>
               <div class="group">
                 <BatchPanel onchange={rebuild} />
               </div>
@@ -432,19 +472,6 @@
     </div>
   {/if}
 
-  {#if zipFailed}
-    <div class="toast" role="alert" transition:fly={{ y: 16, duration: ms(240), easing: cubicOut }}>
-      <span class="ticon"><Icon name="alert" size={18} /></span>
-      <div class="tbody">
-        <p class="ttitle">Couldn’t make the ZIP file</p>
-        <p class="ttext">Your {good.length} worksheets are fine. Try again, or download them one at a time.</p>
-        <div class="tact">
-          <button class="btn small" onclick={retry}><Icon name="refresh" size={16} />Try again</button>
-          <button class="btn ghost small" onclick={() => (zipFailed = false)}>Dismiss</button>
-        </div>
-      </div>
-    </div>
-  {/if}
 </div>
 
 {#if mode === 'rules' && flow === 'A'}
@@ -653,6 +680,7 @@
   }
 
   .editor {
+    container: editor / inline-size;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -693,13 +721,15 @@
     color: var(--ink);
     background: color-mix(in srgb, var(--line) 70%, transparent);
   }
-  .seg button:focus-visible {
-    outline-offset: 0;
-  }
   .seg button.on {
     background: var(--accent);
     color: var(--accent-ink);
     box-shadow: var(--e1);
+  }
+  /* Inset, so the ring stays inside its own segment; the light inner ring shows on the selected (dark) segment too. */
+  .seg button:focus-visible {
+    outline-offset: -2px;
+    box-shadow: inset 0 0 0 4px var(--raised);
   }
   .seg button:disabled {
     color: color-mix(in srgb, var(--muted) 60%, transparent);
@@ -818,12 +848,6 @@
     justify-content: space-between;
     align-items: center;
     font-size: 14px;
-  }
-  .full {
-    width: 100%;
-  }
-  .discard {
-    padding-top: 8px;
   }
   .callout {
     display: flex;
@@ -1050,8 +1074,13 @@
   }
 
   /* Batch list header and groups. */
+  /* The batch header stays put while the list scrolls under it. */
   .files .band {
+    position: sticky;
+    top: 0;
+    z-index: 1;
     margin-bottom: 8px;
+    background: var(--surface);
   }
   .counts {
     display: flex;
@@ -1200,11 +1229,29 @@
   }
 
   /* Inspector: this batch, or the selected question. */
+  /* One grid cell holds both messages; the hidden one still takes space, so the slot is as tall as the longer one. */
   .isub {
+    display: grid;
     margin: 0 16px 16px;
     font-size: 13px;
     line-height: 19px;
     color: var(--muted);
+  }
+  .isub > p {
+    grid-area: 1 / 1;
+    margin: 0;
+  }
+  .isub .gone {
+    visibility: hidden;
+  }
+  .isub .busy {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .isub .busy .spin {
+    flex: none;
+    margin-top: 2px;
   }
   .back {
     display: grid;
@@ -1221,12 +1268,13 @@
   .back:hover {
     background: var(--sunken);
   }
+  /* Dashes mean working space only, so the hint is a solid sunken box. */
   .hint-select {
     display: flex;
     gap: 8px;
     margin: 8px 16px 16px;
     padding: 12px;
-    border: 1px dashed var(--line-strong);
+    background: var(--sunken);
     border-radius: var(--radius-sm);
     font-size: 13px;
     line-height: 19px;
@@ -1236,22 +1284,78 @@
     flex: none;
     margin-top: 1px;
   }
-
-  /* ZIP failure toast. */
-  .toast {
-    position: fixed;
-    right: 24px;
-    bottom: 24px;
-    z-index: 50;
-    display: flex;
-    gap: 12px;
-    width: min(24rem, calc(100vw - 32px));
-    padding: 16px 16px 16px 14px;
+  .tools-hint {
+    margin: 0;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--muted);
+  }
+  .tools-hint kbd {
+    display: inline-block;
+    min-width: 18px;
+    padding: 0 4px;
+    border: 1px solid var(--line-strong);
+    border-bottom-width: 2px;
+    border-radius: 4px;
     background: var(--raised);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    box-shadow: var(--e3);
+    color: var(--ink);
+    font: 600 11px/16px var(--font-ui);
+    text-align: center;
     box-sizing: border-box;
+  }
+  /* "Not a question" is a quiet tertiary action: plain text until hovered, then the danger colour. */
+  .discard {
+    padding: 16px 8px;
+  }
+  .tertiary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--muted);
+    font: 500 14px/1 var(--font-ui);
+    cursor: pointer;
+    transition:
+      color var(--fast),
+      background-color var(--fast);
+  }
+  .tertiary:hover {
+    color: var(--danger);
+    background: var(--danger-soft);
+  }
+  .tertiary:active {
+    background: color-mix(in srgb, var(--danger) 18%, var(--danger-soft));
+  }
+
+  /* What Download skips, said where the skipped papers are listed. */
+  .skip {
+    margin: 0 16px 8px 24px;
+    font-size: 12px;
+    line-height: 17px;
+    color: var(--muted);
+  }
+  .pk-skip {
+    margin: 8px 0 0;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  /* ZIP failure: a bar docked above the status bar, in the editor column's flow. */
+  .zipbar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--raised);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -8px 24px -12px rgb(60 45 20 / 0.25);
+    position: relative;
+    z-index: 2;
   }
   .ticon {
     flex: none;
@@ -1263,19 +1367,37 @@
     background: var(--warn-soft);
     color: var(--warn-ink);
   }
+  .ztext {
+    flex: 1;
+    min-width: 0;
+  }
   .ttitle {
-    margin: 4px 0 4px;
+    margin: 0;
     font: 600 15px/20px var(--font-ui);
   }
   .ttext {
-    margin: 0 0 12px;
+    margin: 0;
     font-size: 14px;
     line-height: 20px;
     color: var(--muted);
   }
   .tact {
+    flex: none;
     display: flex;
     gap: 8px;
+  }
+  /* A narrow editor column (tablet) puts the buttons under the text. */
+  @container editor (max-width: 600px) {
+    .zipbar {
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+    .ztext {
+      flex-basis: calc(100% - 44px);
+    }
+    .tact {
+      margin-left: 44px;
+    }
   }
 
   @media (max-width: 40rem) {
@@ -1299,8 +1421,29 @@
     .hint-select {
       display: none;
     }
-    .toast {
-      padding: 12px 16px 16px;
+    /* Phones: the same message as a bottom sheet; the work area pads by its height, so it hides nothing. */
+    .work {
+      padding-bottom: var(--zip-pad, 0px);
+    }
+    .zipbar {
+      position: fixed;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      z-index: 50;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--e3);
+    }
+    .ztext {
+      flex-basis: calc(100% - 44px);
+    }
+    .tact {
+      flex: 1 1 100%;
+      margin-left: 0;
     }
     .tact .btn {
       flex: 1;
@@ -1308,42 +1451,6 @@
     /* Phones scroll the work area under a fixed header, so the cue sits just below it rather than half under it. */
     .rebuild {
       margin-top: 8px;
-    }
-  }
-  /* Tablet and phone: the ZIP message is a bar under the workspace, in the page flow, so it covers no action. */
-  @media (max-width: 75rem) {
-    .toast {
-      position: static;
-      flex: none;
-      width: auto;
-      align-items: flex-start;
-      border-width: 1px 0 0;
-      border-radius: 0;
-      box-shadow: 0 -8px 24px -12px rgb(60 45 20 / 0.25);
-    }
-  }
-  @media (max-width: 75rem) and (min-width: 40.01rem) {
-    .toast {
-      align-items: center;
-      padding: 12px 16px 12px 24px;
-    }
-    .tbody {
-      flex: 1;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      column-gap: 24px;
-      align-items: center;
-    }
-    .ttitle {
-      margin: 0;
-    }
-    .ttext {
-      grid-column: 1;
-      margin: 0;
-    }
-    .tact {
-      grid-column: 2;
-      grid-row: 1 / 3;
     }
   }
 </style>

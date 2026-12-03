@@ -96,7 +96,7 @@
 {:else if flow === 'B'}
   <main class="b">
     <div class="intro">
-      <h1>Drop in your papers</h1>
+      <h1><span class="wide-only">Drop in your papers</span><span class="phone-only">Add your papers</span></h1>
       <p class="muted">Margin adds working space under every question. You can adjust any worksheet in the Editor before you download it.</p>
     </div>
     <div class="rsline">
@@ -116,12 +116,12 @@
         {@render noEdit()}
       </div>
       <div class="cfields">
-        <RuleFields initiallyOpen={['labels']} />
+        <RuleFields initiallyOpen={['labels']} omit={['name', 'defaults']} />
       </div>
     </aside>
     <div class="cmain">
       <div class="intro">
-        <h1>Drop in your papers</h1>
+        <h1><span class="wide-only">Drop in your papers</span><span class="phone-only">Add your papers</span></h1>
         <p class="muted">Margin finds each question with your rule set and adds working space under it.</p>
       </div>
       {@render drop('roomy')}
@@ -557,6 +557,9 @@
     .cside {
       border-right: 0;
       border-bottom: 1px solid var(--line);
+    }
+    .cside-head {
+      padding-bottom: 28px;
     }
     .cfields {
       display: none;

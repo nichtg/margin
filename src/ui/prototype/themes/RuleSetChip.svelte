@@ -14,7 +14,8 @@
 
   const current = 'NUS Past Year (Question N)';
   const yours = [current, 'MA1521 tutorials'];
-  const starters = ['Question 1, 2, 3', 'Q1, Q2, Q3', 'Numbered 1. 2. 3.'];
+  // Each starter is named the same way: one sample of the label it finds, in quotes.
+  const starters = ['Labels like “Question 1”', 'Labels like “Q1”', 'Labels like “1.”'];
 
   let root: HTMLElement;
   function outside(e: PointerEvent) {
@@ -71,7 +72,7 @@
           <Icon name="monitor" size={16} />
           <span>Edit<span class="why">Editing rule sets needs a larger screen</span></span>
         </div>
-        <button role="menuitem" class="item"><Icon name="copy" size={16} />Copy</button>
+        <button role="menuitem" class="item"><Icon name="copy" size={16} />Duplicate</button>
         <button role="menuitem" class="item"><Icon name="link" size={16} />Copy share link</button>
         <button role="menuitem" class="item"><Icon name="save" size={16} />Save to file</button>
         <button role="menuitem" class="item danger"><Icon name="trash" size={16} />Delete</button>
