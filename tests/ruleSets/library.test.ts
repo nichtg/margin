@@ -90,6 +90,70 @@ describe('Rule Set library', () => {
     expect(new RuleSetLibrary(store).list()).toHaveLength(3);
   });
 
+  describe('importing a shared Rule Set', () => {
+    function withMine(name: string) {
+      const store = memoryStore();
+      const library = new RuleSetLibrary(store);
+      const mine = library.create(name);
+      return { store, library, mine };
+    }
+    const shared = (name: string) => ({ ...structuredClone(library0().list()[1].ruleSet), name, description: 'Shared' });
+    const library0 = () => new RuleSetLibrary(memoryStore());
+
+    it("adds a Rule Set with a new name as the student's own", () => {
+      const { store, library } = withMine('Mine');
+
+      const entry = library.import(shared('CS2040 Tutorials'));
+
+      expect(entry.readOnly).toBe(false);
+      expect(entry.ruleSet).toEqual(shared('CS2040 Tutorials'));
+      expect(new RuleSetLibrary(store).get(entry.id)?.ruleSet.name).toBe('CS2040 Tutorials');
+    });
+
+    it('reports which Rule Set already has the name', () => {
+      const { library, mine } = withMine('CS2040 Tutorials');
+
+      expect(library.findByName('CS2040 Tutorials')?.id).toBe(mine.id);
+      expect(library.findByName('QN')?.readOnly).toBe(true);
+      expect(library.findByName('Something else')).toBeUndefined();
+    });
+
+    it('keeps both by default, renaming the import', () => {
+      const { library, mine } = withMine('CS2040 Tutorials');
+
+      const entry = library.import(shared('CS2040 Tutorials'));
+
+      expect(entry.ruleSet.name).toBe('CS2040 Tutorials (2)');
+      expect(entry.ruleSet.description).toBe('Shared');
+      expect(library.get(mine.id)?.ruleSet).toEqual(mine.ruleSet);
+    });
+
+    it("replaces the student's Rule Set of the same name when asked", () => {
+      const { store, library, mine } = withMine('CS2040 Tutorials');
+
+      const entry = library.import(shared('CS2040 Tutorials'), 'replace');
+
+      expect(entry.id).toBe(mine.id);
+      expect(new RuleSetLibrary(store).get(mine.id)?.ruleSet).toEqual(shared('CS2040 Tutorials'));
+      expect(library.list().filter((e) => e.ruleSet.name === 'CS2040 Tutorials')).toHaveLength(1);
+    });
+
+    it('never replaces a starter: it keeps both instead', () => {
+      const { library } = withMine('Mine');
+
+      const entry = library.import(shared('QN'), 'replace');
+
+      expect(entry.ruleSet.name).toBe('QN (2)');
+      expect(library.findByName('QN')?.readOnly).toBe(true);
+    });
+
+    it('refuses an invalid Rule Set', () => {
+      const { library } = withMine('Mine');
+
+      expect(() => library.import(shared('   '))).toThrow(RuleSetInvalidError);
+    });
+  });
+
   it('remembers Manual Ignore Zones and End Marker modes on the next visit, and refuses broken ones', () => {
     const store = memoryStore();
     const library = new RuleSetLibrary(store);
