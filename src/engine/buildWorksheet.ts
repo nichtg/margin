@@ -94,7 +94,7 @@ export async function buildWorksheet(
   const worksheetPdf = await renderWorksheet(
     source,
     { frontMatterPages: keptFrontMatter?.pages ?? [], blocks },
-    { workingSpace: options.workingSpace, pageSize: [pages[0].width, pages[0].height], marks },
+    { workingSpace: options.workingSpace, workingSpaceStyle: options.workingSpaceStyle, pageSize: [pages[0].width, pages[0].height], marks },
   );
   return { plan, worksheetPdf };
 }

@@ -1,15 +1,8 @@
 <script lang="ts">
-  import type { WorkingSpaceAmount } from '../../../engine';
+  import { workingSpaceAmounts as amounts } from '../../workingSpaceChoices';
   import type { SectionProps } from './types';
 
   let { ruleSet = $bindable() }: SectionProps = $props();
-
-  const amounts: { value: WorkingSpaceAmount; text: string }[] = [
-    { value: 'quarter', text: '¼ page' },
-    { value: 'half', text: '½ page' },
-    { value: 'full', text: '1 page' },
-    { value: 'page', text: 'Own page' },
-  ];
 </script>
 
 <fieldset>
