@@ -89,4 +89,21 @@ describe('Rule Set library', () => {
 
     expect(new RuleSetLibrary(store).list()).toHaveLength(3);
   });
+
+  it('remembers Manual Ignore Zones and End Marker modes on the next visit, and refuses broken ones', () => {
+    const store = memoryStore();
+    const library = new RuleSetLibrary(store);
+    const created = library.create('Tutorials');
+    const edited = structuredClone(created.ruleSet);
+    edited.ignoreZones = { mode: 'manual', top: 0.08, bottom: 0.05 };
+    edited.endMarker = { mode: 'manual', text: 'End of tutorial' };
+
+    library.save(created.id, edited);
+
+    const saved = new RuleSetLibrary(store).get(created.id)!.ruleSet;
+    expect(saved.ignoreZones).toEqual({ mode: 'manual', top: 0.08, bottom: 0.05 });
+    expect(saved.endMarker).toEqual({ mode: 'manual', text: 'End of tutorial' });
+    expect(() => library.save(created.id, { ...edited, endMarker: { mode: 'manual', text: '' } })).toThrow(RuleSetInvalidError);
+  });
 });
+
