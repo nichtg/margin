@@ -1,60 +1,102 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import type { Plan } from '../engine';
-  import type { PdfTextPage } from '../pdf/readPdfText';
+  import { checkBatchSize, runBatch, zipWorksheets, type BatchItem, type BatchProgress } from '../batch';
   import { optionsFrom, questionN } from '../ruleSets/starters';
   import { EngineClient } from '../worker/engineClient';
 
   const engine = new EngineClient();
 
+  interface Row {
+    name: string;
+    item: BatchItem | null;
+    /** Object URL for this row's Worksheet, once built. */
+    url: string;
+  }
+
   let dragging = $state(false);
   let busy = $state(false);
+  let zipping = $state(false);
   let error = $state('');
-  let fileName = $state('');
-  let plan = $state<Plan | null>(null);
-  let downloadUrl = $state('');
-  let textPages = $state<PdfTextPage[]>([]);
+  let progress = $state<BatchProgress | null>(null);
+  let rows = $state<Row[]>([]);
 
-  async function process(file: File) {
+  const built = $derived(rows.filter((r) => r.item?.worksheetPdf));
+
+  async function process(files: File[]) {
+    if (busy || files.length === 0) return;
     reset();
+    const refusal = checkBatchSize(files);
+    if (refusal) {
+      error = refusal;
+      return;
+    }
+
     busy = true;
-    fileName = file.name;
+    rows = files.map((f) => ({ name: f.name, item: null, url: '' }));
+    const ruleSet = questionN;
+    const options = optionsFrom(ruleSet);
     try {
-      // Source PDF bytes stay in memory only; nothing is written to storage.
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      textPages = await engine.readText(bytes);
-      const result = await engine.build(bytes, questionN, optionsFrom(questionN));
-      plan = result.plan;
-      if (result.worksheetPdf) {
-        const blob = new Blob([result.worksheetPdf as Uint8Array<ArrayBuffer>], { type: 'application/pdf' });
-        downloadUrl = URL.createObjectURL(blob);
-      }
+      // Each file's bytes are read only when its turn comes, then transferred to
+      // the worker, so the page holds at most one Source PDF at a time.
+      await runBatch(files, (bytes) => engine.build(bytes, ruleSet, options), {
+        onProgress: (p) => (progress = p),
+        onItem: (item, i) => {
+          rows[i].item = item;
+          if (item.worksheetPdf) rows[i].url = URL.createObjectURL(pdfBlob(item.worksheetPdf));
+        },
+      });
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     } finally {
       busy = false;
+      progress = null;
     }
   }
 
+  async function downloadAll() {
+    zipping = true;
+    try {
+      const zip = await zipWorksheets(
+        rows.flatMap((r) => (r.item ? [r.item] : [])),
+        new Date(),
+      );
+      const url = URL.createObjectURL(new Blob([zip.bytes as Uint8Array<ArrayBuffer>], { type: 'application/zip' }));
+      const a = Object.assign(document.createElement('a'), { href: url, download: zip.fileName });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    } finally {
+      zipping = false;
+    }
+  }
+
+  function pdfBlob(bytes: Uint8Array): Blob {
+    return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/pdf' });
+  }
+
+  function summary(item: BatchItem): string {
+    if (item.error) return item.error;
+    const plan = item.plan!;
+    if (plan.status !== 'ok') return plan.message ?? plan.status;
+    return `${plan.questions.length} Question(s): ${plan.questions.map((q) => q.labelText).join(', ')}`;
+  }
+
   function reset() {
-    if (downloadUrl) URL.revokeObjectURL(downloadUrl);
-    downloadUrl = '';
-    plan = null;
+    for (const r of rows) if (r.url) URL.revokeObjectURL(r.url);
+    rows = [];
     error = '';
-    textPages = [];
   }
 
   function onDrop(event: DragEvent) {
     event.preventDefault();
     dragging = false;
-    const file = event.dataTransfer?.files[0];
-    if (file) process(file);
+    process([...(event.dataTransfer?.files ?? [])]);
   }
 
   function onPick(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
-    const file = input.files?.[0];
-    if (file) process(file);
+    process([...(input.files ?? [])]);
     input.value = '';
   }
 
@@ -66,11 +108,12 @@
 
 <main>
   <h1>Margin</h1>
-  <p>Drop a PDF. It is processed on this device and never uploaded.</p>
+  <p>Drop up to 100 PDFs. They are processed on this device and never uploaded.</p>
 
   <label
     class="drop"
     class:dragging
+    class:busy
     ondragover={(e) => {
       e.preventDefault();
       dragging = true;
@@ -78,54 +121,52 @@
     ondragleave={() => (dragging = false)}
     ondrop={onDrop}
   >
-    <input type="file" accept="application/pdf,.pdf" onchange={onPick} />
-    <span>{busy ? 'Processing...' : 'Drop a PDF here, or click to choose one'}</span>
+    <input type="file" accept="application/pdf,.pdf" multiple disabled={busy} onchange={onPick} />
+    <span aria-live="polite">
+      {#if progress}
+        Processing {progress.current} of {progress.total}…
+      {:else}
+        Drop PDFs here, or click to choose them
+      {/if}
+    </span>
   </label>
 
   {#if error}
     <p class="error" role="alert">{error}</p>
   {/if}
 
-  {#if plan}
-    {#if plan.status === 'ok'}
-      <p>
-        Found {plan.questions.length} Question(s):
-        {plan.questions.map((q) => q.labelText).join(', ')}.
-      </p>
-    {:else}
-      <p class="error" role="alert">{plan.message ?? plan.status}</p>
-    {/if}
-    {#if plan.rejectedCandidates.length}
-      <details>
-        <summary>{plan.rejectedCandidates.length} label match(es) not treated as Questions</summary>
-        <ul>
-          {#each plan.rejectedCandidates as c, i (i)}
-            <li>Page {c.page}: "{c.lineText}" ({c.reason.replaceAll('-', ' ')})</li>
-          {/each}
-        </ul>
-      </details>
-    {/if}
+  {#if built.length > 1 && !busy}
+    <button class="download" onclick={downloadAll} disabled={zipping}>
+      {zipping ? 'Preparing ZIP…' : `Download all (${built.length} Worksheets, ZIP)`}
+    </button>
   {/if}
 
-  {#if downloadUrl}
-    <a class="download" href={downloadUrl} download={fileName}>Download Worksheet</a>
-  {/if}
-
-  {#if textPages.length}
-    <details>
-      <summary>Debug: text items read by pdf.js</summary>
-      {#each textPages as page (page.pageNumber)}
-        <h3>Page {page.pageNumber} ({page.width} x {page.height} pt)</h3>
-        <table>
-          <thead><tr><th>x</th><th>y</th><th>size</th><th>text</th></tr></thead>
-          <tbody>
-            {#each page.items as item, i (i)}
-              <tr><td>{item.x}</td><td>{item.y}</td><td>{item.size}</td><td>{item.text}</td></tr>
-            {/each}
-          </tbody>
-        </table>
+  {#if rows.length}
+    <ul class="results">
+      {#each rows as row, i (i)}
+        <li>
+          <div class="name">{row.name}</div>
+          {#if row.item}
+            <div class:error={!row.item.worksheetPdf}>{summary(row.item)}</div>
+            {#if row.item.plan?.rejectedCandidates.length}
+              <details>
+                <summary>{row.item.plan.rejectedCandidates.length} label match(es) not treated as Questions</summary>
+                <ul>
+                  {#each row.item.plan.rejectedCandidates as c, j (j)}
+                    <li>Page {c.page}: "{c.lineText}" ({c.reason.replaceAll('-', ' ')})</li>
+                  {/each}
+                </ul>
+              </details>
+            {/if}
+            {#if row.url}
+              <a class="download" href={row.url} download={row.name}>Download Worksheet</a>
+            {/if}
+          {:else}
+            <div class="pending">{busy && progress?.current === i + 1 ? 'Processing…' : 'Waiting'}</div>
+          {/if}
+        </li>
       {/each}
-    </details>
+    </ul>
   {/if}
 </main>
 
@@ -147,28 +188,40 @@
     border-color: #2a6df4;
     background: #eef3fe;
   }
+  .drop.busy {
+    cursor: progress;
+  }
   .drop input {
     display: none;
   }
   .download {
     display: inline-block;
-    margin: 1rem 0;
+    margin: 0.5rem 0;
     padding: 0.5rem 1rem;
     background: #2a6df4;
     color: white;
+    border: none;
     border-radius: 6px;
+    font: inherit;
     text-decoration: none;
+    cursor: pointer;
+  }
+  .results {
+    list-style: none;
+    padding: 0;
+  }
+  .results > li {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #ddd;
+  }
+  .name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .pending {
+    color: #666;
   }
   .error {
     color: #b00020;
-  }
-  table {
-    font-size: 0.85rem;
-    border-collapse: collapse;
-  }
-  td,
-  th {
-    padding: 0.1rem 0.5rem;
-    text-align: left;
   }
 </style>
