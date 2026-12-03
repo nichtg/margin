@@ -7,8 +7,9 @@ import { isUnreadable, layoutWarnings, NO_QUESTIONS_MESSAGE, UNREADABLE_MESSAGE 
 import { acceptInSequence, findLabelCandidates, type LabelCandidate } from './questionLabels';
 import { frontMatterBefore, lineStart, questionStart, regionsBetween, type PageFrame, type PagePosition } from './questionRanges';
 import { renderWorksheet, type Block } from './renderWorksheet';
+import { findSubParts } from './subParts';
 import { groupTextLines, type TextLine } from './textLines';
-import type { BuildResult, Plan, RejectedReason, ReviewOverrides, RuleSet, WorksheetOptions } from './types';
+import type { BuildResult, Plan, PlannedQuestion, RejectedReason, ReviewOverrides, RuleSet, WorksheetOptions } from './types';
 
 /**
  * The Engine's single entry point: Source PDF in, Plan and Worksheet out.
@@ -17,7 +18,7 @@ export async function buildWorksheet(
   sourcePdf: Uint8Array,
   ruleSet: RuleSet,
   options: WorksheetOptions,
-  _reviewOverrides: ReviewOverrides,
+  reviewOverrides: ReviewOverrides,
 ): Promise<BuildResult> {
   const opened = await openSource(sourcePdf);
   if (!opened.ok) return { plan: emptyPlan('invalid', 0, opened.message), worksheetPdf: null };
@@ -67,7 +68,22 @@ export async function buildWorksheet(
     ignoreZones,
     frontMatter: starts.length ? frontMatterBefore(starts[0], frames) : null,
     endMarker: endLine ? { text: endLine.text, page: endLine.page, top: endLine.top } : null,
-    questions: accepted.map((c, i) => ({ number: c.number, labelText: c.labelText, regions: regions[i] })),
+    questions: accepted.map((c, i): PlannedQuestion => {
+      const stop = starts[i + 1] ?? end;
+      const lines = contentLines.filter((l) => !isBefore(l, starts[i]) && isBefore(l, stop));
+      const { kind, markers } = findSubParts(c, lines, ruleSet.subPartStyles);
+      const pieces = regionsBetween([starts[i], ...markers.slice(1).map((m) => lineStart(m.line))], stop, frames);
+      const policy = kind === 'structured' ? ruleSet.splitPolicy.structured : kind === 'mcq' ? ruleSet.splitPolicy.mcq : false;
+      const flipped = kind !== 'plain' && !!reviewOverrides.splitFlips?.includes(c.number);
+      return {
+        number: c.number,
+        labelText: c.labelText,
+        regions: regions[i],
+        kind,
+        subParts: markers.map((m, k) => ({ label: m.label, page: m.line.page, top: m.line.top, regions: pieces[k] })),
+        split: policy !== flipped,
+      };
+    }),
     rejectedCandidates: rejected.map(({ candidate: c, reason }) => ({
       number: c.number,
       labelText: c.labelText,
@@ -89,7 +105,9 @@ export async function buildWorksheet(
   const keptFrontMatter = options.keepFrontMatter ? plan.frontMatter : null;
   const blocks: Block[] = [
     ...(keptFrontMatter?.regions.length ? [{ regions: keptFrontMatter.regions, workingSpace: false }] : []),
-    ...plan.questions.map((q) => ({ regions: q.regions, workingSpace: true })),
+    ...plan.questions.flatMap((q) =>
+      q.split ? q.subParts.map((s) => ({ regions: s.regions, workingSpace: true })) : [{ regions: q.regions, workingSpace: true }],
+    ),
   ];
   const worksheetPdf = await renderWorksheet(
     source,

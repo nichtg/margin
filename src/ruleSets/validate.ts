@@ -1,4 +1,5 @@
 import type { RuleSet } from '../engine';
+import { SUB_PART_STYLES } from '../engine/subParts';
 
 /** Something wrong with a Rule Set, tied to the field the student should fix. */
 export interface RuleSetProblem {
@@ -59,11 +60,25 @@ const checkLabelForm: Check = (ruleSet) => {
   return [];
 };
 
+const checkSubPartStyles: Check = (ruleSet) => {
+  const known: readonly string[] = SUB_PART_STYLES;
+  const unknown = ruleSet.subPartStyles.filter((s) => !known.includes(s));
+  if (unknown.length === 0) return [];
+  const list = unknown.map((s) => `"${s}"`).join(', ');
+  const choices = `${SUB_PART_STYLES.slice(0, -1).join(', ')} or ${SUB_PART_STYLES.at(-1)}`;
+  return [
+    {
+      field: 'subPartStyles',
+      message: `Margin does not know the Sub-part style${unknown.length > 1 ? 's' : ''} ${list}. Pick from ${choices} instead.`,
+    },
+  ];
+};
+
 /**
  * Every check a Rule Set must pass before it is saved. Add a check here when
  * the editor gains a section that can hold invalid input.
  */
-const checks: Check[] = [checkName, checkLabelForm, checkAdvancedPattern];
+const checks: Check[] = [checkName, checkLabelForm, checkAdvancedPattern, checkSubPartStyles];
 
 /** List what is wrong with a Rule Set; an empty list means it is valid. */
 export function validateRuleSet(ruleSet: RuleSet, context: ValidateContext = {}): RuleSetProblem[] {

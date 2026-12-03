@@ -8,6 +8,8 @@ export interface LabelCandidate {
   labelText: string;
   /** True when the match starts its line. */
   atLineStart: boolean;
+  /** Where the match starts in the line's text. */
+  index: number;
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -89,7 +91,7 @@ export function findLabelCandidates(lines: TextLine[], ruleSet: RuleSet): LabelC
   for (const line of lines) {
     for (const m of line.text.matchAll(pattern)) {
       const number = m[0] ? numberOf(m) : null;
-      if (number) candidates.push({ line, number, labelText: m[0], atLineStart: m.index === 0 });
+      if (number) candidates.push({ line, number, labelText: m[0], atLineStart: m.index === 0, index: m.index! });
     }
   }
   return candidates;

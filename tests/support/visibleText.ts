@@ -30,6 +30,8 @@ export async function readVisibleText(bytes: Uint8Array): Promise<PdfTextPage[]>
   const doc = await task.promise;
   try {
     for (const page of pages) {
+      // pdf.js adds whitespace-only items between runs on one line; no run drew them.
+      page.items = page.items.filter((item) => item.text.trim() !== '');
       const runs = textRuns(await (await doc.getPage(page.pageNumber)).getOperatorList(), page.height);
       // pdf.js leaves out some runs (such as those placed off the page), so match items to runs by text.
       let next = 0;

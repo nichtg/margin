@@ -49,4 +49,15 @@ describe('Rule Set validation', () => {
 
     expect(problems.map((p) => p.field)).toEqual(['questionLabel.words']);
   });
+
+  it('names any Sub-part style Margin does not know', () => {
+    const problems = validateRuleSet(ruleSet((r) => (r.subPartStyles = ['(a)', 'A.', '[1]'])));
+
+    expect(problems).toEqual([
+      {
+        field: 'subPartStyles',
+        message: 'Margin does not know the Sub-part styles "A.", "[1]". Pick from (a), a., a), (i), i. or 1. instead.',
+      },
+    ]);
+  });
 });

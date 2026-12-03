@@ -17,7 +17,7 @@ export interface RuleSet {
     startOfLineOnly: boolean;
     advancedPattern?: string;
   };
-  /** e.g. "(a)", "a.", "a)", "(i)", "i.", "1." */
+  /** Any of SUB_PART_STYLES: "(a)", "a.", "a)", "(i)", "i.", "1." */
   subPartStyles: string[];
   ignoreZones: { mode: 'auto' } | { mode: 'manual'; top: number; bottom: number };
   endMarker: { mode: 'auto' } | { mode: 'manual'; text: string } | { mode: 'none' };
@@ -54,6 +54,28 @@ export interface Region {
   bottom: number;
 }
 
+/**
+ * plain: no Sub-parts (options or not), never split.
+ * structured: Sub-parts without option lists.
+ * mcq: every Sub-part holds an option list (A–D, (A)–(D), …).
+ */
+export type QuestionKind = 'plain' | 'structured' | 'mcq';
+
+/** A Sub-part of a Question, at the outermost level of Sub-part markers. */
+export interface PlannedSubPart {
+  /** The marker as it appears in the Source PDF, e.g. "(a)" or "1.". */
+  label: string;
+  /** Where the marker's line sits: 1-based page and its top, in points. */
+  page: number;
+  top: number;
+  /**
+   * The block this Sub-part becomes when its Question is split, in reading
+   * order: the first Sub-part also holds the stem, and the last also holds
+   * anything after it up to the end of the Question.
+   */
+  regions: Region[];
+}
+
 /** A Question Margin found, and where its content sits in the Source PDF. */
 export interface PlannedQuestion {
   number: QuestionNumber;
@@ -61,6 +83,15 @@ export interface PlannedQuestion {
   labelText: string;
   /** The Question's content in reading order; one Region per Source PDF page it touches. */
   regions: Region[];
+  kind: QuestionKind;
+  /** Empty for a plain Question. */
+  subParts: PlannedSubPart[];
+  /**
+   * Whether each Sub-part gets its own Working Space: the Split Policy for
+   * this kind, flipped when the Question is in `reviewOverrides.splitFlips`.
+   * Always false for a plain Question.
+   */
+  split: boolean;
 }
 
 export type RejectedReason = 'out-of-sequence' | 'not-at-line-start' | 'in-ignore-zone';
@@ -126,7 +157,6 @@ export interface PlanWarning {
 
 /**
  * Plain, serialisable description of what Margin found and decided.
- * Later tickets extend this (Sub-parts).
  */
 export interface Plan {
   status: PlanStatus;
