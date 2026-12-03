@@ -3,6 +3,7 @@ import DefaultsSection from './DefaultsSection.svelte';
 import NameSection from './NameSection.svelte';
 import QuestionLabelSection from './QuestionLabelSection.svelte';
 import type { SectionProps } from './types';
+import ZonesSection from './ZonesSection.svelte';
 
 /**
  * The Rule Set editor's sections, top to bottom. To add one (Sub-parts, Ignore
@@ -13,4 +14,5 @@ export const editorSections: Component<SectionProps, {}, 'ruleSet'>[] = [
   NameSection,
   QuestionLabelSection,
   DefaultsSection,
+  ZonesSection,
 ];
