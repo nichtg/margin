@@ -30,7 +30,7 @@ describe('runBatch', () => {
     return { name, size: bytes.length, arrayBuffer: async () => bytes.slice().buffer };
   };
   const okResult = (pdf: Uint8Array): BuildResult => ({
-    plan: { status: 'ok', pageCount: 1, questions: [], rejectedCandidates: [] },
+    plan: { status: 'ok', pageCount: 1, questions: [], rejectedCandidates: [], warnings: [] },
     worksheetPdf: pdf,
   });
 

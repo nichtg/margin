@@ -147,7 +147,14 @@
         <li>
           <div class="name">{row.name}</div>
           {#if row.item}
-            <div class:error={!row.item.worksheetPdf}>{summary(row.item)}</div>
+            {#if row.item.worksheetPdf}
+              <div>{summary(row.item)}</div>
+            {:else}
+              <div class="error"><strong>No Worksheet:</strong> {summary(row.item)}</div>
+            {/if}
+            {#each row.item.plan?.warnings ?? [] as w, j (j)}
+              <div class="warning"><strong>Warning:</strong> {w.message}</div>
+            {/each}
             {#if row.item.plan?.rejectedCandidates.length}
               <details>
                 <summary>{row.item.plan.rejectedCandidates.length} label match(es) not treated as Questions</summary>
@@ -223,5 +230,8 @@
   }
   .error {
     color: #b00020;
+  }
+  .warning {
+    color: #8a5a00;
   }
 </style>

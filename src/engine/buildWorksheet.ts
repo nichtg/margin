@@ -1,5 +1,5 @@
-import { PDFDocument } from 'pdf-lib';
-import { readPdfText } from '../pdf/readPdfText';
+import { openSource } from './openSource';
+import { isUnreadable, layoutWarnings, NO_QUESTIONS_MESSAGE, UNREADABLE_MESSAGE } from './problems';
 import { acceptInSequence, findLabelCandidates } from './questionLabels';
 import { bandsBetween, lineStart } from './questionRanges';
 import { renderWorksheet } from './renderWorksheet';
@@ -15,14 +15,13 @@ export async function buildWorksheet(
   options: WorksheetOptions,
   _reviewOverrides: ReviewOverrides,
 ): Promise<BuildResult> {
-  let source: PDFDocument;
-  try {
-    source = await PDFDocument.load(sourcePdf);
-  } catch (e) {
-    return { plan: emptyPlan('invalid', 0, `Not a readable PDF file (${(e as Error).message}).`), worksheetPdf: null };
+  const opened = await openSource(sourcePdf);
+  if (!opened.ok) return { plan: emptyPlan('invalid', 0, opened.message), worksheetPdf: null };
+  const { doc: source, pages } = opened;
+  if (isUnreadable(pages)) {
+    return { plan: emptyPlan('unreadable', pages.length, UNREADABLE_MESSAGE), worksheetPdf: null };
   }
 
-  const pages = await readPdfText(sourcePdf);
   const lines = groupTextLines(pages);
   const { accepted, rejected } = acceptInSequence(findLabelCandidates(lines, ruleSet), ruleSet);
 
@@ -39,11 +38,12 @@ export async function buildWorksheet(
       top: c.line.top,
       reason,
     })),
+    warnings: layoutWarnings(pages),
   };
 
   if (plan.questions.length === 0) {
     return {
-      plan: { ...plan, status: 'no-questions', message: `No "${ruleSet.name}" Question Labels were found.` },
+      plan: { ...plan, status: 'no-questions', message: NO_QUESTIONS_MESSAGE },
       worksheetPdf: null,
     };
   }
@@ -56,5 +56,5 @@ export async function buildWorksheet(
 }
 
 function emptyPlan(status: Plan['status'], pageCount: number, message?: string): Plan {
-  return { status, message, pageCount, questions: [], rejectedCandidates: [] };
+  return { status, message, pageCount, questions: [], rejectedCandidates: [], warnings: [] };
 }
