@@ -33,7 +33,7 @@ const object =
     if (!isRecord(v)) return wrongType(f, 'a group of settings');
     return Object.entries(fields).flatMap(([key, shape]) => shape(v[key], f ? `${f}.${key}` : key));
   };
-/** An object whose remaining fields depend on its `mode`. */
+// An object whose remaining fields depend on its `mode`.
 const byMode =
   (modes: Record<string, Record<string, Shape>>): Shape =>
   (v, f) => {
@@ -67,7 +67,7 @@ const ruleSetShape = object({
   }),
 });
 
-/** What is missing or of the wrong kind in a would-be current-format Rule Set. */
+// What is missing or of the wrong kind in a would-be current-format Rule Set.
 export function ruleSetShapeErrors(value: unknown): RuleSetError[] {
   return ruleSetShape(value, '');
 }

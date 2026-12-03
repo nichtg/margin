@@ -1,16 +1,16 @@
 import type { RuleSet, WorkingSpaceAmount } from '../engine';
 import { SUB_PART_STYLES } from '../engine/subParts';
 
-/** Something wrong with a Rule Set, tied to the field the student should fix. */
+// Something wrong with a Rule Set, tied to the field the student should fix.
 export interface RuleSetError {
-  /** Dotted path of the field, e.g. "questionLabel.advancedPattern". */
+  // Dotted path of the field, e.g. "questionLabel.advancedPattern".
   field: string;
-  /** A readable sentence for the student. */
+  // A readable sentence for the student.
   message: string;
 }
 
 export interface ValidateContext {
-  /** Names of the other Rule Sets in the library. */
+  // Names of the other Rule Sets in the library.
   takenNames?: readonly string[];
 }
 
@@ -74,7 +74,7 @@ const checkSubPartStyles: Check = (ruleSet) => {
   ];
 };
 
-/** Manual Ignore Zones must leave at least this fraction of the page for Questions. */
+// Manual Ignore Zones must leave at least this fraction of the page for Questions.
 export const MIN_CONTENT_FRACTION = 0.1;
 
 const checkIgnoreZones: Check = (ruleSet) => {
@@ -102,10 +102,8 @@ const checkDefaults: Check = (ruleSet) => {
   return [{ field: 'defaults.workingSpace', message: 'Choose a default Working Space amount: ¼ page, ½ page, 1 page or own page.' }];
 };
 
-/**
- * Every check a Rule Set must pass before it is saved. Add a check here when
- * the editor gains a section that can hold invalid input.
- */
+// Every check a Rule Set must pass before it is saved. Add a check here when
+// the editor gains a section that can hold invalid input.
 const checks: Check[] = [
   checkName,
   checkLabelForm,
@@ -116,7 +114,7 @@ const checks: Check[] = [
   checkDefaults,
 ];
 
-/** List what is wrong with a Rule Set; an empty list means it is valid. */
+// List what is wrong with a Rule Set; an empty list means it is valid.
 export function validateRuleSet(ruleSet: RuleSet, context: ValidateContext = {}): RuleSetError[] {
   return checks.flatMap((check) => check(ruleSet, context));
 }

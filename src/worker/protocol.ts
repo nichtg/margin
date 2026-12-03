@@ -12,7 +12,7 @@ export type EngineRequest =
       ruleSet: RuleSet;
       options: WorksheetOptions;
       reviewOverrides: ReviewOverrides;
-      /** An earlier Plan for this Source PDF: only re-render, don't detect again. */
+      // An earlier Plan for this Source PDF: only re-render, don't detect again.
       plan?: Plan;
     }
   | { id: number; kind: 'readText'; pdf: Uint8Array };

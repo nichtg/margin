@@ -6,7 +6,7 @@ import type { WorksheetOptions } from '../../src/engine';
 const visibleText = (html: string) =>
   html.replace(/<!--.*?-->/gs, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
-/** Text of the selected option in each select, and whether each checkbox is ticked. */
+// Text of the selected option in each select, and whether each checkbox is ticked.
 function chosen(html: string) {
   const selected = [...html.matchAll(/<option[^>]*\bselected\b[^>]*>([^<]*)</g)].map((m) => m[1].trim());
   const checked = [...html.matchAll(/<input[^>]*type="checkbox"[^>]*>/g)].map((m) => /\bchecked\b/.test(m[0]));

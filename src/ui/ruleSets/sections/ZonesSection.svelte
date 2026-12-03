@@ -7,7 +7,7 @@
 
   let { ruleSet = $bindable(), errors }: SectionProps = $props();
 
-  /** The sample's latest Plan, so Manual bands can start where Auto put its zones. */
+  // The sample's latest Plan, so Manual bands can start where Auto put its zones.
   let sample = $state.raw<{ plan: Plan | null; heights: number[] }>({ plan: null, heights: [] });
   // Typed End Marker text survives trying other modes while editing.
   // svelte-ignore state_referenced_locally

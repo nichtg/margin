@@ -1,6 +1,6 @@
 import { RuleSetLibrary, type KeyValueStore } from '../../ruleSets/library';
 
-/** Local storage, or (when the browser blocks it) a store that lasts only this visit. */
+// Local storage, or (when the browser blocks it) a store that lasts only this visit.
 function browserStore(): KeyValueStore {
   try {
     return localStorage;
@@ -10,5 +10,5 @@ function browserStore(): KeyValueStore {
   }
 }
 
-/** The one Rule Set library for this browser. */
+// The one Rule Set library for this browser.
 export const browserLibrary = new RuleSetLibrary(browserStore());

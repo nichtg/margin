@@ -5,15 +5,13 @@ export const UNREADABLE_MESSAGE =
   'This PDF has no text Margin can read — it is probably a scan. Margin can’t find Questions in scanned papers.';
 export const NO_QUESTIONS_MESSAGE = 'No Questions found — check your Rule Set';
 
-/**
- * Below this many visible characters per page, on average over the whole
- * document, a Source PDF counts as having almost no text. Judged on the whole
- * document, so pages that are mostly pasted images (under a short typed label,
- * or with none at all) don't make an otherwise readable file Unreadable.
- */
+// Below this many visible characters per page, on average over the whole
+// document, a Source PDF counts as having almost no text. Judged on the whole
+// document, so pages that are mostly pasted images (under a short typed label,
+// or with none at all) don't make an otherwise readable file Unreadable.
 const MIN_CHARS_PER_PAGE = 5;
 
-/** True for an Unreadable PDF: the document as a whole has almost no text. */
+// True for an Unreadable PDF: the document as a whole has almost no text.
 export function isUnreadable(pages: PdfTextPage[]): boolean {
   const chars = pages.reduce(
     (sum, page) => sum + page.items.reduce((n, item) => n + item.text.replace(/\s/g, '').length, 0),
@@ -22,9 +20,9 @@ export function isUnreadable(pages: PdfTextPage[]): boolean {
   return chars < MIN_CHARS_PER_PAGE * pages.length;
 }
 
-/** Lines a column needs, on each side, before a page counts as two-column. */
+// Lines a column needs, on each side, before a page counts as two-column.
 const MIN_COLUMN_LINES = 5;
-/** Left edges this close (points) count as one margin. */
+// Left edges this close (points) count as one margin.
 const MARGIN_TOLERANCE = 3;
 
 interface Segment {
@@ -33,12 +31,10 @@ interface Segment {
   y: number;
 }
 
-/**
- * Pages whose text lines cluster into two distinct left margins side by side:
- * a second margin near the middle of the page whose lines sit level with
- * lines of a column to its left. Both columns' lines must be long, so short
- * right-hand text such as "[5 marks]" doesn't count as a column.
- */
+// Pages whose text lines cluster into two distinct left margins side by side:
+// a second margin near the middle of the page whose lines sit level with
+// lines of a column to its left. Both columns' lines must be long, so short
+// right-hand text such as "[5 marks]" doesn't count as a column.
 export function twoColumnPages(pages: PdfTextPage[]): number[] {
   return pages.filter((page) => isTwoColumn(page)).map((page) => page.pageNumber);
 }
@@ -58,10 +54,8 @@ function isTwoColumn(page: PdfTextPage): boolean {
   return false;
 }
 
-/**
- * Runs of text on one baseline, split wherever a gap is wide enough to be a
- * gutter, so two columns' lines at the same height stay apart.
- */
+// Runs of text on one baseline, split wherever a gap is wide enough to be a
+// gutter, so two columns' lines at the same height stay apart.
 function lineSegments(page: PdfTextPage): Segment[] {
   const items = page.items.filter((i) => i.text.trim() !== '').sort((a, b) => a.y - b.y || a.x - b.x);
   const rows: (typeof items)[] = [];
@@ -86,7 +80,7 @@ function lineSegments(page: PdfTextPage): Segment[] {
   return segments;
 }
 
-/** Warnings about how the Source PDF is laid out. */
+// Warnings about how the Source PDF is laid out.
 export function layoutWarnings(pages: PdfTextPage[]): PlanWarning[] {
   const twoColumn = twoColumnPages(pages);
   if (twoColumn.length === 0) return [];

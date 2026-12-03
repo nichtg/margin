@@ -2,22 +2,22 @@ import type { LabelCandidate } from './questionLabels';
 import type { TextLine } from './textLines';
 import type { QuestionKind } from './types';
 
-/** The Sub-part styles a Rule Set can list. */
+// The Sub-part styles a Rule Set can list.
 export const SUB_PART_STYLES = ['(a)', 'a.', 'a)', '(i)', 'i.', '1.'] as const;
 
-/** A Sub-part marker that Margin accepted. */
+// A Sub-part marker that Margin accepted.
 export interface SubPartMarker {
-  /** The marker as printed, e.g. "(a)". */
+  // The marker as printed, e.g. "(a)".
   label: string;
-  /** The line it starts (or, for the first, may sit inside after the Question Label). */
+  // The line it starts (or, for the first, may sit inside after the Question Label).
   line: TextLine;
 }
 
 interface Found extends SubPartMarker {
   value: number;
-  /** Left edge, or null for a marker on the Question Label's line. */
+  // Left edge, or null for a marker on the Question Label's line.
   x: number | null;
-  /** Position among the Question's lines. */
+  // Position among the Question's lines.
   order: number;
 }
 
@@ -28,7 +28,7 @@ const romanValue = (numeral: string) => {
   return values.reduce((sum, v, k) => sum + (v < (values[k + 1] ?? 0) ? -v : v), 0);
 };
 
-/** Each style: a matcher for a marker at the start of text, and the marker's place in its sequence. */
+// Each style: a matcher for a marker at the start of text, and the marker's place in its sequence.
 const STYLES: Record<(typeof SUB_PART_STYLES)[number], { pattern: RegExp; value: (token: string) => number }> = {
   '(a)': { pattern: /^\(([a-z])\)(?=\s|$)/, value: letterValue },
   'a.': { pattern: /^([a-z])\.(?=\s|$)/, value: letterValue },
@@ -41,20 +41,18 @@ function letterValue(letter: string) {
   return letter.charCodeAt(0) - 96;
 }
 
-/** Markers of one level line up within this many points. */
+// Markers of one level line up within this many points.
 const LEVEL_TOLERANCE = 3;
 
-/**
- * Find a Question's Sub-parts and its kind. `lines` are the Question's
- * content lines in reading order, starting with its label line (or a heading
- * above it).
- *
- * A marker counts at the start of a line, or straight after the Question
- * Label on its line. For each style, line-start markers must sit at that
- * style's leftmost indent and number on from one another (the first may be
- * any value). Of the styles with at least two such markers, the outermost
- * level wins: the one furthest left, then the one that comes first.
- */
+// Find a Question's Sub-parts and its kind. `lines` are the Question's
+// content lines in reading order, starting with its label line (or a heading
+// above it).
+// 
+// A marker counts at the start of a line, or straight after the Question
+// Label on its line. For each style, line-start markers must sit at that
+// style's leftmost indent and number on from one another (the first may be
+// any value). Of the styles with at least two such markers, the outermost
+// level wins: the one furthest left, then the one that comes first.
 export function findSubParts(
   label: LabelCandidate,
   lines: TextLine[],
@@ -103,7 +101,7 @@ export function findSubParts(
 const OPTION_A = /^(?:\(A\)|A[.)])(?=\s|$)/;
 const OPTION_B = /(?:^|\s)(?:\(B\)|B[.)])(?=\s|$)/;
 
-/** An option list: a line starting "A." / "A)" / "(A)", then a "B" option on it or a later line. */
+// An option list: a line starting "A." / "A)" / "(A)", then a "B" option on it or a later line.
 function hasOptionList(texts: string[]): boolean {
   const first = texts.findIndex((t) => OPTION_A.test(t));
   return first >= 0 && texts.slice(first).some((t) => OPTION_B.test(t));

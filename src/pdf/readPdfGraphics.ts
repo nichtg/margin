@@ -1,6 +1,6 @@
 import { OPS, VerbosityLevel, getDocument } from './pdfjs';
 
-/** The bounding box of something painted on a page, in top-left page coordinates (points). */
+// The bounding box of something painted on a page, in top-left page coordinates (points).
 export interface PdfGraphic {
   kind: 'image' | 'path';
   left: number;
@@ -27,7 +27,7 @@ const IMAGE_OPS = new Set<number>([
   OPS.paintImageMaskXObjectGroup,
 ]);
 
-/** m applied first, then n. */
+// m applied first, then n.
 const compose = (n: Matrix, m: ArrayLike<number>): Matrix => [
   n[0] * m[0] + n[2] * m[1],
   n[1] * m[0] + n[3] * m[1],
@@ -39,10 +39,8 @@ const compose = (n: Matrix, m: ArrayLike<number>): Matrix => [
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-/**
- * Read where images and vector paths (rules, boxes, drawings) are painted on
- * each page. Clipping paths are not painted and are left out.
- */
+// Read where images and vector paths (rules, boxes, drawings) are painted on
+// each page. Clipping paths are not painted and are left out.
 export async function readPdfGraphics(bytes: Uint8Array): Promise<PdfGraphicsPage[]> {
   // Standard fonts are not needed to find graphics; skip the warning about them.
   const task = getDocument({ data: bytes.slice(), verbosity: VerbosityLevel.ERRORS });

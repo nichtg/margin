@@ -7,7 +7,7 @@
 
   interface Props {
     library: RuleSetLibrary;
-    /** A Rule Set already decoded (from a Share Link this page was opened with). */
+    // A Rule Set already decoded (from a Share Link this page was opened with).
     shared?: RuleSet;
     onImported: (entry: LibraryEntry) => void;
     onCancel: () => void;

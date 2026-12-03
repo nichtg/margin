@@ -5,7 +5,7 @@
 
   interface Props {
     library: RuleSetLibrary;
-    /** The student's own Rule Set being edited. */
+    // The student's own Rule Set being edited.
     id: string;
     onSaved: (ruleSet: RuleSet) => void;
     onCancel: () => void;

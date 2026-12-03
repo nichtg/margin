@@ -7,7 +7,7 @@ import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
 const LETTER: [number, number] = [612, 792];
 
-/** Three Questions on one US Letter page; label tops are 12pt above each baseline. */
+// Three Questions on one US Letter page; label tops are 12pt above each baseline.
 const threeQuestions = () =>
   makeSourcePdf({
     pageSize: LETTER,
@@ -71,7 +71,7 @@ describe('Working Space amount', () => {
   });
 });
 
-/** Blank space kept at the top, bottom and sides of each Worksheet page. */
+// Blank space kept at the top, bottom and sides of each Worksheet page.
 const MARGIN = 36;
 
 async function strokes(workingSpaceStyle: WorkingSpaceStyle, workingSpace: WorkingSpaceAmount = 'half') {
@@ -80,11 +80,9 @@ async function strokes(workingSpaceStyle: WorkingSpaceStyle, workingSpace: Worki
   return (await readPdfGraphics(worksheetPdf!)).map((p) => p.graphics.filter((g) => g.kind === 'path'));
 }
 
-/**
- * Where the Working Space is with ½ page on threeQuestions: one Question per
- * page, so it runs from the bottom of the Question (the margin plus its
- * height) down 396pt, between the side margins.
- */
+// Where the Working Space is with ½ page on threeQuestions: one Question per
+// page, so it runs from the bottom of the Question (the margin plus its
+// height) down 396pt, between the side margins.
 const halfPageSpaces = [38.75, 38.75, 218.75].map((h) => ({ left: MARGIN, right: 612 - MARGIN, top: MARGIN + h, bottom: MARGIN + h + 396 }));
 
 const inside = (g: { left: number; right: number; top: number; bottom: number }, r: typeof g) =>

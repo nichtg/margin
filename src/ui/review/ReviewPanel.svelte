@@ -7,20 +7,20 @@
   import { planSummary, rejectedReason, reviewOverlays, toggleOverride } from './review';
 
   interface Props {
-    /** The Source PDF; read again here only to draw its pages. */
+    // The Source PDF; read again here only to draw its pages.
     source: BatchSource;
     plan: Plan;
     overrides: ReviewOverrides;
-    /** Called with the student's changes; the Worksheet is rebuilt from them. */
+    // Called with the student's changes; the Worksheet is rebuilt from them.
     onchange: (overrides: ReviewOverrides) => void;
     onclose: () => void;
-    /** True while the Worksheet is being rebuilt. */
+    // True while the Worksheet is being rebuilt.
     rebuilding?: boolean;
   }
 
   let { source, plan, overrides, onchange, onclose, rebuilding = false }: Props = $props();
 
-  /** Pixels per point the pages are drawn at; CSS scales them to fit. */
+  // Pixels per point the pages are drawn at; CSS scales them to fit.
   const RENDER_SCALE = 1.5;
 
   let doc = $state.raw<PDFDocumentProxy | null>(null);

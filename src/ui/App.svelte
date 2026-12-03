@@ -17,19 +17,17 @@
   interface Row {
     name: string;
     item: BatchItem | null;
-    /** Object URL for this row's Worksheet, once built. */
+    // Object URL for this row's Worksheet, once built.
     url: string;
-    /** Kept (not its bytes) so the Worksheet can be rebuilt after Review. */
+    // Kept (not its bytes) so the Worksheet can be rebuilt after Review.
     source: File;
     overrides: ReviewOverrides;
     rebuilding: boolean;
   }
 
   let chosenRuleSet = $state.raw<RuleSet>(starterRuleSets[0]);
-  /**
-   * Per-Batch settings: reset to the Rule Set's defaults whenever another Rule
-   * Set is chosen. Working Space style is a Batch setting only, so it is kept.
-   */
+  // Per-Batch settings: reset to the Rule Set's defaults whenever another Rule
+  // Set is chosen. Working Space style is a Batch setting only, so it is kept.
   let batchOptions = $state<WorksheetOptions>(optionsFrom(starterRuleSets[0]));
   $effect(() => {
     const defaults = optionsFrom(chosenRuleSet);
@@ -41,9 +39,9 @@
   let error = $state('');
   let progress = $state<BatchProgress | null>(null);
   let rows = $state<Row[]>([]);
-  /** The Rule Set and settings the current results were built with. */
+  // The Rule Set and settings the current results were built with.
   let batchUsed: { ruleSet: RuleSet; options: WorksheetOptions } | null = null;
-  /** Index of the row open in Review, if any. */
+  // Index of the row open in Review, if any.
   let reviewing = $state<number | null>(null);
 
   const built = $derived(rows.filter((r) => r.item?.worksheetPdf));
@@ -80,7 +78,7 @@
     }
   }
 
-  /** Rebuild one Worksheet with the student's Review changes, from its existing Plan without detecting again. */
+  // Rebuild one Worksheet with the student's Review changes, from its existing Plan without detecting again.
   async function applyReview(i: number, overrides: ReviewOverrides) {
     const row = rows[i];
     if (!batchUsed || row.rebuilding) return;

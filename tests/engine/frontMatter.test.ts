@@ -5,7 +5,7 @@ import { readVisibleText } from '../support/visibleText';
 import { readPdfText } from '../../src/pdf/readPdfText';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
-/** A cover page, a formula sheet, then instructions above Question 1 on page 3. */
+// A cover page, a formula sheet, then instructions above Question 1 on page 3.
 const examPaper = () =>
   makeSourcePdf({
     pages: [

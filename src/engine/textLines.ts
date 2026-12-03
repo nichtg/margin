@@ -1,25 +1,23 @@
 import type { PdfTextPage } from '../pdf/readPdfText';
 
-/** One line of text on a Source PDF page, in top-left page coordinates (points). */
+// One line of text on a Source PDF page, in top-left page coordinates (points).
 export interface TextLine {
-  /** 1-based page number. */
+  // 1-based page number.
   page: number;
   text: string;
-  /** Left edge of the line's first item. */
+  // Left edge of the line's first item.
   x: number;
-  /** Baseline of the line. */
+  // Baseline of the line.
   baseline: number;
-  /** Approximate top of the line's tallest glyphs. */
+  // Approximate top of the line's tallest glyphs.
   top: number;
-  /** Approximate bottom of the line's descenders. */
+  // Approximate bottom of the line's descenders.
   bottom: number;
 }
 
-/**
- * Group pdf.js text items into lines: items on one page whose baselines
- * nearly coincide form a line, read left to right. Lines come back in reading
- * order (page, then top to bottom).
- */
+// Group pdf.js text items into lines: items on one page whose baselines
+// nearly coincide form a line, read left to right. Lines come back in reading
+// order (page, then top to bottom).
 export function groupTextLines(pages: PdfTextPage[]): TextLine[] {
   const lines: TextLine[] = [];
   for (const page of pages) {

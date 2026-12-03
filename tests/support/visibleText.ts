@@ -4,7 +4,7 @@ import { readPdfText, type PdfTextPage } from '../../src/pdf/readPdfText';
 type Matrix = [number, number, number, number, number, number];
 interface Rect { left: number; right: number; top: number; bottom: number }
 
-/** m applied first, then ctm. */
+// m applied first, then ctm.
 const compose = ([a1, b1, c1, d1, e1, f1]: Matrix, [a2, b2, c2, d2, e2, f2]: Matrix): Matrix => [
   a1 * a2 + c1 * b2,
   b1 * a2 + d1 * b2,
@@ -15,15 +15,13 @@ const compose = ([a1, b1, c1, d1, e1, f1]: Matrix, [a2, b2, c2, d2, e2, f2]: Mat
 ];
 const apply = ([a, b, c, d, e, f]: Matrix, x: number, y: number) => [a * x + c * y + e, b * x + d * y + f];
 
-/**
- * Text a reader can actually see on each page of a Worksheet. Worksheets
- * place cropped Source PDF regions as form XObjects, whose BBox clips the
- * rest of the source page; pdf.js still reports clipped text, so this keeps
- * only items whose baseline lies inside the clip of the top-level form that
- * drew them (a band's hidden text can land inside a neighbouring band's clip).
- * Items are matched to text-showing operators in drawing order by their text,
- * which holds for pdf-lib fixtures (one run per line).
- */
+// Text a reader can actually see on each page of a Worksheet. Worksheets
+// place cropped Source PDF regions as form XObjects, whose BBox clips the
+// rest of the source page; pdf.js still reports clipped text, so this keeps
+// only items whose baseline lies inside the clip of the top-level form that
+// drew them (a band's hidden text can land inside a neighbouring band's clip).
+// Items are matched to text-showing operators in drawing order by their text,
+// which holds for pdf-lib fixtures (one run per line).
 export async function readVisibleText(bytes: Uint8Array): Promise<PdfTextPage[]> {
   const pages = await readPdfText(bytes);
   const task = getDocument({ data: bytes.slice() });
@@ -53,7 +51,7 @@ export async function readVisibleText(bytes: Uint8Array): Promise<PdfTextPage[]>
 
 const TEXT_OPS = new Set<number>([OPS.showText, OPS.showSpacedText, OPS.nextLineShowText, OPS.nextLineSetSpacingShowText]);
 
-/** Each text-showing operator on a page, with the clip of the top-level form that holds it (if any). */
+// Each text-showing operator on a page, with the clip of the top-level form that holds it (if any).
 function textRuns(ops: { fnArray: number[]; argsArray: unknown[] }, pageHeight: number): { text: string; clip: Rect | null }[] {
   const runs: { text: string; clip: Rect | null }[] = [];
   let clip: Rect | null = null;

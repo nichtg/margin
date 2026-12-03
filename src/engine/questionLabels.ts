@@ -1,20 +1,20 @@
 import type { NumberStyle, QuestionNumber, RejectedReason, RuleSet } from './types';
 import type { TextLine } from './textLines';
 
-/** A piece of text that looks like a Question Label. */
+// A piece of text that looks like a Question Label.
 export interface LabelCandidate {
   line: TextLine;
   number: QuestionNumber;
   labelText: string;
-  /** True when the match starts its line. */
+  // True when the match starts its line.
   atLineStart: boolean;
-  /** Where the match starts in the line's text. */
+  // Where the match starts in the line's text.
   index: number;
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Wrap the number in the brackets or stop its number style asks for. */
+// Wrap the number in the brackets or stop its number style asks for.
 const STYLE: Record<Exclude<NumberStyle, 'roman'>, (n: string) => string> = {
   '1': (n) => n,
   '1.': (n) => `${n}\\.`,
@@ -22,7 +22,7 @@ const STYLE: Record<Exclude<NumberStyle, 'roman'>, (n: string) => string> = {
   '(1)': (n) => `\\(${n}\\)`,
 };
 
-/** A Roman numeral written with the given letters for 1, 5, 10, 50, 100, 500, 1000. */
+// A Roman numeral written with the given letters for 1, 5, 10, 50, 100, 500, 1000.
 function romanNumeral(letters: string): string {
   const [i, v, x, l, c, d, m] = letters;
   return (
@@ -30,7 +30,7 @@ function romanNumeral(letters: string): string {
     `(?:${x}${c}|${x}${l}|${l}?${x}{0,3})(?:${i}${x}|${i}${v}|${v}?${i}{0,3})`
   );
 }
-/** A Roman numeral, all upper case or all lower case. */
+// A Roman numeral, all upper case or all lower case.
 const ROMAN = `(?<roman>${romanNumeral('IVXLCDM')}|${romanNumeral('ivxlcdm')})`;
 const ROMAN_VALUES: Record<string, number> = { i: 1, v: 5, x: 10, l: 50, c: 100, d: 500, m: 1000 };
 
@@ -39,11 +39,9 @@ function romanValue(numeral: string): number {
   return values.reduce((sum, v, k) => sum + (v < (values[k + 1] ?? 0) ? -v : v), 0);
 }
 
-/**
- * Build the matcher for a Rule Set's Question Label form. Groups: `num`
- * (digits) or `roman`, and `suffix` (the letter suffix, when allowed; Roman
- * numerals take no suffix).
- */
+// Build the matcher for a Rule Set's Question Label form. Groups: `num`
+// (digits) or `roman`, and `suffix` (the letter suffix, when allowed; Roman
+// numerals take no suffix).
 function labelPattern(label: RuleSet['questionLabel']): RegExp {
   const words = label.words.map((w) => w.trim()).filter(Boolean).map(escape);
   const lead = words.length ? `(?:${words.join('|')})\\s*` : '';
@@ -57,7 +55,7 @@ function labelPattern(label: RuleSet['questionLabel']): RegExp {
   return new RegExp(`(?<![\\p{L}\\p{N}])${lead}${number}${trailing}(?=\\s|$)`, 'gu');
 }
 
-/** Compile the Rule Set's advanced pattern, which replaces the label form when set. */
+// Compile the Rule Set's advanced pattern, which replaces the label form when set.
 function compileAdvancedPattern(source: string): RegExp {
   try {
     return new RegExp(source, 'gu');
@@ -66,19 +64,17 @@ function compileAdvancedPattern(source: string): RegExp {
   }
 }
 
-/** "7", "07", "7a" become "7", "7", "7A"; anything else is not a Question number. */
+// "7", "07", "7a" become "7", "7", "7A"; anything else is not a Question number.
 function questionNumber(text: string | undefined): QuestionNumber | null {
   const m = /^(\d+)([A-Za-z]?)$/.exec(text ?? '');
   return m ? String(Number(m[1])) + m[2].toUpperCase() : null;
 }
 
-/**
- * Find every Question Label candidate in the lines, in reading order.
- *
- * With an advanced pattern, the Question number is its first capture group
- * (digits and an optional letter), or the first digits in the match when it
- * has no groups.
- */
+// Find every Question Label candidate in the lines, in reading order.
+// 
+// With an advanced pattern, the Question number is its first capture group
+// (digits and an optional letter), or the first digits in the match when it
+// has no groups.
 export function findLabelCandidates(lines: TextLine[], ruleSet: RuleSet): LabelCandidate[] {
   const advanced = ruleSet.questionLabel.advancedPattern?.trim();
   const pattern = advanced ? compileAdvancedPattern(advanced) : labelPattern(ruleSet.questionLabel);
@@ -102,10 +98,8 @@ export interface LabelDecision {
   rejected: { candidate: LabelCandidate; reason: RejectedReason }[];
 }
 
-/**
- * Accept candidates that start their line (when the Rule Set asks for that)
- * and follow on from the last accepted Question; the first may be any number.
- */
+// Accept candidates that start their line (when the Rule Set asks for that)
+// and follow on from the last accepted Question; the first may be any number.
 export function acceptInSequence(candidates: LabelCandidate[], ruleSet: RuleSet): LabelDecision {
   const decision: LabelDecision = { accepted: [], rejected: [] };
   let last: QuestionNumber | null = null;
@@ -128,7 +122,7 @@ const parse = (n: QuestionNumber) => {
 };
 const nextLetter = (letter: string) => (letter ? String.fromCharCode(letter.charCodeAt(0) + 1) : 'A');
 
-/** After N accept N+1 or NA; after NA accept NB or N+1. */
+// After N accept N+1 or NA; after NA accept NB or N+1.
 function followsOn(previous: QuestionNumber, next: QuestionNumber): boolean {
   const p = parse(previous);
   const n = parse(next);

@@ -5,7 +5,7 @@ import type { RuleSet } from '../engine';
 import { isRecord, ruleSetShapeErrors } from './shape';
 import { validateRuleSet } from './validate';
 
-/** Why a Share Link, Rule Set File or pasted text could not be read; the message is for the student. */
+// Why a Share Link, Rule Set File or pasted text could not be read; the message is for the student.
 export class RuleSetDecodeError extends Error {
   constructor(message: string) {
     super(message);
@@ -13,24 +13,20 @@ export class RuleSetDecodeError extends Error {
   }
 }
 
-/** The format version this Margin writes. */
+// The format version this Margin writes.
 export const CURRENT_FORMAT_VERSION = 1;
 
-/**
- * `migrations[n]` turns a format-version-n Rule Set into version n + 1. When
- * the Rule Set format changes, bump `CURRENT_FORMAT_VERSION` and add a step.
- */
+// `migrations[n]` turns a format-version-n Rule Set into version n + 1. When
+// the Rule Set format changes, bump `CURRENT_FORMAT_VERSION` and add a step.
 const migrations: Record<number, (old: Record<string, unknown>) => Record<string, unknown>> = {};
 
-/** Fragment key for a Share Link: `#rule-set=<codec><payload>`. */
+// Fragment key for a Share Link: `#rule-set=<codec><payload>`.
 const FRAGMENT_KEY = 'rule-set=';
-/** Codec tag: "1" = JSON, deflate-raw, base64url. */
+// Codec tag: "1" = JSON, deflate-raw, base64url.
 const CODEC_DEFLATE_BASE64URL = '1';
 
-/**
- * A Share Link for `ruleSet`, built on `base` (the app's address; defaults to
- * this page without its fragment).
- */
+// A Share Link for `ruleSet`, built on `base` (the app's address; defaults to
+// this page without its fragment).
 export async function encodeShareLink(ruleSet: RuleSet, base: string = currentPage()): Promise<string> {
   const url = new URL(base);
   const packed = await deflateRaw(JSON.stringify(ruleSet));
@@ -40,12 +36,12 @@ export async function encodeShareLink(ruleSet: RuleSet, base: string = currentPa
 
 const fragmentOf = (link: string) => (link.includes('#') ? link.slice(link.indexOf('#') + 1) : '');
 
-/** Whether `link` carries a Rule Set (it may still be broken: `decodeShareLink` says). */
+// Whether `link` carries a Rule Set (it may still be broken: `decodeShareLink` says).
 export function isShareLink(link: string): boolean {
   return fragmentOf(link).startsWith(FRAGMENT_KEY);
 }
 
-/** The Rule Set a Share Link carries. */
+// The Rule Set a Share Link carries.
 export async function decodeShareLink(link: string): Promise<RuleSet> {
   const hash = fragmentOf(link);
   if (!isShareLink(link)) {
@@ -93,12 +89,12 @@ function fromBase64Url(text: string): Uint8Array {
   return Uint8Array.from(binary, (c) => c.charCodeAt(0));
 }
 
-/** The contents of a Rule Set File: readable JSON. */
+// The contents of a Rule Set File: readable JSON.
 export function toFile(ruleSet: RuleSet): string {
   return JSON.stringify(ruleSet, null, 2) + '\n';
 }
 
-/** The Rule Set in a Rule Set File's contents (or pasted JSON). */
+// The Rule Set in a Rule Set File's contents (or pasted JSON).
 export function fromFile(text: string): RuleSet {
   let json: unknown;
   try {
@@ -109,10 +105,8 @@ export function fromFile(text: string): RuleSet {
   return toRuleSet(json);
 }
 
-/**
- * The Rule Set in whatever the student imports: a Share Link, a Rule Set
- * File's contents, or pasted JSON.
- */
+// The Rule Set in whatever the student imports: a Share Link, a Rule Set
+// File's contents, or pasted JSON.
 export async function fromAny(input: string): Promise<RuleSet> {
   const text = input.trim();
   if (!text) throw new RuleSetDecodeError('Paste a Share Link or the contents of a Rule Set File.');
@@ -123,7 +117,7 @@ export async function fromAny(input: string): Promise<RuleSet> {
 
 const NOT_MARGIN ="This isn't a Margin Rule Set. Choose a .margin.json file, or paste a Share Link or a Rule Set File's contents.";
 
-/** Migrate a decoded value to the current format and check it is a usable Rule Set. */
+// Migrate a decoded value to the current format and check it is a usable Rule Set.
 function toRuleSet(json: unknown): RuleSet {
   if (!isRecord(json) || !Number.isInteger(json.formatVersion) || (json.formatVersion as number) < 1) {
     throw new RuleSetDecodeError(NOT_MARGIN);
@@ -148,7 +142,7 @@ function toRuleSet(json: unknown): RuleSet {
 const unusable = (messages: string[]) =>
   new RuleSetDecodeError(`This Rule Set is damaged and can't be used. ${messages.join(' ')}`);
 
-/** `<name>.margin.json`, with characters that file systems refuse replaced by "-". */
+// `<name>.margin.json`, with characters that file systems refuse replaced by "-".
 export function ruleSetFileName(ruleSet: RuleSet): string {
   const safe = ruleSet.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').trim().replace(/\.+$/, '');
   return `${safe || 'Rule Set'}.margin.json`;

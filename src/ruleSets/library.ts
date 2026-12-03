@@ -2,7 +2,7 @@ import type { RuleSet } from '../engine';
 import { starterRuleSets } from './starters';
 import { validateRuleSet, type RuleSetError } from './validate';
 
-/** Thrown by `save` when a Rule Set fails validation; `errors` says what to fix. */
+// Thrown by `save` when a Rule Set fails validation; `errors` says what to fix.
 export class RuleSetInvalidError extends Error {
   constructor(readonly errors: RuleSetError[]) {
     super(errors.map((p) => p.message).join(' '));
@@ -10,7 +10,7 @@ export class RuleSetInvalidError extends Error {
   }
 }
 
-/** The part of browser local storage the library needs. */
+// The part of browser local storage the library needs.
 export interface KeyValueStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -19,11 +19,11 @@ export interface KeyValueStore {
 export interface LibraryEntry {
   id: string;
   ruleSet: RuleSet;
-  /** Starters are read-only: copy one to change it. */
+  // Starters are read-only: copy one to change it.
   readOnly: boolean;
 }
 
-/** What is kept in local storage. */
+// What is kept in local storage.
 interface Stored {
   version: 1;
   ruleSets: { id: string; ruleSet: RuleSet }[];
@@ -37,11 +37,9 @@ const starterEntries: readonly LibraryEntry[] = starterRuleSets.map((ruleSet, i)
   readOnly: true,
 }));
 
-/**
- * The student's Rule Sets, kept in browser local storage, plus the read-only
- * starters (always listed first). Entries handed out are copies: change one,
- * then pass it to `save`.
- */
+// The student's Rule Sets, kept in browser local storage, plus the read-only
+// starters (always listed first). Entries handed out are copies: change one,
+// then pass it to `save`.
 export class RuleSetLibrary {
   private own: { id: string; ruleSet: RuleSet }[];
 
@@ -60,7 +58,7 @@ export class RuleSetLibrary {
     return this.list().find((e) => e.id === id);
   }
 
-  /** Add a new Rule Set that starts with the "Question N" starter's rules. */
+  // Add a new Rule Set that starts with the "Question N" starter's rules.
   create(name: string): LibraryEntry {
     const ruleSet = structuredClone(starterRuleSets[0]);
     ruleSet.name = this.uniqueName(name.trim() || 'New Rule Set');
@@ -68,7 +66,7 @@ export class RuleSetLibrary {
     return this.add(ruleSet);
   }
 
-  /** Replace one of the student's Rule Sets (all of it, name included). */
+  // Replace one of the student's Rule Sets (all of it, name included).
   save(id: string, ruleSet: RuleSet): LibraryEntry {
     const index = this.ownIndex(id);
     const errors = this.validate(id, ruleSet);
@@ -78,7 +76,7 @@ export class RuleSetLibrary {
     return ownEntry(id, ruleSet);
   }
 
-  /** What would stop `save(id, ruleSet)`; empty when it would succeed. */
+  // What would stop `save(id, ruleSet)`; empty when it would succeed.
   validate(id: string, ruleSet: RuleSet): RuleSetError[] {
     const takenNames = this.list().filter((e) => e.id !== id).map((e) => e.ruleSet.name);
     return validateRuleSet(ruleSet, { takenNames });
@@ -89,7 +87,7 @@ export class RuleSetLibrary {
     this.persist();
   }
 
-  /** Add a copy of a Rule Set (a starter or the student's own) under a new name. */
+  // Add a copy of a Rule Set (a starter or the student's own) under a new name.
   copy(id: string): LibraryEntry {
     const source = this.require(id);
     const ruleSet = structuredClone(source.ruleSet);
@@ -97,16 +95,14 @@ export class RuleSetLibrary {
     return this.add(ruleSet);
   }
 
-  /** The Rule Set (starter or the student's own) called `name`, if any. */
+  // The Rule Set (starter or the student's own) called `name`, if any.
   findByName(name: string): LibraryEntry | undefined {
     return this.list().find((e) => e.ruleSet.name.trim() === name.trim());
   }
 
-  /**
-   * Add a Rule Set from a Share Link or Rule Set File. When its name is taken,
-   * "keep-both" adds it as `name (2)`; "replace" overwrites the student's own
-   * Rule Set of that name (a starter is never replaced, so both are kept).
-   */
+  // Add a Rule Set from a Share Link or Rule Set File. When its name is taken,
+  // "keep-both" adds it as `name (2)`; "replace" overwrites the student's own
+  // Rule Set of that name (a starter is never replaced, so both are kept).
   import(ruleSet: RuleSet, onNameTaken: 'keep-both' | 'replace' = 'keep-both'): LibraryEntry {
     const taken = this.findByName(ruleSet.name);
     if (taken && onNameTaken === 'replace' && !taken.readOnly) {
@@ -118,7 +114,7 @@ export class RuleSetLibrary {
     return this.add(named);
   }
 
-  /** `name`, or `name (2)`, `name (3)`, … whichever no Rule Set in the library uses yet. */
+  // `name`, or `name (2)`, `name (3)`, … whichever no Rule Set in the library uses yet.
   uniqueName(name: string): string {
     const taken = new Set(this.list().map((e) => e.ruleSet.name));
     let candidate = name;
