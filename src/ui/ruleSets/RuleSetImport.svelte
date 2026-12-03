@@ -3,6 +3,7 @@
   import { fromAny, fromFile } from '../../ruleSets/codec';
   import type { LibraryEntry, RuleSetLibrary } from '../../ruleSets/library';
   import RuleSetSummary from './RuleSetSummary.svelte';
+  import { takeFiles } from '../files';
 
   interface Props {
     library: RuleSetLibrary;
@@ -32,9 +33,7 @@
   }
 
   function onPickFile(event: Event) {
-    const input = event.currentTarget as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
+    const [file] = takeFiles(event);
     if (file) read(async () => fromFile(await file.text()));
   }
 

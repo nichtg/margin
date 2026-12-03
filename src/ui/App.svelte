@@ -10,6 +10,7 @@
   import BatchSettings from './BatchSettings.svelte';
   import ReviewPanel from './review/ReviewPanel.svelte';
   import { planSummary } from './review/review';
+  import { download, takeFiles } from './files';
 
   const engine = new EngineClient();
 
@@ -103,10 +104,7 @@
         rows.flatMap((r) => (r.item ? [r.item] : [])),
         new Date(),
       );
-      const url = URL.createObjectURL(new Blob([zip.bytes as Uint8Array<ArrayBuffer>], { type: 'application/zip' }));
-      const a = Object.assign(document.createElement('a'), { href: url, download: zip.fileName });
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 0);
+      download(zip.bytes, 'application/zip', zip.fileName);
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     } finally {
@@ -139,9 +137,7 @@
   }
 
   function onPick(event: Event) {
-    const input = event.currentTarget as HTMLInputElement;
-    process([...(input.files ?? [])]);
-    input.value = '';
+    process(takeFiles(event));
   }
 
   onDestroy(() => {

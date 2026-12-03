@@ -6,6 +6,7 @@
   import type { RuleSetError } from '../../ruleSets/validate';
   import { EngineClient } from '../../worker/engineClient';
   import { dragBand, previewOverlays } from './preview';
+  import { takeFiles } from '../files';
 
   interface Props {
     /** The editor's draft; dragging a Manual band edits it. */
@@ -51,9 +52,7 @@
   }
 
   async function pick(event: Event) {
-    const input = event.currentTarget as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
+    const [file] = takeFiles(event);
     if (!file) return;
     await clear();
     try {

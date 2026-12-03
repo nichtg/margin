@@ -5,6 +5,7 @@
   import RuleSetImport from './RuleSetImport.svelte';
   import { onMount } from 'svelte';
   import { decodeShareLink, encodeShareLink, isShareLink, ruleSetFileName, toFile } from '../../ruleSets/codec';
+  import { download } from '../files';
 
   interface Props {
     library: RuleSetLibrary;
@@ -106,13 +107,7 @@
   }
 
   function saveToFile() {
-    const blob = new Blob([toFile(selected.ruleSet)], { type: 'application/json' });
-    const a = Object.assign(document.createElement('a'), {
-      href: URL.createObjectURL(blob),
-      download: ruleSetFileName(selected.ruleSet),
-    });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 0);
+    download(toFile(selected.ruleSet), 'application/json', ruleSetFileName(selected.ruleSet));
   }
 
   function imported(id: string) {
