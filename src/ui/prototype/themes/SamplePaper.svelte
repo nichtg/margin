@@ -23,6 +23,9 @@
     ],
   };
 
+  // Text-style arrows: without the variation selector, some fonts draw them as coloured emoji.
+  const arrows = String.fromCharCode(0x2191, 0xfe0e, 0x20, 0x2193, 0xfe0e);
+
   let el: HTMLElement;
   // Arrow keys move a band half a percent at a time, the same step as dragging.
   function nudge(which: 'top' | 'bottom') {
@@ -87,7 +90,7 @@
     <button
       class="grip"
       aria-label="Top ignore zone, {top}%"
-      use:tooltip={{ text: 'Drag to resize the top ignore zone', keys: '↑ ↓' }}
+      use:tooltip={{ text: 'Drag to resize the top ignore zone', keys: arrows }}
       onpointerdown={drag('top')}
       onkeydown={nudge('top')}
     ></button>
@@ -97,7 +100,7 @@
     <button
       class="grip"
       aria-label="Bottom ignore zone, {bottom}%"
-      use:tooltip={{ text: 'Drag to resize the bottom ignore zone', keys: '↑ ↓' }}
+      use:tooltip={{ text: 'Drag to resize the bottom ignore zone', keys: arrows }}
       onpointerdown={drag('bottom')}
       onkeydown={nudge('bottom')}
     ></button>
@@ -151,8 +154,8 @@
     padding: 1.6cqi 2cqi;
     margin: 0 -2cqi 3.2cqi;
     border-radius: 1cqi;
-    outline: 2px solid var(--accent);
-    background: color-mix(in srgb, var(--highlight) 14%, transparent);
+    /* A thin graphite outline and no fill: yellow is kept for the selected question in the Editor. */
+    outline: 1px solid var(--accent);
   }
   .tag {
     position: absolute;
@@ -217,9 +220,10 @@
     bottom: 0;
     border-top: 1.5px solid var(--control);
   }
+  /* Just right of the grip, in the gap between the running header's two sides, so it never covers their text. */
   .zlabel {
     position: absolute;
-    right: 8px;
+    left: calc(50% + 32px);
     padding: 2px 8px;
     background: var(--raised);
     border-radius: 999px;

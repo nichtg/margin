@@ -1,4 +1,4 @@
-/* PROTOTYPE, throwaway: round 5. One mixed theme (warm paper + academic serif); variants differ only in accent. Graphite (A) is the default. */
+/* PROTOTYPE, throwaway: round 6. One mixed theme (warm paper + academic serif); variants differ only in accent. Graphite (A) is the default. */
 
 :root {
   /* Surfaces: warm, never pure white, to cut glare. */
@@ -8,6 +8,8 @@
   --sunken: #ebe6da;
   --paper: #fffdf9;
   --ink: #23201b;
+  /* Secondary ink: borders of hovered secondary controls, 9:1 on surfaces. */
+  --ink-2: #4a443a;
   /* Muted text passes 4.5:1 on every surface, including --sunken. */
   --muted: #615b50;
   --line: #e0d9ca;
@@ -133,10 +135,10 @@ label,
     box-shadow var(--fast) var(--ease-out),
     background-color var(--fast);
 }
-/* Hover lifts the button and lightens its fill, so it reads on a near-black accent too. */
+/* Hover darkens the fill and lifts the button 1px; lightening towards grey made it look disabled. */
 .btn:hover {
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--accent) 72%, white), color-mix(in srgb, var(--accent) 86%, white));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), var(--e2);
+  background: var(--accent-hover);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), var(--e2);
   transform: translateY(-1px);
 }
 .btn:active {
@@ -145,7 +147,9 @@ label,
   transform: translateY(0);
 }
 .btn:disabled,
-.btn[aria-disabled='true'] {
+.btn[aria-disabled='true'],
+.btn:disabled:hover,
+.btn[aria-disabled='true']:hover {
   background: var(--sunken);
   border-color: var(--line-strong);
   color: var(--muted);
@@ -167,7 +171,7 @@ label,
 }
 .btn.ghost:hover {
   background: var(--paper);
-  border-color: var(--control);
+  border-color: var(--ink-2);
   box-shadow: var(--e2);
   transform: translateY(-1px);
 }
@@ -177,7 +181,9 @@ label,
   transform: none;
 }
 .btn.ghost:disabled,
-.btn.ghost[aria-disabled='true'] {
+.btn.ghost[aria-disabled='true'],
+.btn.ghost:disabled:hover,
+.btn.ghost[aria-disabled='true']:hover {
   background: var(--sunken);
   border-color: var(--line);
   color: var(--muted);
@@ -510,6 +516,9 @@ select.f-input {
   transition:
     background-color var(--fast),
     border-color var(--fast);
+}
+.f-toggles button.word {
+  font-family: var(--font-ui);
 }
 .f-toggles button:hover {
   border-color: var(--control);

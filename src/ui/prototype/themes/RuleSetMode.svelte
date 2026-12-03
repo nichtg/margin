@@ -138,6 +138,7 @@
     min-height: 0;
     display: grid;
     grid-template-columns: 380px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
   }
   .side {
     overflow: auto;
@@ -148,6 +149,7 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+    min-height: 0;
     background: var(--sunken);
   }
   /* Same 52px band as the first settings row on the left, so both rules line up. */
@@ -238,7 +240,9 @@
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(220px, 0.8fr);
+    /* The preview gets a fixed, real-size column (the page draws at about 360px, as in the full editor), never a shrunken one. */
+    grid-template-columns: minmax(300px, 1fr) 400px;
+    grid-template-rows: minmax(0, 1fr);
   }
   .dfields {
     overflow: auto;

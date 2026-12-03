@@ -67,10 +67,14 @@
       grid-column: 1 / -1;
     }
   }
+  /* Narrow panels keep one row of four: columns size to their labels, with tighter padding. */
   @container (max-width: 320px) {
     .amounts {
-      grid-auto-flow: row;
-      grid-template-columns: 1fr 1fr;
+      grid-auto-columns: auto;
+    }
+    .amounts button {
+      padding: 0 4px;
+      font-size: 12px;
     }
   }
   .styles {

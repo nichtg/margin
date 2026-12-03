@@ -69,11 +69,11 @@
   const bad = $derived(files.filter((f) => f.fail));
   const good = $derived(files.filter((f) => !f.fail));
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-  // What the download button can't include, said in the tooltip.
+  // What the download button skips, said in its tooltip.
   const left = $derived(
     bad.every((f) => f.fail === 'none' || f.fail === 'scan')
-      ? `${plural(bad.length, 'paper needs', 'papers need')} questions marked first`
-      : `${plural(bad.length, 'paper needs', 'papers need')} you first`,
+      ? `Skips ${plural(bad.length, 'paper that needs', 'papers that need')} questions marked.`
+      : `Skips ${plural(bad.length, 'paper that needs', 'papers that need')} you first.`,
   );
 
   let active = $state(0);
@@ -82,6 +82,16 @@
   let split = $state(true);
   let tool = $state<'select' | 'move' | 'split'>('select');
   const current = $derived(files[active] ?? files[0]);
+  // Why the Editor's tools are off while a failure card fills the canvas. Said inline, since tooltips don't show on touch.
+  const offReason = $derived(
+    current.fail === 'none' || current.fail === 'scan'
+      ? 'Editor tools and download turn on once questions are marked'
+      : 'Nothing to edit until Margin can open this file',
+  );
+
+  // MockPage shows questions 1 to 3 on its first page and 4 to 6 on its second; 2 and 5 have no sub-parts.
+  const hasParts = (q: number) => q % 3 !== 2;
+  const warnings: Record<number, string> = { 4: 'Question 4 runs across a page break. Check where it ends.' };
 
   // Each screen opens on its first paper; in "errors" that is a failure, so the failure panel shows.
   $effect(() => {
@@ -187,7 +197,7 @@
     {#if !empty || processing}
       <div class="bar-chip"><RuleSetChip kind="bar" bind:open={menu} {onedit} /></div>
       <div class="actions" in:fade={{ duration: ms(200) }}>
-        <button class="btn ghost small add" aria-label="Add PDFs" use:tooltip={{ text: 'Add PDFs to this batch', keys: 'Ctrl+O' }}>
+        <button class="btn ghost small add" aria-label="Add PDFs" use:tooltip={{ text: 'Add PDFs to this batch' }}>
           <Icon name="file-plus" size={18} /><span class="wide-only">Add PDFs</span>
         </button>
         {#if processing}
@@ -234,6 +244,7 @@
               </li>
             {/each}
           </ul>
+          <p class="pwhy">Download turns on when all {small.length} papers are done.</p>
         </div>
       </main>
     {/if}
@@ -269,7 +280,9 @@
           <span class="dot" class:warn={current.warn} class:bad={!!current.fail}></span>
           <span class="pk-text">
             <span class="pk-name"><FileName name={current.name} /></span>
-            <span class="pk-note" class:reason={!!current.fail}>{current.fail ? fixes[current.fail].reason : current.note}</span>
+            <span class="pk-note" class:reason={!!current.fail} class:busy={rebuilding && !current.fail}>
+              {current.fail ? fixes[current.fail].reason : rebuilding ? `Rebuilding ${good.length} worksheets…` : current.note}
+            </span>
           </span>
           <span class="pk-pos">{active + 1} of {files.length}</span>
           <Icon name="chevron-down" size={18} />
@@ -299,10 +312,10 @@
             {#each tools as t (t.k)}
               <button
                 class="tool"
-                class:on={tool === t.k}
-                aria-pressed={tool === t.k}
+                class:on={tool === t.k && !current.fail}
+                aria-pressed={tool === t.k && !current.fail}
                 aria-label={t.text}
-                disabled={!!current.fail && t.k !== 'select'}
+                disabled={!!current.fail}
                 use:tooltip={{ text: t.text, keys: t.keys }}
                 onclick={() => (tool = t.k)}
               >
@@ -312,11 +325,11 @@
           </div>
           <div class="grow"></div>
           <div class="zoomer edit-only">
-            <button class="tool" onclick={() => (zoom = Math.max(50, zoom - 10))} aria-label="Zoom out" use:tooltip={{ text: 'Zoom out', keys: '−' }}>
+            <button class="tool" disabled={!!current.fail} onclick={() => (zoom = Math.max(50, zoom - 10))} aria-label="Zoom out" use:tooltip={{ text: 'Zoom out', keys: '−' }}>
               <Icon name="minus" size={18} />
             </button>
-            <span class="zoom" aria-live="polite">{zoom}%</span>
-            <button class="tool" onclick={() => (zoom = Math.min(200, zoom + 10))} aria-label="Zoom in" use:tooltip={{ text: 'Zoom in', keys: '+' }}>
+            <span class="zoom" class:off={!!current.fail} aria-live="polite">{zoom}%</span>
+            <button class="tool" disabled={!!current.fail} onclick={() => (zoom = Math.min(200, zoom + 10))} aria-label="Zoom in" use:tooltip={{ text: 'Zoom in', keys: '+' }}>
               <Icon name="plus" size={18} />
             </button>
           </div>
@@ -329,12 +342,20 @@
         <div class="canvas" onclick={canvasClick}>
           {#if current.fail}
             {#key current.name}
-              <div in:fade={{ duration: ms(200) }} class="fail-wrap">
-                <FailurePanel kind={current.fail} name={current.name} pages={current.fail === 'scan' ? 8 : 6} ready={good.length} />
+              <!-- "No questions found": the readable source pages sit beside the card (below it when narrow), so it is clear the text is there. -->
+              <div in:fade={{ duration: ms(200) }} class="fail-stack" class:with-pages={current.fail === 'none'}>
+                <div class="fail-wrap">
+                  <FailurePanel kind={current.fail} name={current.name} pages={current.fail === 'scan' ? 8 : 6} ready={good.length} />
+                </div>
+                {#if current.fail === 'none'}
+                  <div class="side-pages" aria-label="Source PDF pages">
+                    {#each [1, 4] as first (first)}<MockPage mode="source" {first} />{/each}
+                  </div>
+                {/if}
               </div>
             {/key}
           {:else}
-            <div class="rebuild-anchor" role="status">
+            <div class="rebuild-anchor" aria-hidden="true">
               {#if rebuilding}
                 <div class="rebuild" transition:fly={{ y: -6, duration: ms(180), easing: cubicOut }}>
                   <span class="spin"><Icon name="refresh" size={16} /></span>Rebuilding {good.length} worksheets…
@@ -352,7 +373,7 @@
         </div>
         <div class="status">
           {#if current.fail}
-            <span>{fixes[current.fail].reason} · {current.name}</span>
+            <span>{offReason}</span>
           {:else}
             <span>Page 1 of 4 · 6 questions · working space adds 3 pages</span>
           {/if}
@@ -371,13 +392,19 @@
                 <h2 class="band-title">Question {selected}</h2>
               </div>
               <div class="group">
-                <div class="row">
-                  <span id="split-label">Split at sub-parts</span>
-                  <button class="f-switch" class:on={split} role="switch" aria-checked={split} aria-labelledby="split-label" onclick={() => (split = !split)}></button>
-                </div>
+                {#if hasParts(selected)}
+                  <div class="row">
+                    <span id="split-label">Split at sub-parts</span>
+                    <button class="f-switch" class:on={split} role="switch" aria-checked={split} aria-labelledby="split-label" onclick={() => (split = !split)}></button>
+                  </div>
+                {:else}
+                  <p class="muted none">No sub-parts in this question.</p>
+                {/if}
               </div>
-              <div class="label pad">Warnings</div>
-              <div class="callout"><Icon name="alert" size={16} /><span>Question 4 runs across a page break. Check where it ends.</span></div>
+              {#if warnings[selected]}
+                <div class="label pad">Warnings</div>
+                <div class="callout"><Icon name="alert" size={16} /><span>{warnings[selected]}</span></div>
+              {/if}
               <div class="group discard">
                 <button class="btn ghost small danger full"><Icon name="trash" size={16} />Not a question</button>
               </div>
@@ -387,11 +414,17 @@
               <div class="band">
                 <h2 class="band-title">Batch settings</h2>
               </div>
-              <p class="isub">Applies to all {good.length} worksheets. Changing a setting rebuilds them.</p>
+              <p class="isub" role="status">
+                {#if rebuilding}
+                  <span class="busy"><span class="spin"><Icon name="refresh" size={14} /></span>Rebuilding {good.length} worksheets…</span>
+                {:else}
+                  Applies to all {good.length} worksheets. Changing a setting rebuilds them.
+                {/if}
+              </p>
               <div class="group">
                 <BatchPanel onchange={rebuild} />
               </div>
-              <p class="hint-select"><Icon name="pointer" size={16} />Select a question on the page to adjust just that one.</p>
+              <p class="hint-select"><Icon name="pointer" size={16} />Select a question on the page to see its sub-parts and warnings.</p>
             {/if}
           </div>
         {/key}
@@ -538,6 +571,8 @@
     flex: 1;
     display: grid;
     grid-template-columns: 264px minmax(0, 1fr) 280px;
+    /* One row that fills the shell, so the canvas scrolls inside it and the page itself never scrolls. */
+    grid-template-rows: minmax(0, 1fr);
     min-height: 0;
   }
   .files,
@@ -621,6 +656,7 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+    min-height: 0;
     background: var(--sunken);
   }
   .tools {
@@ -827,15 +863,10 @@
     text-decoration-color: currentColor;
   }
 
-  /* Tablet: narrower side panels, so file names wrap to a second line rather than lose the part that tells them apart. */
+  /* Tablet: narrower side panels. File names stay on one line and truncate in the middle, so "… Sem 1.pdf" stays whole. */
   @media (max-width: 75rem) {
-    .files .fname :global(.mid) {
-      display: block;
-      white-space: normal;
-      text-wrap: balance;
-    }
     .work {
-      grid-template-columns: 232px minmax(0, 1fr) 248px;
+      grid-template-columns: 240px minmax(0, 1fr) 256px;
     }
     .wide-only {
       display: none;
@@ -1065,8 +1096,67 @@
   .canvas {
     position: relative;
   }
+  .fail-stack,
   .fail-wrap {
-    height: 100%;
+    min-height: 100%;
+  }
+  .canvas {
+    container-type: inline-size;
+  }
+  .fail-stack.with-pages {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .with-pages .fail-wrap,
+  .with-pages .fail-wrap :global(.wrap) {
+    min-height: 0;
+    width: 100%;
+  }
+  .side-pages {
+    width: min(360px, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  /* Room for both: the card on the left stays in view while the pages beside it scroll. */
+  @container (min-width: 800px) {
+    .fail-stack.with-pages {
+      display: grid;
+      grid-template-columns: minmax(0, 28rem) 320px;
+      justify-content: center;
+      align-items: start;
+      gap: 32px;
+    }
+    .with-pages .fail-wrap {
+      position: sticky;
+      top: 0;
+    }
+    .with-pages .fail-wrap :global(.wrap) {
+      padding: 0;
+    }
+  }
+  .zoom.off {
+    color: color-mix(in srgb, var(--muted) 55%, transparent);
+  }
+  .pwhy {
+    margin: 16px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .busy {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .none {
+    margin: 0;
+    font-size: 14px;
   }
   .pages.dim {
     opacity: 0.5;
@@ -1210,10 +1300,50 @@
       display: none;
     }
     .toast {
-      left: 16px;
-      right: 16px;
-      bottom: 16px;
+      padding: 12px 16px 16px;
+    }
+    .tact .btn {
+      flex: 1;
+    }
+    /* Phones scroll the work area under a fixed header, so the cue sits just below it rather than half under it. */
+    .rebuild {
+      margin-top: 8px;
+    }
+  }
+  /* Tablet and phone: the ZIP message is a bar under the workspace, in the page flow, so it covers no action. */
+  @media (max-width: 75rem) {
+    .toast {
+      position: static;
+      flex: none;
       width: auto;
+      align-items: flex-start;
+      border-width: 1px 0 0;
+      border-radius: 0;
+      box-shadow: 0 -8px 24px -12px rgb(60 45 20 / 0.25);
+    }
+  }
+  @media (max-width: 75rem) and (min-width: 40.01rem) {
+    .toast {
+      align-items: center;
+      padding: 12px 16px 12px 24px;
+    }
+    .tbody {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 24px;
+      align-items: center;
+    }
+    .ttitle {
+      margin: 0;
+    }
+    .ttext {
+      grid-column: 1;
+      margin: 0;
+    }
+    .tact {
+      grid-column: 2;
+      grid-row: 1 / 3;
     }
   }
 </style>

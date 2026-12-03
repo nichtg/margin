@@ -1,4 +1,5 @@
-// PROTOTYPE, throwaway: a delayed tooltip for icon buttons. It shows after 400ms on mouse hover or keyboard focus, never on touch.
+// PROTOTYPE, throwaway: a delayed tooltip for icon buttons. It shows after 400ms on mouse hover or keyboard focus.
+// Never on touch screens ((hover: none)): there it would cover what the finger just tapped, so disabled actions say why inline.
 export interface Tip {
   text: string;
   keys?: string;
@@ -6,6 +7,7 @@ export interface Tip {
 }
 
 const DELAY = 400;
+const touchOnly = () => matchMedia('(hover: none)').matches;
 
 export function tooltip(node: HTMLElement, tip: Tip) {
   let current = tip;
@@ -56,10 +58,10 @@ export function tooltip(node: HTMLElement, tip: Tip) {
   }
 
   function enter(e: PointerEvent) {
-    if (e.pointerType === 'mouse') later();
+    if (e.pointerType === 'mouse' && !touchOnly()) later();
   }
   function focus() {
-    if (node.matches(':focus-visible')) later();
+    if (node.matches(':focus-visible') && !touchOnly()) later();
   }
   function key(e: KeyboardEvent) {
     if (e.key === 'Escape') hide();

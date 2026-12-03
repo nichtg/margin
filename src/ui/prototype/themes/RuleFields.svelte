@@ -24,7 +24,12 @@
 
   let name = $state('NUS Past Year (Question N)');
   let words = $state('Question, Q');
-  let after = $state<string[]>(['nothing', '.']);
+  let after = $state<string[]>(['.']);
+  // "nothing" excludes the symbols: picking it clears them, and picking a symbol clears it.
+  function pickAfter(p: string) {
+    if (p === 'nothing') after = after.includes(p) ? [] : ['nothing'];
+    else after = flip(after.filter((x) => x !== 'nothing'), p);
+  }
   let letter = $state(false);
   let lineStart = $state(true);
   let partStyles = $state<string[]>(['(a)', '(i)']);
@@ -74,7 +79,7 @@
               <span class="f-label" id="after-n">After the number</span>
               <div class="f-toggles" role="group" aria-labelledby="after-n">
                 {#each ['nothing', ':', '.', ')', '-'] as p (p)}
-                  <button aria-pressed={after.includes(p)} onclick={() => (after = flip(after, p))}>{p}</button>
+                  <button class:word={p === 'nothing'} aria-pressed={after.includes(p)} onclick={() => pickAfter(p)}>{p}</button>
                 {/each}
               </div>
             </div>

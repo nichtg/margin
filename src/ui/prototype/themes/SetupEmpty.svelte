@@ -66,10 +66,8 @@
         <div class="sbody">
           <div class="shead">
             <h2>Rule set</h2>
-            <div class="sact">
-              <RuleSetChip kind="change" bind:open={menu} {onedit} />
-              <button class="btn ghost small wide-only" onclick={onedit}><Icon name="edit" size={16} />Edit</button>
-            </div>
+            <!-- Edit lives in the menu only (Q32), so each flow has one way in. -->
+            <RuleSetChip kind="change" bind:open={menu} {onedit} />
           </div>
           <p class="rs-name">NUS Past Year (Question N)</p>
           <p class="rs-sum">
@@ -104,7 +102,6 @@
     <div class="rsline">
       <span class="muted using">Using</span>
       <RuleSetChip kind="big" bind:open={menu} {onedit} />
-      <button class="btn ghost wide-only" onclick={onedit}><Icon name="edit" size={16} />Edit</button>
     </div>
     {@render noEdit()}
     {@render drop('roomy')}
@@ -125,7 +122,7 @@
     <div class="cmain">
       <div class="intro">
         <h1>Drop in your papers</h1>
-        <p class="muted">Margin finds each question with the rule set on the left and adds working space under it.</p>
+        <p class="muted">Margin finds each question with your rule set and adds working space under it.</p>
       </div>
       {@render drop('roomy')}
       <div class="cbatch">
@@ -179,11 +176,39 @@
     width: min(40rem, 100%);
     padding: 56px 24px;
   }
+  /* The compact zone is one row, illustration first, so the set-up card fits a laptop screen without losing it. */
   .drop.compact {
-    padding: 24px 24px 22px;
+    display: grid;
+    grid-template-columns: auto auto auto auto;
+    grid-template-areas:
+      'sheets big or btn'
+      'sheets hint or btn';
+    justify-content: center;
+    align-items: center;
+    column-gap: 20px;
+    row-gap: 4px;
+    padding: 20px 24px;
     border-radius: var(--radius);
     box-shadow: none;
     background: var(--raised);
+  }
+  .compact .sheets {
+    grid-area: sheets;
+  }
+  .compact .big {
+    grid-area: big;
+    align-self: end;
+  }
+  .compact .hint {
+    grid-area: hint;
+    align-self: start;
+  }
+  .compact .or {
+    grid-area: or;
+  }
+  .compact .btn {
+    grid-area: btn;
+    margin: 0;
   }
   .drop:hover {
     border-color: var(--ink);
@@ -217,8 +242,9 @@
     margin-bottom: 16px;
   }
   .compact .sheets {
-    transform: scale(0.75);
-    margin: -8px 0 4px;
+    width: 40px;
+    height: 50px;
+    margin: 0 8px 0 4px;
   }
   .s {
     position: absolute;
@@ -277,11 +303,11 @@
 
   /* A: set-up card. */
   .a {
-    padding: 40px 24px 64px;
+    padding: 24px 24px 48px;
   }
   .a-title {
     text-align: center;
-    margin-bottom: 24px;
+    margin-bottom: 16px;
   }
   .card {
     list-style: none;
@@ -297,7 +323,7 @@
     display: grid;
     grid-template-columns: 28px minmax(0, 1fr);
     gap: 16px;
-    padding: 24px 28px;
+    padding: 20px 28px;
   }
   .step + .step {
     border-top: 1px solid var(--line);
@@ -328,10 +354,6 @@
   .shead h2 {
     margin: 0;
     font: inherit;
-  }
-  .sact {
-    display: flex;
-    gap: 8px;
   }
   .rs-name {
     margin: 0 0 4px;
@@ -455,11 +477,8 @@
     .step {
       padding-block: 16px;
     }
-    .compact .sheets {
-      display: none;
-    }
     .drop.compact {
-      padding: 20px 24px;
+      padding-block: 16px;
     }
   }
 
@@ -490,7 +509,8 @@
     .num {
       display: none;
     }
-    .drop {
+    .drop,
+    .drop.compact {
       display: none;
     }
     .choose-wrap {

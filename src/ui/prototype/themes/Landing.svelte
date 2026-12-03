@@ -243,6 +243,7 @@
     letter-spacing: -0.02em;
     margin: 16px 0 24px;
   }
+  /* The one deliberate use of yellow outside a selected question: the highlighter stroke is the brand signature. */
   .hl {
     font-style: italic;
     padding: 0 2px;
@@ -374,8 +375,9 @@
     width: 40px;
     height: 40px;
     border-radius: var(--radius-sm);
-    background: var(--accent-soft);
-    color: var(--accent);
+    background: var(--sunken);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--line);
   }
   h3 {
     font: 600 18px/1.3 var(--font-display);
@@ -557,6 +559,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
+    align-items: center;
     gap: 4px 12px;
     padding-top: 24px;
     border-top: 1px solid var(--line);
