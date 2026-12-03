@@ -13,7 +13,7 @@ export interface LabelCandidate {
 }
 
 // Backslashes every regex special character so the text matches literally.
-const escapeRegExp =(s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Wrap the number in the brackets or stop its number style asks for.
 const STYLE: Record<Exclude<NumberStyle, 'roman'>, (n: string) => string> = {
