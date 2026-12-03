@@ -1,5 +1,7 @@
 # margin
 
+Live at **https://margin-293.pages.dev** (Cloudflare Pages, deployed from `master`; every other branch gets a preview link).
+
 ## Development
 
 ```sh
