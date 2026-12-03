@@ -15,6 +15,8 @@
   }
 
   let ruleSetIndex = $state(0);
+  /** Per-Batch Front Matter setting; follows the Rule Set's default until changed. */
+  let keepFrontMatter = $state(starterRuleSets[0].defaults.keepFrontMatter);
   let dragging = $state(false);
   let busy = $state(false);
   let zipping = $state(false);
@@ -36,7 +38,7 @@
     busy = true;
     rows = files.map((f) => ({ name: f.name, item: null, url: '' }));
     const ruleSet = starterRuleSets[ruleSetIndex];
-    const options = optionsFrom(ruleSet);
+    const options = { ...optionsFrom(ruleSet), keepFrontMatter };
     try {
       // Each file's bytes are read only when its turn comes, then transferred to
       // the worker, so the page holds at most one Source PDF at a time.
@@ -115,11 +117,20 @@
 
   <label class="rule-set">
     Rule Set
-    <select bind:value={ruleSetIndex} disabled={busy}>
+    <select
+      bind:value={ruleSetIndex}
+      disabled={busy}
+      onchange={() => (keepFrontMatter = starterRuleSets[ruleSetIndex].defaults.keepFrontMatter)}
+    >
       {#each starterRuleSets as ruleSet, i (ruleSet.name)}
         <option value={i} title={ruleSet.description}>{ruleSet.name}</option>
       {/each}
     </select>
+  </label>
+
+  <label class="front-matter">
+    <input type="checkbox" bind:checked={keepFrontMatter} disabled={busy} />
+    Keep Front Matter (cover page, instructions) at the start
   </label>
 
   <label
@@ -196,7 +207,8 @@
     margin: 2rem auto;
     padding: 0 1rem;
   }
-  .rule-set {
+  .rule-set,
+  .front-matter {
     display: block;
     margin-bottom: 1rem;
   }
