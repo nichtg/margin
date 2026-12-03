@@ -3,6 +3,7 @@
   import { checkBatchSize, runBatch, zipWorksheets, type BatchItem, type BatchProgress } from '../batch';
   import { optionsFrom, questionN } from '../ruleSets/starters';
   import { EngineClient } from '../worker/engineClient';
+  import PrivacyNote from './PrivacyNote.svelte';
 
   const engine = new EngineClient();
 
@@ -108,7 +109,8 @@
 
 <main>
   <h1>Margin</h1>
-  <p>Drop up to 100 PDFs. They are processed on this device and never uploaded.</p>
+  <p>Drop up to 100 PDFs to turn them into Worksheets.</p>
+  <PrivacyNote />
 
   <label
     class="drop"
@@ -126,7 +128,8 @@
       {#if progress}
         Processing {progress.current} of {progress.total}…
       {:else}
-        Drop PDFs here, or click to choose them
+        <span class="fine-pointer">Drop PDFs here, or click to choose them</span>
+        <span class="coarse-pointer">Tap to choose PDFs</span>
       {/if}
     </span>
   </label>
@@ -191,8 +194,43 @@
   .drop.busy {
     cursor: progress;
   }
+  /* Visually hidden rather than display: none, so mobile browsers still open the file picker. */
+  .drop {
+    position: relative;
+  }
   .drop input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+  }
+  .coarse-pointer {
     display: none;
+  }
+  @media (pointer: coarse) {
+    .fine-pointer {
+      display: none;
+    }
+    .coarse-pointer {
+      display: inline;
+    }
+  }
+  /* Phones: tighter margins, a shorter drop zone, and full-width tap targets. */
+  @media (max-width: 30rem) {
+    main {
+      margin: 1rem auto;
+    }
+    .drop {
+      padding: 2rem 1rem;
+    }
+    .download {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      text-align: center;
+      padding: 0.75rem 1rem;
+    }
   }
   .download {
     display: inline-block;
