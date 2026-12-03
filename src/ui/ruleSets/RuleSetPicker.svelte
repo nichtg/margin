@@ -2,6 +2,9 @@
   import type { RuleSet } from '../../engine';
   import type { RuleSetLibrary } from '../../ruleSets/library';
   import RuleSetEditor from './RuleSetEditor.svelte';
+  import RuleSetImport from './RuleSetImport.svelte';
+  import { onMount } from 'svelte';
+  import { decodeShareLink, encodeShareLink, isShareLink, ruleSetFileName, toFile } from '../../ruleSets/codec';
 
   interface Props {
     library: RuleSetLibrary;
@@ -25,6 +28,9 @@
   /** The Rule Set open in the editor, and whether it was made just for this edit. */
   let editing = $state<{ id: string; fresh: boolean } | null>(null);
   let error = $state('');
+  /** The import panel, open with a Rule Set from a Share Link or empty for the student to fill. */
+  let importing = $state<{ shared?: RuleSet } | null>(null);
+  let notice = $state('');
 
   $effect(() => {
     ruleSet = selected.ruleSet;
@@ -78,6 +84,44 @@
     });
   }
 
+  // Opening a Share Link offers its Rule Set, then drops it from the address bar.
+  onMount(() => {
+    const link = location.href;
+    if (!isShareLink(link)) return;
+    history.replaceState(history.state, '', location.pathname + location.search);
+    decodeShareLink(link).then(
+      (shared) => (importing = { shared }),
+      (e) => (error = e instanceof Error ? e.message : String(e)),
+    );
+  });
+
+  async function copyShareLink() {
+    error = notice = '';
+    try {
+      await navigator.clipboard.writeText(await encodeShareLink(selected.ruleSet));
+      notice = 'Share Link copied. Anyone who opens it gets their own copy of this Rule Set.';
+    } catch {
+      error = "Couldn't copy the Share Link. Check that this page may use the clipboard, then try again.";
+    }
+  }
+
+  function saveToFile() {
+    const blob = new Blob([toFile(selected.ruleSet)], { type: 'application/json' });
+    const a = Object.assign(document.createElement('a'), {
+      href: URL.createObjectURL(blob),
+      download: ruleSetFileName(selected.ruleSet),
+    });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 0);
+  }
+
+  function imported(id: string) {
+    importing = null;
+    selectedId = id;
+    notice = 'Rule Set saved.';
+    version++;
+  }
+
   function closeEditor(saved: boolean) {
     const closing = editing;
     editing = null;
@@ -108,6 +152,9 @@
     <div class="actions">
       <button type="button" onclick={createNew} {disabled}>New</button>
       <button type="button" onclick={copySelected} {disabled}>Copy</button>
+      <button type="button" onclick={copyShareLink} {disabled}>Copy Share Link</button>
+      <button type="button" onclick={saveToFile} {disabled}>Save to file</button>
+      <button type="button" onclick={() => (importing = {})} disabled={disabled || !!importing}>Import</button>
       {#if !selected.readOnly}
         <button type="button" onclick={() => (editing = { id: selected.id, fresh: false })} {disabled}>Edit</button>
         <button type="button" onclick={deleteSelected} {disabled}>Delete</button>
@@ -119,8 +166,19 @@
   {/if}
   {#if error}
     <p class="error" role="alert">{error}</p>
+  {:else if notice}
+    <p class="notice" role="status">{notice}</p>
   {/if}
 </div>
+
+{#if importing && !editing}
+  <RuleSetImport
+    {library}
+    shared={importing.shared}
+    onImported={(entry) => imported(entry.id)}
+    onCancel={() => (importing = null)}
+  />
+{/if}
 
 {#if editing}
   {#key editing.id}
@@ -143,6 +201,7 @@
     font: inherit;
   }
   .actions {
+    flex-wrap: wrap;
     display: flex;
     gap: 0.5rem;
     margin-top: 0.5rem;
@@ -153,5 +212,8 @@
   }
   .error {
     color: #b00020;
+  }
+  .notice {
+    color: #1b5e20;
   }
 </style>
