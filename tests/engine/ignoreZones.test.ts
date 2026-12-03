@@ -187,4 +187,26 @@ describe('Ignore Zones (Manual)', () => {
     expect(plan.questions.map((q) => q.number)).toEqual(['2', '3', '4']);
     expect(plan.rejectedCandidates).toEqual([expect.objectContaining({ number: '1', reason: 'in-ignore-zone' })]);
   });
+
+  it('with no bands, ignore nothing even where Auto would find a footer', async () => {
+    const source = await withRepeat(undefined, { lines: [{ text: 'Page {page} of {pages}', x: 72, y: 810, size: 9 }] });
+    const ruleSet = { ...questionNRuleSet, ignoreZones: { mode: 'manual' as const, top: 0, bottom: 0 } };
+
+    const { plan } = await buildWorksheet(source, ruleSet, defaultOptions, {});
+
+    expect(plan.ignoreZones).toEqual({ mode: 'manual', zones: [] });
+    const lastRegion = plan.questions[3].regions.at(-1)!;
+    expect(lastRegion.bottom).toBeGreaterThan(810);
+  });
+
+  it('a bottom band keeps everything below its edge out of every Question', async () => {
+    const source = await withRepeat(undefined, undefined);
+    const ruleSet = { ...questionNRuleSet, ignoreZones: { mode: 'manual' as const, top: 0, bottom: 0.25 } };
+
+    const { plan } = await buildWorksheet(source, ruleSet, defaultOptions, {});
+
+    expect(plan.ignoreZones.zones).toEqual([{ edge: 'bottom', depth: expect.closeTo(210.47, 1), pages: [1, 2, 3] }]);
+    expectQuestionsClearOf(plan, 631.42, PAGE_HEIGHT);
+    expect(plan.questions.map((q) => q.number)).toEqual(['1', '2', '3', '4']);
+  });
 });

@@ -5,11 +5,10 @@ import type { TextLine } from './textLines';
 /** Phrases that end the last Question in Auto mode, compared after `bare`. */
 const AUTO_PHRASES = ['end', 'end of paper', 'end of questions', 'answers', 'solutions', 'answer key'];
 
-/** A line's text without decoration characters, spacing or case. */
+/** A line's text as words only: no punctuation or decoration, spacing or case. */
 const bare = (text: string) =>
   text
-    .replace(/[=\-—*_]/g, ' ')
-    .replace(/\s+/g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
     .toLowerCase();
 
@@ -21,6 +20,7 @@ const bare = (text: string) =>
 export function findEndMarker(lines: TextLine[], after: PagePosition, setting: RuleSet['endMarker']): TextLine | null {
   if (setting.mode === 'none') return null;
   const phrases = setting.mode === 'manual' ? [bare(setting.text)] : AUTO_PHRASES;
+  if (!phrases[0]) return null;
   return (
     lines.find(
       (line) => (line.page > after.page || (line.page === after.page && line.top > after.top)) && phrases.includes(bare(line.text)),
