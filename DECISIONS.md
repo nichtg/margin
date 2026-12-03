@@ -16,6 +16,7 @@ Goal (user's words): a clean, minimal UI with a great experience for the end use
   - Round 2 (commit 1f8f00f): one mixed theme (warm paper, academic serif, soft radii, layered warm shadows, paper grain, motion), accents A Graphite / B Oxblood / C Library green. User has **not yet viewed** round 2.
 - `GLOSSARY.md`: **uncommitted** edit widening **Review** (moving Question start/end, splitting or merging Sub-parts, discarding; never changes Source PDF content). Its name is open (Q22). Belongs on master with the first real PR, not on this branch.
 - Engine fact: `ReviewOverrides` (`src/engine/types.ts`) supports only `splitFlips` (whole Question) and `discarded`. Moving boundaries, per-boundary Sub-part merges, splitting a Question to create a new one, and promoting a label match are all **new Engine work**.
+- Engine fact (for Q23): rendering needs no text, only Regions plus `plan.layout`. `renderWorksheet` vector-crops source pages (`embedPage` + `drawPage`). Detection stops at `isUnreadable` (`buildWorksheet.ts:34`) and `no-questions` (`:111`). `previousPlan` skips detection when `status === 'ok' && layout` (`:24`), so a hand-built Plan could go straight to layout. On a scan each page is one graphic mark, so a tall Question cuts at the page limit, not at a gap. Without text: no Sub-parts (kind `plain`), and overrides are keyed by Question `number` (needs a numbering scheme for hand-made Questions).
 - Routing constraint: Share Links live in the URL fragment (ADR 0002), so no hash routing.
 
 ## Settled
