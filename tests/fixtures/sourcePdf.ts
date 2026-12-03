@@ -30,15 +30,26 @@ export interface FixtureImage {
   png?: Uint8Array;
 }
 
+/** A horizontal rule (a stroked vector path) at distance `y` from the top. */
+export interface FixtureRule {
+  x1: number;
+  x2: number;
+  y: number;
+  /** Default: 1. */
+  thickness?: number;
+}
+
 export interface FixturePage {
   lines?: FixtureLine[];
   images?: FixtureImage[];
+  rules?: FixtureRule[];
 }
 
 /** Repeated on every page. `{page}` and `{pages}` are replaced per page. */
 export interface FixtureRepeat {
   lines?: FixtureLine[];
   images?: FixtureImage[];
+  rules?: FixtureRule[];
 }
 
 export interface SourcePdfSpec {
@@ -95,6 +106,14 @@ export async function makeSourcePdf(spec: SourcePdfSpec): Promise<Uint8Array> {
         y: height - img.y - img.height,
         width: img.width,
         height: img.height,
+      });
+    }
+    for (const rule of content.rules ?? []) {
+      page.drawLine({
+        start: { x: rule.x1, y: height - rule.y },
+        end: { x: rule.x2, y: height - rule.y },
+        thickness: rule.thickness ?? 1,
+        color: rgb(0, 0, 0),
       });
     }
   };

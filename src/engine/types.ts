@@ -78,18 +78,69 @@ export interface RejectedCandidate {
 }
 
 /**
+ * A band along the top or bottom edge of a page whose content never belongs
+ * to a Question.
+ */
+export interface IgnoreZone {
+  edge: 'top' | 'bottom';
+  /** How far the zone reaches in from its edge, in points. */
+  depth: number;
+  /** 1-based pages the zone applies to. Auto leaves a zone off pages where it would cut other content. */
+  pages: number[];
+}
+
+export interface IgnoreZones {
+  /** Where the zones came from: detected (auto) or the Rule Set's own (manual). */
+  mode: 'auto' | 'manual';
+  zones: IgnoreZone[];
+}
+
+/** The line that ended the last Question. */
+export interface EndMarkerMatch {
+  /** Text of the whole line. */
+  text: string;
+  page: number;
+  /** Top of the line, in points from the top of the page. */
+  top: number;
+}
+
+/** Everything before the first Question. */
+export interface FrontMatter {
+  /** 1-based pages that lie wholly before the first Question; copied unchanged. */
+  pages: number[];
+  /** Content above the first Question on its own page, if any. */
+  regions: Region[];
+}
+
+/**
+ * Something about a Source PDF that may make its Worksheet wrong. The
+ * Worksheet is still built.
+ */
+export interface PlanWarning {
+  kind: 'two-column';
+  /** 1-based Source PDF pages the warning is about. */
+  pages: number[];
+  /** What to tell the student. */
+  message: string;
+}
+
+/**
  * Plain, serialisable description of what Margin found and decided.
- * Later tickets extend this (Front Matter, Ignore Zones, End Marker,
- * Sub-parts, warnings).
+ * Later tickets extend this (Sub-parts).
  */
 export interface Plan {
   status: PlanStatus;
   /** Human-readable reason when status is not "ok". */
   message?: string;
   pageCount: number;
+  ignoreZones: IgnoreZones;
+  /** Null when the first Question starts at the top of the document. */
+  frontMatter: FrontMatter | null;
+  endMarker: EndMarkerMatch | null;
   /** Accepted Questions, in order. */
   questions: PlannedQuestion[];
   rejectedCandidates: RejectedCandidate[];
+  warnings: PlanWarning[];
 }
 
 export interface BuildResult {

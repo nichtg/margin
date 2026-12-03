@@ -6,6 +6,7 @@
   import { browserLibrary } from './ruleSets/browserLibrary';
   import RuleSetPicker from './ruleSets/RuleSetPicker.svelte';
   import { EngineClient } from '../worker/engineClient';
+  import PrivacyNote from './PrivacyNote.svelte';
 
   const engine = new EngineClient();
 
@@ -17,6 +18,11 @@
   }
 
   let chosenRuleSet = $state.raw<RuleSet>(starterRuleSets[0]);
+  /** Per-Batch Front Matter setting; follows the Rule Set's default until changed. */
+  let keepFrontMatter = $state(starterRuleSets[0].defaults.keepFrontMatter);
+  $effect(() => {
+    keepFrontMatter = chosenRuleSet.defaults.keepFrontMatter;
+  });
   let dragging = $state(false);
   let busy = $state(false);
   let zipping = $state(false);
@@ -38,7 +44,7 @@
     busy = true;
     rows = files.map((f) => ({ name: f.name, item: null, url: '' }));
     const ruleSet = chosenRuleSet;
-    const options = optionsFrom(ruleSet);
+    const options = { ...optionsFrom(ruleSet), keepFrontMatter };
     try {
       // Each file's bytes are read only when its turn comes, then transferred to
       // the worker, so the page holds at most one Source PDF at a time.
@@ -112,9 +118,15 @@
 
 <main>
   <h1>Margin</h1>
-  <p>Drop up to 100 PDFs. They are processed on this device and never uploaded.</p>
+  <p>Drop up to 100 PDFs to turn them into Worksheets.</p>
+  <PrivacyNote />
 
   <RuleSetPicker library={browserLibrary} bind:ruleSet={chosenRuleSet} disabled={busy} />
+
+  <label class="front-matter">
+    <input type="checkbox" bind:checked={keepFrontMatter} disabled={busy} />
+    Keep Front Matter (cover page, instructions) at the start
+  </label>
 
   <label
     class="drop"
@@ -132,7 +144,8 @@
       {#if progress}
         Processing {progress.current} of {progress.total}…
       {:else}
-        Drop PDFs here, or click to choose them
+        <span class="fine-pointer">Drop PDFs here, or click to choose them</span>
+        <span class="coarse-pointer">Tap to choose PDFs</span>
       {/if}
     </span>
   </label>
@@ -153,7 +166,14 @@
         <li>
           <div class="name">{row.name}</div>
           {#if row.item}
-            <div class:error={!row.item.worksheetPdf}>{summary(row.item)}</div>
+            {#if row.item.worksheetPdf}
+              <div>{summary(row.item)}</div>
+            {:else}
+              <div class="error"><strong>No Worksheet:</strong> {summary(row.item)}</div>
+            {/if}
+            {#each row.item.plan?.warnings ?? [] as w, j (j)}
+              <div class="warning"><strong>Warning:</strong> {w.message}</div>
+            {/each}
             {#if row.item.plan?.rejectedCandidates.length}
               <details>
                 <summary>{row.item.plan.rejectedCandidates.length} label match(es) not treated as Questions</summary>
@@ -182,6 +202,10 @@
     margin: 2rem auto;
     padding: 0 1rem;
   }
+  .front-matter {
+    display: block;
+    margin-bottom: 1rem;
+  }
   .drop {
     display: block;
     border: 2px dashed #999;
@@ -197,8 +221,43 @@
   .drop.busy {
     cursor: progress;
   }
+  /* Visually hidden rather than display: none, so mobile browsers still open the file picker. */
+  .drop {
+    position: relative;
+  }
   .drop input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+  }
+  .coarse-pointer {
     display: none;
+  }
+  @media (pointer: coarse) {
+    .fine-pointer {
+      display: none;
+    }
+    .coarse-pointer {
+      display: inline;
+    }
+  }
+  /* Phones: tighter margins, a shorter drop zone, and full-width tap targets. */
+  @media (max-width: 30rem) {
+    main {
+      margin: 1rem auto;
+    }
+    .drop {
+      padding: 2rem 1rem;
+    }
+    .download {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      text-align: center;
+      padding: 0.75rem 1rem;
+    }
   }
   .download {
     display: inline-block;
@@ -229,5 +288,8 @@
   }
   .error {
     color: #b00020;
+  }
+  .warning {
+    color: #8a5a00;
   }
 </style>
