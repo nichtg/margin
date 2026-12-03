@@ -39,7 +39,8 @@ export interface RenderOptions {
 
 /**
  * Copy Front Matter pages unchanged, then lay out each block's Regions in
- * order, at their original scale, as vector content (form XObjects), each
+ * order, at their original scale (scaled down only to fit a crop from a wider
+ * page), as vector content (form XObjects), each
  * Question followed by Working Space in the chosen amount and style.
  *
  * A block starts a new page unless it and its Working Space fit in the space
@@ -69,19 +70,25 @@ export async function renderWorksheet(source: PDFDocument, content: WorksheetCon
   const remaining = () => height - PAGE_MARGIN - cursor;
   newPage();
 
+  /** Crops from a page wider than the Worksheet are scaled down to fit its width; others keep their scale. */
+  const scaleOf = (pageNumber: number) => Math.min(1, width / source.getPage(pageNumber - 1).getCropBox().width);
+
   for (const block of content.blocks) {
-    const blockHeight = block.regions.reduce((sum, r) => sum + (r.bottom - r.top), 0);
+    const blockHeight = block.regions.reduce((sum, r) => sum + (r.bottom - r.top) * scaleOf(r.page), 0);
     const space = block.workingSpace ? workingSpace : 0;
     if (!atTop() && ((ownPage && block.workingSpace) || blockHeight + space > remaining())) newPage();
 
     for (const region of block.regions) {
-      if (!atTop() && region.bottom - region.top > remaining()) newPage();
+      const scale = scaleOf(region.page);
+      if (!atTop() && (region.bottom - region.top) * scale > remaining()) newPage();
       let top = region.top;
       while (region.bottom - top > 0.01) {
-        const bottom = region.bottom - top <= remaining() ? region.bottom : cutBetweenLines(options.marks[region.page - 1], top, top + remaining());
+        /** Room left on the page, in Source PDF points. */
+        const room = remaining() / scale;
+        const bottom = region.bottom - top <= room ? region.bottom : cutBetweenLines(options.marks[region.page - 1], top, top + room);
         const embedded = await worksheet.embedPage(sourcePages[region.page - 1], boundingBox(source, region.page, top, bottom));
-        page!.drawPage(embedded, { x: 0, y: height - cursor - embedded.height });
-        cursor += bottom - top;
+        page!.drawPage(embedded, { x: 0, y: height - cursor - embedded.height * scale, xScale: scale, yScale: scale });
+        cursor += (bottom - top) * scale;
         top = bottom;
         if (region.bottom - top > 0.01) newPage();
       }

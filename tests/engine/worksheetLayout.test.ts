@@ -85,6 +85,33 @@ describe('the Worksheet', () => {
     ]);
   });
 
+  it('scales a crop from a page wider than the Worksheet down to fit its width, so nothing is cut off', async () => {
+    const source = await makeSourcePdf({
+      pageSize: LETTER,
+      pages: [
+        { lines: [{ text: 'Question 1', x: 72, y: 100 }] },
+        {
+          size: [1224, 792], // twice as wide
+          lines: [
+            { text: 'Question 2', x: 72, y: 100 },
+            { text: 'Right edge', x: 1100, y: 140 },
+          ],
+        },
+      ],
+    });
+
+    const { worksheetPdf } = await buildWorksheet(source, questionNRuleSet, options, {});
+    const pages = await readVisibleText(worksheetPdf!);
+    const items = pages.flatMap((p) => p.items.map((i) => ({ ...i, pageWidth: p.width })));
+    const at = (text: string) => items.find((i) => i.text === text)!;
+
+    expect(items.map((i) => i.text)).toEqual(['Question 1', 'Question 2', 'Right edge']);
+    expect(at('Right edge').x + at('Right edge').width).toBeLessThanOrEqual(at('Right edge').pageWidth);
+    // Half scale: x 1100 lands at 550, and the text is half its size.
+    expect(at('Right edge').x).toBeCloseTo(550, 0);
+    expect(at('Right edge').size).toBeCloseTo(5.5, 1);
+  });
+
   it('is vector content, not images', async () => {
     const { worksheetPdf } = await buildWorksheet(await threeQuestions(), questionNRuleSet, options, {});
 
