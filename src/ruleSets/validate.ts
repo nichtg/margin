@@ -1,4 +1,4 @@
-import type { RuleSet } from '../engine';
+import type { RuleSet, WorkingSpaceAmount } from '../engine';
 
 /** Something wrong with a Rule Set, tied to the field the student should fix. */
 export interface RuleSetProblem {
@@ -78,11 +78,20 @@ const checkEndMarker: Check = (ruleSet) => {
   return [{ field: 'endMarker.text', message: 'Type the words that mark the end of the last Question, such as "END OF PAPER".' }];
 };
 
+// Every amount, so adding one to WorkingSpaceAmount fails to compile until listed here.
+const workingSpaceAmounts: Record<WorkingSpaceAmount, true> = { page: true, quarter: true, half: true, full: true };
+
+// The editor offers only valid amounts, but Share Links and Rule Set Files are untrusted.
+const checkDefaults: Check = (ruleSet) => {
+  if (Object.hasOwn(workingSpaceAmounts, ruleSet.defaults.workingSpace)) return [];
+  return [{ field: 'defaults.workingSpace', message: 'Choose a default Working Space amount: ¼ page, ½ page, 1 page or own page.' }];
+};
+
 /**
  * Every check a Rule Set must pass before it is saved. Add a check here when
  * the editor gains a section that can hold invalid input.
  */
-const checks: Check[] = [checkName, checkLabelForm, checkAdvancedPattern, checkIgnoreZones, checkEndMarker];
+const checks: Check[] = [checkName, checkLabelForm, checkAdvancedPattern, checkIgnoreZones, checkEndMarker, checkDefaults];
 
 /** List what is wrong with a Rule Set; an empty list means it is valid. */
 export function validateRuleSet(ruleSet: RuleSet, context: ValidateContext = {}): RuleSetProblem[] {

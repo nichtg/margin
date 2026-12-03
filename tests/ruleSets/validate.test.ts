@@ -29,6 +29,16 @@ describe('Rule Set validation', () => {
     expect(problems[0].message).toMatch(/empty/);
   });
 
+  it('rejects a default Working Space amount Margin does not offer', () => {
+    const problems = validateRuleSet(ruleSet((r) => ((r.defaults as { workingSpace: string }).workingSpace = 'double')));
+
+    expect(problems.map((p) => p.field)).toEqual(['defaults.workingSpace']);
+    expect(problems[0].message).toMatch(/Working Space/);
+    for (const amount of ['quarter', 'half', 'full', 'page'] as const) {
+      expect(validateRuleSet(ruleSet((r) => (r.defaults.workingSpace = amount)))).toEqual([]);
+    }
+  });
+
   it('needs a name that no other Rule Set uses', () => {
     expect(validateRuleSet(ruleSet((r) => (r.name = '  ')))).toEqual([
       { field: 'name', message: 'Give the Rule Set a name.' },

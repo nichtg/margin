@@ -62,7 +62,7 @@ const ruleSetShape = object({
   endMarker: byMode({ auto: {}, manual: { text: string }, none: {} }),
   splitPolicy: object({ structured: boolean, mcq: boolean }),
   defaults: object({
-    workingSpace: oneOf('page', 'quarter', 'half', 'full'),
+    workingSpace: string, // validateRuleSet checks the amount
     keepFrontMatter: boolean,
   }),
 });
