@@ -31,7 +31,7 @@
   }
 
   const features: { icon: IconName; title: string; body: string }[] = [
-    { icon: 'space', title: 'Space to work', body: 'Under every question and sub-part.' },
+    { icon: 'space', title: 'Space to work', body: 'Under every question and sub‑part.' },
     { icon: 'device', title: 'Private by design', body: 'Your PDFs never leave your device.' },
     { icon: 'stack', title: 'A whole semester at once', body: 'Up to 100 papers in one batch, one ZIP.' },
     { icon: 'tune', title: 'Fits your course', body: 'Rule sets learn your school’s format.' },
@@ -85,7 +85,7 @@
       <div class="behind b2"></div>
       <div class="behind b1"></div>
       <div class="front">
-        <MockPage {mode} />
+        <MockPage {mode} fade />
       </div>
       <div class="pill" class:right={mode === 'worksheet'} role="group" aria-label="Preview">
         <span class="knob" aria-hidden="true"></span>
@@ -223,7 +223,7 @@
     grid-template-columns: 1.1fr 1fr;
     gap: 64px;
     align-items: center;
-    padding: 88px 0 112px;
+    padding: 88px 0 72px;
   }
   .rise {
     animation: rise var(--slow) var(--ease-out) both;
@@ -281,11 +281,12 @@
     color: var(--ok);
   }
 
+  /* The toggle sits below the page, clear of the stacked sheets, never over the worksheet. */
   .stage {
     position: relative;
     width: min(360px, 100%);
     justify-self: center;
-    margin-bottom: 24px;
+    margin-bottom: 76px;
   }
   .front {
     position: relative;
@@ -309,7 +310,7 @@
     position: absolute;
     z-index: 3;
     left: 50%;
-    bottom: -20px;
+    top: calc(100% + 28px);
     transform: translateX(-50%);
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -357,11 +358,11 @@
   .features {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 24px;
+    gap: 16px;
     padding: 0 0 96px;
   }
   article {
-    padding: 24px;
+    padding: 24px 20px;
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius);
@@ -564,6 +565,9 @@
     line-height: 24px;
   }
   footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     color: var(--ink);
     text-underline-offset: 3px;
     text-decoration-color: var(--line-strong);
@@ -653,8 +657,8 @@
     ol {
       gap: 32px;
     }
-    .pill {
-      bottom: -24px;
+    .stage {
+      margin-bottom: 88px;
     }
     .pill button {
       height: 44px;

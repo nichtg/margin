@@ -2,6 +2,7 @@
   // PROTOTYPE, throwaway: editing a rule set. "full" takes over the window (flow A); "drawer" slides in over the drop page (flow B).
   import { fade, fly } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
+  import { ms } from './reveal';
   import Icon from './Icon.svelte';
   import RuleFields from './RuleFields.svelte';
   import SamplePaper from './SamplePaper.svelte';
@@ -33,7 +34,7 @@
 {#snippet note()}
   <p class="note">
     <Icon name="file-plus" size={18} />
-    <span>This is a built-in sample paper. <button class="link">Drop one of your papers</button> to preview with it instead.</span>
+    <span>Built-in sample paper. <button class="link">Preview with one of yours</button></span>
   </p>
 {/snippet}
 
@@ -47,7 +48,7 @@
 {/snippet}
 
 {#if layout === 'full'}
-  <div class="full" in:fade={{ duration: 200 }}>
+  <div class="full" in:fade={{ duration: ms(200) }}>
     <header class="bar">{@render head()}</header>
     <div class="body">
       <aside class="side" aria-label="Rule set settings">
@@ -68,8 +69,8 @@
   </div>
 {:else}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="scrim" onclick={onclose} transition:fade={{ duration: 200 }}></div>
-  <div class="drawer" role="dialog" aria-modal="true" aria-label="Edit rule set" transition:fly={{ x: 640, duration: 320, easing: cubicOut, opacity: 1 }}>
+  <div class="scrim" onclick={onclose} transition:fade={{ duration: ms(200) }}></div>
+  <div class="drawer" role="dialog" aria-modal="true" aria-label="Edit rule set" transition:fly={{ x: 640, duration: ms(320), easing: cubicOut, opacity: 1 }}>
     <header class="dhead">{@render head()}</header>
     <div class="dbody">
       <div class="dfields">
@@ -80,8 +81,10 @@
           <span class="label">Preview</span>
           <span class="found"><span class="dot"></span>{found}</span>
         </div>
-        <SamplePaper page={1} {subparts} bind:top bind:bottom />
-        {@render note()}
+        <div class="dpbody">
+          <SamplePaper page={1} {subparts} bind:top bind:bottom />
+          {@render note()}
+        </div>
       </div>
     </div>
     {@render phoneBlock()}
@@ -100,7 +103,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 64px;
+    height: 56px;
     padding: 0 16px 0 20px;
     background: var(--surface);
     border-bottom: 1px solid var(--line);
@@ -114,12 +117,15 @@
   .title {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 1px;
     min-width: 0;
+  }
+  .title .label {
+    line-height: 14px;
   }
   .title h1 {
     margin: 0;
-    font: 500 19px/1.2 var(--font-display);
+    font: 500 18px/1.2 var(--font-display);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -144,12 +150,16 @@
     min-width: 0;
     background: var(--sunken);
   }
+  /* Same 52px band as the first settings row on the left, so both rules line up. */
   .stagebar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: 12px 24px;
+    height: 52px;
+    box-sizing: border-box;
+    padding: 0 24px;
+    white-space: nowrap;
     background: var(--surface);
     border-bottom: 1px solid var(--line);
     flex: none;
@@ -190,12 +200,6 @@
     font-size: 13px;
     color: var(--ink);
     font-weight: 500;
-  }
-  .dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--ok);
   }
   .pages {
     flex: 1;
@@ -242,18 +246,25 @@
   }
   .dpreview {
     overflow: auto;
-    padding: 20px;
     background: var(--sunken);
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
   }
   .dptitle {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    flex-wrap: wrap;
+    height: 52px;
+    box-sizing: border-box;
+    padding: 0 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  .dpbody {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px;
   }
   .dpreview .note {
     font-size: 13px;
@@ -266,11 +277,6 @@
     .pages {
       grid-template-columns: minmax(0, 440px);
       padding: 24px;
-    }
-    .stagebar {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 8px;
     }
     .drawer {
       width: min(80vw, 720px);

@@ -2,6 +2,7 @@
   // PROTOTYPE, throwaway: the rule set editor's sections as collapsible groups of mock fields. Each closed group shows a one-line summary.
   import { slide } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
+  import { ms } from './reveal';
   import Icon from './Icon.svelte';
 
   interface Props {
@@ -54,7 +55,7 @@
         </button>
       </h3>
       {#if open}
-        <div class="sbody" transition:slide={{ duration: 200, easing: cubicOut }}>
+        <div class="sbody" transition:slide={{ duration: ms(200), easing: cubicOut }}>
           {#if s.k === 'name'}
             <input class="f-input" aria-label="Name" bind:value={name} />
           {:else if s.k === 'labels'}

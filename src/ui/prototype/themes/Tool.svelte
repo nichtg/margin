@@ -3,25 +3,29 @@
   // The empty state shows one of three rule set flows; "errors" shows a batch with every kind of failure.
   import { fade, fly, scale } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
+  import { ms } from './reveal';
   import Icon from './Icon.svelte';
   import MockPage from './MockPage.svelte';
   import BatchPanel from './BatchPanel.svelte';
   import FailurePanel, { type Failure } from './FailurePanel.svelte';
+  import FileName from './FileName.svelte';
   import RuleSetChip from './RuleSetChip.svelte';
   import RuleSetMode from './RuleSetMode.svelte';
   import SetupEmpty from './SetupEmpty.svelte';
+  import { tooltip } from './tooltip';
 
   interface Props {
     mode: 'empty' | 'rules' | 'tool' | 'errors';
     flow: 'A' | 'B' | 'C';
     menu?: boolean;
     zip?: boolean;
+    hold?: boolean;
     ondrop: () => void;
     onhome: () => void;
     onedit: () => void;
     ondone: () => void;
   }
-  let { mode, flow, menu = $bindable(false), zip = false, ondrop, onhome, onedit, ondone }: Props = $props();
+  let { mode, flow, menu = $bindable(false), zip = false, hold = false, ondrop, onhome, onedit, ondone }: Props = $props();
 
   interface Paper {
     name: string;
@@ -64,6 +68,13 @@
   const files = $derived(mode === 'errors' ? [...failed, ...ready] : small);
   const bad = $derived(files.filter((f) => f.fail));
   const good = $derived(files.filter((f) => !f.fail));
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  // What the download button can't include, said in the tooltip.
+  const left = $derived(
+    bad.every((f) => f.fail === 'none' || f.fail === 'scan')
+      ? `${plural(bad.length, 'paper needs', 'papers need')} questions marked first`
+      : `${plural(bad.length, 'paper needs', 'papers need')} you first`,
+  );
 
   let active = $state(0);
   let selected = $state<number | null>(null);
@@ -106,13 +117,14 @@
     if (!(e.target as HTMLElement).closest('.q')) selected = null;
   }
 
-  // Fakes a Batch running: each file finishes in turn after the drop.
+  // Fakes a Batch running: each file finishes in turn after the drop. With "hold" it stops halfway, for screenshots.
   let done = $state(0);
   let processing = $state(false);
   function fakeDrop() {
     processing = true;
     done = 0;
     const tick = setInterval(() => {
+      if (hold && done === 2) return clearInterval(tick);
       done++;
       if (done === small.length) {
         clearInterval(tick);
@@ -125,21 +137,36 @@
   }
 
   const empty = $derived(mode === 'empty' || mode === 'rules');
+
+  const tools = [
+    { k: 'select', icon: 'pointer', text: 'Select a question', keys: 'V' },
+    { k: 'move', icon: 'move-v', text: 'Move where a question starts or ends', keys: 'M' },
+    { k: 'split', icon: 'scissors', text: 'Split here', keys: 'S' },
+  ] as const;
+
+  // Editor shortcuts, ignored while typing or when a dialog is open.
+  function onKey(e: KeyboardEvent) {
+    if (empty || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'escape' && selected !== null && !menu) selected = null;
+    const hit = tools.find((t) => t.keys.toLowerCase() === k);
+    if (hit) tool = hit.k;
+    else if (k === '-') zoom = Math.max(50, zoom - 10);
+    else if (k === '+' || k === '=') zoom = Math.min(200, zoom + 10);
+  }
 </script>
+
+<svelte:window onkeydown={onKey} />
 
 {#snippet row(f: Paper, i: number)}
   <li>
     <button class:on={active === i} class:failed={!!f.fail} aria-current={active === i} onclick={() => ((active = i), (selected = null))}>
       <span class="dot" class:warn={f.warn} class:bad={!!f.fail} role="img" aria-label={f.fail ? 'Error' : f.warn ? 'Ready, with a warning' : 'Ready'}></span>
-      <span class="fname">{f.name}</span>
+      <span class="fname"><FileName name={f.name} /></span>
       {#if f.fail}
         <span class="note reason">{fixes[f.fail].reason}</span>
-        {#if f.fail === 'none' || f.fail === 'scan'}
-          <span class="fix wide-fix">{fixes[f.fail].fix}<Icon name="chevron-right" size={14} /></span>
-          <span class="note phone-fix">Mark them on a tablet or computer</span>
-        {:else}
-          <span class="fix">{fixes[f.fail].fix}<Icon name="chevron-right" size={14} /></span>
-        {/if}
+        <span class="fix">{fixes[f.fail].fix}<Icon name="chevron-right" size={14} /></span>
       {:else}
         <span class="note">{f.note}</span>
       {/if}
@@ -147,16 +174,41 @@
   </li>
 {/snippet}
 
+{#snippet counts()}
+  <p class="counts">
+    <span class="dot"></span>{good.length} ready
+    {#if bad.length}<span class="sep" aria-hidden="true">·</span><span class="dot bad"></span>{plural(bad.length, 'error', 'errors')}{/if}
+  </p>
+{/snippet}
+
 <div class="shell">
   <header class="bar">
     <button class="brand" onclick={onhome} aria-label="Margin home"><span class="mark" aria-hidden="true">M</span>Margin</button>
-    {#if !empty}
+    {#if !empty || processing}
       <div class="bar-chip"><RuleSetChip kind="bar" bind:open={menu} {onedit} /></div>
-      <div class="actions" in:fade={{ duration: 200 }}>
-        <button class="btn ghost small add" aria-label="Add PDFs"><Icon name="file-plus" size={18} /><span class="wide-only">Add PDFs</span></button>
-        <button class="btn small dl-all" onclick={download} disabled={zipBusy}>
-          <Icon name="download" size={18} /><span>Download {good.length}<span class="not-phone">&nbsp;worksheets</span></span>
+      <div class="actions" in:fade={{ duration: ms(200) }}>
+        <button class="btn ghost small add" aria-label="Add PDFs" use:tooltip={{ text: 'Add PDFs to this batch', keys: 'Ctrl+O' }}>
+          <Icon name="file-plus" size={18} /><span class="wide-only">Add PDFs</span>
         </button>
+        {#if processing}
+          <button class="btn small dl-all" aria-disabled="true" use:tooltip={{ text: `Ready when all ${small.length} papers are done` }}>
+            <Icon name="download" size={18} /><span>Download</span>
+          </button>
+        {:else}
+          <button
+            class="btn small dl-all"
+            onclick={download}
+            disabled={zipBusy}
+            use:tooltip={{ text: bad.length ? left : `Download all ${good.length} as one ZIP file` }}
+          >
+            <Icon name="download" size={18} />
+            {#if bad.length}
+              <span>Download {good.length} of {files.length}</span>
+            {:else}
+              <span>Download {good.length}<span class="not-phone">&nbsp;worksheets</span></span>
+            {/if}
+          </button>
+        {/if}
       </div>
     {/if}
   </header>
@@ -166,15 +218,19 @@
       <SetupEmpty {flow} bind:menu ondrop={fakeDrop} {onedit} />
     {:else}
       <main class="empty">
-        <div class="progress" in:scale={{ start: 0.97, duration: 240, easing: cubicOut }} role="status">
+        <div class="progress" in:scale={{ start: 0.97, duration: ms(240), easing: cubicOut }} role="status">
           <div class="ptitle"><span>Making worksheets</span><span class="muted">{done} of {small.length}</span></div>
-          <div class="track"><div class="fill" style:width="{(done / small.length) * 100}%"></div></div>
+          <div class="track" role="progressbar" aria-label="Papers done" aria-valuemin={0} aria-valuemax={small.length} aria-valuenow={done}>
+            <div class="fill" style:transform="scaleX({done / small.length})"></div>
+          </div>
           <ul>
             {#each small as f, i (f.name)}
-              <li in:fly={{ y: 6, delay: i * 60, duration: 240, easing: cubicOut }}>
+              <li in:fly={{ y: 6, delay: ms(i * 60), duration: ms(240), easing: cubicOut }}>
                 <span class="dot {i < done ? (f.fail ? 'bad' : f.warn ? 'warn' : '') : i === done ? 'busy' : 'wait'}"></span>
-                <span class="pname">{f.name}</span>
-                <span class="muted pnote">{i < done ? (f.fail ? fixes[f.fail].reason : f.note) : i === done ? 'Working…' : 'Waiting'}</span>
+                <span class="pname"><FileName name={f.name} /></span>
+                <span class="pnote" class:muted={i >= done || !f.fail} class:reason={i < done && !!f.fail}>
+                  {i < done ? (f.fail ? fixes[f.fail].reason : f.note) : i === done ? 'Working…' : 'Waiting'}
+                </span>
               </li>
             {/each}
           </ul>
@@ -185,14 +241,11 @@
       <RuleSetMode layout="drawer" onclose={ondone} />
     {/if}
   {:else}
-    <div class="work" in:fade={{ duration: 240 }}>
+    <div class="work" in:fade={{ duration: ms(240) }}>
       <aside class="files" aria-label="Batch">
-        <div class="bhead">
-          <span class="label">Batch · {files.length} PDFs</span>
-          <p class="counts">
-            <span class="dot"></span>{good.length} ready
-            {#if bad.length}<span class="sep" aria-hidden="true">·</span><span class="dot bad"></span>{bad.length} {bad.length === 1 ? 'error' : 'errors'}{/if}
-          </p>
+        <div class="band">
+          <h2 class="band-title">Batch</h2>
+          {@render counts()}
         </div>
         {#if bad.length}
           <div class="label group-label">Needs you</div>
@@ -206,54 +259,91 @@
         </ul>
       </aside>
 
+      <!-- Phones: the batch list folds into one file picker, so the chosen paper sits right under it. -->
+      <div class="picker">
+        <div class="pk-head">
+          <span class="label">Batch · {files.length} PDFs</span>
+          {@render counts()}
+        </div>
+        <label class="pk" class:failed={!!current.fail}>
+          <span class="dot" class:warn={current.warn} class:bad={!!current.fail}></span>
+          <span class="pk-text">
+            <span class="pk-name"><FileName name={current.name} /></span>
+            <span class="pk-note" class:reason={!!current.fail}>{current.fail ? fixes[current.fail].reason : current.note}</span>
+          </span>
+          <span class="pk-pos">{active + 1} of {files.length}</span>
+          <Icon name="chevron-down" size={18} />
+          <select aria-label="Paper" bind:value={active} onchange={() => (selected = null)}>
+            {#if bad.length}
+              <optgroup label="Needs you">
+                {#each bad as f (f.name)}<option value={files.indexOf(f)}>{f.name} · {f.fail ? fixes[f.fail].reason : ''}</option>{/each}
+              </optgroup>
+              <optgroup label="Ready">
+                {#each good as f (f.name)}<option value={files.indexOf(f)}>{f.name}</option>{/each}
+              </optgroup>
+            {:else}
+              {#each files as f, i (f.name)}<option value={i}>{f.name}</option>{/each}
+            {/if}
+          </select>
+        </label>
+      </div>
+
       <section class="editor" aria-label="Editor">
         <div class="tools" role="toolbar" aria-label="Editor tools">
           <div class="seg" role="group" aria-label="Show">
-            <button class="on" aria-pressed="true" disabled={!!current.fail}>Worksheet</button>
-            <button aria-pressed="false">Source PDF</button>
+            <button class:on={!current.fail} aria-pressed={!current.fail} disabled={!!current.fail}>Worksheet</button>
+            <button class:on={!!current.fail} aria-pressed={!!current.fail}>Source PDF</button>
           </div>
           <span class="divider edit-only"></span>
           <div class="edit-only toolset">
-            <button class="tool" class:on={tool === 'select'} aria-pressed={tool === 'select'} title="Select a question" onclick={() => (tool = 'select')}>
-              <Icon name="pointer" size={18} /><span class="sr-only">Select a question</span>
-            </button>
-            <button class="tool" class:on={tool === 'move'} aria-pressed={tool === 'move'} title="Move where a question starts or ends" onclick={() => (tool = 'move')}>
-              <Icon name="move-v" size={18} /><span class="sr-only">Move where a question starts or ends</span>
-            </button>
-            <button class="tool" class:on={tool === 'split'} aria-pressed={tool === 'split'} title="Split here" onclick={() => (tool = 'split')}>
-              <Icon name="scissors" size={18} /><span class="sr-only">Split here</span>
-            </button>
+            {#each tools as t (t.k)}
+              <button
+                class="tool"
+                class:on={tool === t.k}
+                aria-pressed={tool === t.k}
+                aria-label={t.text}
+                disabled={!!current.fail && t.k !== 'select'}
+                use:tooltip={{ text: t.text, keys: t.keys }}
+                onclick={() => (tool = t.k)}
+              >
+                <Icon name={t.icon} size={18} />
+              </button>
+            {/each}
           </div>
           <div class="grow"></div>
           <div class="zoomer edit-only">
-            <button class="tool" onclick={() => (zoom = Math.max(50, zoom - 10))} aria-label="Zoom out"><Icon name="minus" size={18} /></button>
+            <button class="tool" onclick={() => (zoom = Math.max(50, zoom - 10))} aria-label="Zoom out" use:tooltip={{ text: 'Zoom out', keys: '−' }}>
+              <Icon name="minus" size={18} />
+            </button>
             <span class="zoom" aria-live="polite">{zoom}%</span>
-            <button class="tool" onclick={() => (zoom = Math.min(200, zoom + 10))} aria-label="Zoom in"><Icon name="plus" size={18} /></button>
+            <button class="tool" onclick={() => (zoom = Math.min(200, zoom + 10))} aria-label="Zoom in" use:tooltip={{ text: 'Zoom in', keys: '+' }}>
+              <Icon name="plus" size={18} />
+            </button>
           </div>
           <span class="divider edit-only"></span>
-          <button class="btn ghost small dl" aria-label="Download worksheet" title="Download worksheet" disabled={!!current.fail}>
-            <Icon name="download" size={18} /><span class="dl-text">Download<span class="wide-only">&nbsp;worksheet</span></span>
+          <button class="tool dl" aria-label="Download this worksheet" disabled={!!current.fail} use:tooltip={{ text: 'Download this worksheet only' }}>
+            <Icon name="download" size={18} />
           </button>
         </div>
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
         <div class="canvas" onclick={canvasClick}>
           {#if current.fail}
             {#key current.name}
-              <div in:fade={{ duration: 200 }} class="fail-wrap">
+              <div in:fade={{ duration: ms(200) }} class="fail-wrap">
                 <FailurePanel kind={current.fail} name={current.name} pages={current.fail === 'scan' ? 8 : 6} ready={good.length} />
               </div>
             {/key}
           {:else}
             <div class="rebuild-anchor" role="status">
               {#if rebuilding}
-                <div class="rebuild" transition:fly={{ y: -6, duration: 180, easing: cubicOut }}>
+                <div class="rebuild" transition:fly={{ y: -6, duration: ms(180), easing: cubicOut }}>
                   <span class="spin"><Icon name="refresh" size={16} /></span>Rebuilding {good.length} worksheets…
                 </div>
               {/if}
             </div>
             <div class="pages" class:dim={rebuilding} style:width="{zoom * 4.6}px">
               {#each [1, 4] as first, i (first)}
-                <div in:fly={{ y: 12, delay: 120 + i * 80, duration: 320, easing: cubicOut }}>
+                <div in:fly={{ y: 12, delay: ms(120 + i * 80), duration: ms(320), easing: cubicOut }}>
                   <MockPage mode="worksheet" {first} {selected} onselect={(q) => (selected = q)} />
                 </div>
               {/each}
@@ -270,32 +360,34 @@
         </div>
       </section>
 
-      <aside class="inspector" class:batch-mode={selected === null} aria-label={selected ? 'Selected question' : 'This batch'}>
+      <aside class="inspector" class:batch-mode={selected === null} aria-label={selected ? 'Selected question' : 'Batch settings'}>
         {#key selected}
-          <div in:fly={{ x: 8, duration: 200, easing: cubicOut }}>
+          <div in:fly={{ x: 8, duration: ms(200), easing: cubicOut }}>
             {#if selected}
-              <div class="ihead">
-                <button class="back" onclick={() => (selected = null)}><Icon name="arrow-left" size={16} />This batch</button>
-                <span class="label">Selected</span>
-                <h2>Question {selected}</h2>
+              <div class="band">
+                <button class="back" onclick={() => (selected = null)} aria-label="Back to batch settings" use:tooltip={{ text: 'Back to batch settings', keys: 'Esc' }}>
+                  <Icon name="arrow-left" size={18} />
+                </button>
+                <h2 class="band-title">Question {selected}</h2>
               </div>
               <div class="group">
                 <div class="row">
                   <span id="split-label">Split at sub-parts</span>
-                  <button class="switch" class:on={split} role="switch" aria-checked={split} aria-labelledby="split-label" onclick={() => (split = !split)}><span></span></button>
+                  <button class="f-switch" class:on={split} role="switch" aria-checked={split} aria-labelledby="split-label" onclick={() => (split = !split)}></button>
                 </div>
-                <button class="btn ghost small full">Discard: not a question</button>
               </div>
               <div class="label pad">Warnings</div>
               <div class="callout"><Icon name="alert" size={16} /><span>Question 4 runs across a page break. Check where it ends.</span></div>
+              <div class="group discard">
+                <button class="btn ghost small danger full"><Icon name="trash" size={16} />Not a question</button>
+              </div>
               <div class="label pad">Skipped label matches</div>
               <p class="muted inset">2 label matches were not treated as questions. <button class="link">Show them</button></p>
             {:else}
-              <div class="ihead">
-                <span class="label">Settings</span>
-                <h2>This batch</h2>
-                <p class="isub">Applies to all {good.length} worksheets. Changing a setting rebuilds them.</p>
+              <div class="band">
+                <h2 class="band-title">Batch settings</h2>
               </div>
+              <p class="isub">Applies to all {good.length} worksheets. Changing a setting rebuilds them.</p>
               <div class="group">
                 <BatchPanel onchange={rebuild} />
               </div>
@@ -308,11 +400,11 @@
   {/if}
 
   {#if zipFailed}
-    <div class="toast" role="alert" transition:fly={{ y: 16, duration: 240, easing: cubicOut }}>
+    <div class="toast" role="alert" transition:fly={{ y: 16, duration: ms(240), easing: cubicOut }}>
       <span class="ticon"><Icon name="alert" size={18} /></span>
       <div class="tbody">
         <p class="ttitle">Couldn’t make the ZIP file</p>
-        <p class="ttext">Your {good.length} worksheets are fine. Try again, or download them one at a time from the list.</p>
+        <p class="ttext">Your {good.length} worksheets are fine. Try again, or download them one at a time.</p>
         <div class="tact">
           <button class="btn small" onclick={retry}><Icon name="refresh" size={16} />Try again</button>
           <button class="btn ghost small" onclick={() => (zipFailed = false)}>Dismiss</button>
@@ -403,6 +495,9 @@
     font: 14px var(--font-ui);
     font-variant-numeric: tabular-nums;
   }
+  .progress .reason {
+    color: var(--danger);
+  }
   .track {
     height: 6px;
     background: var(--sunken);
@@ -410,11 +505,13 @@
     overflow: hidden;
     margin-bottom: 16px;
   }
+  /* Scales from the left, so the fill always equals done / total once each step lands. */
   .fill {
     height: 100%;
     background: var(--accent);
     border-radius: inherit;
-    transition: width 400ms var(--ease-out);
+    transform-origin: left;
+    transition: transform 240ms var(--ease-out);
   }
   .progress ul {
     list-style: none;
@@ -433,9 +530,7 @@
     align-items: center;
   }
   .pname {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
   }
 
   /* Workspace. */
@@ -474,6 +569,7 @@
     column-gap: 12px;
     row-gap: 2px;
     text-align: left;
+    position: relative;
     padding: 8px 12px 8px 16px;
     border: 0;
     border-radius: var(--radius-sm);
@@ -486,17 +582,29 @@
   .files li button:hover {
     background: var(--sunken);
   }
+  .files li button:focus-visible {
+    outline-offset: -2px;
+  }
+  /* The open paper: a raised row with a graphite bar, the same graphite as every selected control. */
   .files li button.on {
     background: var(--raised);
     box-shadow:
       var(--e1),
       0 0 0 1px var(--line);
   }
+  .files li button.on::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
   .fname {
     font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
   }
   .note {
     grid-column: 2;
@@ -504,34 +612,9 @@
     line-height: 16px;
     color: var(--muted);
   }
-  .dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--ok);
-    transition: background-color var(--base);
-  }
   .files .dot {
     align-self: center;
     grid-row: 1;
-  }
-  .dot.warn {
-    background: var(--warn);
-  }
-  .dot.bad {
-    background: var(--danger);
-  }
-  .dot.wait {
-    background: var(--line-strong);
-  }
-  .dot.busy {
-    background: var(--control);
-    animation: pulse 900ms ease-in-out infinite;
-  }
-  @keyframes pulse {
-    50% {
-      opacity: 0.35;
-    }
   }
 
   .editor {
@@ -570,13 +653,21 @@
     cursor: pointer;
     transition: color var(--fast);
   }
-  .seg button:hover {
+  .seg button:hover:not(:disabled, .on) {
     color: var(--ink);
+    background: color-mix(in srgb, var(--line) 70%, transparent);
+  }
+  .seg button:focus-visible {
+    outline-offset: 0;
   }
   .seg button.on {
-    background: var(--raised);
-    color: var(--ink);
+    background: var(--accent);
+    color: var(--accent-ink);
     box-shadow: var(--e1);
+  }
+  .seg button:disabled {
+    color: color-mix(in srgb, var(--muted) 60%, transparent);
+    cursor: not-allowed;
   }
   .toolset {
     display: flex;
@@ -594,15 +685,20 @@
     cursor: pointer;
     transition: background-color var(--fast);
   }
-  .tool:hover {
+  .tool:hover:not(:disabled, .on) {
     background: var(--sunken);
   }
-  .tool:active {
+  .tool:active:not(:disabled) {
     background: var(--line);
   }
   .tool.on {
-    background: var(--accent-soft);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent);
+    background: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: var(--e1);
+  }
+  .tool:disabled {
+    color: color-mix(in srgb, var(--muted) 55%, transparent);
+    cursor: not-allowed;
   }
   .zoomer {
     display: flex;
@@ -641,6 +737,8 @@
     gap: 16px;
     padding: 0 16px;
     height: 32px;
+    white-space: nowrap;
+    overflow: hidden;
     align-items: center;
     font-size: 12px;
     color: var(--muted);
@@ -652,14 +750,26 @@
     display: none;
   }
 
-  .ihead {
-    padding: 16px 16px 16px;
+  /* One header band for all three columns: same height, same bottom rule as the toolbar. */
+  .band {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 52px;
+    padding: 0 16px 0 24px;
     border-bottom: 1px solid var(--line);
+  }
+  .inspector .band {
+    justify-content: flex-start;
+    gap: 4px;
+    padding-left: 16px;
     margin-bottom: 16px;
   }
-  .ihead h2 {
-    font: 500 22px/1.2 var(--font-display);
-    margin: 4px 0 0;
+  .band-title {
+    margin: 0;
+    font: 500 18px/1 var(--font-display);
+    white-space: nowrap;
   }
   .group {
     padding: 0 16px 16px;
@@ -673,33 +783,11 @@
     align-items: center;
     font-size: 14px;
   }
-  .switch {
-    width: 36px;
-    height: 20px;
-    padding: 2px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--control);
-    cursor: pointer;
-    transition: background-color var(--base);
-  }
-  .switch span {
-    display: block;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: var(--paper);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
-    transition: transform var(--base) var(--ease-out);
-  }
-  .switch.on {
-    background: var(--accent);
-  }
-  .switch.on span {
-    transform: translateX(16px);
-  }
   .full {
     width: 100%;
+  }
+  .discard {
+    padding-top: 8px;
   }
   .callout {
     display: flex;
@@ -739,8 +827,13 @@
     text-decoration-color: currentColor;
   }
 
-  /* Tablet: narrower side panels. */
+  /* Tablet: narrower side panels, so file names wrap to a second line rather than lose the part that tells them apart. */
   @media (max-width: 75rem) {
+    .files .fname :global(.mid) {
+      display: block;
+      white-space: normal;
+      text-wrap: balance;
+    }
     .work {
       grid-template-columns: 232px minmax(0, 1fr) 248px;
     }
@@ -752,13 +845,9 @@
     }
   }
   @media (max-width: 64rem) and (min-width: 40.01rem) {
-    .add,
-    .dl {
+    .add {
       width: 36px;
       padding: 0;
-    }
-    .dl-text {
-      display: none;
     }
   }
 
@@ -791,17 +880,18 @@
       flex-direction: column;
       overflow: auto;
     }
-    .files {
-      overflow: visible;
-      border-right: 0;
-      border-bottom: 1px solid var(--line);
-    }
-    .files li button {
-      min-height: 56px;
-    }
+    .files,
     .inspector,
     .edit-only {
       display: none;
+    }
+    .tool {
+      width: 44px;
+      height: 44px;
+    }
+    /* The phone preview is read-only, so questions can't be picked or highlighted. */
+    .canvas :global(.q) {
+      pointer-events: none;
     }
     .editor {
       flex: none;
@@ -838,30 +928,107 @@
     z-index: 40;
     background: var(--bg) var(--grain);
   }
+  /* The progress card sits at the optical centre, about 38% down, not the true centre. */
   .empty {
     flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    padding: 32px 24px 64px;
+    padding: 32px 24px 48px;
+  }
+  .empty::before,
+  .empty::after {
+    content: '';
+    flex: 2 1 0;
+  }
+  .empty::after {
+    flex-grow: 3.6;
+  }
+
+  /* Phone file picker: a native select over a styled row, so the system sheet does the picking. */
+  .picker {
+    display: none;
+    padding: 12px 16px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .pk-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .pk {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 8px 12px 8px 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--raised);
+    box-shadow: var(--e1);
+    box-sizing: border-box;
+  }
+  .pk:has(select:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .pk:active {
+    background: var(--sunken);
+  }
+  .pk-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .pk-name {
+    font: 500 15px/20px var(--font-ui);
+  }
+  .pk-note {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+  .pk-note.reason {
+    color: var(--danger);
+  }
+  .pk-pos {
+    flex: none;
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .pk :global(.icon) {
+    color: var(--muted);
+  }
+  .pk select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    font-size: 16px;
+    cursor: pointer;
   }
   .not-phone {
     display: inline;
   }
 
   /* Batch list header and groups. */
-  .bhead {
-    padding: 16px 16px 12px 24px;
-    border-bottom: 1px solid var(--line);
+  .files .band {
     margin-bottom: 8px;
   }
   .counts {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin: 6px 0 0;
-    font: 500 15px/20px var(--font-ui);
+    gap: 6px;
+    margin: 0;
+    font: 500 13px/20px var(--font-ui);
+    white-space: nowrap;
   }
   .counts .sep {
     color: var(--muted);
@@ -889,9 +1056,6 @@
     text-decoration: underline;
     text-decoration-color: var(--line-strong);
     text-underline-offset: 3px;
-  }
-  .phone-fix {
-    display: none;
   }
   .files li button:hover .fix {
     text-decoration-color: currentColor;
@@ -947,31 +1111,25 @@
 
   /* Inspector: this batch, or the selected question. */
   .isub {
-    margin: 8px 0 0;
+    margin: 0 16px 16px;
     font-size: 13px;
     line-height: 19px;
     color: var(--muted);
   }
   .back {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 32px;
-    margin: -6px 0 8px -8px;
-    padding: 0 10px 0 8px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    margin-left: -8px;
     border: 0;
-    border-radius: var(--radius-xs);
+    border-radius: var(--radius-sm);
     background: transparent;
-    color: var(--muted);
-    font: 500 13px/1 var(--font-ui);
+    color: var(--ink);
     cursor: pointer;
   }
   .back:hover {
     background: var(--sunken);
-    color: var(--ink);
-  }
-  .ihead .label {
-    display: block;
   }
   .hint-select {
     display: flex;
@@ -1038,17 +1196,8 @@
       order: 3;
       flex: 1 1 100%;
     }
-    .bhead {
-      padding-left: 16px;
-    }
-    .wide-fix {
-      display: none;
-    }
-    .phone-fix {
+    .picker {
       display: block;
-    }
-    .group-label {
-      padding-left: 16px;
     }
     .inspector.batch-mode {
       display: block;

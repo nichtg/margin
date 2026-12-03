@@ -14,3 +14,7 @@ export function reveal(node: HTMLElement, index = 0) {
   io.observe(node);
   return { destroy: () => io.disconnect() };
 }
+
+// Svelte transitions run in script, so the reduced-motion CSS rule can't reach them; this zeroes their timing instead.
+const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const ms = (n: number) => (still ? 0 : n);

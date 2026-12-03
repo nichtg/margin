@@ -2,6 +2,7 @@
   // PROTOTYPE, throwaway: the rule set chip and its menu: pick a rule set, start or import one, and act on the current one.
   import { fly } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
+  import { ms } from './reveal';
   import Icon from './Icon.svelte';
 
   interface Props {
@@ -46,7 +47,7 @@
   {#if open}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div class="sheet-scrim" aria-hidden="true" onclick={() => (open = false)}></div>
-    <div class="menu" role="menu" aria-label="Rule sets" transition:fly={{ y: -4, duration: 160, easing: cubicOut }}>
+    <div class="menu" role="menu" aria-label="Rule sets" transition:fly={{ y: -4, duration: ms(160), easing: cubicOut }}>
       <div class="group">
         <div class="label head">Your rule sets</div>
         {#each yours as r (r)}

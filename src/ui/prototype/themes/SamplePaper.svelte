@@ -1,6 +1,8 @@
 <script lang="ts">
   // PROTOTYPE, throwaway: a built-in synthetic sample paper with what the rule set finds drawn over it.
   // Question boxes, sub-part boxes and the ignore zone bands, which can be dragged.
+  import { tooltip } from './tooltip';
+
   interface Props {
     page?: 1 | 2;
     subparts?: boolean;
@@ -22,6 +24,16 @@
   };
 
   let el: HTMLElement;
+  // Arrow keys move a band half a percent at a time, the same step as dragging.
+  function nudge(which: 'top' | 'bottom') {
+    return (e: KeyboardEvent) => {
+      const d = e.key === 'ArrowDown' ? 0.5 : e.key === 'ArrowUp' ? -0.5 : 0;
+      if (!d) return;
+      e.preventDefault();
+      if (which === 'top') top = Math.min(30, Math.max(2, top + d));
+      else bottom = Math.min(30, Math.max(2, bottom - d));
+    };
+  }
   function drag(which: 'top' | 'bottom') {
     return (e: PointerEvent) => {
       const h = el.getBoundingClientRect();
@@ -72,11 +84,23 @@
 
   <div class="zone top" style:height="{top}%">
     <span class="zlabel">Ignored · {top}%</span>
-    <button class="grip" aria-label="Drag to resize the top ignore zone" onpointerdown={drag('top')}></button>
+    <button
+      class="grip"
+      aria-label="Top ignore zone, {top}%"
+      use:tooltip={{ text: 'Drag to resize the top ignore zone', keys: '↑ ↓' }}
+      onpointerdown={drag('top')}
+      onkeydown={nudge('top')}
+    ></button>
   </div>
   <div class="zone bottom" style:height="{bottom}%">
     <span class="zlabel">Ignored · {bottom}%</span>
-    <button class="grip" aria-label="Drag to resize the bottom ignore zone" onpointerdown={drag('bottom')}></button>
+    <button
+      class="grip"
+      aria-label="Bottom ignore zone, {bottom}%"
+      use:tooltip={{ text: 'Drag to resize the bottom ignore zone', keys: '↑ ↓' }}
+      onpointerdown={drag('bottom')}
+      onkeydown={nudge('bottom')}
+    ></button>
   </div>
 </div>
 </div>
@@ -222,6 +246,13 @@
     box-shadow: var(--e1);
     cursor: ns-resize;
     touch-action: none;
+    transition:
+      border-color var(--fast),
+      box-shadow var(--fast);
+  }
+  .grip:hover {
+    border-color: var(--ink);
+    box-shadow: var(--e2);
   }
   .top .grip {
     bottom: -9px;

@@ -5,8 +5,9 @@
     first?: number;
     selected?: number | null;
     onselect?: (q: number) => void;
+    fade?: boolean;
   }
-  let { mode, first = 1, selected = null, onselect }: Props = $props();
+  let { mode, first = 1, selected = null, onselect, fade = false }: Props = $props();
 
   const questions = [
     { lines: [92, 80, 64], parts: ['(a)', '(b)'] },
@@ -15,7 +16,7 @@
   ];
 </script>
 
-<div class="page" class:worksheet={mode === 'worksheet'}>
+<div class="page" class:worksheet={mode === 'worksheet'} class:fade>
   {#each questions as q, i (i)}
     {@const n = first + i}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -49,6 +50,20 @@
     font-family: Georgia, serif;
     font-size: 10px;
   }
+  /* A page cut off at the bottom fades out over its last 48px instead of clipping a box mid-way. */
+  .page.fade {
+    position: relative;
+  }
+  .page.fade::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 48px;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--paper) 0%, transparent), var(--paper) 85%);
+    pointer-events: none;
+  }
   .q {
     padding: 4px 6px;
     margin: 0 -6px 8px;
@@ -64,7 +79,8 @@
   .q.clickable:hover {
     outline-color: var(--line-strong);
   }
-  .q.sel {
+  .q.sel,
+  .q.sel:hover {
     outline-color: var(--accent);
     background: color-mix(in srgb, var(--highlight) 35%, transparent);
   }

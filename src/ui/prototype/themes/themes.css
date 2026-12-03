@@ -1,4 +1,4 @@
-/* PROTOTYPE, throwaway: round 3. One mixed theme (warm paper + academic serif); variants differ only in accent. Graphite (A) is the default. */
+/* PROTOTYPE, throwaway: round 5. One mixed theme (warm paper + academic serif); variants differ only in accent. Graphite (A) is the default. */
 
 :root {
   /* Surfaces: warm, never pure white, to cut glare. */
@@ -27,6 +27,7 @@
   --warn-ink: #7a5206;
   --warn-soft: #f6ead0;
   --danger: #a3361f;
+  --danger-soft: #f6e3dc;
 
   --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Iowan Old Style', 'Charter', 'Cambria', Georgia, serif;
@@ -93,12 +94,19 @@ body {
 body * {
   font-variant-numeric: lining-nums;
 }
+/* No widows: headings balance their lines, body text avoids a lone last word. */
 h1,
 h2,
-h3 {
+h3,
+h4,
+summary {
   text-wrap: balance;
 }
-p {
+p,
+li,
+dd,
+label,
+.f-help {
   text-wrap: pretty;
 }
 
@@ -125,9 +133,10 @@ p {
     box-shadow var(--fast) var(--ease-out),
     background-color var(--fast);
 }
+/* Hover lifts the button and lightens its fill, so it reads on a near-black accent too. */
 .btn:hover {
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--accent-hover) 88%, white), var(--accent-hover));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), var(--e2);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--accent) 72%, white), color-mix(in srgb, var(--accent) 86%, white));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), var(--e2);
   transform: translateY(-1px);
 }
 .btn:active {
@@ -135,8 +144,11 @@ p {
   box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.3);
   transform: translateY(0);
 }
-.btn:disabled {
-  opacity: 0.45;
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  background: var(--sunken);
+  border-color: var(--line-strong);
+  color: var(--muted);
   cursor: not-allowed;
   transform: none;
   box-shadow: none;
@@ -156,10 +168,32 @@ p {
 .btn.ghost:hover {
   background: var(--paper);
   border-color: var(--control);
+  box-shadow: var(--e2);
+  transform: translateY(-1px);
 }
 .btn.ghost:active {
   background: var(--sunken);
   box-shadow: inset 0 1px 2px rgb(60 45 20 / 0.12);
+  transform: none;
+}
+.btn.ghost:disabled,
+.btn.ghost[aria-disabled='true'] {
+  background: var(--sunken);
+  border-color: var(--line);
+  color: var(--muted);
+  box-shadow: none;
+  transform: none;
+}
+.btn.danger {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--line-strong));
+}
+.btn.danger:hover {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
+.btn.danger:active {
+  background: color-mix(in srgb, var(--danger) 18%, var(--danger-soft));
 }
 .btn.small {
   height: 36px;
@@ -174,6 +208,87 @@ p {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Status dots, one set for the whole app. Waiting is hollow; working pulses. */
+.dot {
+  flex: none;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-sizing: border-box;
+}
+.dot.warn {
+  background: var(--warn);
+}
+.dot.bad {
+  background: var(--danger);
+}
+.dot.wait {
+  background: transparent;
+  border: 1.5px solid var(--control);
+}
+.dot.busy {
+  background: var(--accent);
+  animation: dot-pulse 1s ease-in-out infinite;
+}
+@keyframes dot-pulse {
+  50% {
+    transform: scale(0.6);
+    opacity: 0.45;
+  }
+}
+
+/* File names truncate in the middle: the head shrinks, the tail stays whole. */
+.mid {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+.mh {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mt {
+  flex: none;
+}
+
+/* Tooltip, placed by the tooltip action. */
+.tip {
+  position: fixed;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 240px;
+  padding: 6px 10px;
+  border-radius: var(--radius-xs);
+  background: var(--ink);
+  color: var(--surface);
+  font: 500 12px/16px var(--font-ui);
+  box-shadow: var(--e2);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition:
+    opacity var(--fast) var(--ease-out),
+    transform var(--fast) var(--ease-out);
+}
+.tip[data-side='above'] {
+  transform: translateY(2px);
+}
+.tip.in {
+  opacity: 1;
+  transform: none;
+}
+.tip kbd {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.16);
+  font: 500 11px/14px var(--font-ui);
 }
 
 .label {
@@ -229,6 +344,9 @@ p {
   }
   .reveal {
     transform: none;
+  }
+  .dot.busy {
+    animation: none;
   }
 }
 
@@ -315,11 +433,16 @@ select.f-input {
 }
 .f-seg button:hover {
   color: var(--ink);
+  background: color-mix(in srgb, var(--line) 70%, transparent);
 }
+.f-seg button:focus-visible {
+  outline-offset: 0;
+}
+/* Selected controls are graphite everywhere; yellow is kept for the selected question on the page. */
 .f-seg button[aria-pressed='true'],
 .f-seg button[aria-checked='true'] {
-  background: var(--raised);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--accent-ink);
   box-shadow: var(--e1);
 }
 .f-check {
@@ -360,6 +483,9 @@ select.f-input {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
   transition: transform var(--base) var(--ease-out);
 }
+.f-switch:hover {
+  background: color-mix(in srgb, var(--control) 80%, var(--ink));
+}
 .f-switch.on {
   background: var(--accent);
 }
@@ -389,8 +515,9 @@ select.f-input {
   border-color: var(--control);
 }
 .f-toggles button[aria-pressed='true'] {
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
 }
 @media (max-width: 40rem) {
   .f-seg button {

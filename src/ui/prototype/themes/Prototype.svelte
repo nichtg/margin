@@ -1,6 +1,6 @@
 <script lang="ts">
   // PROTOTYPE, throwaway: Graphite (A) is the default accent (?variant=A|B|C). Screens: ?page=landing|empty|rules|tool|errors.
-  // ?flow=A|B|C picks the rule set flow before a drop; ?menu=1 opens the rule set menu; ?zip=fail shows the ZIP failure toast.
+  // ?flow=A|B|C picks the rule set flow before a drop, ?menu=1 opens the rule set menu, ?zip=fail shows the ZIP failure toast.
   import Landing from './Landing.svelte';
   import Tool from './Tool.svelte';
   import './themes.css';
@@ -31,6 +31,8 @@
   let flow = $state<Flow>(FLOWS.some((f) => f.key === params.get('flow')) ? (params.get('flow') as Flow) : 'A');
   let menu = $state(params.get('menu') === '1');
   const zip = params.get('zip') === 'fail';
+  // ?hold=1 stops the fake batch halfway, so screenshots can catch the progress state.
+  const hold = params.get('hold') === '1';
 
   const current = $derived(VARIANTS.find((v) => v.key === variant)!);
   const showFlow = $derived(page === 'empty' || page === 'rules');
@@ -40,6 +42,7 @@
     if (showFlow) p.set('flow', flow);
     if (menu) p.set('menu', '1');
     if (zip && page === 'errors') p.set('zip', 'fail');
+    if (hold) p.set('hold', '1');
     history.replaceState(null, '', `?${p}`);
     document.documentElement.dataset.theme = variant;
   });
@@ -66,6 +69,7 @@
     mode={page}
     {flow}
     {zip}
+    {hold}
     bind:menu
     ondrop={() => (page = 'tool')}
     onhome={() => (page = 'landing')}

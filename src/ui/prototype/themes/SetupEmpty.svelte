@@ -13,16 +13,44 @@
     onedit: () => void;
   }
   let { flow, menu = $bindable(false), ondrop, onedit }: Props = $props();
+
+  // Drag-over shows a solid accent border. ?over=1 holds that state for screenshots.
+  let over = $state(new URLSearchParams(location.search).get('over') === '1');
+  function dragging(e: DragEvent) {
+    e.preventDefault();
+    over = true;
+  }
+  function dropped(e: DragEvent) {
+    e.preventDefault();
+    over = false;
+    ondrop();
+  }
 </script>
 
 {#snippet drop(size: 'roomy' | 'compact')}
-  <button class="drop {size}" onclick={ondrop}>
+  <!-- The whole zone takes a click or a drop; the button inside is the keyboard and screen reader way in. -->
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+  <div
+    class="drop {size}"
+    class:over
+    onclick={(e) => !(e.target as HTMLElement).closest('button') && ondrop()}
+    ondragenter={dragging}
+    ondragover={dragging}
+    ondragleave={() => (over = false)}
+    ondrop={dropped}
+  >
     <span class="sheets" aria-hidden="true">
       <span class="s s1"></span><span class="s s2"></span><span class="s s3"></span>
     </span>
-    <span class="big">Drop PDFs here</span>
-    <span class="hint">or <u>choose files</u> · up to 100 at once</span>
-  </button>
+    <span class="big">{over ? 'Drop to start' : 'Drop PDFs here'}</span>
+    <span class="or" aria-hidden="true">or</span>
+    <button class="btn ghost small" onclick={ondrop}><Icon name="file-plus" size={16} />Choose files</button>
+    <span class="hint">PDFs only · up to 100 at once</span>
+  </div>
+  <div class="choose-wrap">
+    <button class="btn choose" onclick={ondrop}><Icon name="file-plus" size={20} />Choose PDFs</button>
+    <p class="choose-hint">Up to 100 at once, from Files or your downloads</p>
+  </div>
 {/snippet}
 
 {#snippet noEdit()}
@@ -60,7 +88,7 @@
       <li class="step">
         <span class="num" aria-hidden="true">3</span>
         <div class="sbody">
-          <h2 class="shead">Drop PDFs</h2>
+          <h2 class="shead"><span class="wide-only">Drop PDFs</span><span class="phone-only">Add PDFs</span></h2>
           {@render drop('compact')}
           <p class="quiet">Your PDFs never leave your device, so there’s nothing for us to store.</p>
         </div>
@@ -127,13 +155,15 @@
   }
 
   /* Drop zone. */
+  /* The dashed border uses --control, 3:1 on the surface; drag-over turns it solid. */
   .drop {
     width: 100%;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 8px;
-    border: 1.5px dashed var(--control);
+    border: 2px dashed var(--control);
     border-radius: var(--radius-lg);
     background: var(--surface);
     color: var(--ink);
@@ -156,15 +186,29 @@
     background: var(--raised);
   }
   .drop:hover {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent-soft) 35%, var(--surface));
+    border-color: var(--ink);
+    background: var(--raised);
     box-shadow: var(--e2);
   }
-  .drop:active {
-    background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface));
+  .drop.over {
+    border-style: solid;
+    border-color: var(--accent);
+    background: var(--paper);
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent),
+      var(--e2);
   }
-  .drop:focus-visible {
-    outline-offset: 4px;
+  .or {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1;
+  }
+  .drop .btn {
+    margin: 2px 0 4px;
+  }
+  .choose-wrap,
+  .phone-only {
+    display: none;
   }
   .sheets {
     position: relative;
@@ -196,13 +240,16 @@
   .s2 {
     transform: rotate(6deg) translateX(6px);
   }
-  .drop:hover .s1 {
+  .drop:hover .s1,
+  .drop.over .s1 {
     transform: rotate(-12deg) translate(-12px, 2px);
   }
-  .drop:hover .s2 {
+  .drop:hover .s2,
+  .drop.over .s2 {
     transform: rotate(10deg) translate(12px, 2px);
   }
-  .drop:hover .s3 {
+  .drop:hover .s3,
+  .drop.over .s3 {
     transform: translateY(-4px);
   }
   .big {
@@ -213,11 +260,7 @@
   }
   .hint {
     color: var(--muted);
-    font-size: 14px;
-  }
-  .hint u {
-    text-underline-offset: 3px;
-    color: var(--ink);
+    font-size: 13px;
   }
   .private {
     display: flex;
@@ -308,14 +351,26 @@
   }
 
   /* B: drop page with a chip above. */
+  /* B and C sit at the optical centre: the space above is a third of the space left over. */
   .b,
   .cmain {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
     gap: 24px;
-    padding: 32px 24px 64px;
+    padding: 8px 24px 24px;
+  }
+  .b::before,
+  .b::after,
+  .cmain::before,
+  .cmain::after {
+    content: '';
+    flex: 2 1 0;
+    margin: -12px 0;
+  }
+  .b::after,
+  .cmain::after {
+    flex-grow: 3.6;
   }
   .intro {
     text-align: center;
@@ -435,8 +490,28 @@
     .num {
       display: none;
     }
-    .drop.roomy {
-      padding: 40px 24px;
+    .drop {
+      display: none;
+    }
+    .choose-wrap {
+      display: block;
+      width: 100%;
+    }
+    .choose {
+      display: flex;
+      width: 100%;
+      height: 48px;
+      font-size: 16px;
+    }
+    .choose-hint {
+      display: block;
+      margin: 8px 0 0;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .phone-only {
+      display: inline;
     }
     .private {
       display: block;
