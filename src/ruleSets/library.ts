@@ -97,6 +97,27 @@ export class RuleSetLibrary {
     return this.add(ruleSet);
   }
 
+  /** The Rule Set (starter or the student's own) called `name`, if any. */
+  findByName(name: string): LibraryEntry | undefined {
+    return this.list().find((e) => e.ruleSet.name.trim() === name.trim());
+  }
+
+  /**
+   * Add a Rule Set from a Share Link or Rule Set File. When its name is taken,
+   * "keep-both" adds it as `name (2)`; "replace" overwrites the student's own
+   * Rule Set of that name (a starter is never replaced, so both are kept).
+   */
+  import(ruleSet: RuleSet, onNameTaken: 'keep-both' | 'replace' = 'keep-both'): LibraryEntry {
+    const taken = this.findByName(ruleSet.name);
+    if (taken && onNameTaken === 'replace' && !taken.readOnly) {
+      return this.save(taken.id, { ...ruleSet, name: taken.ruleSet.name });
+    }
+    const named = { ...structuredClone(ruleSet), name: this.uniqueName(ruleSet.name.trim()) };
+    const problems = this.validate('', named);
+    if (problems.length) throw new RuleSetInvalidError(problems);
+    return this.add(named);
+  }
+
   /** `name`, or `name (2)`, `name (3)`, … whichever no Rule Set in the library uses yet. */
   uniqueName(name: string): string {
     const taken = new Set(this.list().map((e) => e.ruleSet.name));
