@@ -155,6 +155,7 @@ describe('bad input', () => {
     ['a missing section', JSON.stringify({ ...maximal, splitPolicy: undefined }), /splitPolicy/],
     ['a manual Ignore Zone without sizes', JSON.stringify({ ...maximal, ignoreZones: { mode: 'manual' } }), /ignoreZones\.top/],
     ['a list holding a non-string', JSON.stringify({ ...maximal, subPartStyles: ['(a)', 7] }), /subPartStyles/],
+    ['an unknown Sub-part style', JSON.stringify({ ...maximal, subPartStyles: ['(a)', '[x]'] }), /Sub-part style "\[x\]"/],
     ['an unknown Working Space amount', JSON.stringify({ ...maximal, defaults: { ...maximal.defaults, workingSpace: 'double' } }), /Working Space/],
     ['a blank name',JSON.stringify({ ...maximal, name: '  ' }), /Give the Rule Set a name/],
     ['a broken advanced pattern', JSON.stringify({ ...maximal, questionLabel: { ...maximal.questionLabel, advancedPattern: '(' } }), /advanced pattern isn't valid/],
