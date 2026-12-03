@@ -1,52 +1,83 @@
 <script lang="ts">
-  // PROTOTYPE, throwaway: the landing page at "/". The hero page loops from Source PDF to Worksheet.
-  import { onDestroy, onMount } from 'svelte';
+  // PROTOTYPE, throwaway: the landing page at "/". Every CTA goes to the tool; there is no drop zone here (Q30).
+  import { onMount } from 'svelte';
+  import EditorDemo from './EditorDemo.svelte';
+  import Icon, { type IconName } from './Icon.svelte';
   import MockPage from './MockPage.svelte';
   import { reveal } from './reveal';
 
   let { onstart }: { onstart: () => void } = $props();
 
+  // The before/after loop flips every few seconds until the visitor picks a side or motion is reduced.
   let mode = $state<'source' | 'worksheet'>('source');
-  let timer: ReturnType<typeof setInterval>;
+  let looping = $state(true);
   onMount(() => {
-    setTimeout(() => (mode = 'worksheet'), 900);
-    timer = setInterval(() => (mode = mode === 'source' ? 'worksheet' : 'source'), 3800);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      mode = 'worksheet';
+      return;
+    }
+    const first = setTimeout(() => (mode = 'worksheet'), 1400);
+    const loop = setInterval(() => {
+      if (looping) mode = mode === 'source' ? 'worksheet' : 'source';
+    }, 4600);
+    return () => {
+      clearTimeout(first);
+      clearInterval(loop);
+    };
   });
-  onDestroy(() => clearInterval(timer));
+  function pick(m: 'source' | 'worksheet') {
+    looping = false;
+    mode = m;
+  }
 
-  const features = [
-    { icon: '¶', title: 'Space under every Question', body: 'Margin finds each Question and Sub-part and leaves room to work right beneath it.' },
-    { icon: '⌂', title: 'Never leaves your device', body: 'Everything runs in your browser. Nothing is uploaded or kept. No account.' },
-    { icon: '≡', title: 'A whole semester at once', body: 'Drop up to 100 papers in one Batch and download every Worksheet in one ZIP.' },
-    { icon: '⇄', title: 'Tuned to your course', body: "Rule Sets teach Margin how your school's papers look. Share one in a link." },
+  const features: { icon: IconName; title: string; body: string }[] = [
+    { icon: 'space', title: 'Space to work', body: 'Under every question and sub-part.' },
+    { icon: 'device', title: 'Private by design', body: 'Your PDFs never leave your device.' },
+    { icon: 'stack', title: 'A whole semester at once', body: 'Up to 100 papers in one batch, one ZIP.' },
+    { icon: 'tune', title: 'Fits your course', body: 'Rule sets learn your school’s format.' },
   ];
   const steps = [
-    { t: 'Drop your PDFs', d: 'One paper or a whole folder.' },
-    { t: 'Check the split', d: 'Optional. Fix anything Margin got wrong.' },
-    { t: 'Download', d: 'Print it, or open it on your tablet.' },
+    { t: 'Drop', d: 'One paper or a whole folder of PDFs.' },
+    { t: 'Edit', d: 'Fix any question Margin split wrong.' },
+    { t: 'Download', d: 'Print it, or write on it on your tablet.' },
+  ];
+  const editorPoints = ['Drag where a question starts or ends', 'Merge or split sub-parts', 'Discard anything that isn’t a question'];
+  const faq = [
+    { q: 'Is it free?', a: 'Yes. Margin is free and open source, and there is no account to make.' },
+    {
+      q: 'Do my files get uploaded?',
+      a: 'Your PDFs never leave your device: Margin processes them right in your browser. The site only keeps anonymous visit counts, without cookies.',
+    },
+    {
+      q: 'Which papers work?',
+      a: 'Papers with numbered question labels, such as “Question 3” or “Q7”. A rule set teaches Margin your school’s format, and you can share it with a link.',
+    },
+    {
+      q: 'What about scanned papers?',
+      a: 'Margin can’t read the text on a scan, so it can’t find the questions itself. You can still mark them by hand in the Editor.',
+    },
   ];
 </script>
 
 <div class="landing">
   <header class="nav">
-    <div class="brand"><span class="mark">M</span> Margin</div>
-    <nav>
+    <a class="brand" href="#top" aria-label="Margin home"><span class="mark" aria-hidden="true">M</span>Margin</a>
+    <nav aria-label="Main">
       <a href="#features">Features</a>
-      <a href="#how">How it works</a>
+      <a href="#editor">Editor</a>
+      <a href="#faq">FAQ</a>
       <button class="btn small" onclick={onstart}>Open Margin</button>
     </nav>
   </header>
 
-  <section class="hero">
+  <section class="hero" id="top">
     <div class="copy">
-      <p class="label rise" style:--i="0">For past-year papers &amp; tutorial sheets</p>
-      <h1 class="rise" style:--i="1">Room to think, under <span class="hl">every Question.</span></h1>
-      <p class="lede rise" style:--i="2">
-        Margin turns any past-year paper into a Worksheet with Working Space beneath each Question, ready to print or write on with your tablet.
-      </p>
+      <p class="label rise" style:--i="0">For past-year papers and tutorial sheets</p>
+      <h1 class="rise" style:--i="1">Room to think, under <span class="hl">every&nbsp;question.</span></h1>
+      <p class="lede rise" style:--i="2">Margin turns past-year papers into worksheets with working space under each question.</p>
       <div class="cta rise" style:--i="3">
-        <button class="btn" onclick={onstart}>Make a Worksheet <span class="arrow">→</span></button>
-        <span class="private"><span class="lock">●</span> Free · No sign-up · Runs in your browser</span>
+        <button class="btn" onclick={onstart}>Make a worksheet <span class="arrow"><Icon name="arrow-right" size={18} /></span></button>
+        <span class="private"><Icon name="lock" size={16} />Free, no account, processed right in your browser</span>
       </div>
     </div>
 
@@ -56,46 +87,82 @@
       <div class="front">
         <MockPage {mode} />
       </div>
-      <div class="pill" class:right={mode === 'worksheet'}>
-        <span class="knob"></span>
-        <span class:on={mode === 'source'}>Source PDF</span>
-        <span class:on={mode === 'worksheet'}>Worksheet</span>
+      <div class="pill" class:right={mode === 'worksheet'} role="group" aria-label="Preview">
+        <span class="knob" aria-hidden="true"></span>
+        <button class:on={mode === 'source'} aria-pressed={mode === 'source'} onclick={() => pick('source')}>Source PDF</button>
+        <button class:on={mode === 'worksheet'} aria-pressed={mode === 'worksheet'} onclick={() => pick('worksheet')}>Worksheet</button>
       </div>
     </div>
   </section>
 
-  <section id="features" class="features">
+  <section id="features" class="features" aria-label="Features">
     {#each features as f, i (f.title)}
       <article use:reveal={i}>
-        <span class="icon">{f.icon}</span>
+        <span class="ficon"><Icon name={f.icon} size={22} /></span>
         <h3>{f.title}</h3>
         <p>{f.body}</p>
       </article>
     {/each}
   </section>
 
-  <section id="how" class="how" use:reveal>
-    <h2>Three steps. About ten seconds.</h2>
+  <section id="editor" class="showcase">
+    <div class="scopy" use:reveal>
+      <p class="label">The Editor</p>
+      <h2>Margin got a question wrong? Fix the split.</h2>
+      <ul>
+        {#each editorPoints as p (p)}
+          <li><span class="tick" aria-hidden="true"></span>{p}</li>
+        {/each}
+      </ul>
+      <p class="aside">Optional. Margin never changes what’s on the page itself.</p>
+    </div>
+    <div use:reveal={1}><EditorDemo /></div>
+  </section>
+
+  <section id="how" class="how">
+    <h2 use:reveal>How it works</h2>
     <ol>
       {#each steps as s, i (s.t)}
-        <li use:reveal={i + 1}>
+        <li class="step" use:reveal={i + 1}>
           <span class="n">{i + 1}</span>
-          <strong>{s.t}</strong>
+          <strong>{s.t}{#if s.t === 'Edit'}<span class="opt">optional</span>{/if}</strong>
           <span>{s.d}</span>
         </li>
       {/each}
     </ol>
-    <button class="btn" onclick={onstart}>Make a Worksheet <span class="arrow">→</span></button>
   </section>
 
-  <footer>Margin · Open source · Your files stay on your device.</footer>
+  <section id="faq" class="faq">
+    <h2 use:reveal>Common questions</h2>
+    <div class="qs">
+      {#each faq as f (f.q)}
+        <details>
+          <summary>{f.q}<Icon name="chevron-down" size={18} /></summary>
+          <p>{f.a}</p>
+        </details>
+      {/each}
+    </div>
+  </section>
+
+  <section class="final" use:reveal>
+    <h2>Your next paper, with room to think.</h2>
+    <button class="btn" onclick={onstart}>Make a worksheet <span class="arrow"><Icon name="arrow-right" size={18} /></span></button>
+  </section>
+
+  <footer>
+    <span>Margin</span>
+    <span class="sep" aria-hidden="true">·</span>
+    <a href="https://github.com/nichtg/margin">Open source on GitHub</a>
+    <span class="sep" aria-hidden="true">·</span>
+    <span>Your PDFs never leave your device.</span>
+  </footer>
 </div>
 
 <style>
   .landing {
     max-width: 72rem;
     margin: 0 auto;
-    padding: 0 32px 96px;
+    padding: 0 32px 64px;
   }
   .nav {
     position: sticky;
@@ -104,70 +171,85 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 18px 0;
-    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    height: 72px;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--line);
   }
   .brand {
-    font: 600 20px var(--font-display);
+    height: 44px;
+    font: 600 20px/1 var(--font-display);
+    color: var(--ink);
+    text-decoration: none;
     display: flex;
-    gap: 10px;
+    gap: 12px;
     align-items: center;
+    border-radius: var(--radius-xs);
   }
   .mark {
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     display: grid;
     place-items: center;
     background: var(--accent);
     color: var(--accent-ink);
     border-radius: 8px;
-    font-size: 16px;
+    font-size: 17px;
     box-shadow: var(--e1);
   }
   nav {
     display: flex;
-    gap: 24px;
+    gap: 8px;
     align-items: center;
   }
   nav a {
     color: var(--muted);
     text-decoration: none;
     font-size: 14px;
+    line-height: 36px;
+    padding: 0 12px;
+    border-radius: var(--radius-xs);
     transition: color var(--fast);
   }
   nav a:hover {
     color: var(--ink);
   }
+  nav .btn {
+    margin-left: 8px;
+  }
 
   .hero {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 72px;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 64px;
     align-items: center;
-    padding: 96px 0 104px;
+    padding: 88px 0 112px;
   }
   .rise {
     animation: rise var(--slow) var(--ease-out) both;
-    animation-delay: calc(var(--i) * 110ms + 100ms);
+    animation-delay: calc(var(--i) * 100ms + 80ms);
   }
   @keyframes rise {
     from {
       opacity: 0;
-      transform: translateY(18px);
+      transform: translateY(12px);
     }
   }
+  .copy .label {
+    margin: 0;
+  }
   h1 {
-    font: 500 clamp(38px, 5vw, 60px) / 1.06 var(--font-display);
+    font: 500 clamp(40px, 5vw, 60px) / 1.08 var(--font-display);
     letter-spacing: -0.02em;
-    margin: 14px 0 22px;
+    margin: 16px 0 24px;
   }
   .hl {
     font-style: italic;
-    background: linear-gradient(transparent 62%, var(--highlight) 62%, var(--highlight) 92%, transparent 92%) no-repeat;
+    padding: 0 2px;
+    margin: 0 -2px;
+    background: linear-gradient(transparent 60%, var(--highlight) 60%, var(--highlight) 92%, transparent 92%) no-repeat;
     background-size: 0% 100%;
-    animation: sweep 900ms var(--ease-out) 900ms forwards;
+    animation: sweep 800ms var(--ease-out) 900ms forwards;
   }
   @keyframes sweep {
     to {
@@ -179,79 +261,82 @@
     line-height: 1.6;
     color: var(--muted);
     max-width: 30rem;
+    margin: 0;
   }
   .cta {
     display: flex;
-    gap: 18px;
+    gap: 16px 24px;
     align-items: center;
-    margin-top: 30px;
+    margin-top: 32px;
     flex-wrap: wrap;
   }
   .private {
-    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
     color: var(--muted);
   }
-  .lock {
+  .private :global(.icon) {
     color: var(--ok);
-    font-size: 9px;
-    vertical-align: 2px;
-    margin-right: 4px;
   }
 
   .stage {
     position: relative;
-    width: min(380px, 100%);
+    width: min(360px, 100%);
     justify-self: center;
+    margin-bottom: 24px;
   }
   .front {
     position: relative;
     z-index: 2;
-    animation: float 7s ease-in-out infinite;
-  }
-  @keyframes float {
-    50% {
-      transform: translateY(-6px);
-    }
   }
   .behind {
     position: absolute;
     inset: 0;
     background: var(--paper);
     border-radius: 4px;
-    box-shadow: var(--e1);
+    box-shadow: var(--e1), 0 0 0 1px rgb(60 45 20 / 0.05);
   }
   .b1 {
-    transform: rotate(4deg) translate(14px, 6px);
-    opacity: 0.85;
+    transform: rotate(3deg) translate(12px, 4px);
   }
   .b2 {
-    transform: rotate(-5deg) translate(-16px, 12px);
-    opacity: 0.6;
+    transform: rotate(-4deg) translate(-12px, 8px);
+    opacity: 0.7;
   }
   .pill {
     position: absolute;
     z-index: 3;
     left: 50%;
-    bottom: -22px;
+    bottom: -20px;
     transform: translateX(-50%);
     display: grid;
     grid-template-columns: 1fr 1fr;
     padding: 4px;
     background: var(--raised);
+    border: 1px solid var(--line);
     border-radius: 999px;
-    box-shadow: var(--e3);
-    font-size: 13px;
-    font-weight: 500;
+    box-shadow: var(--e2);
   }
-  .pill span:not(.knob) {
+  .pill button {
     position: relative;
     z-index: 1;
-    padding: 7px 14px;
-    text-align: center;
+    height: 32px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
     color: var(--muted);
+    font: 500 13px/1 var(--font-ui);
+    white-space: nowrap;
+    cursor: pointer;
     transition: color var(--base);
   }
-  .pill span.on {
+  .pill button:hover {
+    color: var(--ink);
+  }
+  .pill button.on {
     color: var(--accent-ink);
   }
   .knob {
@@ -262,7 +347,8 @@
     width: calc(50% - 4px);
     background: var(--accent);
     border-radius: 999px;
-    transition: transform var(--slow) var(--ease-spring);
+    box-shadow: var(--e1);
+    transition: transform var(--slow) var(--ease-out);
   }
   .pill.right .knob {
     transform: translateX(100%);
@@ -271,8 +357,8 @@
   .features {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 20px;
-    padding: 40px 0 72px;
+    gap: 24px;
+    padding: 0 0 96px;
   }
   article {
     padding: 24px;
@@ -280,24 +366,15 @@
     border: 1px solid var(--line);
     border-radius: var(--radius);
     box-shadow: var(--e1);
-    transition:
-      transform var(--base) var(--ease-out),
-      box-shadow var(--base) var(--ease-out),
-      opacity var(--slow) var(--ease-out);
   }
-  article:global(.in):hover {
-    transform: translateY(-4px);
-    box-shadow: var(--e2);
-  }
-  .icon {
+  .ficon {
     display: grid;
     place-items: center;
     width: 40px;
     height: 40px;
-    border-radius: 10px;
+    border-radius: var(--radius-sm);
     background: var(--accent-soft);
     color: var(--accent);
-    font: 20px var(--font-display);
   }
   h3 {
     font: 600 18px/1.3 var(--font-display);
@@ -306,28 +383,30 @@
   article p {
     color: var(--muted);
     line-height: 1.55;
-    font-size: 14.5px;
+    font-size: 15px;
     margin: 0;
   }
 
   .how {
+    margin-top: 96px;
     padding: 64px 48px;
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: calc(var(--radius) * 1.5);
+    border-radius: var(--radius-lg);
     box-shadow: var(--e2);
     text-align: center;
   }
   h2 {
-    font: 500 32px var(--font-display);
-    margin: 0 0 40px;
+    font: 500 32px/1.2 var(--font-display);
+    letter-spacing: -0.01em;
+    margin: 0 0 48px;
   }
   ol {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 32px;
     padding: 0;
-    margin: 0 0 40px;
+    margin: 0;
     list-style: none;
     position: relative;
   }
@@ -335,22 +414,23 @@
     content: '';
     position: absolute;
     top: 20px;
-    left: 16%;
-    right: 16%;
+    left: 17%;
+    right: 17%;
     border-top: 1px dashed var(--line-strong);
   }
-  li {
+  .step {
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     color: var(--muted);
-    font-size: 14.5px;
+    font-size: 15px;
+    line-height: 1.5;
   }
-  li strong {
+  .step strong {
     color: var(--ink);
-    font: 600 17px var(--font-display);
+    font: 600 18px/1.3 var(--font-display);
   }
   .n {
     width: 40px;
@@ -361,32 +441,224 @@
     background: var(--raised);
     border: 1px solid var(--line-strong);
     color: var(--accent);
-    font: 600 16px var(--font-display);
-    margin-bottom: 8px;
+    font: 600 16px/1 var(--font-display);
+    margin-bottom: 12px;
     box-shadow: var(--e1);
   }
-  footer {
-    margin-top: 64px;
+  .opt {
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--sunken);
     color: var(--muted);
-    font-size: 13px;
-    text-align: center;
+    font: 500 11px/16px var(--font-ui);
+    vertical-align: 2px;
   }
 
+  .showcase {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 64px;
+    align-items: center;
+  }
+  .scopy h2 {
+    text-align: left;
+    margin: 12px 0 24px;
+  }
+  .scopy ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .scopy li {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .tick {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+  .aside {
+    margin: 24px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .faq {
+    max-width: 44rem;
+    margin: 96px auto 0;
+  }
+  .faq h2 {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .qs {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--e1);
+  }
+  details + details {
+    border-top: 1px solid var(--line);
+  }
+  summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    min-height: 56px;
+    padding: 0 24px;
+    font: 600 17px/1.3 var(--font-display);
+    cursor: pointer;
+    list-style: none;
+    border-radius: var(--radius);
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary :global(.icon) {
+    color: var(--muted);
+    transition: transform var(--base) var(--ease-out);
+  }
+  details[open] summary :global(.icon) {
+    transform: rotate(180deg);
+  }
+  summary:hover :global(.icon) {
+    color: var(--ink);
+  }
+  details p {
+    margin: 0;
+    padding: 0 24px 24px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.6;
+    max-width: 36rem;
+  }
+
+  .final {
+    margin-top: 64px;
+    padding: 64px 24px 72px;
+    text-align: center;
+  }
+  .final h2 {
+    margin-bottom: 32px;
+  }
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 12px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 24px;
+  }
+  footer a {
+    color: var(--ink);
+    text-underline-offset: 3px;
+    text-decoration-color: var(--line-strong);
+    border-radius: 2px;
+  }
+  footer a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  @media (max-width: 72rem) {
+    .features {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
   @media (max-width: 52rem) {
     .hero,
-    .features,
+    .showcase,
     ol {
       grid-template-columns: 1fr;
     }
+    .showcase {
+      gap: 32px;
+    }
     .hero {
-      gap: 56px;
-      padding-top: 48px;
+      gap: 48px;
+      padding: 48px 0 88px;
+    }
+    .stage {
+      width: min(320px, 100%);
     }
     ol::before {
       display: none;
     }
+  }
+  @media (max-width: 40rem) {
+    .landing {
+      padding: 0 20px 48px;
+    }
+    .nav {
+      height: 64px;
+    }
     nav a {
       display: none;
+    }
+    .hero {
+      padding-top: 40px;
+    }
+    .cta .btn {
+      width: 100%;
+    }
+    .features {
+      grid-template-columns: 1fr;
+      gap: 16px;
+      padding-bottom: 64px;
+    }
+    .how {
+      margin-top: 64px;
+      padding: 48px 24px;
+    }
+    .faq,
+    .final {
+      margin-top: 64px;
+    }
+    .final {
+      padding: 48px 0;
+    }
+    .final .btn {
+      width: 100%;
+    }
+    summary {
+      padding: 0 16px;
+    }
+    details p {
+      padding: 0 16px 16px;
+    }
+    footer .sep {
+      display: none;
+    }
+    footer {
+      flex-direction: column;
+      align-items: center;
+    }
+    h2 {
+      font-size: 26px;
+      margin-bottom: 32px;
+    }
+    ol {
+      gap: 32px;
+    }
+    .pill {
+      bottom: -24px;
+    }
+    .pill button {
+      height: 44px;
+      padding: 0 20px;
     }
   }
 </style>

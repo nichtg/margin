@@ -1,5 +1,5 @@
 <script lang="ts">
-  // PROTOTYPE, throwaway: three accents (?variant=A|B|C) across three screens (?page=landing|empty|tool).
+  // PROTOTYPE, throwaway: Graphite (A) is the default; three accents (?variant=A|B|C) across three screens (?page=landing|empty|tool).
   import Landing from './Landing.svelte';
   import Tool from './Tool.svelte';
   import './themes.css';
