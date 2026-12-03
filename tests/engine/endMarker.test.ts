@@ -46,7 +46,7 @@ describe('End Marker (Auto)', () => {
     },
   );
 
-  it.each(['Ans: 21) F,T,T', 'Answers may vary.', 'The end of the proof', 'Solutions to (a) only'])(
+  it.each(['Ans: 21) F,T,T', 'end;', 'end.', '(End)', 'Answers:', 'Answers may vary.', 'The end of the proof', 'Solutions to (a) only'])(
     'does not treat "%s" as an End Marker',
     async (line) => {
       const { plan } = await build(await paper([{ text: line, x: 72, y: 340 }]));
