@@ -58,12 +58,73 @@ Goal (user's words): a clean, minimal UI with a great experience for the end use
 | Q34 | `/` with `#rule-set=…` does `location.replace('/app#rule-set=…')` before rendering; other fragments stay on the landing. `/app` shows the existing import as a **dialog** over the empty workspace (Save my copy / Cancel; Keep both / Replace mine on name clash). Adds a UI test for the load path. |
 | Q35 | Batch list header **"28 ready · 2 errors"** (user's wording). Failed rows: short reason plus next action ("Mark them in the Editor" for no-questions and Unreadable; a one-line fix for encrypted or damaged). Download all takes only ready Worksheets, with the count in its label. ZIP failure: plain message plus Try again, never raw `e.message`. **Failure messages must be well designed** (prototype them). |
 | Q36 | Phones can **pick, import (incl. Share Links) and share** Rule Sets; **editing needs tablet/desktop**, and the Edit entry says so in one line. |
-## Open frontier (round 5)
+## Resume here (paused 2026-12-03)
 
-- Prototype round 3 (Graphite, polish pass) running via subagent.
-- Q29b: user wants "we don't store your PDFs" or "serverless" framing; agent pushes back on "serverless" (see round 6).
-- Q31: user likes picking the Rule Set **before** dropping PDFs (today's flow); option (c) alone would leave the drop page empty. Agent to propose options and prototype them (round 4 prototype).
-- Q33: user can't picture Batch settings in the right panel; prototype it (round 4 prototype).
-- Q37: follows Q29b wording; user doubts the tool needs a privacy note at all. ADR 0002 says "the privacy statement on the main page", which the landing now satisfies.
+**To pick up, type:**
 
-Not yet reached: landing page copy and sections in detail, Rule Set editor placement in the new shell, empty/error states, the issue breakdown itself, Share Link redirect details.
+```
+/grill-with-docs continue from DECISIONS.md. Re-ask the open questions in "Open frontier (round 6)" verbatim with their recommendations, report the latest prototype review verdict from "Prototype polish loop", and keep all prototyping in subagents.
+```
+
+If the old session is still open and near its context limit, run this first:
+
+```
+/compact Continuing /grill-with-docs on Margin's UI redesign. DECISIONS.md on branch prototype/ui-themes is the source of truth; read its "Resume here" section first.
+```
+
+To view the prototype: `npm run proto:themes` (or `npx vite --port 5178`, then open `http://localhost:5178/prototype-themes.html?variant=A`). The pink switcher at the bottom reaches every page. URL params:
+
+- `page`: `landing`, `empty`, `rules`, `tool`, or `errors`.
+- `flow=A|B|C`: the Q31 variants.
+- `menu=1`: opens the Rule Set chip menu.
+- `zip=fail`: shows the ZIP failure.
+- `hold=1` and `over=1`: freeze the screen mid-processing and in the drag-over state, for screenshots.
+
+## Prototype polish loop (user's ask: iterate until it passes a senior UI designer review)
+
+Each round is: a subagent fixes the issues, then a **fresh** reviewer subagent (one that saw none of the earlier rounds) reads every screenshot and gives a verdict.
+
+- Round 3 (`d39fb97`): Graphite polish and the landing content (Q26–Q30). **Review 1: NOT YET** (2 blockers, 7 majors).
+- Round 4 (`4cc053d`): the Q31 A/B/C empty states, Rule Set mode and drawer, chip menu (Q32), Batch settings panel (Q33), failure states (Q35), phone limits (Q36), and the Q37 privacy line.
+- Round 5 (`e19e7df`): fixed review 1 across all screens. **Review 2: NOT YET** (0 blockers, 6 majors).
+- Round 6 (`0aac7ff`): fixed review 2. **Review 3: NOT YET** (0 blockers, 5 majors, all interaction patterns). Review 3 signed off the visual language.
+- Round 7 (`9ad5103`): fixed review 3. Notable changes: one ZIP failure bar, Download disabled while rebuilding, the menu item now reads "Duplicate", and button hover applies only on devices that can hover. One deviation: the narrow right panel's four Working Space options use a 2×2 grid (the reviewer suggested smaller text or full width). **Review 4: running at pause time; verdict appended below when it lands.**
+- **Stop rule:** a review with no blockers and no majors counts as signed off, and its remaining minor items go on the build issues. This stops reviewers from finding fresh nitpicks forever.
+- Review texts: `prototype-reviews/review-roundN.md` on this branch. Each file is the review **of** round N. Backup of the uncommitted GLOSSARY.md edit: `prototype-reviews/glossary-for-master.patch`. Apply it on master with `git apply` if the working-tree copy is lost.
+- Screenshot scripts: `prototype-reviews/shots/`. Copy them to a scratch folder, then run `npm i playwright && npx playwright install chromium` and `node shootN.mjs <outdir>` with the dev server on :5178. Never add Playwright to package.json.
+
+Override decisions the agent made while applying reviews (the user can reverse them):
+
+- The yellow hero highlighter on the landing stays as a deliberate brand exception. Otherwise, yellow marks only the selected question.
+- Per-question Working Space was not added, per Q19.
+- The menu item "Copy" becomes **"Duplicate"** (a wording change to Q32), because it sat next to "Copy share link".
+- Batch rows keep "Mark them in the Editor" (Q35). The button inside the Editor says "Mark questions".
+
+## Open frontier (round 6): asked, awaiting the user's answers
+
+Re-ask these verbatim, with their recommendations.
+
+- **Q29b Privacy wording.** The user wants "we don't store your PDFs" or a "serverless" framing.
+  - The agent's pushback: "we don't store" undersells the truth (the PDFs are never even sent). "Serverless" in industry means code running on cloud servers, the very ones that do process uploads, and Cloudflare does serve the page.
+  - ➡️ Recommend: **"Your PDFs never leave your device, so there's nothing for us to store."** Subline: "Margin runs in your browser · No account · Free".
+  - ➡️ FAQ answer to "Do my files get uploaded?": "No. When you drop a PDF, your browser reads it right there. It's never sent to us or anyone else, so we couldn't store it if we wanted to."
+- **Q31 Choosing a Rule Set before dropping.** The user likes today's "pick the Rule Set, then drop" flow, and a workspace-only editor would leave the drop page empty. All three variants are in the prototype (`page=empty&flow=A|B|C`, and `page=rules&flow=A|B`):
+  - **A, set-up card:** three steps (Rule Set chip with a summary, Working Space, drop). Edit opens a full-window Rule Set mode whose preview uses a sample paper.
+  - **B, drop page plus drawer:** a drop zone with the chip above it. Edit opens a drawer about 60–80% wide.
+  - **C, today's layout restyled:** the editor is always visible on the left.
+  - Opinions: the builder preferred **A**, because Working Space can be set before the drop and the preview gets real room. Review 2 preferred **B** (one decision, one action) and called A long and C backwards. Review 3 praised A's live preview.
+  - ➡️ Agent's recommendation: **A**. The user hasn't viewed the variants yet.
+- **Q37 Privacy note in the tool.** This follows Q29b; the user doubts the tool needs one at all. ADR 0002 only says "the privacy statement on the main page", which the landing page satisfies.
+  - The options: (a) none; (b) one quiet line under the drop zone in the empty state; (c) a lock badge in the top bar with a popover.
+  - ➡️ Recommend: **(b)**. It appears at the moment of handing over files, and it reaches students who arrive by Share Link and skip the landing page.
+- **Q38 Capitalising "Editor".**
+  - ➡️ Recommend: capitalise **Editor** as a screen name ("Mark them in the Editor"). Everything else stays in sentence case (Q27).
+
+Not yet reached:
+- final landing copy (the hero headline and the FAQ answers)
+- Batch settings on phone (round 4 stacked them under the preview, unspecified)
+- what *Remove from batch* and *Try another rule set* do on failed papers
+- whether the selected-question panel needs more than warnings, sub-part split and "Not a question"
+- the issue breakdown itself: a parent issue plus small ready-for-agent issues on nichtg/margin (Q8)
+
+Then confirm shared understanding before any real work.
