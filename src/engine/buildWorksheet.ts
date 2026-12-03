@@ -1,7 +1,7 @@
 import { readPdfGraphics } from '../pdf/readPdfGraphics';
 import { findEndMarker } from './endMarker';
 import { contentBand, findIgnoreZones } from './ignoreZones';
-import { openSource } from './openSource';
+import { openForCopying, openSource } from './openSource';
 import { pageMarks } from './pageContent';
 import { isUnreadable, layoutWarnings, NO_QUESTIONS_MESSAGE, UNREADABLE_MESSAGE } from './problems';
 import { acceptInSequence, findLabelCandidates, type LabelCandidate } from './questionLabels';
@@ -9,17 +9,30 @@ import { frontMatterBefore, lineStart, questionStart, regionsBetween, type PageF
 import { renderWorksheet, type Block } from './renderWorksheet';
 import { findSubParts } from './subParts';
 import { groupTextLines, type TextLine } from './textLines';
-import type { BuildResult, Plan, PlannedQuestion, RejectedReason, ReviewOverrides, RuleSet, WorksheetOptions } from './types';
+import type { PDFDocument } from '@cantoo/pdf-lib';
+import type { BuildResult, Plan, PlannedQuestion, QuestionKind, RejectedReason, ReviewOverrides, RuleSet, WorksheetOptions } from './types';
 
 /**
  * The Engine's single entry point: Source PDF in, Plan and Worksheet out.
+ *
+ * Given the Plan an earlier build of the same Source PDF and Rule Set
+ * returned, nothing is detected again: the Review overrides are applied to
+ * that Plan and the Worksheet is laid out from it.
  */
 export async function buildWorksheet(
   sourcePdf: Uint8Array,
   ruleSet: RuleSet,
   options: WorksheetOptions,
   reviewOverrides: ReviewOverrides,
+  previousPlan?: Plan,
 ): Promise<BuildResult> {
+  if (previousPlan?.status === 'ok' && previousPlan.layout) {
+    const opened = await openForCopying(sourcePdf);
+    if (!opened.ok) return { plan: emptyPlan('invalid', 0, opened.message), worksheetPdf: null };
+    const plan = { ...previousPlan, questions: previousPlan.questions.map((q) => withOverrides(q, ruleSet, reviewOverrides)) };
+    return { plan, worksheetPdf: await layOut(opened.doc, plan, options) };
+  }
+
   const opened = await openSource(sourcePdf);
   if (!opened.ok) return { plan: emptyPlan('invalid', 0, opened.message), worksheetPdf: null };
   const { doc: source, pages } = opened;
@@ -73,17 +86,16 @@ export async function buildWorksheet(
       const lines = contentLines.filter((l) => !isBefore(l, starts[i]) && isBefore(l, stop));
       const { kind, markers } = findSubParts(c, lines, ruleSet.subPartStyles);
       const pieces = regionsBetween([starts[i], ...markers.slice(1).map((m) => lineStart(m.line))], stop, frames);
-      const policy = kind === 'structured' ? ruleSet.splitPolicy.structured : kind === 'mcq' ? ruleSet.splitPolicy.mcq : false;
-      const flipped = kind !== 'plain' && !!reviewOverrides.splitFlips?.includes(c.number);
-      return {
+      const question = {
         number: c.number,
         labelText: c.labelText,
         regions: regions[i],
         kind,
         subParts: markers.map((m, k) => ({ label: m.label, page: m.line.page, top: m.line.top, regions: pieces[k] })),
-        split: policy !== flipped,
-        discarded: !!reviewOverrides.discarded?.includes(c.number),
+        split: false,
+        discarded: false,
       };
+      return withOverrides(question, ruleSet, reviewOverrides);
     }),
     rejectedCandidates: rejected.map(({ candidate: c, reason }) => ({
       number: c.number,
@@ -94,15 +106,34 @@ export async function buildWorksheet(
       reason,
     })),
     warnings: layoutWarnings(pages),
+    layout: {
+      pageSize: [pages[0].width, pages[0].height],
+      printed: marks.map((page) => page.map((m) => ({ top: m.top, bottom: m.bottom }))),
+    },
   };
 
   if (plan.questions.length === 0) {
-    return {
-      plan: { ...plan, status: 'no-questions', message: NO_QUESTIONS_MESSAGE },
-      worksheetPdf: null,
-    };
+    const { layout: _, ...rest } = plan;
+    return { plan: { ...rest, status: 'no-questions', message: NO_QUESTIONS_MESSAGE }, worksheetPdf: null };
   }
+  return { plan, worksheetPdf: await layOut(source, plan, options) };
+}
 
+/** The Split Policy for this kind of Question, flipped if the student flipped it in Review. */
+function withOverrides(q: PlannedQuestion, ruleSet: RuleSet, overrides: ReviewOverrides): PlannedQuestion {
+  const policy = SPLIT_POLICY[q.kind](ruleSet);
+  const flipped = q.kind !== 'plain' && !!overrides.splitFlips?.includes(q.number);
+  return { ...q, split: policy !== flipped, discarded: !!overrides.discarded?.includes(q.number) };
+}
+
+const SPLIT_POLICY: Record<QuestionKind, (ruleSet: RuleSet) => boolean> = {
+  plain: () => false,
+  structured: (r) => r.splitPolicy.structured,
+  mcq: (r) => r.splitPolicy.mcq,
+};
+
+/** Lay out the Worksheet for an "ok" Plan. */
+function layOut(source: PDFDocument, plan: Plan, options: WorksheetOptions): Promise<Uint8Array> {
   const keptFrontMatter = options.keepFrontMatter ? plan.frontMatter : null;
   /** Front Matter above the first Question; discarded Questions before any kept one join it. */
   const frontBlock: Block = { regions: keptFrontMatter?.regions ?? [], workingSpace: false };
@@ -118,12 +149,12 @@ export async function buildWorksheet(
     blocks.push(...own);
     previous = own[own.length - 1];
   }
-  const worksheetPdf = await renderWorksheet(
+  const { pageSize, printed } = plan.layout!;
+  return renderWorksheet(
     source,
     { frontMatterPages: keptFrontMatter?.pages ?? [], blocks },
-    { workingSpace: options.workingSpace, workingSpaceStyle: options.workingSpaceStyle, pageSize: [pages[0].width, pages[0].height], marks },
+    { workingSpace: options.workingSpace, workingSpaceStyle: options.workingSpaceStyle, pageSize, marks: printed },
   );
-  return { plan, worksheetPdf };
 }
 
 const isBefore = (line: TextLine, position: PagePosition) =>

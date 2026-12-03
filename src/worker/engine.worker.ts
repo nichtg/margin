@@ -19,7 +19,7 @@ self.onmessage = (event: MessageEvent<EngineRequest>) => {
 async function handle(req: EngineRequest): Promise<void> {
   try {
     if (req.kind === 'build') {
-      const result = await buildWorksheet(req.sourcePdf, req.ruleSet, req.options, req.reviewOverrides);
+      const result = await buildWorksheet(req.sourcePdf, req.ruleSet, req.options, req.reviewOverrides, req.plan);
       const transfer = result.worksheetPdf ? [result.worksheetPdf.buffer as ArrayBuffer] : [];
       post({ id: req.id, ok: true, kind: 'build', result }, transfer);
     } else {

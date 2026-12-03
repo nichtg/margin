@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
   import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem, type BatchProgress } from '../batch';
-  import type { ReviewOverrides, RuleSet, WorksheetOptions } from '../engine';
+  import type { Plan, ReviewOverrides, RuleSet, WorksheetOptions } from '../engine';
   import { optionsFrom, starterRuleSets } from '../ruleSets/starters';
   import { browserLibrary } from './ruleSets/browserLibrary';
   import RuleSetPicker from './ruleSets/RuleSetPicker.svelte';
@@ -79,7 +79,7 @@
     }
   }
 
-  /** Rebuild one Worksheet with the student's Review changes; the Plan's detection is unchanged. */
+  /** Rebuild one Worksheet with the student's Review changes, from its existing Plan without detecting again. */
   async function applyReview(i: number, overrides: ReviewOverrides) {
     const row = rows[i];
     if (!batchUsed || row.rebuilding) return;
@@ -87,7 +87,8 @@
     row.overrides = overrides;
     row.rebuilding = true;
     const snapshot = $state.snapshot(overrides) as ReviewOverrides;
-    const item = await buildItem(row.source, (bytes) => engine.build(bytes, ruleSet, options, snapshot));
+    const plan = row.item?.plan ? ($state.snapshot(row.item.plan) as Plan) : undefined;
+    const item = await buildItem(row.source, (bytes) => engine.build(bytes, ruleSet, options, snapshot, plan));
     if (rows[i] !== row) return; // a new Batch replaced this one
     if (row.url) URL.revokeObjectURL(row.url);
     row.item = item;

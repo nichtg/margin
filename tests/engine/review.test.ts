@@ -83,6 +83,18 @@ describe('Review overrides', () => {
     expect(at('Question 1').y - at('Answer all Questions.').y).toBeLessThan(40);
   });
 
+  it('rebuilds from an existing Plan without detecting Questions again', async () => {
+    const bytes = await makeSourcePdf({ pages: [{ lines: source }] });
+    const first = await buildWorksheet(bytes, ruleSet, options, {});
+    // Detection with this Rule Set would find no Questions at all.
+    const changed = { ...ruleSet, questionLabel: { ...ruleSet.questionLabel, words: ['Exercise'] } };
+
+    const again = await buildWorksheet(bytes, changed, options, { discarded: ['2'] }, first.plan);
+
+    expect(again.plan).toEqual((await build({ discarded: ['2'] })).plan);
+    expect(await worksheetLines(again.worksheetPdf!)).toEqual(await worksheetLines((await build({ discarded: ['2'] })).worksheetPdf!));
+  });
+
   it('gives a flipped Question one Working Space instead of one per Sub-part', async () => {
     const split = await worksheetLines((await build({})).worksheetPdf!);
     const flipped = await worksheetLines((await build({ splitFlips: ['2'] })).worksheetPdf!);

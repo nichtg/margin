@@ -1,4 +1,4 @@
-import type { BuildResult, ReviewOverrides, RuleSet, WorksheetOptions } from '../engine';
+import type { BuildResult, Plan, ReviewOverrides, RuleSet, WorksheetOptions } from '../engine';
 import type { PdfTextPage } from '../pdf/readPdfText';
 import type { EngineRequest, EngineResponse } from './protocol';
 
@@ -19,15 +19,20 @@ export class EngineClient {
     };
   }
 
-  /** The caller's bytes are transferred to the worker and become unusable here. */
+  /**
+   * Given an earlier Plan for the same Source PDF, only re-renders it with the
+   * Review overrides. The caller's bytes are transferred to the worker and
+   * become unusable here.
+   */
   async build(
     sourcePdf: Uint8Array,
     ruleSet: RuleSet,
     options: WorksheetOptions,
     reviewOverrides: ReviewOverrides = {},
+    plan?: Plan,
   ): Promise<BuildResult> {
     const res = await this.send(
-      { kind: 'build', sourcePdf, ruleSet, options, reviewOverrides },
+      { kind: 'build', sourcePdf, ruleSet, options, reviewOverrides, plan },
       [sourcePdf.buffer as ArrayBuffer],
     );
     if (res.kind !== 'build') throw new Error('Unexpected engine response');

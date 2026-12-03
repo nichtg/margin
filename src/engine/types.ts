@@ -162,6 +162,17 @@ export interface PlanWarning {
   message: string;
 }
 
+/** What laying out a Worksheet needs from the Source PDF, kept so Review can rebuild without reading it again. */
+export interface PlanLayout {
+  /** Worksheet page size in points: the size of the Source PDF's first page. */
+  pageSize: [number, number];
+  /**
+   * Vertical extents of what is printed on each Source PDF page (index =
+   * page - 1), so a Region too tall for a page is split between lines.
+   */
+  printed: { top: number; bottom: number }[][];
+}
+
 /**
  * Plain, serialisable description of what Margin found and decided.
  */
@@ -178,6 +189,8 @@ export interface Plan {
   questions: PlannedQuestion[];
   rejectedCandidates: RejectedCandidate[];
   warnings: PlanWarning[];
+  /** Set when status is "ok". */
+  layout?: PlanLayout;
 }
 
 export interface BuildResult {
