@@ -104,13 +104,14 @@ export async function buildWorksheet(
   }
 
   const keptFrontMatter = options.keepFrontMatter ? plan.frontMatter : null;
-  const blocks: Block[] = keptFrontMatter?.regions.length ? [{ regions: keptFrontMatter.regions, workingSpace: false }] : [];
-  let previous: Block | null = null;
+  /** Front Matter above the first Question; discarded Questions before any kept one join it. */
+  const frontBlock: Block = { regions: keptFrontMatter?.regions ?? [], workingSpace: false };
+  const blocks: Block[] = options.keepFrontMatter ? [frontBlock] : [];
+  let previous = frontBlock;
   for (const q of plan.questions) {
     if (q.discarded) {
-      // Not a Question after all: its content runs on from the Question before it.
-      if (previous) previous.regions = [...previous.regions, ...q.regions];
-      else blocks.push((previous = { regions: q.regions, workingSpace: false }));
+      // Not a Question after all: its content runs on from what comes before it.
+      previous.regions = [...previous.regions, ...q.regions];
       continue;
     }
     const own = q.split ? q.subParts.map((s) => ({ regions: s.regions, workingSpace: true })) : [{ regions: q.regions, workingSpace: true }];

@@ -95,7 +95,8 @@ export interface PlannedQuestion {
   /**
    * The student discarded this Question in Review (`reviewOverrides.discarded`):
    * it is not a Question on the Worksheet, and its content runs on from the
-   * Question before it, with no Working Space between.
+   * Question before it, with no Working Space between. With no Question
+   * before it, it belongs with Front Matter: kept or left out with it.
    */
   discarded: boolean;
 }

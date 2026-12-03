@@ -60,14 +60,27 @@ describe('Review overrides', () => {
     expect(at('Question 2 of the previous tutorial.').y - at('Prove the result below, then use it as in').y).toBeCloseTo(16, 0);
   });
 
-  it('still prints a discarded first Question, with no Working Space after it', async () => {
+  it('leaves a discarded first Question out along with Front Matter when Front Matter is off', async () => {
     const { worksheetPdf } = await build({ discarded: ['1'] });
+    const lines = await worksheetLines(worksheetPdf!);
+
+    expect(lines.map((l) => l.text)).toEqual(source.slice(2).map((l) => l.text));
+  });
+
+  it('keeps a discarded first Question as Front Matter when Front Matter is kept, with no Working Space after it', async () => {
+    const { worksheetPdf } = await buildWorksheet(
+      await makeSourcePdf({ pages: [{ lines: [{ text: 'Answer all Questions.', x: 40, y: 60 }, ...source] }] }),
+      ruleSet,
+      { ...options, keepFrontMatter: true },
+      { discarded: ['1'] },
+    );
     const lines = await worksheetLines(worksheetPdf!);
     const at = (text: string) => lines.find((l) => l.text === text)!;
 
-    expect(lines.map((l) => l.text)).toEqual(source.map((l) => l.text));
-    expect(at('Question 2 of the previous tutorial.').page).toBe(at('Question 1').page);
-    expect(at('Question 2 of the previous tutorial.').y - at('Prove the result below, then use it as in').y).toBeCloseTo(16, 0);
+    expect(lines.map((l) => l.text)).toEqual(['Answer all Questions.', ...source.map((l) => l.text)]);
+    // Front Matter runs straight on into what was Question 1, with no Working Space between.
+    expect(at('Question 1').page).toBe(at('Answer all Questions.').page);
+    expect(at('Question 1').y - at('Answer all Questions.').y).toBeLessThan(40);
   });
 
   it('gives a flipped Question one Working Space instead of one per Sub-part', async () => {

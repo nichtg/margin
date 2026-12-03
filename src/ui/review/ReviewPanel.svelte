@@ -111,7 +111,7 @@
       {/each}
     </tbody>
   </table>
-  <p><small>A discarded Question is not a Question on the Worksheet: its content runs on from the Question before it.</small></p>
+  <p><small>A discarded Question is not a Question on the Worksheet: its content runs on from the Question before it, or goes with Front Matter if no Question comes before it.</small></p>
 
   {#if plan.rejectedCandidates.length}
     <h3>Label matches not taken as Questions</h3>
