@@ -2,7 +2,7 @@ import type { RuleSet, WorkingSpaceAmount } from '../engine';
 import { SUB_PART_STYLES } from '../engine/subParts';
 
 /** Something wrong with a Rule Set, tied to the field the student should fix. */
-export interface RuleSetProblem {
+export interface RuleSetError {
   /** Dotted path of the field, e.g. "questionLabel.advancedPattern". */
   field: string;
   /** A readable sentence for the student. */
@@ -14,7 +14,7 @@ export interface ValidateContext {
   takenNames?: readonly string[];
 }
 
-type Check = (ruleSet: RuleSet, context: ValidateContext) => RuleSetProblem[];
+type Check = (ruleSet: RuleSet, context: ValidateContext) => RuleSetError[];
 
 const checkName: Check = (ruleSet, { takenNames = [] }) => {
   const name = ruleSet.name.trim();
@@ -117,6 +117,6 @@ const checks: Check[] = [
 ];
 
 /** List what is wrong with a Rule Set; an empty list means it is valid. */
-export function validateRuleSet(ruleSet: RuleSet, context: ValidateContext = {}): RuleSetProblem[] {
+export function validateRuleSet(ruleSet: RuleSet, context: ValidateContext = {}): RuleSetError[] {
   return checks.flatMap((check) => check(ruleSet, context));
 }

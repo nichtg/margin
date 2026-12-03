@@ -17,7 +17,7 @@
   // re-creates the editor for a different Rule Set, so the first value is the one.
   // svelte-ignore state_referenced_locally
   let draft = $state(structuredClone(library.get(id)!.ruleSet));
-  const problems = $derived(library.validate(id, $state.snapshot(draft) as RuleSet));
+  const errors = $derived(library.validate(id, $state.snapshot(draft) as RuleSet));
   let error = $state('');
 
   function save(event: SubmitEvent) {
@@ -33,17 +33,17 @@
 
 <form class="editor" onsubmit={save}>
   {#each editorSections as Section, i (i)}
-    <Section bind:ruleSet={draft} {problems} />
+    <Section bind:ruleSet={draft} {errors} />
   {/each}
 
   {#if error}
     <p class="error" role="alert">{error}</p>
   {/if}
   <div class="actions">
-    <button type="submit" disabled={problems.length > 0}>Save</button>
+    <button type="submit" disabled={errors.length > 0}>Save</button>
     <button type="button" onclick={onCancel}>Cancel</button>
-    {#if problems.length}
-      <span class="hint">Fix the {problems.length === 1 ? 'problem' : 'problems'} above to save.</span>
+    {#if errors.length}
+      <span class="hint">Fix the {errors.length === 1 ? 'error' : 'errors'} above to save.</span>
     {/if}
   </div>
 </form>

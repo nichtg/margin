@@ -3,11 +3,11 @@
 </script>
 
 {#if message}
-  <p class="problem" role="alert">{message}</p>
+  <p class="field-error" role="alert">{message}</p>
 {/if}
 
 <style>
-  .problem {
+  .field-error {
     margin: 0.25rem 0 0;
     color: #b00020;
     font-size: 0.9rem;

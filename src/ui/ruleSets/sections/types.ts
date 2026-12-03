@@ -1,15 +1,15 @@
 import type { RuleSet } from '../../../engine';
-import type { RuleSetProblem } from '../../../ruleSets/validate';
+import type { RuleSetError } from '../../../ruleSets/validate';
 
 /**
  * Props every Rule Set editor section receives. A section edits `ruleSet` in
- * place (it is the editor's draft) and shows the `problems` for its fields.
+ * place (it is the editor's draft) and shows the `errors` for its fields.
  */
 export interface SectionProps {
   ruleSet: RuleSet;
-  problems: RuleSetProblem[];
+  errors: RuleSetError[];
 }
 
-/** The message for a field, if it has a problem. */
-export const problemFor = (problems: RuleSetProblem[], field: string): string | undefined =>
-  problems.find((p) => p.field === field)?.message;
+/** The message for a field, if it has an error. */
+export const errorFor = (errors: RuleSetError[], field: string): string | undefined =>
+  errors.find((p) => p.field === field)?.message;

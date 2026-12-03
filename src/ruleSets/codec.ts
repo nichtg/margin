@@ -2,7 +2,7 @@
 // back. Share Link data lives only in the URL fragment, which browsers never
 // send to a server (ADR 0002).
 import type { RuleSet } from '../engine';
-import { isRecord, ruleSetShapeProblems } from './shape';
+import { isRecord, ruleSetShapeErrors } from './shape';
 import { validateRuleSet } from './validate';
 
 /** Why a Share Link, Rule Set File or pasted text could not be read; the message is for the student. */
@@ -137,11 +137,11 @@ function toRuleSet(json: unknown): RuleSet {
   for (let v = json.formatVersion as number; v < CURRENT_FORMAT_VERSION; v++) {
     current = { ...migrations[v](current), formatVersion: v + 1 };
   }
-  const shapeProblems = ruleSetShapeProblems(current);
-  if (shapeProblems.length) throw unusable(shapeProblems.map((p) => p.message));
+  const shapeErrors = ruleSetShapeErrors(current);
+  if (shapeErrors.length) throw unusable(shapeErrors.map((p) => p.message));
   const ruleSet = current as unknown as RuleSet;
-  const problems = validateRuleSet(ruleSet);
-  if (problems.length) throw unusable(problems.map((p) => p.message));
+  const errors = validateRuleSet(ruleSet);
+  if (errors.length) throw unusable(errors.map((p) => p.message));
   return ruleSet;
 }
 

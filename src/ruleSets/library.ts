@@ -1,11 +1,11 @@
 import type { RuleSet } from '../engine';
 import { starterRuleSets } from './starters';
-import { validateRuleSet, type RuleSetProblem } from './validate';
+import { validateRuleSet, type RuleSetError } from './validate';
 
-/** Thrown by `save` when a Rule Set fails validation; `problems` says what to fix. */
+/** Thrown by `save` when a Rule Set fails validation; `errors` says what to fix. */
 export class RuleSetInvalidError extends Error {
-  constructor(readonly problems: RuleSetProblem[]) {
-    super(problems.map((p) => p.message).join(' '));
+  constructor(readonly errors: RuleSetError[]) {
+    super(errors.map((p) => p.message).join(' '));
     this.name = 'RuleSetInvalidError';
   }
 }
@@ -71,15 +71,15 @@ export class RuleSetLibrary {
   /** Replace one of the student's Rule Sets (all of it, name included). */
   save(id: string, ruleSet: RuleSet): LibraryEntry {
     const index = this.ownIndex(id);
-    const problems = this.validate(id, ruleSet);
-    if (problems.length) throw new RuleSetInvalidError(problems);
+    const errors = this.validate(id, ruleSet);
+    if (errors.length) throw new RuleSetInvalidError(errors);
     this.own[index] = { id, ruleSet: structuredClone(ruleSet) };
     this.persist();
     return ownEntry(id, ruleSet);
   }
 
   /** What would stop `save(id, ruleSet)`; empty when it would succeed. */
-  validate(id: string, ruleSet: RuleSet): RuleSetProblem[] {
+  validate(id: string, ruleSet: RuleSet): RuleSetError[] {
     const takenNames = this.list().filter((e) => e.id !== id).map((e) => e.ruleSet.name);
     return validateRuleSet(ruleSet, { takenNames });
   }
@@ -113,8 +113,8 @@ export class RuleSetLibrary {
       return this.save(taken.id, { ...ruleSet, name: taken.ruleSet.name });
     }
     const named = { ...structuredClone(ruleSet), name: this.uniqueName(ruleSet.name.trim()) };
-    const problems = this.validate('', named);
-    if (problems.length) throw new RuleSetInvalidError(problems);
+    const errors = this.validate('', named);
+    if (errors.length) throw new RuleSetInvalidError(errors);
     return this.add(named);
   }
 

@@ -3,18 +3,18 @@
 // `validateRuleSet` then checks the rules a well-formed Rule Set must follow.
 // Fields not listed here are kept as they are: add a line when the Rule Set
 // gains a field.
-import type { RuleSetProblem } from './validate';
+import type { RuleSetError } from './validate';
 
-type Shape = (value: unknown, field: string) => RuleSetProblem[];
+type Shape = (value: unknown, field: string) => RuleSetError[];
 
-const problem = (field: string, expected: string): RuleSetProblem[] => [
+const wrongType = (field: string, expected: string): RuleSetError[] => [
   { field, message: `${field} should be ${expected}.` },
 ];
 
-const string: Shape = (v, f) => (typeof v === 'string' ? [] : problem(f, 'text'));
-const boolean: Shape = (v, f) => (typeof v === 'boolean' ? [] : problem(f, 'true or false'));
+const string: Shape = (v, f) => (typeof v === 'string' ? [] : wrongType(f, 'text'));
+const boolean: Shape = (v, f) => (typeof v === 'boolean' ? [] : wrongType(f, 'true or false'));
 const fraction: Shape = (v, f) =>
-  typeof v === 'number' && v >= 0 && v < 1 ? [] : problem(f, 'a fraction of the page from 0 to 1');
+  typeof v === 'number' && v >= 0 && v < 1 ? [] : wrongType(f, 'a fraction of the page from 0 to 1');
 const optional =
   (shape: Shape): Shape =>
   (v, f) =>
@@ -22,22 +22,22 @@ const optional =
 const oneOf =
   (...options: string[]): Shape =>
   (v, f) =>
-    options.includes(v as string) ? [] : problem(f, `one of ${options.map((o) => `"${o}"`).join(', ')}`);
+    options.includes(v as string) ? [] : wrongType(f, `one of ${options.map((o) => `"${o}"`).join(', ')}`);
 const listOf =
   (shape: Shape): Shape =>
   (v, f) =>
-    Array.isArray(v) ? v.flatMap((item, i) => shape(item, `${f}[${i}]`)) : problem(f, 'a list');
+    Array.isArray(v) ? v.flatMap((item, i) => shape(item, `${f}[${i}]`)) : wrongType(f, 'a list');
 const object =
   (fields: Record<string, Shape>): Shape =>
   (v, f) => {
-    if (!isRecord(v)) return problem(f, 'a group of settings');
+    if (!isRecord(v)) return wrongType(f, 'a group of settings');
     return Object.entries(fields).flatMap(([key, shape]) => shape(v[key], f ? `${f}.${key}` : key));
   };
 /** An object whose remaining fields depend on its `mode`. */
 const byMode =
   (modes: Record<string, Record<string, Shape>>): Shape =>
   (v, f) => {
-    if (!isRecord(v)) return problem(f, 'a group of settings');
+    if (!isRecord(v)) return wrongType(f, 'a group of settings');
     const fields = modes[v.mode as string];
     if (!fields) return oneOf(...Object.keys(modes))(v.mode, `${f}.mode`);
     return object(fields)(v, f);
@@ -68,6 +68,6 @@ const ruleSetShape = object({
 });
 
 /** What is missing or of the wrong kind in a would-be current-format Rule Set. */
-export function ruleSetShapeProblems(value: unknown): RuleSetProblem[] {
+export function ruleSetShapeErrors(value: unknown): RuleSetError[] {
   return ruleSetShape(value, '');
 }

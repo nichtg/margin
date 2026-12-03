@@ -1,8 +1,8 @@
 <script lang="ts">
-  import Problem from './Problem.svelte';
-  import { problemFor, type SectionProps } from './types';
+  import FieldError from './FieldError.svelte';
+  import { errorFor, type SectionProps } from './types';
 
-  let { ruleSet = $bindable(), problems }: SectionProps = $props();
+  let { ruleSet = $bindable(), errors }: SectionProps = $props();
 </script>
 
 <fieldset>
@@ -11,7 +11,7 @@
     Name
     <input bind:value={ruleSet.name} placeholder="CS2040 tutorials" />
   </label>
-  <Problem message={problemFor(problems, 'name')} />
+  <FieldError message={errorFor(errors, 'name')} />
   <label>
     Description (optional)
     <input

@@ -15,25 +15,25 @@ describe('Rule Set validation', () => {
   });
 
   it('explains a broken advanced pattern in plain words', () => {
-    const problems = validateRuleSet(ruleSet((r) => (r.questionLabel.advancedPattern = 'Q(\d+')));
+    const errors = validateRuleSet(ruleSet((r) => (r.questionLabel.advancedPattern = 'Q(\d+')));
 
-    expect(problems).toEqual([
+    expect(errors).toEqual([
       { field: 'questionLabel.advancedPattern', message: "The advanced pattern isn't valid: Unterminated group." },
     ]);
   });
 
   it('rejects an advanced pattern that matches empty text', () => {
-    const problems = validateRuleSet(ruleSet((r) => (r.questionLabel.advancedPattern = '\d*')));
+    const errors = validateRuleSet(ruleSet((r) => (r.questionLabel.advancedPattern = '\d*')));
 
-    expect(problems.map((p) => p.field)).toEqual(['questionLabel.advancedPattern']);
-    expect(problems[0].message).toMatch(/empty/);
+    expect(errors.map((p) => p.field)).toEqual(['questionLabel.advancedPattern']);
+    expect(errors[0].message).toMatch(/empty/);
   });
 
   it('rejects a default Working Space amount Margin does not offer', () => {
-    const problems = validateRuleSet(ruleSet((r) => ((r.defaults as { workingSpace: string }).workingSpace = 'double')));
+    const errors = validateRuleSet(ruleSet((r) => ((r.defaults as { workingSpace: string }).workingSpace = 'double')));
 
-    expect(problems.map((p) => p.field)).toEqual(['defaults.workingSpace']);
-    expect(problems[0].message).toMatch(/Working Space/);
+    expect(errors.map((p) => p.field)).toEqual(['defaults.workingSpace']);
+    expect(errors[0].message).toMatch(/Working Space/);
     for (const amount of ['quarter', 'half', 'full', 'page'] as const) {
       expect(validateRuleSet(ruleSet((r) => (r.defaults.workingSpace = amount)))).toEqual([]);
     }
@@ -49,7 +49,7 @@ describe('Rule Set validation', () => {
   });
 
   it('needs at least one label word or a number style that marks the number', () => {
-    const problems = validateRuleSet(
+    const errors = validateRuleSet(
       ruleSet((r) => {
         r.questionLabel.words = [' '];
         r.questionLabel.numberStyle = '1';
@@ -57,13 +57,13 @@ describe('Rule Set validation', () => {
       }),
     );
 
-    expect(problems.map((p) => p.field)).toEqual(['questionLabel.words']);
+    expect(errors.map((p) => p.field)).toEqual(['questionLabel.words']);
   });
 
   it('names any Sub-part style Margin does not know', () => {
-    const problems = validateRuleSet(ruleSet((r) => (r.subPartStyles = ['(a)', 'A.', '[1]'])));
+    const errors = validateRuleSet(ruleSet((r) => (r.subPartStyles = ['(a)', 'A.', '[1]'])));
 
-    expect(problems).toEqual([
+    expect(errors).toEqual([
       {
         field: 'subPartStyles',
         message: 'Margin does not know the Sub-part styles "A.", "[1]". Pick from (a), a., a), (i), i. or 1. instead.',

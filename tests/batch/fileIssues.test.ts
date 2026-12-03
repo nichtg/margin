@@ -3,7 +3,7 @@ import JSZip from 'jszip';
 import { runBatch, zipWorksheets } from '../../src/batch';
 import { buildWorksheet } from '../../src/engine';
 import { makeSourcePdf } from '../fixtures/sourcePdf';
-import { passwordProtect } from '../fixtures/problemFiles';
+import { passwordProtect } from '../fixtures/fileIssues';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
 const source = (name: string, bytes: Uint8Array) => ({
@@ -12,8 +12,8 @@ const source = (name: string, bytes: Uint8Array) => ({
   arrayBuffer: async () => bytes.slice().buffer,
 });
 
-describe('a Batch with problem files', () => {
-  it('builds the good files, says why each problem file has no Worksheet, and zips only the Worksheets', async () => {
+describe('a Batch with files that have issues', () => {
+  it('builds the good files, says why each file with an issue has no Worksheet, and zips only the Worksheets', async () => {
     const paper = await makeSourcePdf({ pages: [{ lines: [{ text: 'Question 1', x: 72, y: 100 }, { text: 'Prove it.', x: 72, y: 130 }] }] });
     const scanPage = { images: [{ x: 0, y: 0, width: 595, height: 842 }] };
 

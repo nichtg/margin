@@ -2,10 +2,10 @@
   import type { Plan } from '../../../engine';
   import { manualFromAuto } from '../preview';
   import SamplePreview from '../SamplePreview.svelte';
-  import Problem from './Problem.svelte';
-  import { problemFor, type SectionProps } from './types';
+  import FieldError from './FieldError.svelte';
+  import { errorFor, type SectionProps } from './types';
 
-  let { ruleSet = $bindable(), problems }: SectionProps = $props();
+  let { ruleSet = $bindable(), errors }: SectionProps = $props();
 
   /** The sample's latest Plan, so Manual bands can start where Auto put its zones. */
   let sample = $state.raw<{ plan: Plan | null; heights: number[] }>({ plan: null, heights: [] });
@@ -62,7 +62,7 @@
       </label>
     </div>
   {/if}
-  <Problem message={problemFor(problems, 'ignoreZones')} />
+  <FieldError message={errorFor(errors, 'ignoreZones')} />
 </fieldset>
 
 <fieldset>
@@ -86,11 +86,11 @@
       <input value={endText} placeholder="END OF PAPER" oninput={(e) => setEndText(e.currentTarget.value)} />
       <small>Matches a line holding just these words; case and punctuation are ignored.</small>
     </label>
-    <Problem message={problemFor(problems, 'endMarker.text')} />
+    <FieldError message={errorFor(errors, 'endMarker.text')} />
   {/if}
 </fieldset>
 
-<SamplePreview bind:ruleSet {problems} onplan={(plan, heights) => (sample = { plan, heights })} />
+<SamplePreview bind:ruleSet {errors} onplan={(plan, heights) => (sample = { plan, heights })} />
 
 <style>
   .bands {

@@ -2,10 +2,10 @@
   import { SUB_PART_STYLES } from '../../../engine/subParts';
   import HoverExample from '../HoverExample.svelte';
   import { labelExamples } from '../labelExamples';
-  import Problem from './Problem.svelte';
-  import { problemFor, type SectionProps } from './types';
+  import FieldError from './FieldError.svelte';
+  import { errorFor, type SectionProps } from './types';
 
-  let { ruleSet = $bindable(), problems }: SectionProps = $props();
+  let { ruleSet = $bindable(), errors }: SectionProps = $props();
 
   // Keep any style a shared or older Rule Set lists, so the student can see and untick it.
   const styleOptions = $derived([
@@ -39,7 +39,7 @@
       <HoverExample example={labelExamples.subpartSameLine} />. When styles nest, only the outermost counts.
     </small>
   </div>
-  <Problem message={problemFor(problems, 'subPartStyles')} />
+  <FieldError message={errorFor(errors, 'subPartStyles')} />
 
   <div class="group">
     Split Policy: give each Sub-part its own Working Space in

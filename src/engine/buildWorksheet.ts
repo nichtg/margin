@@ -3,7 +3,7 @@ import { findEndMarker } from './endMarker';
 import { contentBand, findIgnoreZones } from './ignoreZones';
 import { openForCopying, openSource } from './openSource';
 import { pageMarks } from './pageContent';
-import { isUnreadable, layoutWarnings, NO_QUESTIONS_MESSAGE, UNREADABLE_MESSAGE } from './problems';
+import { isUnreadable, layoutWarnings, NO_QUESTIONS_MESSAGE, UNREADABLE_MESSAGE } from './sourceChecks';
 import { acceptInSequence, findLabelCandidates, type LabelCandidate } from './questionLabels';
 import { frontMatterBefore, lineStart, questionStart, regionsBetween, type PageFrame, type PagePosition } from './questionRanges';
 import { renderWorksheet, type Block } from './renderWorksheet';

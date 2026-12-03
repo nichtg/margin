@@ -2,10 +2,10 @@
   import type { NumberStyle } from '../../../engine';
   import HoverExample from '../HoverExample.svelte';
   import { labelExamples } from '../labelExamples';
-  import Problem from './Problem.svelte';
-  import { problemFor, type SectionProps } from './types';
+  import FieldError from './FieldError.svelte';
+  import { errorFor, type SectionProps } from './types';
 
-  let { ruleSet = $bindable(), problems }: SectionProps = $props();
+  let { ruleSet = $bindable(), errors }: SectionProps = $props();
   const label = $derived(ruleSet.questionLabel);
 
   const numberStyles: { value: NumberStyle; text: string }[] = [
@@ -52,7 +52,7 @@
     <input value={wordsText} placeholder="Question, Q" oninput={(e) => setWords(e.currentTarget.value)} />
     <small>Separate words with commas. Leave empty for bare numbers.</small>
   </label>
-  <Problem message={problemFor(problems, 'questionLabel.words')} />
+  <FieldError message={errorFor(errors, 'questionLabel.words')} />
 
   <label>
     Number style <HoverExample example={labelExamples.nDot} />
@@ -103,7 +103,7 @@
         Replaces the options above. The Question number is the first group in brackets, or the first digits matched.
       </small>
     </label>
-    <Problem message={problemFor(problems, 'questionLabel.advancedPattern')} />
+    <FieldError message={errorFor(errors, 'questionLabel.advancedPattern')} />
   </details>
 </fieldset>
 

@@ -2,7 +2,7 @@ import type { Plan, QuestionNumber, RejectedReason, ReviewOverrides } from '../.
 
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
-/** One line per processed file, e.g. "12 Questions, 3 split". */
+/** One line per Worksheet, e.g. "12 Questions, 3 split". */
 export function planSummary(plan: Plan): string {
   if (plan.status !== 'ok') return plan.message ?? plan.status;
   const kept = plan.questions.filter((q) => !q.discarded);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildWorksheet } from '../../src/engine';
 import { readVisibleText } from '../support/visibleText';
 import { makeSourcePdf } from '../fixtures/sourcePdf';
-import { ownerPasswordOnly, passwordProtect, truncate } from '../fixtures/problemFiles';
+import { ownerPasswordOnly, passwordProtect, truncate } from '../fixtures/fileIssues';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
 const build = (bytes: Uint8Array) => buildWorksheet(bytes, questionNRuleSet, defaultOptions, {});
@@ -18,7 +18,7 @@ const readable = () =>
     ],
   });
 
-describe('problem files', () => {
+describe('files with issues', () => {
   it('reports a password-protected PDF as invalid, saying it is password-protected', async () => {
     const { plan, worksheetPdf } = await build(await passwordProtect(await readable()));
 

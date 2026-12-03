@@ -3,19 +3,19 @@
   import type { Plan, RuleSet } from '../../engine';
   import type { PDFDocumentProxy } from '../../pdf/pdfjs';
   import { optionsFrom } from '../../ruleSets/starters';
-  import type { RuleSetProblem } from '../../ruleSets/validate';
+  import type { RuleSetError } from '../../ruleSets/validate';
   import { EngineClient } from '../../worker/engineClient';
   import { dragBand, previewOverlays } from './preview';
 
   interface Props {
     /** The editor's draft; dragging a Manual band edits it. */
     ruleSet: RuleSet;
-    problems: RuleSetProblem[];
+    errors: RuleSetError[];
     /** Called with each new Plan of the sample and its page heights in points. */
     onplan?: (plan: Plan, heights: number[]) => void;
   }
 
-  let { ruleSet = $bindable(), problems, onplan }: Props = $props();
+  let { ruleSet = $bindable(), errors, onplan }: Props = $props();
 
   /** Pixels per point the pages are drawn at; CSS scales them to fit. */
   const RENDER_SCALE = 1.5;
@@ -89,7 +89,7 @@
   $effect(() => {
     const snapshot = $state.snapshot(ruleSet) as RuleSet;
     const source = bytes;
-    if (!source || problems.length > 0) return;
+    if (!source || errors.length > 0) return;
     const run = ++runId;
     const timer = setTimeout(async () => {
       running = true;
@@ -172,8 +172,8 @@
   {#if sampleName}
     <p class="status" aria-live="polite">
       <strong>{sampleName}</strong>:
-      {#if problems.length}
-        fix the problems above to update the preview.
+      {#if errors.length}
+        fix the errors above to update the preview.
       {:else if running && !plan}
         reading…
       {:else if plan}
