@@ -2,11 +2,12 @@
   import { onDestroy } from 'svelte';
   import type { Plan } from '../engine';
   import type { PdfTextPage } from '../pdf/readPdfText';
-  import { optionsFrom, questionN } from '../ruleSets/starters';
+  import { optionsFrom, starterRuleSets } from '../ruleSets/starters';
   import { EngineClient } from '../worker/engineClient';
 
   const engine = new EngineClient();
 
+  let ruleSetIndex = $state(0);
   let dragging = $state(false);
   let busy = $state(false);
   let error = $state('');
@@ -23,7 +24,8 @@
       // Source PDF bytes stay in memory only; nothing is written to storage.
       const bytes = new Uint8Array(await file.arrayBuffer());
       textPages = await engine.readText(bytes);
-      const result = await engine.build(bytes, questionN, optionsFrom(questionN));
+      const ruleSet = starterRuleSets[ruleSetIndex];
+      const result = await engine.build(bytes, ruleSet, optionsFrom(ruleSet));
       plan = result.plan;
       if (result.worksheetPdf) {
         const blob = new Blob([result.worksheetPdf as Uint8Array<ArrayBuffer>], { type: 'application/pdf' });
@@ -67,6 +69,15 @@
 <main>
   <h1>Margin</h1>
   <p>Drop a PDF. It is processed on this device and never uploaded.</p>
+
+  <label class="rule-set">
+    Rule Set
+    <select bind:value={ruleSetIndex} disabled={busy}>
+      {#each starterRuleSets as ruleSet, i (ruleSet.name)}
+        <option value={i} title={ruleSet.description}>{ruleSet.name}</option>
+      {/each}
+    </select>
+  </label>
 
   <label
     class="drop"
@@ -134,6 +145,10 @@
     max-width: 48rem;
     margin: 2rem auto;
     padding: 0 1rem;
+  }
+  .rule-set {
+    display: block;
+    margin-bottom: 1rem;
   }
   .drop {
     display: block;
