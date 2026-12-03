@@ -175,3 +175,16 @@ describe('Ignore Zones (Auto)', () => {
     ]);
   });
 });
+
+describe('Ignore Zones (Manual)', () => {
+  it('replace Auto completely, and a label inside one is rejected', async () => {
+    const source = await withRepeat(undefined, { lines: [{ text: 'Page {page} of {pages}', x: 72, y: 810, size: 9 }] });
+    const ruleSet = { ...questionNRuleSet, ignoreZones: { mode: 'manual' as const, top: 0.2, bottom: 0 } };
+
+    const { plan } = await buildWorksheet(source, ruleSet, defaultOptions, {});
+
+    expect(plan.ignoreZones).toEqual({ mode: 'manual', zones: [{ edge: 'top', depth: expect.closeTo(168.38, 1), pages: [1, 2, 3] }] });
+    expect(plan.questions.map((q) => q.number)).toEqual(['2', '3', '4']);
+    expect(plan.rejectedCandidates).toEqual([expect.objectContaining({ number: '1', reason: 'in-ignore-zone' })]);
+  });
+});
