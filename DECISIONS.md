@@ -44,11 +44,23 @@ Goal (user's words): a clean, minimal UI with a great experience for the end use
 | Q20 | **No dark mode** now; tokens leave room for it later. |
 | Q21 | The editor is a **proper editor / Question splitter, not only a reviewer**; when a Batch produces Worksheets, the same editor also serves to review them. Naming and scope follow in Q22–Q25. |
 
-## Open frontier (round 4)
+## Open frontier (round 4): asked, awaiting the user's answers
 
-- **Q22 Name**: one term for the activity of changing how a Source PDF is divided into Questions. Rename **Review** to an **Editor**-based term, or keep Review? (Code uses `Review` widely.)
-- **Q23 Manual splitting when detection fails**: can a student mark Questions by hand for a Source PDF where Margin found none, and for an **Unreadable PDF** (scanned)?
-- **Q24 Splits vs Rule Sets**: does a hand-made split stay with its one Source PDF, or can it feed back into a Rule Set?
-- **Q25 Entry**: is "open one paper in the editor" just a Batch of one in the same workspace, or a separate entry point?
+Re-ask these verbatim with their recommendations; the user has not answered any of them yet.
+
+- **Q22 Name.** Q21 means it isn't only "Review" any more. "Split" is taken (Sub-part splitting, Split Policy). Proposed glossary entry:
+  > **Editor**: where a student changes how a **Source PDF** is divided into **Questions**: moving where a **Question** starts or ends, splitting or merging **Sub-parts**, discarding a false **Question**, or turning a skipped label match into one. Checking a **Batch** means opening its **Worksheets** in the Editor.
+  > _Avoid_: Review, check step
+
+  "Review" leaves the glossary; code renamed Review → Editor within the editor issue.
+  ➡️ Recommend: retire "Review", use **Editor**.
+- **Q23 Hand-marking when detection fails.** Can the student draw Questions themselves in the Editor for (a) text PDFs where no Question Label matched, and (b) Unreadable PDFs (scans)? Edge case: a hand-marked scanned Question 3 has (a)–(c); can the student draw Sub-part boundaries by hand too?
+  ➡️ Recommend: yes to (a), (b) and hand-drawn Sub-parts. Message changes from "No Worksheet" to "Margin couldn't find Questions. Mark them yourself in the Editor." Hand-marked Questions numbered in page order, renamable. **Unreadable PDF** keeps its definition; it just stops being a dead end. (Feasibility: see Engine fact above.)
+- **Q24 Splits vs Rule Sets.** A student fixes the same missed "Q7A)" in 30 papers: should the Editor offer "Add this Question Label to your Rule Set"?
+  ➡️ Recommend: not now. A split belongs to its one Source PDF; Rule Sets stay the reusable thing. "Suggest a Rule Set fix from my edits" is a later issue.
+- **Q25 Entry.** Is opening one paper in the Editor a **Batch of one** in the same workspace, or a separate "Edit a paper" entry?
+  ➡️ Recommend: Batch of one; dropping a single PDF shows it on the canvas straight away.
+
+After round 4: update `GLOSSARY.md` per Q22/Q23 (Review entry → Editor), then continue to the items below.
 
 Not yet reached: landing page copy and sections in detail, Rule Set editor placement in the new shell, empty/error states, the issue breakdown itself, Share Link redirect details.
