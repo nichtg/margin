@@ -1,5 +1,5 @@
 <script lang="ts">
-  // PROTOTYPE, throwaway: a fake paper page. "worksheet" adds Working Space under each Question.
+  // PROTOTYPE, throwaway: a fake paper page. Working Space grows in when mode switches to "worksheet".
   interface Props {
     mode: 'source' | 'worksheet';
     first?: number;
@@ -24,15 +24,12 @@
       {#each q.lines as w, j (j)}
         <div class="txt" style:width="{w}%"></div>
       {/each}
-      {#if mode === 'source' || q.parts.length === 0}
-        {#each q.parts as p (p)}
-          <div class="part"><span>{p}</span><div class="txt" style:width="60%"></div></div>
-        {/each}
-        {#if mode === 'worksheet'}<div class="ws" style:height="72px"></div>{/if}
+      {#if q.parts.length === 0}
+        <div class="ws" style:--h="64px" style:--d={i}></div>
       {:else}
-        {#each q.parts as p (p)}
+        {#each q.parts as p, k (p)}
           <div class="part"><span>{p}</span><div class="txt" style:width="60%"></div></div>
-          <div class="ws" style:height="44px"></div>
+          <div class="ws" style:--h="36px" style:--d={i + k * 0.4}></div>
         {/each}
       {/if}
     </div>
@@ -42,30 +39,34 @@
 <style>
   .page {
     aspect-ratio: 1 / 1.414;
-    background: #fff;
-    color: #222;
-    padding: 9% 9%;
+    background: var(--paper);
+    color: #2a2620;
+    padding: 9%;
     box-sizing: border-box;
-    box-shadow: var(--shadow), 0 0 0 1px var(--line);
+    border-radius: 4px;
+    box-shadow: var(--e2), 0 0 0 1px rgb(60 45 20 / 0.06);
     overflow: hidden;
     font-family: Georgia, serif;
     font-size: 10px;
   }
   .q {
     padding: 4px 6px;
-    margin: 0 -6px 10px;
-    border-radius: var(--radius-sm);
-    border: 1px solid transparent;
+    margin: 0 -6px 8px;
+    border-radius: 6px;
+    outline: 1.5px solid transparent;
+    transition:
+      outline-color var(--fast),
+      background-color var(--base) var(--ease-out);
   }
   .q.clickable {
     cursor: pointer;
   }
   .q.clickable:hover {
-    border-color: var(--line-strong);
+    outline-color: var(--line-strong);
   }
   .q.sel {
-    border-color: var(--accent);
-    background: var(--accent-soft);
+    outline-color: var(--accent);
+    background: color-mix(in srgb, var(--highlight) 35%, transparent);
   }
   .qlabel {
     font-weight: 700;
@@ -73,8 +74,8 @@
   }
   .txt {
     height: 5px;
-    background: #cfcfcf;
-    border-radius: 2px;
+    background: #d6d0c4;
+    border-radius: 3px;
     margin: 4px 0;
   }
   .part {
@@ -87,10 +88,21 @@
     flex: 0 0 auto;
   }
   .ws {
-    margin: 4px 0 8px;
+    height: 0;
+    margin: 0;
+    opacity: 0;
     background: var(--ws-pattern);
-    border: 1px dashed var(--line-strong);
-    border-radius: var(--radius-sm);
-    opacity: 0.8;
+    border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+    border-radius: 5px;
+    transition:
+      height var(--slow) var(--ease-out),
+      margin var(--slow) var(--ease-out),
+      opacity var(--base);
+    transition-delay: calc(var(--d) * 160ms);
+  }
+  .worksheet .ws {
+    height: var(--h);
+    margin: 4px 0 8px;
+    opacity: 1;
   }
 </style>

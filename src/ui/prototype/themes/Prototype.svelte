@@ -1,12 +1,13 @@
 <script lang="ts">
-  // PROTOTYPE, throwaway: two themes (?variant=A|B) across three screens (?page=landing|empty|tool).
+  // PROTOTYPE, throwaway: three accents (?variant=A|B|C) across three screens (?page=landing|empty|tool).
   import Landing from './Landing.svelte';
   import Tool from './Tool.svelte';
   import './themes.css';
 
   const VARIANTS = [
-    { key: 'A', name: 'Ink & paper' },
-    { key: 'B', name: 'Monochrome academic' },
+    { key: 'A', name: 'Graphite' },
+    { key: 'B', name: 'Oxblood' },
+    { key: 'C', name: 'Library green' },
   ];
   const PAGES = ['landing', 'empty', 'tool'] as const;
   type Page = (typeof PAGES)[number];

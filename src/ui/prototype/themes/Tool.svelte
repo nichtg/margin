@@ -1,5 +1,7 @@
 <script lang="ts">
-  // PROTOTYPE, throwaway: the tool at "/app", laid out as a workspace so a full-size PDF editor fits.
+  // PROTOTYPE, throwaway: the tool at "/app", a workspace that fits a full-size Review canvas.
+  import { fade, fly, scale } from 'svelte/transition';
+  import { cubicOut } from 'svelte/easing';
   import MockPage from './MockPage.svelte';
 
   let { empty, ondrop, onhome }: { empty: boolean; ondrop: () => void; onhome: () => void } = $props();
@@ -14,6 +16,28 @@
   let selected = $state<number | null>(3);
   let zoom = $state(100);
   let split = $state(true);
+  let hovering = $state(false);
+
+  // Fakes a Batch running: each file finishes in turn after the drop.
+  let done = $state(0);
+  let processing = $state(false);
+  function fakeDrop() {
+    processing = true;
+    done = 0;
+    const tick = setInterval(() => {
+      done++;
+      if (done === files.length) {
+        clearInterval(tick);
+        setTimeout(() => {
+          processing = false;
+          ondrop();
+        }, 450);
+      }
+    }, 420);
+  }
+  $effect(() => {
+    if (!empty) done = files.length;
+  });
 </script>
 
 <div class="shell">
@@ -27,31 +51,57 @@
     </button>
     <div class="grow"></div>
     {#if !empty}
-      <button class="btn ghost small">+ Add PDFs</button>
-      <button class="btn small">Download all · 3 Worksheets</button>
+      <div class="actions" in:fade={{ duration: 300 }}>
+        <button class="btn ghost small">+ Add PDFs</button>
+        <button class="btn small">Download all · 3 Worksheets</button>
+      </div>
     {/if}
   </header>
 
   {#if empty}
-    <main class="empty">
-      <button class="drop" onclick={ondrop}>
-        <span class="icon">⇣</span>
-        <span class="big">Drop past-year papers here</span>
-        <span class="small">or click to choose PDFs · up to 100 at once</span>
-      </button>
-      <p class="private">🔒 Processed in your browser. Your PDFs never leave this device.</p>
-      <details class="settings">
-        <summary class="label">Worksheet settings</summary>
-        <p>Working Space: Lines · Medium · Split Sub-parts in structured Questions</p>
-      </details>
+    <main class="empty" out:fade={{ duration: 200 }}>
+      {#if !processing}
+        <div class="intro" in:fade>
+          <h1>Drop in your papers.</h1>
+          <p class="muted">Margin adds Working Space under every Question. You can check the result before you download.</p>
+        </div>
+        <button
+          class="drop"
+          class:hover={hovering}
+          onclick={fakeDrop}
+          onmouseenter={() => (hovering = true)}
+          onmouseleave={() => (hovering = false)}
+        >
+          <span class="sheets">
+            <span class="s s1"></span><span class="s s2"></span><span class="s s3"></span>
+          </span>
+          <span class="big">Drop PDFs here</span>
+          <span class="small">or click to choose · up to 100 at once</span>
+        </button>
+        <p class="private"><span class="lock">●</span> Processed in your browser. Your PDFs never leave this device.</p>
+      {:else}
+        <div class="progress" in:scale={{ start: 0.96, duration: 300, easing: cubicOut }}>
+          <div class="ptitle">Making Worksheets… <span class="muted">{done} of {files.length}</span></div>
+          <div class="track"><div class="fill" style:width="{(done / files.length) * 100}%"></div></div>
+          <ul>
+            {#each files as f, i (f.name)}
+              <li in:fly={{ y: 8, delay: i * 80, duration: 300 }}>
+                <span class="dot {i < done ? f.status : 'wait'}"></span>
+                <span>{f.name}</span>
+                <span class="muted">{i < done ? f.note : i === done ? 'Working…' : 'Waiting'}</span>
+              </li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
     </main>
   {:else}
-    <div class="work">
+    <div class="work" in:fade={{ duration: 350 }}>
       <aside class="files">
         <div class="label pad">Batch · 4 PDFs</div>
         <ul>
           {#each files as f, i (f.name)}
-            <li>
+            <li in:fly={{ x: -12, delay: 100 + i * 60, duration: 350, easing: cubicOut }}>
               <button class:on={active === i} onclick={() => (active = i)}>
                 <span class="dot {f.status}"></span>
                 <span class="fname">{f.name}</span>
@@ -70,46 +120,50 @@
           </div>
           <span class="divider"></span>
           <button class="tool" title="Select">↖</button>
-          <button class="tool" title="Split here">✂</button>
-          <button class="tool" title="Resize Working Space">↕</button>
-          <button class="tool" title="Annotate">✎</button>
+          <button class="tool" title="Move a Question boundary">↕</button>
+          <button class="tool" title="Split at Sub-parts">✂</button>
           <div class="grow"></div>
-          <button class="tool" onclick={() => (zoom = Math.max(50, zoom - 10))}>−</button>
-          <span class="zoom">{zoom}%</span>
-          <button class="tool" onclick={() => (zoom = Math.min(200, zoom + 10))}>+</button>
+          <div class="zoomer">
+            <button class="tool" onclick={() => (zoom = Math.max(50, zoom - 10))}>−</button>
+            <span class="zoom">{zoom}%</span>
+            <button class="tool" onclick={() => (zoom = Math.min(200, zoom + 10))}>+</button>
+          </div>
           <span class="divider"></span>
           <button class="btn small">Download Worksheet</button>
         </div>
         <div class="canvas">
           <div class="pages" style:width="{zoom * 4.6}px">
-            <MockPage mode="worksheet" {selected} onselect={(q) => (selected = q)} />
-            <MockPage mode="worksheet" first={4} {selected} onselect={(q) => (selected = q)} />
+            {#each [1, 4] as first, i (first)}
+              <div in:fly={{ y: 24, delay: 200 + i * 120, duration: 500, easing: cubicOut }}>
+                <MockPage mode="worksheet" {first} {selected} onselect={(q) => (selected = q)} />
+              </div>
+            {/each}
           </div>
         </div>
         <div class="status">Page 1 of 4 · 6 Questions · Working Space adds 3 pages</div>
       </section>
 
       <aside class="inspector">
-        {#if selected}
-          <div class="label pad">Question {selected}</div>
-          <div class="group">
-            <label class="row">
-              <span>Split at Sub-parts</span>
-              <input type="checkbox" bind:checked={split} />
-            </label>
-            <label class="row col">
-              <span>Working Space</span>
-              <input type="range" min="1" max="5" value="3" />
-            </label>
-            <button class="btn ghost small full">Not a Question: discard</button>
+        {#key selected}
+          <div in:fly={{ x: 10, duration: 250, easing: cubicOut }}>
+            {#if selected}
+              <div class="label pad">Question {selected}</div>
+              <div class="group">
+                <label class="row">
+                  <span>Split at Sub-parts</span>
+                  <button class="switch" class:on={split} onclick={() => (split = !split)} aria-pressed={split} aria-label="Split at Sub-parts"><span></span></button>
+                </label>
+                <button class="btn ghost small full">Not a Question: discard</button>
+              </div>
+              <div class="label pad">Warnings</div>
+              <div class="warn">Question 4 runs across a page break. Check where it ends.</div>
+              <div class="label pad">Label matches skipped</div>
+              <p class="muted">2 matches not treated as Questions. <a href="#top">Show</a></p>
+            {:else}
+              <p class="muted pad">Select a Question on the page to adjust it.</p>
+            {/if}
           </div>
-          <div class="label pad">Warnings</div>
-          <div class="warn">Question 4 runs across a page break. Check its Working Space.</div>
-          <div class="label pad">Label matches skipped</div>
-          <p class="muted">2 matches not treated as Questions. <a href="#top">Show</a></p>
-        {:else}
-          <p class="muted pad">Select a Question on the page to adjust it.</p>
-        {/if}
+        {/key}
       </aside>
     </div>
   {/if}
@@ -128,9 +182,12 @@
     padding: 10px 16px;
     background: var(--surface);
     border-bottom: 1px solid var(--line);
+    box-shadow: var(--e1);
+    position: relative;
+    z-index: 2;
   }
   .brand {
-    font: var(--display-weight) 18px var(--font-display);
+    font: 600 18px var(--font-display);
     display: flex;
     gap: 8px;
     align-items: center;
@@ -138,26 +195,35 @@
     margin-right: 12px;
   }
   .mark {
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
     display: grid;
     place-items: center;
     background: var(--accent);
     color: var(--accent-ink);
-    border-radius: var(--radius-sm);
+    border-radius: 8px;
     font-size: 15px;
+    box-shadow: var(--e1);
   }
   .chip {
     display: flex;
     gap: 8px;
     align-items: center;
-    padding: 6px 12px;
+    padding: 7px 14px;
     border: 1px solid var(--line);
     border-radius: 999px;
-    background: var(--bg);
+    background: var(--raised);
     color: var(--ink);
     font: 14px var(--font-ui);
     cursor: pointer;
+    box-shadow: var(--e1);
+    transition:
+      box-shadow var(--fast),
+      border-color var(--fast);
+  }
+  .chip:hover {
+    border-color: var(--line-strong);
+    box-shadow: var(--e2);
   }
   .caret {
     color: var(--muted);
@@ -165,39 +231,89 @@
   .grow {
     flex: 1;
   }
+  .actions {
+    display: flex;
+    gap: 8px;
+  }
+
   .empty {
     flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 20px;
+    gap: 24px;
     padding: 32px;
+  }
+  .intro {
+    text-align: center;
+  }
+  .intro h1 {
+    font: 500 34px var(--font-display);
+    margin: 0 0 8px;
   }
   .drop {
     width: min(40rem, 100%);
-    padding: 72px 24px;
+    padding: 56px 24px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
-    border: 2px dashed var(--line-strong);
-    border-radius: var(--radius);
+    gap: 8px;
+    border: 1.5px dashed var(--line-strong);
+    border-radius: calc(var(--radius) * 1.4);
     background: var(--surface);
     color: var(--ink);
     cursor: pointer;
     font-family: var(--font-ui);
+    box-shadow: var(--e1);
+    transition:
+      transform var(--base) var(--ease-out),
+      border-color var(--base),
+      background-color var(--base),
+      box-shadow var(--base);
   }
-  .drop:hover {
+  .drop.hover {
+    transform: scale(1.012);
     border-color: var(--accent);
-    background: var(--accent-soft);
+    background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface));
+    box-shadow: var(--e2);
   }
-  .icon {
-    font-size: 32px;
-    color: var(--accent);
+  .sheets {
+    position: relative;
+    width: 56px;
+    height: 64px;
+    margin-bottom: 12px;
+  }
+  .s {
+    position: absolute;
+    inset: 0;
+    background: var(--paper);
+    border-radius: 4px;
+    box-shadow: var(--e2);
+    transition: transform var(--base) var(--ease-spring);
+  }
+  .s3 {
+    background:
+      repeating-linear-gradient(to bottom, transparent 0 9px, var(--line) 9px 10px) 10px 12px / 36px 40px no-repeat,
+      var(--paper);
+  }
+  .s1 {
+    transform: rotate(-8deg) translateX(-6px);
+  }
+  .s2 {
+    transform: rotate(6deg) translateX(6px);
+  }
+  .drop.hover .s1 {
+    transform: rotate(-16deg) translate(-16px, 4px);
+  }
+  .drop.hover .s2 {
+    transform: rotate(14deg) translate(16px, 4px);
+  }
+  .drop.hover .s3 {
+    transform: translateY(-6px);
   }
   .big {
-    font: var(--display-weight) 22px var(--font-display);
+    font: 500 22px var(--font-display);
   }
   .small,
   .private,
@@ -205,18 +321,65 @@
     color: var(--muted);
     font-size: 14px;
   }
-  .settings {
-    width: min(40rem, 100%);
-    color: var(--muted);
+  .lock {
+    color: var(--ok);
+    font-size: 9px;
+    vertical-align: 2px;
+    margin-right: 4px;
+  }
+
+  .progress {
+    width: min(32rem, 100%);
+    padding: 28px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--e3);
+  }
+  .ptitle {
+    font: 500 18px var(--font-display);
+    margin-bottom: 14px;
+  }
+  .track {
+    height: 6px;
+    background: var(--sunken);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 18px;
+  }
+  .fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 60%, white), var(--accent));
+    background-size: 200% 100%;
+    border-radius: inherit;
+    transition: width 400ms var(--ease-out);
+    animation: shimmer 1.4s linear infinite;
+  }
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+  .progress ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
     font-size: 14px;
   }
-  .settings summary {
-    cursor: pointer;
+  .progress li {
+    display: grid;
+    grid-template-columns: 10px 1fr auto;
+    gap: 10px;
+    align-items: center;
   }
+
   .work {
     flex: 1;
     display: grid;
-    grid-template-columns: 260px 1fr 280px;
+    grid-template-columns: 264px 1fr 280px;
     min-height: 0;
   }
   .files,
@@ -231,14 +394,14 @@
     border-left: 1px solid var(--line);
   }
   .pad {
-    padding: 16px 16px 8px;
+    padding: 18px 16px 8px;
   }
-  ul {
+  .files ul {
     list-style: none;
     margin: 0;
     padding: 0 8px;
   }
-  li button {
+  .files li button {
     width: 100%;
     display: grid;
     grid-template-columns: 10px 1fr;
@@ -251,9 +414,14 @@
     color: var(--ink);
     font: 14px var(--font-ui);
     cursor: pointer;
+    transition: background-color var(--fast);
   }
-  li button.on {
-    background: var(--accent-soft);
+  .files li button:hover {
+    background: var(--sunken);
+  }
+  .files li button.on {
+    background: var(--raised);
+    box-shadow: var(--e1), inset 3px 0 0 var(--accent);
   }
   .fname {
     font-weight: 500;
@@ -270,15 +438,28 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
+    background: var(--ok);
+    transition: background-color var(--base);
+  }
+  .files .dot {
     margin-top: 5px;
-    background: #2e7d4f;
   }
   .dot.warn {
-    background: #c98a00;
+    background: var(--warn);
   }
   .dot.bad {
     background: var(--danger);
   }
+  .dot.wait {
+    background: var(--line-strong);
+    animation: pulse 1s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.4;
+    }
+  }
+
   .editor {
     display: flex;
     flex-direction: column;
@@ -295,9 +476,9 @@
   }
   .seg {
     display: flex;
-    border: 1px solid var(--line);
+    padding: 3px;
+    background: var(--sunken);
     border-radius: var(--radius-sm);
-    overflow: hidden;
   }
   .seg button {
     border: 0;
@@ -305,24 +486,31 @@
     background: transparent;
     color: var(--muted);
     font: 13px var(--font-ui);
+    border-radius: 6px;
     cursor: pointer;
   }
   .seg button.on {
-    background: var(--accent);
-    color: var(--accent-ink);
+    background: var(--raised);
+    color: var(--ink);
+    box-shadow: var(--e1);
   }
   .tool {
     width: 32px;
     height: 32px;
     border: 0;
-    border-radius: var(--radius-sm);
+    border-radius: 8px;
     background: transparent;
     color: var(--ink);
     font-size: 16px;
     cursor: pointer;
+    transition: background-color var(--fast);
   }
   .tool:hover {
-    background: var(--accent-soft);
+    background: var(--sunken);
+  }
+  .zoomer {
+    display: flex;
+    align-items: center;
   }
   .divider {
     width: 1px;
@@ -335,17 +523,19 @@
     width: 44px;
     text-align: center;
     color: var(--muted);
+    font-variant-numeric: tabular-nums;
   }
   .canvas {
     flex: 1;
     overflow: auto;
-    padding: 32px;
+    padding: 40px 32px;
   }
   .pages {
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 28px;
+    transition: width var(--base) var(--ease-out);
   }
   .status {
     padding: 6px 16px;
@@ -358,7 +548,7 @@
     padding: 0 16px 8px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
   }
   .row {
     display: flex;
@@ -366,13 +556,30 @@
     align-items: center;
     font-size: 14px;
   }
-  .row.col {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
+  .switch {
+    width: 36px;
+    height: 20px;
+    padding: 2px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--line-strong);
+    cursor: pointer;
+    transition: background-color var(--base);
   }
-  input {
-    accent-color: var(--accent);
+  .switch span {
+    display: block;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: var(--e1);
+    transition: transform var(--base) var(--ease-spring);
+  }
+  .switch.on {
+    background: var(--accent);
+  }
+  .switch.on span {
+    transform: translateX(16px);
   }
   .full {
     justify-content: center;
@@ -384,7 +591,7 @@
     color: var(--warn);
     border-radius: var(--radius-sm);
     font-size: 13px;
-    line-height: 1.4;
+    line-height: 1.45;
   }
   .inspector p.muted {
     padding: 0 16px;
@@ -392,34 +599,6 @@
   }
   a {
     color: var(--accent);
-  }
-
-  /* Theme B: rules instead of fills, status as text marks rather than coloured dots. */
-  :global(:root[data-theme='B']) .bar {
-    border-bottom: 1px solid var(--ink);
-  }
-  :global(:root[data-theme='B']) li button.on {
-    background: transparent;
-    box-shadow: inset 2px 0 0 var(--ink);
-    font-style: italic;
-  }
-  :global(:root[data-theme='B']) .dot {
-    background: var(--ink);
-  }
-  :global(:root[data-theme='B']) .dot.warn {
-    background: transparent;
-    border: 1px solid var(--ink);
-  }
-  :global(:root[data-theme='B']) .dot.bad {
-    background: transparent;
-    border: 1px dashed var(--ink);
-  }
-  :global(:root[data-theme='B']) .warn {
-    border-left: 2px solid var(--ink);
-  }
-  :global(:root[data-theme='B']) .chip {
-    border-radius: 0;
-    background: transparent;
   }
 
   @media (max-width: 60rem) {
