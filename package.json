@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "proto:themes": "vite --open /prototype-themes.html"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",
