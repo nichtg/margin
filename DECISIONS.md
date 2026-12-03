@@ -36,31 +36,20 @@ Goal (user's words): a clean, minimal UI with a great experience for the end use
 | Q11 | **No persistence** of edits across reloads; downloading is saving; warn before leaving with unsaved edits. ADR 0002 unchanged. |
 | Q12 | **Tablet/desktop get the full editor; phones** get drop, results, download, read-only preview. Landing page fully polished on phones. |
 | Q13 | **Mixed theme**: warm paper backgrounds (no glaring white), academic serif display type, soft (not sharp) buttons, real depth, and enough motion to feel engaging and responsive. |
-| Q15 | Accent: **B Oxblood, provisionally**. User to view round 2 and confirm. |
+| Q15 | Accent: **A Graphite** (user viewed round 2: cleanest). Round 2 still lacks polish: misspaced text, buttons whose dark fill hides their dark label. Prototype round 3 iterates until it passes a senior UI designer review. |
 | Q16 | Motion: rich on landing and first visit, brief feedback motion in the tool, **still canvas** while working. Not a lot of motion, just engaging and responsive. |
 | Q17 | Sub-parts merge/split **per boundary**, not all-or-nothing per Question. |
 | Q18 | Boundaries can be dragged anywhere, **including across pages**; "split here" creates a new Question; a label match Margin skipped can be **turned into a Question**. |
 | Q19 | **No per-Question Working Space** for now; Working Space amount stays a Batch setting. |
 | Q20 | **No dark mode** now; tokens leave room for it later. |
 | Q21 | The editor is a **proper editor / Question splitter, not only a reviewer**; when a Batch produces Worksheets, the same editor also serves to review them. Naming and scope follow in Q22–Q25. |
+| Q22 | **"Review" retired; the term is Editor.** GLOSSARY.md updated (uncommitted, for master). Code renames Review → Editor within the editor issue. |
+| Q23 | **Hand-marking** of Questions and Sub-parts in the Editor for text PDFs with no label match and for Unreadable PDFs. Message: "Margin couldn't find Questions. Mark them yourself in the Editor." Hand-marked Questions numbered in page order, renamable. Unreadable PDF keeps its definition. |
+| Q24 | **Not now, kept in view (KIV) for the next development cycle**: "Add this Question Label to your Rule Set" / "suggest a Rule Set fix from my edits". Splits belong to one Source PDF for now. |
 
-## Open frontier (round 4): asked, awaiting the user's answers
+## Open frontier (round 5)
 
-Re-ask these verbatim with their recommendations; the user has not answered any of them yet.
-
-- **Q22 Name.** Q21 means it isn't only "Review" any more. "Split" is taken (Sub-part splitting, Split Policy). Proposed glossary entry:
-  > **Editor**: where a student changes how a **Source PDF** is divided into **Questions**: moving where a **Question** starts or ends, splitting or merging **Sub-parts**, discarding a false **Question**, or turning a skipped label match into one. Checking a **Batch** means opening its **Worksheets** in the Editor.
-  > _Avoid_: Review, check step
-
-  "Review" leaves the glossary; code renamed Review → Editor within the editor issue.
-  ➡️ Recommend: retire "Review", use **Editor**.
-- **Q23 Hand-marking when detection fails.** Can the student draw Questions themselves in the Editor for (a) text PDFs where no Question Label matched, and (b) Unreadable PDFs (scans)? Edge case: a hand-marked scanned Question 3 has (a)–(c); can the student draw Sub-part boundaries by hand too?
-  ➡️ Recommend: yes to (a), (b) and hand-drawn Sub-parts. Message changes from "No Worksheet" to "Margin couldn't find Questions. Mark them yourself in the Editor." Hand-marked Questions numbered in page order, renamable. **Unreadable PDF** keeps its definition; it just stops being a dead end. (Feasibility: see Engine fact above.)
-- **Q24 Splits vs Rule Sets.** A student fixes the same missed "Q7A)" in 30 papers: should the Editor offer "Add this Question Label to your Rule Set"?
-  ➡️ Recommend: not now. A split belongs to its one Source PDF; Rule Sets stay the reusable thing. "Suggest a Rule Set fix from my edits" is a later issue.
-- **Q25 Entry.** Is opening one paper in the Editor a **Batch of one** in the same workspace, or a separate "Edit a paper" entry?
-  ➡️ Recommend: Batch of one; dropping a single PDF shows it on the canvas straight away.
-
-After round 4: update `GLOSSARY.md` per Q22/Q23 (Review entry → Editor), then continue to the items below.
+- **Q25 Entry**: user asked what "Batch of one" means; clarified (one PDF is just a Batch containing one paper, same workspace; the Editor always works on one Source PDF at a time, chosen from the Batch list). Awaiting answer.
+- Prototype round 3 (Graphite, polish pass) running via subagent.
 
 Not yet reached: landing page copy and sections in detail, Rule Set editor placement in the new shell, empty/error states, the issue breakdown itself, Share Link redirect details.
