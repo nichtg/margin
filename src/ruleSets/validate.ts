@@ -74,11 +74,30 @@ const checkSubPartStyles: Check = (ruleSet) => {
   ];
 };
 
+/** Manual Ignore Zones must leave at least this fraction of the page for Questions. */
+export const MIN_CONTENT_FRACTION = 0.1;
+
+const checkIgnoreZones: Check = (ruleSet) => {
+  const zones = ruleSet.ignoreZones;
+  if (zones.mode !== 'manual') return [];
+  const inRange = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1;
+  if (!inRange(zones.top) || !inRange(zones.bottom) || zones.top + zones.bottom > 1 - MIN_CONTENT_FRACTION) {
+    return [{ field: 'ignoreZones', message: 'The top and bottom bands overlap or cover nearly the whole page. Drag them back towards the edges.' }];
+  }
+  return [];
+};
+
+const checkEndMarker: Check = (ruleSet) => {
+  const marker = ruleSet.endMarker;
+  if (marker.mode !== 'manual' || /[\p{L}\p{N}]/u.test(marker.text)) return [];
+  return [{ field: 'endMarker.text', message: 'Type the words that mark the end of the last Question, such as "END OF PAPER".' }];
+};
+
 /**
  * Every check a Rule Set must pass before it is saved. Add a check here when
  * the editor gains a section that can hold invalid input.
  */
-const checks: Check[] = [checkName, checkLabelForm, checkAdvancedPattern, checkSubPartStyles];
+const checks: Check[] = [checkName, checkLabelForm, checkAdvancedPattern, checkSubPartStyles, checkIgnoreZones, checkEndMarker];
 
 /** List what is wrong with a Rule Set; an empty list means it is valid. */
 export function validateRuleSet(ruleSet: RuleSet, context: ValidateContext = {}): RuleSetProblem[] {

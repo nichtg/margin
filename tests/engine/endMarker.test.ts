@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildWorksheet } from '../../src/engine';
+import { buildWorksheet, type RuleSet } from '../../src/engine';
 import { makeSourcePdf, type FixtureLine } from '../fixtures/sourcePdf';
 import { readVisibleText } from '../support/visibleText';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
@@ -105,5 +105,37 @@ describe('End Marker (Auto)', () => {
 
     expect(plan.endMarker).toBeNull();
     expect(plan.frontMatter?.regions).toEqual([{ page: 1, top: expect.any(Number), bottom: expect.any(Number) }]);
+  });
+});
+
+describe('End Marker (Manual and None)', () => {
+  const withMode = (endMarker: RuleSet['endMarker']) => buildWorksheetWith({ ...questionNRuleSet, endMarker });
+  const buildWorksheetWith = (ruleSet: RuleSet) => (source: Uint8Array) => buildWorksheet(source, ruleSet, options, {});
+
+  it('Manual ends at the typed text, ignoring case and decoration, and not at Auto phrases', async () => {
+    const source = await paper([
+      { text: 'Answers', x: 72, y: 340 },
+      { text: '~~ Fin du devoir ~~', x: 72, y: 400 },
+      { text: 'Tutor notes', x: 72, y: 420 },
+    ]);
+
+    const { plan, worksheetPdf } = await withMode({ mode: 'manual', text: 'FIN DU DEVOIR' })(source);
+
+    expect(plan.endMarker).toEqual(expect.objectContaining({ text: '~~ Fin du devoir ~~', page: 1 }));
+    const text = (await readVisibleText(worksheetPdf!)).flatMap((p) => p.items.map((i) => i.text));
+    expect(text).toEqual(['Question 1', 'Body one', 'Question 2', 'Body two', 'Answers']);
+  });
+
+  it('None never ends early, even at "END OF PAPER"', async () => {
+    const source = await paper([
+      { text: 'END OF PAPER', x: 72, y: 400 },
+      { text: 'Tutor notes', x: 72, y: 420 },
+    ]);
+
+    const { plan, worksheetPdf } = await withMode({ mode: 'none' })(source);
+
+    expect(plan.endMarker).toBeNull();
+    const text = (await readVisibleText(worksheetPdf!)).flatMap((p) => p.items.map((i) => i.text));
+    expect(text.slice(-2)).toEqual(['END OF PAPER', 'Tutor notes']);
   });
 });

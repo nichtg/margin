@@ -60,4 +60,23 @@ describe('Rule Set validation', () => {
       },
     ]);
   });
+
+  it('needs the typed text of a Manual End Marker', () => {
+    expect(validateRuleSet(ruleSet((r) => (r.endMarker = { mode: 'manual', text: ' -- ' })))).toEqual([
+      { field: 'endMarker.text', message: 'Type the words that mark the end of the last Question, such as "END OF PAPER".' },
+    ]);
+    expect(validateRuleSet(ruleSet((r) => (r.endMarker = { mode: 'manual', text: 'End of tutorial' })))).toEqual([]);
+  });
+
+  it('keeps Manual Ignore Zones to the page edges, leaving room for Questions', () => {
+    const zones = (top: number, bottom: number) =>
+      validateRuleSet(ruleSet((r) => (r.ignoreZones = { mode: 'manual', top, bottom }))).map((p) => p.field);
+
+    expect(zones(0.1, 0.1)).toEqual([]);
+    expect(zones(0, 0)).toEqual([]);
+    expect(zones(-0.1, 0)).toEqual(['ignoreZones']);
+    expect(zones(0.5, 0.45)).toEqual(['ignoreZones']);
+    expect(zones(Number.NaN, 0)).toEqual(['ignoreZones']);
+  });
 });
+

@@ -1,12 +1,13 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { checkBatchSize, runBatch, zipWorksheets, type BatchItem, type BatchProgress } from '../batch';
-  import type { RuleSet } from '../engine';
+  import type { RuleSet, WorksheetOptions } from '../engine';
   import { optionsFrom, starterRuleSets } from '../ruleSets/starters';
   import { browserLibrary } from './ruleSets/browserLibrary';
   import RuleSetPicker from './ruleSets/RuleSetPicker.svelte';
   import { EngineClient } from '../worker/engineClient';
   import PrivacyNote from './PrivacyNote.svelte';
+  import BatchSettings from './BatchSettings.svelte';
 
   const engine = new EngineClient();
 
@@ -18,10 +19,14 @@
   }
 
   let chosenRuleSet = $state.raw<RuleSet>(starterRuleSets[0]);
-  /** Per-Batch Front Matter setting; follows the Rule Set's default until changed. */
-  let keepFrontMatter = $state(starterRuleSets[0].defaults.keepFrontMatter);
+  /**
+   * Per-Batch settings: reset to the Rule Set's defaults whenever another Rule
+   * Set is chosen. Working Space style is a Batch setting only, so it is kept.
+   */
+  let batchOptions = $state<WorksheetOptions>(optionsFrom(starterRuleSets[0]));
   $effect(() => {
-    keepFrontMatter = chosenRuleSet.defaults.keepFrontMatter;
+    const defaults = optionsFrom(chosenRuleSet);
+    batchOptions = { ...defaults, workingSpaceStyle: untrack(() => batchOptions.workingSpaceStyle) };
   });
   let dragging = $state(false);
   let busy = $state(false);
@@ -44,7 +49,7 @@
     busy = true;
     rows = files.map((f) => ({ name: f.name, item: null, url: '' }));
     const ruleSet = chosenRuleSet;
-    const options = { ...optionsFrom(ruleSet), keepFrontMatter };
+    const options = { ...batchOptions };
     try {
       // Each file's bytes are read only when its turn comes, then transferred to
       // the worker, so the page holds at most one Source PDF at a time.
@@ -123,10 +128,7 @@
 
   <RuleSetPicker library={browserLibrary} bind:ruleSet={chosenRuleSet} disabled={busy} />
 
-  <label class="front-matter">
-    <input type="checkbox" bind:checked={keepFrontMatter} disabled={busy} />
-    Keep Front Matter (cover page, instructions) at the start
-  </label>
+  <BatchSettings bind:options={batchOptions} disabled={busy} />
 
   <label
     class="drop"
@@ -201,10 +203,6 @@
     max-width: 48rem;
     margin: 2rem auto;
     padding: 0 1rem;
-  }
-  .front-matter {
-    display: block;
-    margin-bottom: 1rem;
   }
   .drop {
     display: block;
