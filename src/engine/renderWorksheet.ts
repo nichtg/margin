@@ -53,9 +53,10 @@ export async function renderWorksheet(source: PDFDocument, content: WorksheetCon
   for (const n of content.frontMatterPages) worksheet.addPage(sourcePages[n - 1]);
 
   const [width, height] = options.pageSize;
-  const ownPage = options.workingSpace === 'page';
+  const amount = options.workingSpace;
+  const ownPage = amount === 'page';
   // "1 page" is a whole blank page: at most a page less its margins.
-  const workingSpace = ownPage ? 0 : Math.min(height * WORKING_SPACE_FRACTION[options.workingSpace], height - 2 * PAGE_MARGIN);
+  const workingSpace = amount === 'page' ? 0 : Math.min(height * WORKING_SPACE_FRACTION[amount], height - 2 * PAGE_MARGIN);
 
   let page: PDFPage;
   /** Distance from the top of the current page to the next free spot. */
