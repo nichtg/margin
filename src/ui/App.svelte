@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { checkBatchSize, runBatch, zipWorksheets, type BatchItem, type BatchProgress } from '../batch';
-  import { optionsFrom, questionN } from '../ruleSets/starters';
+  import { optionsFrom, starterRuleSets } from '../ruleSets/starters';
   import { EngineClient } from '../worker/engineClient';
   import PrivacyNote from './PrivacyNote.svelte';
 
@@ -14,6 +14,7 @@
     url: string;
   }
 
+  let ruleSetIndex = $state(0);
   let dragging = $state(false);
   let busy = $state(false);
   let zipping = $state(false);
@@ -34,7 +35,7 @@
 
     busy = true;
     rows = files.map((f) => ({ name: f.name, item: null, url: '' }));
-    const ruleSet = questionN;
+    const ruleSet = starterRuleSets[ruleSetIndex];
     const options = optionsFrom(ruleSet);
     try {
       // Each file's bytes are read only when its turn comes, then transferred to
@@ -112,6 +113,15 @@
   <p>Drop up to 100 PDFs to turn them into Worksheets.</p>
   <PrivacyNote />
 
+  <label class="rule-set">
+    Rule Set
+    <select bind:value={ruleSetIndex} disabled={busy}>
+      {#each starterRuleSets as ruleSet, i (ruleSet.name)}
+        <option value={i} title={ruleSet.description}>{ruleSet.name}</option>
+      {/each}
+    </select>
+  </label>
+
   <label
     class="drop"
     class:dragging
@@ -178,6 +188,10 @@
     max-width: 48rem;
     margin: 2rem auto;
     padding: 0 1rem;
+  }
+  .rule-set {
+    display: block;
+    margin-bottom: 1rem;
   }
   .drop {
     display: block;
