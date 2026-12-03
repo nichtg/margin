@@ -113,8 +113,20 @@ export interface FrontMatter {
 }
 
 /**
+ * Something about a Source PDF that may make its Worksheet wrong. The
+ * Worksheet is still built.
+ */
+export interface PlanWarning {
+  kind: 'two-column';
+  /** 1-based Source PDF pages the warning is about. */
+  pages: number[];
+  /** What to tell the student. */
+  message: string;
+}
+
+/**
  * Plain, serialisable description of what Margin found and decided.
- * Later tickets extend this (Sub-parts, warnings).
+ * Later tickets extend this (Sub-parts).
  */
 export interface Plan {
   status: PlanStatus;
@@ -128,6 +140,7 @@ export interface Plan {
   /** Accepted Questions, in order. */
   questions: PlannedQuestion[];
   rejectedCandidates: RejectedCandidate[];
+  warnings: PlanWarning[];
 }
 
 export interface BuildResult {
