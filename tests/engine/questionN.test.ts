@@ -125,7 +125,7 @@ describe('reading lines made of several text pieces', () => {
 });
 
 describe('Question regions', () => {
-  it('runs each Question from its label line to just before the next label, or to the end of the document', async () => {
+  it('runs each Question from its label line through its last content before the next label or the end of the document, without the blank space around it', async () => {
     const source = await makeSourcePdf({
       pages: [
         {
@@ -142,17 +142,17 @@ describe('Question regions', () => {
     });
 
     const { plan } = await build(source);
-    const pageHeight = 841.89;
 
     const regions = plan.questions.map((q) => q.regions);
-    // Label tops sit one font size above the baseline.
+    // Label tops sit one font size above the baseline; a Region ends a little
+    // below its last line's descenders (a quarter of the font size).
     expect(regions).toEqual([
-      [{ page: 1, top: 88, bottom: 588 }],
+      [{ page: 1, top: 88, bottom: 126.75 }],
       [
-        { page: 1, top: 588, bottom: pageHeight },
-        { page: 2, top: 0, bottom: 388 },
+        { page: 1, top: 588, bottom: 626.75 },
+        { page: 2, top: 65, bottom: 86.75 },
       ],
-      [{ page: 2, top: 388, bottom: pageHeight }],
+      [{ page: 2, top: 388, bottom: 407 }],
     ]);
   });
 
