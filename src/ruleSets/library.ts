@@ -37,9 +37,8 @@ const starterEntries: readonly LibraryEntry[] = starterRuleSets.map((ruleSet, i)
   readOnly: true,
 }));
 
-// The student's Rule Sets, kept in browser local storage, plus the read-only
-// starters (always listed first). Entries handed out are copies: change one,
-// then pass it to `save`.
+// The student's Rule Sets in local storage, after the read-only starters.
+// Entries handed out are copies: change one, then pass it to `save`.
 export class RuleSetLibrary {
   private own: { id: string; ruleSet: RuleSet }[];
 
@@ -100,9 +99,7 @@ export class RuleSetLibrary {
     return this.list().find((e) => e.ruleSet.name.trim() === name.trim());
   }
 
-  // Add a Rule Set from a Share Link or Rule Set File. When its name is taken,
-  // "keep-both" adds it as `name (2)`; "replace" overwrites the student's own
-  // Rule Set of that name (a starter is never replaced, so both are kept).
+  // Adds an imported Rule Set; on a name clash, "keep-both" renames it and "replace" overwrites (never a starter).
   import(ruleSet: RuleSet, onNameTaken: 'keep-both' | 'replace' = 'keep-both'): LibraryEntry {
     const taken = this.findByName(ruleSet.name);
     if (taken && onNameTaken === 'replace' && !taken.readOnly) {

@@ -1,8 +1,4 @@
-// Checks that a decoded value has the structure of a Rule Set, so a damaged or
-// hand-edited Share Link or Rule Set File cannot reach the editor or the Engine.
-// `validateRuleSet` then checks the rules a well-formed Rule Set must follow.
-// Fields not listed here are kept as they are: add a line when the Rule Set
-// gains a field.
+// Checks that a decoded value has the fields and types of a Rule Set; unlisted fields pass through.
 import type { RuleSetError } from './validate';
 
 type Shape = (value: unknown, field: string) => RuleSetError[];

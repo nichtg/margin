@@ -11,9 +11,7 @@ export const DAMAGED_MESSAGE =
 export const PASSWORD_MESSAGE =
   'This PDF is password-protected, so Margin can’t open it. Save an unprotected copy (for example, print it to a new PDF) and try again.';
 
-// Open a Source PDF for both reading (pdf.js) and copying (@cantoo/pdf-lib, a
-// maintained pdf-lib fork that can decrypt), or say in the student's terms
-// why it can't be opened.
+// Opens a Source PDF for reading text (pdf.js) and copying pages (pdf-lib), or says why it can't.
 export async function openSource(bytes: Uint8Array): Promise<OpenedSource> {
   const copying = await openForCopying(bytes);
   if (!copying.ok) return copying;

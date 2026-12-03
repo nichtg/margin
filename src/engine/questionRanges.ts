@@ -20,11 +20,7 @@ export interface PageFrame {
 // Room (points) left around content when blank space is trimmed off a Region.
 const TRIM_PAD = 4;
 
-// Cut the content bands of the document into consecutive pieces, one per
-// start position, each running to the next start (or `end`). Each piece has
-// one Region per page it touches, skipping Ignore Zones; blank space at the
-// ends of each Region (other than the very top of a piece) is trimmed, and
-// blank Regions are dropped. Starts must be in reading order.
+// Cuts the content bands into one Region list per start, each running to the next start or `end`.
 export function regionsBetween(starts: PagePosition[], end: PagePosition, frames: PageFrame[]): Region[][] {
   return starts.map((start, i) => {
     const stop = starts[i + 1] ?? end;
@@ -49,6 +45,7 @@ export function frontMatterBefore(first: PagePosition, frames: PageFrame[]): Fro
   return { pages, regions: region ? [region] : [] };
 }
 
+// Shrinks top..bottom to the marks inside it plus TRIM_PAD; `keepTop` leaves the top where it is.
 function trimToContent(frame: PageFrame, top: number, bottom: number, keepTop: boolean): Region | null {
   if (bottom <= top) return null;
   const inside = frame.marks.filter((m) => m.bottom > top && m.top < bottom);
@@ -60,17 +57,11 @@ function trimToContent(frame: PageFrame, top: number, bottom: number, keepTop: b
   };
 }
 
-// The position where a line begins.
 export const lineStart = (line: TextLine): PagePosition => ({ page: line.page, top: line.top });
 
-// Headings are at most this many characters.
 const HEADING_MAX_LENGTH = 60;
 
-// Where a Question starts: at its label line, or at a heading directly above
-// it. A heading is a short line on the same page, not ending like a sentence,
-// set further apart from the line above it than from the label below it.
-// `floor` is the previous Question's label line, which is never a heading.
-// `lines` are the content lines (outside Ignore Zones) in reading order.
+// Starts a Question at a short heading directly above its label, if any; `floor` is never a heading.
 export function questionStart(label: TextLine, lines: TextLine[], floor: TextLine | null): PagePosition {
   const i = lines.indexOf(label);
   const heading = lines[i - 1];
@@ -82,6 +73,7 @@ export function questionStart(label: TextLine, lines: TextLine[], floor: TextLin
     heading.page === label.page &&
     above.page === label.page &&
     heading.text.length <= HEADING_MAX_LENGTH &&
+    // Doesn't end like a sentence, and sits closer to the label than to the line above it.
     !/[.,;!?]$/.test(heading.text) &&
     heading.baseline - above.baseline > 1.4 * (label.baseline - heading.baseline)
   ) {

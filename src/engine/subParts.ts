@@ -21,6 +21,7 @@ interface Found extends SubPartMarker {
   order: number;
 }
 
+// Lower-case Roman numerals up to 89; the lookahead stops it matching an empty string.
 const ROMAN = '(?=[ivxl])l?x{0,3}(?:ix|iv|v?i{0,3})';
 const ROMAN_VALUES: Record<string, number> = { i: 1, v: 5, x: 10, l: 50 };
 const romanValue = (numeral: string) => {
@@ -44,15 +45,7 @@ function letterValue(letter: string) {
 // Markers of one level line up within this many points.
 const LEVEL_TOLERANCE = 3;
 
-// Find a Question's Sub-parts and its kind. `lines` are the Question's
-// content lines in reading order, starting with its label line (or a heading
-// above it).
-// 
-// A marker counts at the start of a line, or straight after the Question
-// Label on its line. For each style, line-start markers must sit at that
-// style's leftmost indent and number on from one another (the first may be
-// any value). Of the styles with at least two such markers, the outermost
-// level wins: the one furthest left, then the one that comes first.
+// Finds a Question's Sub-parts and kind from its lines, picking the outermost style with two or more markers.
 export function findSubParts(
   label: LabelCandidate,
   lines: TextLine[],
@@ -77,11 +70,13 @@ export function findSubParts(
     if (lineStarts.length === 0) continue;
     const x = Math.min(...lineStarts);
     const markers: Found[] = [];
+    // Keeps markers at the leftmost indent that number on from the previous one.
     for (const f of found) {
       if (f.x !== null && f.x - x > LEVEL_TOLERANCE) continue;
       if (markers.length === 0 || f.value === markers.at(-1)!.value + 1) markers.push(f);
     }
     if (markers.length < 2) continue;
+    // Prefers the style furthest left, then the one whose first marker comes first.
     if (!best || x < best.x - LEVEL_TOLERANCE || (Math.abs(x - best.x) <= LEVEL_TOLERANCE && markers[0].order < best.markers[0].order)) {
       best = { markers, x };
     }
@@ -89,6 +84,7 @@ export function findSubParts(
 
   if (!best) return { kind: 'plain', markers: [] };
   const markers = best.markers;
+  // A Question is multiple-choice when every Sub-part has its own option list.
   const withOptions = markers.every((m, i) => {
     const end = markers[i + 1]?.order ?? lines.length;
     const texts = lines.slice(m.order, end).map((l) => l.text);

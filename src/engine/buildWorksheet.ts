@@ -13,11 +13,7 @@ import { groupTextLines, type TextLine } from './textLines';
 import type { PDFDocument } from '@cantoo/pdf-lib';
 import type { BuildResult, Plan, PlannedQuestion, RejectedReason, ReviewOverrides, RuleSet, WorksheetOptions } from './types';
 
-// The Engine's single entry point: Source PDF in, Plan and Worksheet out.
-// 
-// Given the Plan an earlier build of the same Source PDF and Rule Set
-// returned, nothing is detected again: the Review overrides are applied to
-// that Plan and the Worksheet is laid out from it.
+// Turns a Source PDF into a Plan and Worksheet, reusing `previousPlan` instead of detecting again.
 export async function buildWorksheet(
   sourcePdf: Uint8Array,
   ruleSet: RuleSet,
@@ -47,6 +43,7 @@ export async function buildWorksheet(
   const candidates = findLabelCandidates(lines, ruleSet);
   const labelLines = new Set(candidates.filter((c) => c.atLineStart).map((c) => c.line));
   const ignoreZones = findIgnoreZones(ruleSet.ignoreZones, marks, heights, (m) => !!m.line && labelLines.has(m.line));
+  // Keeps the marks whose vertical midpoint falls inside the page's content band.
   const frames: PageFrame[] = pages.map((p, i) => {
     const band = contentBand(ignoreZones, p.pageNumber, p.height);
     const inside = marks[i].filter((m) => (m.top + m.bottom) / 2 >= band.top && (m.top + m.bottom) / 2 <= band.bottom);

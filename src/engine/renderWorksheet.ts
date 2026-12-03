@@ -29,21 +29,12 @@ export interface RenderOptions {
   workingSpaceStyle?: WorkingSpaceStyle;
   // Worksheet page size in points: the Source PDF's page size.
   pageSize: [number, number];
-  // Vertical extents of what is printed on each Source PDF page (index =
-  // page - 1), so a Region too tall for a page is split between lines rather
-  // than through them.
+  // Printed extents on each Source PDF page (index = page - 1), so tall Regions split between lines.
   marks: { top: number; bottom: number }[][];
 }
 
-// Copy Front Matter pages unchanged, then lay out each block's Regions in
-// order, at their original scale (scaled down only to fit a crop from a wider
-// page), as vector content (form XObjects), each
-// Question followed by Working Space in the chosen amount and style.
-// 
-// A block starts a new page unless it and its Working Space fit in the space
-// left on the current page. A Region too tall for the space left starts a new
-// page, and one taller than a page continues across pages. Working Space that
-// does not fit below a block goes at the top of a new page.
+// Copies Front Matter pages, then stacks each block's Regions as embedded page crops, adding Working Space.
+// A block that doesn't fit with its Working Space starts a new page; a Region taller than a page continues.
 export async function renderWorksheet(source: PDFDocument, content: WorksheetContent, options: RenderOptions): Promise<Uint8Array> {
   const worksheet = await PDFDocument.create();
   const sourcePages = await worksheet.copyPages(source, source.getPageIndices());
@@ -81,8 +72,10 @@ export async function renderWorksheet(source: PDFDocument, content: WorksheetCon
       while (region.bottom - top > 0.01) {
         // Room left on the page, in Source PDF points.
         const room = remaining() / scale;
+        // Takes the rest of the Region if it fits, otherwise cuts it at a gap between lines.
         const bottom = region.bottom - top <= room ? region.bottom : cutBetweenLines(options.marks[region.page - 1], top, top + room);
         const embedded = await worksheet.embedPage(sourcePages[region.page - 1], boundingBox(source, region.page, top, bottom));
+        // pdf-lib places the crop by its bottom-left corner, measured up from the page bottom.
         page!.drawPage(embedded, { x: 0, y: height - cursor - embedded.height * scale, xScale: scale, yScale: scale });
         cursor += (bottom - top) * scale;
         top = bottom;
@@ -109,14 +102,13 @@ const LINE_SPACING = 24;
 const GRID_SPACING = (5 / 25.4) * 72;
 const RULING = { thickness: 0.5, color: rgb(0.75, 0.75, 0.75) };
 
-// Rule lines or a grid inside the Working Space from `top` to `bottom`
-// (points from the top of the page), between the side margins. Nothing is
-// drawn outside it.
+// Draws ruled lines or a grid between `top` and `bottom` (points from the page top) and the side margins.
 function drawWorkingSpace(page: PDFPage, style: WorkingSpaceStyle = 'blank', top: number, bottom: number) {
   if (style === 'blank') return;
   const { width, height } = page.getSize();
   const left = PAGE_MARGIN;
   const right = width - PAGE_MARGIN;
+  // Takes top-down y values and flips them, since pdf-lib measures y up from the bottom.
   const line = (x1: number, y1: number, x2: number, y2: number) =>
     page.drawLine({ start: { x: x1, y: height - y1 }, end: { x: x2, y: height - y2 }, ...RULING });
 
@@ -137,6 +129,7 @@ function drawWorkingSpace(page: PDFPage, style: WorkingSpaceStyle = 'blank', top
 // graphic, if there is one in the lower half of [top, limit]; otherwise `limit`.
 function cutBetweenLines(marks: { top: number; bottom: number }[], top: number, limit: number): number {
   const clear = (y: number) => !marks.some((m) => m.top < y && y < m.bottom);
+  // Tries `limit` and every mark edge in the lower half of the range.
   const candidates = [limit, ...marks.flatMap((m) => [m.top, m.bottom])].filter((y) => y > top + (limit - top) / 2 && y <= limit);
   const cuts = candidates.filter(clear);
   return cuts.length ? Math.max(...cuts) : limit;
@@ -145,6 +138,7 @@ function cutBetweenLines(marks: { top: number; bottom: number }[], top: number, 
 // A band of a Source PDF page (top-left coordinates) as a PDF bounding box.
 function boundingBox(source: PDFDocument, pageNumber: number, top: number, bottom: number) {
   const box = source.getPage(pageNumber - 1).getCropBox();
+  // PDF y runs up from the crop box's bottom, so a distance from the top is flipped.
   const pdfTop = box.y + box.height - top;
   return { left: box.x, right: box.x + box.width, top: pdfTop, bottom: pdfTop - (bottom - top) };
 }

@@ -12,7 +12,8 @@ export interface LabelCandidate {
   index: number;
 }
 
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Backslashes every regex special character so the text matches literally.
+const escapeRegExp =(s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Wrap the number in the brackets or stop its number style asks for.
 const STYLE: Record<Exclude<NumberStyle, 'roman'>, (n: string) => string> = {
@@ -25,6 +26,7 @@ const STYLE: Record<Exclude<NumberStyle, 'roman'>, (n: string) => string> = {
 // A Roman numeral written with the given letters for 1, 5, 10, 50, 100, 500, 1000.
 function romanNumeral(letters: string): string {
   const [i, v, x, l, c, d, m] = letters;
+  // Thousands, hundreds, tens, then units; the lookahead stops it matching an empty string.
   return (
     `(?=[${letters}])${m}{0,3}(?:${c}${m}|${c}${d}|${d}?${c}{0,3})` +
     `(?:${x}${c}|${x}${l}|${l}?${x}{0,3})(?:${i}${x}|${i}${v}|${v}?${i}{0,3})`
@@ -36,20 +38,19 @@ const ROMAN_VALUES: Record<string, number> = { i: 1, v: 5, x: 10, l: 50, c: 100,
 
 function romanValue(numeral: string): number {
   const values = [...numeral.toLowerCase()].map((ch) => ROMAN_VALUES[ch]);
+  // A letter counts as negative when a larger one follows it, as in IV or XC.
   return values.reduce((sum, v, k) => sum + (v < (values[k + 1] ?? 0) ? -v : v), 0);
 }
 
-// Build the matcher for a Rule Set's Question Label form. Groups: `num`
-// (digits) or `roman`, and `suffix` (the letter suffix, when allowed; Roman
-// numerals take no suffix).
+// Builds the Question Label regex, capturing `num` or `roman`, plus an optional letter `suffix`.
 function labelPattern(label: RuleSet['questionLabel']): RegExp {
-  const words = label.words.map((w) => w.trim()).filter(Boolean).map(escape);
+  const words = label.words.map((w) => w.trim()).filter(Boolean).map(escapeRegExp);
   const lead = words.length ? `(?:${words.join('|')})\\s*` : '';
   const suffix = label.allowLetterSuffix ? '(?<suffix>[A-Z])?' : '';
   const number = label.numberStyle === 'roman' ? ROMAN : STYLE[label.numberStyle](`(?<num>\\d+)${suffix}`);
   // "Nothing" after the number is written as "" in the list; an empty list means only nothing.
   const punctuation = label.trailingPunctuation.length ? label.trailingPunctuation : [''];
-  const trailing = `(?:${punctuation.map(escape).join('|')})`;
+  const trailing = `(?:${punctuation.map(escapeRegExp).join('|')})`;
   // A label stands apart from its neighbours: nothing word-like before it,
   // and only a space or the end of the line after it.
   return new RegExp(`(?<![\\p{L}\\p{N}])${lead}${number}${trailing}(?=\\s|$)`, 'gu');
@@ -70,11 +71,8 @@ function questionNumber(text: string | undefined): QuestionNumber | null {
   return m ? String(Number(m[1])) + m[2].toUpperCase() : null;
 }
 
-// Find every Question Label candidate in the lines, in reading order.
-// 
-// With an advanced pattern, the Question number is its first capture group
-// (digits and an optional letter), or the first digits in the match when it
-// has no groups.
+// Finds every Question Label candidate in reading order.
+// An advanced pattern's number is its first capture group, or the first digits in the match.
 export function findLabelCandidates(lines: TextLine[], ruleSet: RuleSet): LabelCandidate[] {
   const advanced = ruleSet.questionLabel.advancedPattern?.trim();
   const pattern = advanced ? compileAdvancedPattern(advanced) : labelPattern(ruleSet.questionLabel);
@@ -116,7 +114,7 @@ export function acceptInSequence(candidates: LabelCandidate[], ruleSet: RuleSet)
   return decision;
 }
 
-const parse = (n: QuestionNumber) => {
+const parseQuestionNumber = (n: QuestionNumber) => {
   const m = /^(\d+)([A-Z]?)$/.exec(n)!;
   return { value: Number(m[1]), letter: m[2] };
 };
@@ -124,7 +122,7 @@ const nextLetter = (letter: string) => (letter ? String.fromCharCode(letter.char
 
 // After N accept N+1 or NA; after NA accept NB or N+1.
 function followsOn(previous: QuestionNumber, next: QuestionNumber): boolean {
-  const p = parse(previous);
-  const n = parse(next);
+  const p = parseQuestionNumber(previous);
+  const n = parseQuestionNumber(next);
   return (n.value === p.value + 1 && n.letter === '') || (n.value === p.value && n.letter === nextLetter(p.letter));
 }

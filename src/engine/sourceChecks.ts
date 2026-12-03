@@ -5,10 +5,7 @@ export const UNREADABLE_MESSAGE =
   'This PDF has no text Margin can read — it is probably a scan. Margin can’t find Questions in scanned papers.';
 export const NO_QUESTIONS_MESSAGE = 'No Questions found — check your Rule Set';
 
-// Below this many visible characters per page, on average over the whole
-// document, a Source PDF counts as having almost no text. Judged on the whole
-// document, so pages that are mostly pasted images (under a short typed label,
-// or with none at all) don't make an otherwise readable file Unreadable.
+// Below this many visible characters per page, averaged over the whole document, a Source PDF is Unreadable.
 const MIN_CHARS_PER_PAGE = 5;
 
 // True for an Unreadable PDF: the document as a whole has almost no text.
@@ -31,14 +28,13 @@ interface Segment {
   y: number;
 }
 
-// Pages whose text lines cluster into two distinct left margins side by side:
-// a second margin near the middle of the page whose lines sit level with
-// lines of a column to its left. Both columns' lines must be long, so short
-// right-hand text such as "[5 marks]" doesn't count as a column.
+// Lists the pages that look like two-column papers.
 export function twoColumnPages(pages: PdfTextPage[]): number[] {
   return pages.filter((page) => isTwoColumn(page)).map((page) => page.pageNumber);
 }
 
+// Checks for a margin near mid-page with long lines level with long lines to its left.
+// Long lines only, so short right-hand text such as "[5 marks]" isn't a column.
 function isTwoColumn(page: PdfTextPage): boolean {
   const minWidth = page.width * 0.2;
   const segments = lineSegments(page).filter((s) => s.end - s.x >= minWidth);
@@ -69,6 +65,7 @@ function lineSegments(page: PdfTextPage): Segment[] {
     row.sort((a, b) => a.x - b.x);
     let current: Segment | null = null;
     for (const item of row) {
+      // A gap wider than 1.5 font sizes is treated as a gutter.
       if (current && item.x - current.end <= item.size * 1.5) {
         current.end = Math.max(current.end, item.x + item.width);
       } else {

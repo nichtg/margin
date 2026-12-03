@@ -10,14 +10,7 @@ const ZONE_PAD = 2;
 
 type Edge = IgnoreZone['edge'];
 
-// Find the Ignore Zones of a Source PDF. Auto mode looks for text (digits
-// normalised, so page numbers match) or graphics repeated in about the same
-// place near the top or bottom of most pages; when nothing repeats on most
-// pages it ignores nothing. A zone is left off any page where it would cut
-// content that is not repeated, so unsure cases keep content. Manual zones
-// from the Rule Set replace Auto completely.
-// 
-// `excluded` marks content that must never count as repeated (Question Labels).
+// Finds headers and footers repeated near the top or bottom of most pages; `excluded` marks never count.
 export function findIgnoreZones(
   setting: RuleSet['ignoreZones'],
   marks: Mark[][],
@@ -52,6 +45,7 @@ function autoZone(edge: Edge, marks: Mark[][], heights: number[], excluded: (m: 
   const far = (m: Mark) => (edge === 'top' ? m.bottom : heights[m.page - 1] - m.top);
 
   const inBand = marks.map((page, i) => page.filter((m) => far(m) <= EDGE_BAND * heights[i] && !excluded(m)));
+  // More than half the pages, and at least two.
   const mostPages = Math.max(2, Math.floor(heights.length / 2) + 1);
 
   const repeated = new Set<Mark>();
@@ -64,10 +58,12 @@ function autoZone(edge: Edge, marks: Mark[][], heights: number[], excluded: (m: 
   if (repeated.size === 0) return null;
 
   const depth = Math.max(...[...repeated].map(far)) + ZONE_PAD;
+  // Leaves the zone off any page where it would cut content that isn't repeated.
   const pages = marks.flatMap((page, i) => (page.some((m) => !repeated.has(m) && near(m) < depth) ? [] : [i + 1]));
   return pages.length ? { edge, depth, pages } : null;
 }
 
+// Lowercases, replaces each run of digits with "#" so page numbers match, and collapses spaces.
 const normalise = (text: string) => text.toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, ' ').trim();
 
 function samePlace(a: Mark, b: Mark, near: (m: Mark) => number, far: (m: Mark) => number): boolean {

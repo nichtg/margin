@@ -3,7 +3,6 @@ import { getDocument } from './pdfjs';
 // One text item as pdf.js reports it, in top-left page coordinates (points).
 export interface PdfTextItem {
   text: string;
-  // Left edge of the item.
   x: number;
   // Distance from the top of the page to the item's baseline.
   y: number;
@@ -38,6 +37,7 @@ export async function readPdfText(bytes: Uint8Array): Promise<PdfTextPage[]> {
       const items: PdfTextItem[] = [];
       for (const item of content.items) {
         if (!('str' in item) || item.str === '') continue;
+        // (e, f) is the baseline origin, y up from the bottom; the length of (c, d) is the font size.
         const [, , c, d, e, f] = item.transform as number[];
         items.push({
           text: item.str,

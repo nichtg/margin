@@ -13,8 +13,7 @@
 
   let { library, id, onSaved, onCancel }: Props = $props();
 
-  // A working copy; nothing reaches the library until Save. The picker
-  // re-creates the editor for a different Rule Set, so the first value is the one.
+  // Working copy saved on Save; reading `id` once is fine, as the editor is re-created per Rule Set.
   // svelte-ignore state_referenced_locally
   let draft = $state(structuredClone(library.get(id)!.ruleSet));
   const errors = $derived(library.validate(id, $state.snapshot(draft) as RuleSet));

@@ -1,4 +1,4 @@
-// Public types of the Engine seam. See the spec (issue #1), "Module: Engine".
+// Public types of the Engine seam, shared with the worker and UI.
 
 export type NumberStyle = '1' | '1.' | '1)' | '(1)' | 'roman';
 export type WorkingSpaceAmount = 'page' | 'quarter' | 'half' | 'full';
@@ -43,8 +43,7 @@ export interface ReviewOverrides {
 
 export type PlanStatus = 'ok' | 'unreadable' | 'no-questions' | 'invalid';
 
-// A vertical band of one Source PDF page, in points from the top of the page.
-// The band spans the page's full width.
+// A full-width band of one Source PDF page, in points from the top of the page.
 export interface Region {
   // 1-based Source PDF page number.
   page: number;
@@ -52,9 +51,7 @@ export interface Region {
   bottom: number;
 }
 
-// plain: no Sub-parts (options or not), never split.
-// structured: Sub-parts without option lists.
-// mcq: every Sub-part holds an option list (A–D, (A)–(D), …).
+// plain has no Sub-parts and never splits; mcq means every Sub-part holds an option list.
 export type QuestionKind = 'plain' | 'structured' | 'mcq';
 
 // A Sub-part of a Question, at the outermost level of Sub-part markers.
@@ -64,9 +61,7 @@ export interface PlannedSubPart {
   // Where the marker's line sits: 1-based page and its top, in points.
   page: number;
   top: number;
-  // The block this Sub-part becomes when its Question is split, in reading
-  // order: the first Sub-part also holds the stem, and the last also holds
-  // anything after it up to the end of the Question.
+  // Content when split; the first Sub-part also holds the stem, the last runs to the Question's end.
   regions: Region[];
 }
 
@@ -80,14 +75,9 @@ export interface PlannedQuestion {
   kind: QuestionKind;
   // Empty for a plain Question.
   subParts: PlannedSubPart[];
-  // Whether each Sub-part gets its own Working Space: the Split Policy for
-  // this kind, flipped when the Question is in `reviewOverrides.splitFlips`.
-  // Always false for a plain Question.
+  // Whether each Sub-part gets its own Working Space; always false for a plain Question.
   split: boolean;
-  // The student discarded this Question in Review (`reviewOverrides.discarded`):
-  // it is not a Question on the Worksheet, and its content runs on from the
-  // Question before it, with no Working Space between. With no Question
-  // before it, it belongs with Front Matter: kept or left out with it.
+  // Discarded in Review: its content joins the Question before it, or the Front Matter.
   discarded: boolean;
 }
 
@@ -105,8 +95,7 @@ export interface RejectedCandidate {
   reason: RejectedReason;
 }
 
-// A band along the top or bottom edge of a page whose content never belongs
-// to a Question.
+// A band along the top or bottom edge of a page whose content never belongs to a Question.
 export interface IgnoreZone {
   edge: 'top' | 'bottom';
   // How far the zone reaches in from its edge, in points.
@@ -138,8 +127,7 @@ export interface FrontMatter {
   regions: Region[];
 }
 
-// Something about a Source PDF that may make its Worksheet wrong. The
-// Worksheet is still built.
+// Something about a Source PDF that may make its Worksheet wrong; the Worksheet is still built.
 export interface PlanWarning {
   kind: 'two-column';
   // 1-based Source PDF pages the warning is about.
@@ -152,8 +140,7 @@ export interface PlanWarning {
 export interface PlanLayout {
   // Worksheet page size in points: the size of the Source PDF's first page.
   pageSize: [number, number];
-  // Vertical extents of what is printed on each Source PDF page (index =
-  // page - 1), so a Region too tall for a page is split between lines.
+  // Printed extents on each Source PDF page (index = page - 1), so tall Regions split between lines.
   printed: { top: number; bottom: number }[][];
 }
 

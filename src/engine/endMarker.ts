@@ -20,9 +20,7 @@ const words = (text: string) =>
     .trim()
     .toLowerCase();
 
-// The first line after `after` that, standing alone on its line once
-// decoration is ignored, is one of the End Marker phrases.
-// Lines must be in reading order.
+// Finds the first line after `after` whose whole text is an End Marker phrase; lines must be in reading order.
 export function findEndMarker(lines: TextLine[], after: PagePosition, setting: RuleSet['endMarker']): TextLine | null {
   if (setting.mode === 'none') return null;
   const bare = setting.mode === 'manual' ? words : undecorated;

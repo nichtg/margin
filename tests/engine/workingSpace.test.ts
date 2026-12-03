@@ -80,9 +80,7 @@ async function strokes(workingSpaceStyle: WorkingSpaceStyle, workingSpace: Worki
   return (await readPdfGraphics(worksheetPdf!)).map((p) => p.graphics.filter((g) => g.kind === 'path'));
 }
 
-// Where the Working Space is with ½ page on threeQuestions: one Question per
-// page, so it runs from the bottom of the Question (the margin plus its
-// height) down 396pt, between the side margins.
+// Half-page Working Space on threeQuestions: 396pt below each Question, one Question per page.
 const halfPageSpaces = [38.75, 38.75, 218.75].map((h) => ({ left: MARGIN, right: 612 - MARGIN, top: MARGIN + h, bottom: MARGIN + h + 396 }));
 
 const inside = (g: { left: number; right: number; top: number; bottom: number }, r: typeof g) =>

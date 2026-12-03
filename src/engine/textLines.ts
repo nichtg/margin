@@ -15,9 +15,7 @@ export interface TextLine {
   bottom: number;
 }
 
-// Group pdf.js text items into lines: items on one page whose baselines
-// nearly coincide form a line, read left to right. Lines come back in reading
-// order (page, then top to bottom).
+// Groups pdf.js text items whose baselines nearly match into lines, in reading order.
 export function groupTextLines(pages: PdfTextPage[]): TextLine[] {
   const lines: TextLine[] = [];
   for (const page of pages) {
@@ -37,6 +35,7 @@ export function groupTextLines(pages: PdfTextPage[]): TextLine[] {
       let end = -Infinity;
       for (const item of group) {
         const gap = item.x - end;
+        // Adds a space where a visible gap separates two items that don't already have one.
         if (text && gap > item.size * 0.15 && !text.endsWith(' ') && !item.text.startsWith(' ')) text += ' ';
         text += item.text;
         end = item.x + item.width;
@@ -47,6 +46,7 @@ export function groupTextLines(pages: PdfTextPage[]): TextLine[] {
         text: text.replace(/\s+/g, ' ').trim(),
         x: group[0].x,
         baseline,
+        // Estimates glyph height as the font size and descenders as a quarter of it.
         top: Math.min(...group.map((i) => i.y - i.size)),
         bottom: Math.max(...group.map((i) => i.y + i.size * 0.25)),
       });

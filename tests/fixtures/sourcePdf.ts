@@ -1,11 +1,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from '@cantoo/pdf-lib';
 
-// Synthetic Source PDF generator for tests. Real university papers are
-// copyrighted and must never be committed, so every fixture is built here,
-// in memory, with a known layout.
-// 
-// All coordinates are in points from the TOP-LEFT of the page; `y` for text
-// is the baseline, `y` for images is the image's top edge.
+// Builds synthetic Source PDFs in memory, since real papers are copyrighted.
+// Coordinates are points from the top-left; text `y` is the baseline, image `y` the top edge.
 
 export type FixtureFont = `${StandardFonts}`;
 

@@ -33,6 +33,7 @@ const checkAdvancedPattern: Check = (ruleSet) => {
   try {
     pattern = new RegExp(source, 'u'); // the engine's flags, less "g"
   } catch (e) {
+    // Keeps the browser's reason, dropping its "Invalid regular expression: /…/u:" prefix.
     const reason = (e as Error).message.split(': ').pop()!;
     return [{ field, message: `The advanced pattern isn't valid: ${reason}.` }];
   }

@@ -1,7 +1,5 @@
-// Guards for ADR 0001 and ADR 0002: nothing about a student's files or Rule Sets
-// leaves the device, and nothing about a Source PDF is kept after processing.
-// The only traffic allowed is Cloudflare Web Analytics, which Cloudflare Pages
-// injects at the edge, so no analytics code may appear in this repo either.
+// Checks that no student data leaves the device or outlives processing.
+// Cloudflare Pages injects its analytics at the edge, so no analytics code belongs in the repo.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -49,8 +47,7 @@ describe('nothing leaves the device', () => {
 });
 
 describe('nothing about a Source PDF is kept', () => {
-  // localStorage is allowed for the student's Rule Sets and the id of the Rule
-  // Set used last (ADR 0002), and nothing else. Every other persistent store is off limits.
+  // localStorage may hold only the student's Rule Sets and the last-used Rule Set id.
   it('keeps only Rule Sets and the last-used Rule Set id in localStorage', () => {
     const keys = files.flatMap((f) => [...f.code.matchAll(/['"`](margin\.[\w.]+)['"`]/g)].map((m) => m[1]));
     expect(new Set(keys)).toEqual(new Set(['margin.ruleSets', 'margin.lastRuleSet']));

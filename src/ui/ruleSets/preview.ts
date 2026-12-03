@@ -13,9 +13,7 @@ export interface PreviewBox {
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
-// What to draw over each page of the sample Source PDF: Ignore Zones, then
-// each Question's part of the page, then the End Marker. `heights` are the
-// pages' heights in points, in page order.
+// Boxes to draw over each sample Source PDF page, as fractions of the page height.
 export function previewOverlays(plan: Plan, heights: number[]): PreviewBox[][] {
   const pages: PreviewBox[][] = heights.map(() => []);
   const at = (page: number) => pages[page - 1];

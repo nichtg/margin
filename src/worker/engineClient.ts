@@ -19,9 +19,7 @@ export class EngineClient {
     };
   }
 
-  // Given an earlier Plan for the same Source PDF, only re-renders it with the
-  // Review overrides. The caller's bytes are transferred to the worker and
-  // become unusable here.
+  // Builds in the worker, re-rendering `plan` if given; transfers `sourcePdf`, so the caller loses it.
   async build(
     sourcePdf: Uint8Array,
     ruleSet: RuleSet,

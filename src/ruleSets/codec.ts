@@ -1,6 +1,5 @@
-// The Rule Set codec: turns a Rule Set into a Share Link or a Rule Set File and
-// back. Share Link data lives only in the URL fragment, which browsers never
-// send to a server (ADR 0002).
+// Turns a Rule Set into a Share Link or Rule Set File and back.
+// Share Links keep the Rule Set in the URL fragment, which browsers never send to a server.
 import type { RuleSet } from '../engine';
 import { isRecord, ruleSetShapeErrors } from './shape';
 import { validateRuleSet } from './validate';
@@ -78,6 +77,7 @@ async function inflateRaw(bytes: Uint8Array): Promise<string> {
   return new Response(stream).text();
 }
 
+// Base64 with URL-safe "-" and "_" in place of "+" and "/", and no "=" padding.
 function toBase64Url(bytes: Uint8Array): string {
   let binary = '';
   for (const b of bytes) binary += String.fromCharCode(b);
@@ -144,6 +144,7 @@ const unusable = (messages: string[]) =>
 
 // `<name>.margin.json`, with characters that file systems refuse replaced by "-".
 export function ruleSetFileName(ruleSet: RuleSet): string {
+  // Replaces path separators, reserved characters and control codes, then drops trailing dots.
   const safe = ruleSet.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').trim().replace(/\.+$/, '');
   return `${safe || 'Rule Set'}.margin.json`;
 }

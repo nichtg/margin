@@ -1,6 +1,5 @@
 <script lang="ts">
-  // The privacy statement shown on the main page. Keep it true: it rests on
-  // ADR 0001 (all processing in the browser) and ADR 0002 (what may leave the device).
+  // Privacy statement on the main page; true only while PDFs are processed in the browser.
 </script>
 
 <section class="privacy" aria-label="Privacy">

@@ -1,4 +1,4 @@
-// Lints comments only: one style (`//`), short, and free of spec or ADR pointers.
+// Lints comments only: `//` style, at most two lines, and no pointers to outside documents.
 import tseslint from 'typescript-eslint';
 import svelte from 'eslint-plugin-svelte';
 import svelteParser from 'svelte-eslint-parser';

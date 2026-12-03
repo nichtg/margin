@@ -35,9 +35,7 @@ export const rejectedReason = (reason: RejectedReason) => REASONS[reason];
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
-// What to draw over each page of a Source PDF in Review: each Question's part
-// of the page, its Sub-parts when it is split, then rejected label matches.
-// `heights` are the pages' heights in points, in page order.
+// Boxes to draw over each Source PDF page in Review, as fractions of the page height.
 export function reviewOverlays(plan: Plan, heights: number[]): ReviewBox[][] {
   const pages: ReviewBox[][] = heights.map(() => []);
   const at = (page: number) => pages[page - 1];
