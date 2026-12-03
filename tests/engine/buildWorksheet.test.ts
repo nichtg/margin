@@ -1,31 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { buildWorksheet } from '../../src/engine';
-import { readPdfText } from '../../src/pdf/readPdfText';
 import { makeSourcePdf } from '../fixtures/sourcePdf';
 import { questionNRuleSet, defaultOptions } from '../support/ruleSets';
 
-const texts = (pages: Awaited<ReturnType<typeof readPdfText>>) =>
-  pages.map((p) => p.items.map((i) => [i.text, i.x, i.y]));
-
-describe('buildWorksheet (scaffold)', () => {
-  it('returns a Worksheet with the same pages and text as the Source PDF', async () => {
-    const source = await makeSourcePdf({
-      pageSize: [612, 792],
-      pages: [
-        { lines: [{ text: 'Question 1', x: 72, y: 100 }, { text: 'Body one', x: 72, y: 120 }] },
-        { lines: [{ text: 'Question 2', x: 72, y: 100 }] },
-      ],
-    });
+describe('buildWorksheet', () => {
+  it('reports a Source PDF without any Question Labels as having no Questions, and builds no Worksheet', async () => {
+    const source = await makeSourcePdf({ pages: [{ lines: [{ text: 'Lecture notes, week 3', x: 72, y: 100 }] }] });
 
     const { plan, worksheetPdf } = await buildWorksheet(source, questionNRuleSet, defaultOptions, {});
 
-    expect(plan.status).toBe('ok');
-    const out = await readPdfText(worksheetPdf!);
-    expect(out.map((p) => [p.width, p.height])).toEqual([[612, 792], [612, 792]]);
-    expect(texts(out)).toEqual([
-      [['Question 1', 72, 100], ['Body one', 72, 120]],
-      [['Question 2', 72, 100]],
-    ]);
+    expect(plan.status).toBe('no-questions');
+    expect(plan.questions).toEqual([]);
+    expect(worksheetPdf).toBeNull();
   });
 
   it('leaves the caller\'s Source PDF bytes untouched', async () => {

@@ -87,13 +87,28 @@
   {/if}
 
   {#if plan}
-    <p>
-      Status: {plan.status}{#if plan.message}&nbsp;({plan.message}){/if}, {plan.pageCount} page(s).
-    </p>
+    {#if plan.status === 'ok'}
+      <p>
+        Found {plan.questions.length} Question(s):
+        {plan.questions.map((q) => q.labelText).join(', ')}.
+      </p>
+    {:else}
+      <p class="error" role="alert">{plan.message ?? plan.status}</p>
+    {/if}
+    {#if plan.rejectedCandidates.length}
+      <details>
+        <summary>{plan.rejectedCandidates.length} label match(es) not treated as Questions</summary>
+        <ul>
+          {#each plan.rejectedCandidates as c, i (i)}
+            <li>Page {c.page}: "{c.lineText}" ({c.reason.replaceAll('-', ' ')})</li>
+          {/each}
+        </ul>
+      </details>
+    {/if}
   {/if}
 
   {#if downloadUrl}
-    <a class="download" href={downloadUrl} download={fileName}>Download {fileName}</a>
+    <a class="download" href={downloadUrl} download={fileName}>Download Worksheet</a>
   {/if}
 
   {#if textPages.length}

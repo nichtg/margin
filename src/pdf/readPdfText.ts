@@ -7,6 +7,8 @@ export interface PdfTextItem {
   x: number;
   /** Distance from the top of the page to the item's baseline. */
   y: number;
+  /** Width of the item's text run, in points. */
+  width: number;
   /** Font size in points. */
   size: number;
   /** pdf.js's internal font id for the item (equal ids mean the same font). */
@@ -43,6 +45,7 @@ export async function readPdfText(bytes: Uint8Array): Promise<PdfTextPage[]> {
           text: item.str,
           x: round(e),
           y: round(height - f),
+          width: round(item.width),
           size: round(Math.hypot(c, d)),
           fontId: item.fontName,
         });

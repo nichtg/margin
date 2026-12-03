@@ -44,15 +44,52 @@ export interface ReviewOverrides {
 export type PlanStatus = 'ok' | 'unreadable' | 'no-questions' | 'invalid';
 
 /**
+ * A vertical band of one Source PDF page, in points from the top of the page.
+ * The band spans the page's full width.
+ */
+export interface Region {
+  /** 1-based Source PDF page number. */
+  page: number;
+  top: number;
+  bottom: number;
+}
+
+/** A Question Margin found, and where its content sits in the Source PDF. */
+export interface PlannedQuestion {
+  number: QuestionNumber;
+  /** The label as it appears in the Source PDF, e.g. "Question 3". */
+  labelText: string;
+  /** The Question's content in reading order; one Region per Source PDF page it touches. */
+  regions: Region[];
+}
+
+export type RejectedReason = 'out-of-sequence' | 'not-at-line-start' | 'in-ignore-zone';
+
+/** Text that looked like a Question Label but was not accepted as one. */
+export interface RejectedCandidate {
+  number: QuestionNumber;
+  labelText: string;
+  /** Text of the whole line the match sits in. */
+  lineText: string;
+  page: number;
+  /** Top of the line, in points from the top of the page. */
+  top: number;
+  reason: RejectedReason;
+}
+
+/**
  * Plain, serialisable description of what Margin found and decided.
  * Later tickets extend this (Front Matter, Ignore Zones, End Marker,
- * Questions, rejected candidates, warnings).
+ * Sub-parts, warnings).
  */
 export interface Plan {
   status: PlanStatus;
   /** Human-readable reason when status is not "ok". */
   message?: string;
   pageCount: number;
+  /** Accepted Questions, in order. */
+  questions: PlannedQuestion[];
+  rejectedCandidates: RejectedCandidate[];
 }
 
 export interface BuildResult {
