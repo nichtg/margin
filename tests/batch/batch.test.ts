@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import JSZip from 'jszip';
-import { checkBatchSize, runBatch, zipWorksheets, type BatchItem } from '../../src/batch';
+import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem } from '../../src/batch';
 import type { BuildResult } from '../../src/engine';
 
 const MB = 1024 * 1024;
@@ -86,6 +86,32 @@ describe('runBatch', () => {
       ['c.pdf', 'ok'],
     ]);
     expect(items[1].worksheetPdf).toBeNull();
+  });
+});
+
+describe('buildItem (rebuilding one file after Review)', () => {
+  const source = (name: string) => {
+    const bytes = new TextEncoder().encode(name);
+    return { name, size: bytes.length, arrayBuffer: async () => bytes.slice().buffer };
+  };
+
+  it('reads the Source PDF again, so a ZIP of the Batch holds the rebuilt Worksheet', async () => {
+    const file = source('a.pdf');
+    const rebuilt = await buildItem(file, async (bytes) => ({
+      plan: null as never,
+      worksheetPdf: new TextEncoder().encode(`after Review of ${new TextDecoder().decode(bytes)}`),
+    }));
+
+    expect(rebuilt.name).toBe('a.pdf');
+    const zip = await JSZip.loadAsync((await zipWorksheets([rebuilt], new Date())).bytes);
+    expect(await zip.file('a.pdf')!.async('string')).toBe('after Review of a.pdf');
+  });
+
+  it('reports a failed rebuild as an error on the item', async () => {
+    const item = await buildItem(source('a.pdf'), async () => {
+      throw new Error('worker crashed');
+    });
+    expect(item).toEqual({ name: 'a.pdf', plan: null, worksheetPdf: null, error: 'worker crashed' });
   });
 });
 

@@ -44,15 +44,22 @@ export async function runBatch(
   const items: BatchItem[] = [];
   for (const [index, source] of sources.entries()) {
     hooks.onProgress?.({ current: index + 1, total: sources.length });
-    let item: BatchItem;
-    try {
-      const result = await build(new Uint8Array(await source.arrayBuffer()));
-      item = { name: source.name, plan: result.plan, worksheetPdf: result.worksheetPdf };
-    } catch (e) {
-      item = { name: source.name, plan: null, worksheetPdf: null, error: e instanceof Error ? e.message : String(e) };
-    }
+    const item = await buildItem(source, build);
     items.push(item);
     hooks.onItem?.(item, index);
   }
   return items;
+}
+
+/**
+ * Builds one Source PDF, reading its bytes afresh. Used for each file of a
+ * Batch, and again when the student changes something in Review.
+ */
+export async function buildItem(source: BatchSource, build: BuildOne): Promise<BatchItem> {
+  try {
+    const result = await build(new Uint8Array(await source.arrayBuffer()));
+    return { name: source.name, plan: result.plan, worksheetPdf: result.worksheetPdf };
+  } catch (e) {
+    return { name: source.name, plan: null, worksheetPdf: null, error: e instanceof Error ? e.message : String(e) };
+  }
 }

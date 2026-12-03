@@ -15,7 +15,7 @@ const plan: Plan = {
   frontMatter: null,
   endMarker: { text: 'END OF PAPER', page: 2, top: 300 },
   questions: [
-    { number: '1', labelText: 'Question 1', regions: [{ page: 1, top: 100, bottom: 500 }], kind: 'plain', subParts: [], split: false },
+    { number: '1', labelText: 'Question 1', regions: [{ page: 1, top: 100, bottom: 500 }], kind: 'plain', subParts: [], split: false, discarded: false },
     {
       number: '2',
       labelText: 'Question 2',
@@ -23,7 +23,7 @@ const plan: Plan = {
         { page: 1, top: 500, bottom: 760 },
         { page: 2, top: 80, bottom: 300 },
       ],
-      kind: 'plain', subParts: [], split: false,
+      kind: 'plain', subParts: [], split: false, discarded: false,
     },
   ],
   rejectedCandidates: [],

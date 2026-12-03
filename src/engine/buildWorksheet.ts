@@ -82,6 +82,7 @@ export async function buildWorksheet(
         kind,
         subParts: markers.map((m, k) => ({ label: m.label, page: m.line.page, top: m.line.top, regions: pieces[k] })),
         split: policy !== flipped,
+        discarded: !!reviewOverrides.discarded?.includes(c.number),
       };
     }),
     rejectedCandidates: rejected.map(({ candidate: c, reason }) => ({
@@ -103,12 +104,19 @@ export async function buildWorksheet(
   }
 
   const keptFrontMatter = options.keepFrontMatter ? plan.frontMatter : null;
-  const blocks: Block[] = [
-    ...(keptFrontMatter?.regions.length ? [{ regions: keptFrontMatter.regions, workingSpace: false }] : []),
-    ...plan.questions.flatMap((q) =>
-      q.split ? q.subParts.map((s) => ({ regions: s.regions, workingSpace: true })) : [{ regions: q.regions, workingSpace: true }],
-    ),
-  ];
+  const blocks: Block[] = keptFrontMatter?.regions.length ? [{ regions: keptFrontMatter.regions, workingSpace: false }] : [];
+  let previous: Block | null = null;
+  for (const q of plan.questions) {
+    if (q.discarded) {
+      // Not a Question after all: its content runs on from the Question before it.
+      if (previous) previous.regions = [...previous.regions, ...q.regions];
+      else blocks.push((previous = { regions: q.regions, workingSpace: false }));
+      continue;
+    }
+    const own = q.split ? q.subParts.map((s) => ({ regions: s.regions, workingSpace: true })) : [{ regions: q.regions, workingSpace: true }];
+    blocks.push(...own);
+    previous = own[own.length - 1];
+  }
   const worksheetPdf = await renderWorksheet(
     source,
     { frontMatterPages: keptFrontMatter?.pages ?? [], blocks },

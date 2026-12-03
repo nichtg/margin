@@ -1,13 +1,15 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
-  import { checkBatchSize, runBatch, zipWorksheets, type BatchItem, type BatchProgress } from '../batch';
-  import type { RuleSet, WorksheetOptions } from '../engine';
+  import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem, type BatchProgress } from '../batch';
+  import type { ReviewOverrides, RuleSet, WorksheetOptions } from '../engine';
   import { optionsFrom, starterRuleSets } from '../ruleSets/starters';
   import { browserLibrary } from './ruleSets/browserLibrary';
   import RuleSetPicker from './ruleSets/RuleSetPicker.svelte';
   import { EngineClient } from '../worker/engineClient';
   import PrivacyNote from './PrivacyNote.svelte';
   import BatchSettings from './BatchSettings.svelte';
+  import ReviewPanel from './review/ReviewPanel.svelte';
+  import { planSummary } from './review/review';
 
   const engine = new EngineClient();
 
@@ -16,6 +18,10 @@
     item: BatchItem | null;
     /** Object URL for this row's Worksheet, once built. */
     url: string;
+    /** Kept (not its bytes) so the Worksheet can be rebuilt after Review. */
+    source: File;
+    overrides: ReviewOverrides;
+    rebuilding: boolean;
   }
 
   let chosenRuleSet = $state.raw<RuleSet>(starterRuleSets[0]);
@@ -34,6 +40,10 @@
   let error = $state('');
   let progress = $state<BatchProgress | null>(null);
   let rows = $state<Row[]>([]);
+  /** The Rule Set and settings the current results were built with. */
+  let batchUsed: { ruleSet: RuleSet; options: WorksheetOptions } | null = null;
+  /** Index of the row open in Review, if any. */
+  let reviewing = $state<number | null>(null);
 
   const built = $derived(rows.filter((r) => r.item?.worksheetPdf));
 
@@ -47,9 +57,10 @@
     }
 
     busy = true;
-    rows = files.map((f) => ({ name: f.name, item: null, url: '' }));
+    rows = files.map((f) => ({ name: f.name, item: null, url: '', source: f, overrides: {}, rebuilding: false }));
     const ruleSet = chosenRuleSet;
     const options = { ...batchOptions };
+    batchUsed = { ruleSet, options };
     try {
       // Each file's bytes are read only when its turn comes, then transferred to
       // the worker, so the page holds at most one Source PDF at a time.
@@ -66,6 +77,22 @@
       busy = false;
       progress = null;
     }
+  }
+
+  /** Rebuild one Worksheet with the student's Review changes; the Plan's detection is unchanged. */
+  async function applyReview(i: number, overrides: ReviewOverrides) {
+    const row = rows[i];
+    if (!batchUsed || row.rebuilding) return;
+    const { ruleSet, options } = batchUsed;
+    row.overrides = overrides;
+    row.rebuilding = true;
+    const snapshot = $state.snapshot(overrides) as ReviewOverrides;
+    const item = await buildItem(row.source, (bytes) => engine.build(bytes, ruleSet, options, snapshot));
+    if (rows[i] !== row) return; // a new Batch replaced this one
+    if (row.url) URL.revokeObjectURL(row.url);
+    row.item = item;
+    row.url = item.worksheetPdf ? URL.createObjectURL(pdfBlob(item.worksheetPdf)) : '';
+    row.rebuilding = false;
   }
 
   async function downloadAll() {
@@ -94,12 +121,13 @@
     if (item.error) return item.error;
     const plan = item.plan!;
     if (plan.status !== 'ok') return plan.message ?? plan.status;
-    return `${plan.questions.length} Question(s): ${plan.questions.map((q) => q.labelText).join(', ')}`;
+    return planSummary(plan);
   }
 
   function reset() {
     for (const r of rows) if (r.url) URL.revokeObjectURL(r.url);
     rows = [];
+    reviewing = null;
     error = '';
   }
 
@@ -189,6 +217,21 @@
             {#if row.url}
               <a class="download" href={row.url} download={row.name}>Download Worksheet</a>
             {/if}
+            {#if row.item.plan?.status === 'ok' && !busy}
+              <button class="review-button" onclick={() => (reviewing = reviewing === i ? null : i)}>
+                {reviewing === i ? 'Close Review' : 'Review'}
+              </button>
+            {/if}
+            {#if reviewing === i && row.item.plan}
+              <ReviewPanel
+                source={row.source}
+                plan={row.item.plan}
+                overrides={row.overrides}
+                rebuilding={row.rebuilding}
+                onchange={(o) => applyReview(i, o)}
+                onclose={() => (reviewing = null)}
+              />
+            {/if}
           {:else}
             <div class="pending">{busy && progress?.current === i + 1 ? 'Processing…' : 'Waiting'}</div>
           {/if}
@@ -268,6 +311,10 @@
     font: inherit;
     text-decoration: none;
     cursor: pointer;
+  }
+  .review-button {
+    margin-left: 0.5rem;
+    font: inherit;
   }
   .results {
     list-style: none;

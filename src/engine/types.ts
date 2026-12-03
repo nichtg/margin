@@ -92,6 +92,12 @@ export interface PlannedQuestion {
    * Always false for a plain Question.
    */
   split: boolean;
+  /**
+   * The student discarded this Question in Review (`reviewOverrides.discarded`):
+   * it is not a Question on the Worksheet, and its content runs on from the
+   * Question before it, with no Working Space between.
+   */
+  discarded: boolean;
 }
 
 export type RejectedReason = 'out-of-sequence' | 'not-at-line-start' | 'in-ignore-zone';
