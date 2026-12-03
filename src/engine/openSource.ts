@@ -1,4 +1,4 @@
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument } from '@cantoo/pdf-lib';
 import { readPdfText, type PdfTextPage } from '../pdf/readPdfText';
 
 export type OpenedSource =
@@ -12,7 +12,7 @@ export const PASSWORD_MESSAGE =
   'This PDF is password-protected, so Margin can’t open it. Save an unprotected copy (for example, print it to a new PDF) and try again.';
 
 /**
- * Open a Source PDF for both reading (pdf.js) and copying (pdf-lib), or say in
+ * Open a Source PDF for both reading (pdf.js) and copying (@cantoo/pdf-lib, a maintained pdf-lib fork that can decrypt), or say in
  * the student's terms why it can't be opened.
  */
 export async function openSource(bytes: Uint8Array): Promise<OpenedSource> {
@@ -20,12 +20,20 @@ export async function openSource(bytes: Uint8Array): Promise<OpenedSource> {
 
   let doc: PDFDocument;
   try {
-    // Encrypted files are loaded (not refused) so they can be told apart from damaged ones.
+    // Loaded first without decrypting, so encrypted files can be told apart from damaged ones.
     doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
   } catch {
     return { ok: false, message: DAMAGED_MESSAGE };
   }
-  if (doc.isEncrypted) return { ok: false, message: PASSWORD_MESSAGE };
+  if (doc.isEncrypted) {
+    // An owner password only restricts editing: the file opens with the empty
+    // user password, and is decrypted so its pages copy correctly.
+    try {
+      doc = await PDFDocument.load(bytes, { password: '' });
+    } catch {
+      return { ok: false, message: PASSWORD_MESSAGE };
+    }
+  }
 
   let pages: PdfTextPage[];
   try {

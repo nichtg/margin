@@ -1,4 +1,4 @@
-import { PDFDocument, rgb, type PDFPage } from 'pdf-lib';
+import { PDFDocument, rgb, type PDFPage } from '@cantoo/pdf-lib';
 import type { Region, WorkingSpaceAmount, WorkingSpaceStyle } from './types';
 
 /** Working Space height as a fraction of the Worksheet page height ("own page" is the rest of the page). */

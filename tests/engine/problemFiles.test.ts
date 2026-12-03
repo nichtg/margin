@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildWorksheet } from '../../src/engine';
+import { readVisibleText } from '../support/visibleText';
 import { makeSourcePdf } from '../fixtures/sourcePdf';
-import { passwordProtect, truncate } from '../fixtures/problemFiles';
+import { ownerPasswordOnly, passwordProtect, truncate } from '../fixtures/problemFiles';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
 const build = (bytes: Uint8Array) => buildWorksheet(bytes, questionNRuleSet, defaultOptions, {});
@@ -24,6 +25,15 @@ describe('problem files', () => {
     expect(plan.status).toBe('invalid');
     expect(plan.message).toMatch(/password/i);
     expect(worksheetPdf).toBeNull();
+  });
+
+  it('builds a correct Worksheet from a PDF that opens without a password but restricts editing', async () => {
+    const { plan, worksheetPdf } = await build(await ownerPasswordOnly(await readable()));
+
+    expect(plan.status).toBe('ok');
+    expect(plan.questions.map((q) => q.number)).toEqual(['1']);
+    const text = (await readVisibleText(worksheetPdf!)).flatMap((p) => p.items.map((i) => i.text));
+    expect(text).toEqual(['Question 1', 'Explain why the sky is blue.']);
   });
 
   it('reports a file that is not a PDF as invalid, saying it is not a PDF', async () => {
