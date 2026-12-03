@@ -22,6 +22,10 @@ _Avoid_: Margin, gap, padding
 A group of **Source PDFs** that are processed together with one **Rule Set**, giving one **Worksheet** for each.
 _Avoid_: Bulk job, multi-upload
 
+**Review**:
+The optional step where a student checks how Margin split a **Source PDF** into **Questions** and corrects it, splitting or not splitting a **Question** at its **Sub-parts** or discarding a false **Question**, before downloading its **Worksheet**.
+_Avoid_: Check step, correction, editing
+
 **Unreadable PDF**:
 A **Source PDF** that has no text Margin can read, usually a scanned paper, so no **Questions** can be found in it.
 _Avoid_: Scanned file, image PDF
