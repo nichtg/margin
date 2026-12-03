@@ -10,7 +10,7 @@ import textbookNumbered from '../../../docs/label-examples/textbook-numbered.png
 
 export interface LabelExample {
   src: string;
-  /** What the mock-up shows, for alt text and the caption. */
+  // What the mock-up shows, for alt text and the caption.
   caption: string;
 }
 

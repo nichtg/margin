@@ -15,3 +15,9 @@ The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready
 ### Domain docs
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Coding standards
+
+The code reviewer checks `CODING_STANDARDS.md`. `npm run lint` checks comment style.
+
+

@@ -11,11 +11,7 @@ export const DAMAGED_MESSAGE =
 export const PASSWORD_MESSAGE =
   'This PDF is password-protected, so Margin can’t open it. Save an unprotected copy (for example, print it to a new PDF) and try again.';
 
-/**
- * Open a Source PDF for both reading (pdf.js) and copying (@cantoo/pdf-lib, a
- * maintained pdf-lib fork that can decrypt), or say in the student's terms
- * why it can't be opened.
- */
+// Opens a Source PDF for reading text (pdf.js) and copying pages (pdf-lib), or says why it can't.
 export async function openSource(bytes: Uint8Array): Promise<OpenedSource> {
   const copying = await openForCopying(bytes);
   if (!copying.ok) return copying;
@@ -31,7 +27,7 @@ export async function openSource(bytes: Uint8Array): Promise<OpenedSource> {
   return { ok: true, doc, pages };
 }
 
-/** Open a Source PDF for copying its pages only (pdf-lib), decrypting it if it has only an owner password. */
+// Open a Source PDF for copying its pages only (pdf-lib), decrypting it if it has only an owner password.
 export async function openForCopying(bytes: Uint8Array): Promise<{ ok: true; doc: PDFDocument } | { ok: false; message: string }> {
   if (!hasPdfHeader(bytes)) return { ok: false, message: NOT_PDF_MESSAGE };
   let doc: PDFDocument;
@@ -51,7 +47,7 @@ export async function openForCopying(bytes: Uint8Array): Promise<{ ok: true; doc
   }
 }
 
-/** PDF readers accept the "%PDF-" header anywhere in the first kilobyte. */
+// PDF readers accept the "%PDF-" header anywhere in the first kilobyte.
 function hasPdfHeader(bytes: Uint8Array): boolean {
   const head = new TextDecoder('latin1').decode(bytes.subarray(0, 1024));
   return head.includes('%PDF-');

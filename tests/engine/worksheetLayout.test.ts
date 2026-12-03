@@ -7,12 +7,12 @@ import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
 const LETTER: [number, number] = [612, 792];
 const HALF_PAGE = 792 / 2;
-/** Blank space kept at the top and bottom of each Worksheet page. */
+// Blank space kept at the top and bottom of each Worksheet page.
 const MARGIN = 36;
-/** These tests look at Question layout only. */
+// These tests look at Question layout only.
 const options = { ...defaultOptions, keepFrontMatter: false };
 
-/** Three Questions on one US Letter page; label tops are 12pt above each baseline. */
+// Three Questions on one US Letter page; label tops are 12pt above each baseline.
 const threeQuestions = () =>
   makeSourcePdf({
     pageSize: LETTER,

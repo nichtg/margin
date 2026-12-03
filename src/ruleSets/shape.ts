@@ -1,8 +1,4 @@
-// Checks that a decoded value has the structure of a Rule Set, so a damaged or
-// hand-edited Share Link or Rule Set File cannot reach the editor or the Engine.
-// `validateRuleSet` then checks the rules a well-formed Rule Set must follow.
-// Fields not listed here are kept as they are: add a line when the Rule Set
-// gains a field.
+// Checks that a decoded value has the fields and types of a Rule Set; unlisted fields pass through.
 import type { RuleSetError } from './validate';
 
 type Shape = (value: unknown, field: string) => RuleSetError[];
@@ -33,7 +29,7 @@ const object =
     if (!isRecord(v)) return wrongType(f, 'a group of settings');
     return Object.entries(fields).flatMap(([key, shape]) => shape(v[key], f ? `${f}.${key}` : key));
   };
-/** An object whose remaining fields depend on its `mode`. */
+// An object whose remaining fields depend on its `mode`.
 const byMode =
   (modes: Record<string, Record<string, Shape>>): Shape =>
   (v, f) => {
@@ -67,7 +63,7 @@ const ruleSetShape = object({
   }),
 });
 
-/** What is missing or of the wrong kind in a would-be current-format Rule Set. */
+// What is missing or of the wrong kind in a would-be current-format Rule Set.
 export function ruleSetShapeErrors(value: unknown): RuleSetError[] {
   return ruleSetShape(value, '');
 }

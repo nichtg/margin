@@ -9,7 +9,7 @@
 
   interface Props {
     library: RuleSetLibrary;
-    /** The chosen Rule Set, for processing a Batch. */
+    // The chosen Rule Set, for processing a Batch.
     ruleSet?: RuleSet;
     disabled?: boolean;
   }
@@ -26,10 +26,10 @@
   });
   let selectedId = $state(readLastUsed());
   const selected = $derived(entries.find((e) => e.id === selectedId) ?? entries[0]);
-  /** The Rule Set open in the editor, and whether it was made just for this edit. */
+  // The Rule Set open in the editor, and whether it was made just for this edit.
   let editing = $state<{ id: string; fresh: boolean } | null>(null);
   let error = $state('');
-  /** The import panel, open with a Rule Set from a Share Link or empty for the student to fill. */
+  // The import panel, open with a Rule Set from a Share Link or empty for the student to fill.
   let importing = $state<{ shared?: RuleSet } | null>(null);
   let notice = $state('');
 
@@ -50,7 +50,7 @@
     }
   }
 
-  /** Run a library change, then refresh the list and report any failure. */
+  // Run a library change, then refresh the list and report any failure.
   function change(action: () => void) {
     error = '';
     try {

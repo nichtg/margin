@@ -5,7 +5,7 @@ import type { EngineRequest, EngineResponse } from './protocol';
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 type Ok = Extract<EngineResponse, { ok: true }>;
 
-/** UI-side handle on the engine worker. */
+// UI-side handle on the engine worker.
 export class EngineClient {
   private worker = new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' });
   private nextId = 1;
@@ -19,11 +19,7 @@ export class EngineClient {
     };
   }
 
-  /**
-   * Given an earlier Plan for the same Source PDF, only re-renders it with the
-   * Review overrides. The caller's bytes are transferred to the worker and
-   * become unusable here.
-   */
+  // Builds in the worker, re-rendering `plan` if given; transfers `sourcePdf`, so the caller loses it.
   async build(
     sourcePdf: Uint8Array,
     ruleSet: RuleSet,
@@ -39,7 +35,7 @@ export class EngineClient {
     return res.result;
   }
 
-  /** Debug readout: text items and positions as pdf.js sees them. Copies the bytes. */
+  // Debug readout: text items and positions as pdf.js sees them. Copies the bytes.
   async readText(pdf: Uint8Array): Promise<PdfTextPage[]> {
     const res = await this.send({ kind: 'readText', pdf: pdf.slice() });
     if (res.kind !== 'readText') throw new Error('Unexpected engine response');

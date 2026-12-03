@@ -2,7 +2,7 @@
   import type { WorksheetOptions } from '../engine';
   import { workingSpaceAmounts, workingSpaceStyles } from './workingSpaceChoices';
 
-  /** Settings for this Batch only; the caller pre-fills them from the Rule Set's defaults. */
+  // Settings for this Batch only; the caller pre-fills them from the Rule Set's defaults.
   let { options = $bindable(), disabled = false }: { options: WorksheetOptions; disabled?: boolean } = $props();
 </script>
 

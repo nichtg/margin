@@ -1,6 +1,6 @@
 import { OPS, VerbosityLevel, getDocument } from './pdfjs';
 
-/** The bounding box of something painted on a page, in top-left page coordinates (points). */
+// The bounding box of something painted on a page, in top-left page coordinates (points).
 export interface PdfGraphic {
   kind: 'image' | 'path';
   left: number;
@@ -27,7 +27,7 @@ const IMAGE_OPS = new Set<number>([
   OPS.paintImageMaskXObjectGroup,
 ]);
 
-/** m applied first, then n. */
+// Multiplies two PDF matrices: `m` is applied first, then `n`.
 const compose = (n: Matrix, m: ArrayLike<number>): Matrix => [
   n[0] * m[0] + n[2] * m[1],
   n[1] * m[0] + n[3] * m[1],
@@ -39,10 +39,8 @@ const compose = (n: Matrix, m: ArrayLike<number>): Matrix => [
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-/**
- * Read where images and vector paths (rules, boxes, drawings) are painted on
- * each page. Clipping paths are not painted and are left out.
- */
+// Read where images and vector paths (rules, boxes, drawings) are painted on
+// each page. Clipping paths are not painted and are left out.
 export async function readPdfGraphics(bytes: Uint8Array): Promise<PdfGraphicsPage[]> {
   // Standard fonts are not needed to find graphics; skip the warning about them.
   const task = getDocument({ data: bytes.slice(), verbosity: VerbosityLevel.ERRORS });
@@ -57,7 +55,8 @@ export async function readPdfGraphics(bytes: Uint8Array): Promise<PdfGraphicsPag
       const stack: Matrix[] = [];
       let ctm: Matrix = [1, 0, 0, 1, 0, 0];
 
-      const box = (kind: PdfGraphic['kind'], x0: number, y0: number, x1: number, y1: number) => {
+      // Maps a box's four corners through the CTM, then into top-left viewport coordinates.
+      const addGraphic = (kind: PdfGraphic['kind'], x0: number, y0: number, x1: number, y1: number) => {
         const corners = [
           [x0, y0],
           [x1, y0],
@@ -77,14 +76,17 @@ export async function readPdfGraphics(bytes: Uint8Array): Promise<PdfGraphicsPag
         else if (fn === OPS.restore) ctm = stack.pop() ?? ctm;
         else if (fn === OPS.transform) ctm = compose(ctm, args as unknown as ArrayLike<number>);
         else if (fn === OPS.paintFormXObjectBegin) {
+          // A form's own matrix applies until its matching end.
           stack.push(ctm);
           if (args[0]) ctm = compose(ctm, args[0] as ArrayLike<number>);
         } else if (fn === OPS.paintFormXObjectEnd) ctm = stack.pop() ?? ctm;
-        else if (IMAGE_OPS.has(fn)) box('image', 0, 0, 1, 1);
+        // An image fills the unit square, which the CTM scales into place.
+        else if (IMAGE_OPS.has(fn)) addGraphic('image', 0, 0, 1, 1);
         else if (fn === OPS.constructPath) {
+          // minMax is the path's [minX, minY, maxX, maxY]; a path ended with endPath is only a clip.
           const [op, , minMax] = args as [number, unknown, ArrayLike<number> | null];
           if (op === OPS.endPath || !minMax) continue;
-          box('path', minMax[0], minMax[1], minMax[2], minMax[3]);
+          addGraphic('path', minMax[0], minMax[1], minMax[2], minMax[3]);
         }
       }
       result.push({ pageNumber: n, graphics });

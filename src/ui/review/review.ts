@@ -2,7 +2,7 @@ import type { Plan, QuestionNumber, RejectedReason, ReviewOverrides } from '../.
 
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
-/** One line per Worksheet, e.g. "12 Questions, 3 split". */
+// One line per Worksheet, e.g. "12 Questions, 3 split".
 export function planSummary(plan: Plan): string {
   if (plan.status !== 'ok') return plan.message ?? plan.status;
   const kept = plan.questions.filter((q) => !q.discarded);
@@ -11,14 +11,14 @@ export function planSummary(plan: Plan): string {
   return [count(kept.length, 'Question'), split && `${split} split`, discarded && `${discarded} discarded`].filter(Boolean).join(', ');
 }
 
-/** Adds the Question to one kind of Review change, or takes it out if it is already there. */
+// Adds the Question to one kind of Review change, or takes it out if it is already there.
 export function toggleOverride(overrides: ReviewOverrides, key: keyof ReviewOverrides, number: QuestionNumber): ReviewOverrides {
   const current = overrides[key] ?? [];
   const next = current.includes(number) ? current.filter((n) => n !== number) : [...current, number];
   return { ...overrides, [key]: next };
 }
 
-/** Something drawn over a Review page. `top` and `bottom` are fractions of the page height. */
+// Something drawn over a Review page. `top` and `bottom` are fractions of the page height.
 export type ReviewBox =
   | { kind: 'question'; number: QuestionNumber; top: number; bottom: number; label: string; discarded: boolean }
   | { kind: 'sub-part'; number: QuestionNumber; top: number; bottom: number; label: string }
@@ -30,16 +30,12 @@ const REASONS: Record<RejectedReason, string> = {
   'in-ignore-zone': 'inside an Ignore Zone',
 };
 
-/** Why a label match was not taken as a Question, in words. */
+// Why a label match was not taken as a Question, in words.
 export const rejectedReason = (reason: RejectedReason) => REASONS[reason];
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
-/**
- * What to draw over each page of a Source PDF in Review: each Question's part
- * of the page, its Sub-parts when it is split, then rejected label matches.
- * `heights` are the pages' heights in points, in page order.
- */
+// Boxes to draw over each Source PDF page in Review, as fractions of the page height.
 export function reviewOverlays(plan: Plan, heights: number[]): ReviewBox[][] {
   const pages: ReviewBox[][] = heights.map(() => []);
   const at = (page: number) => pages[page - 1];

@@ -1,6 +1,6 @@
 import { OPS, getDocument } from '../../src/pdf/pdfjs';
 
-/** Number of images painted on each page, as pdf.js sees them. */
+// Number of images painted on each page, as pdf.js sees them.
 export async function countImagesPerPage(bytes: Uint8Array): Promise<number[]> {
   const task = getDocument({ data: bytes.slice() });
   const doc = await task.promise;

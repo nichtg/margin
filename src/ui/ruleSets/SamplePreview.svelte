@@ -9,20 +9,20 @@
   import { takeFiles } from '../files';
 
   interface Props {
-    /** The editor's draft; dragging a Manual band edits it. */
+    // The editor's draft; dragging a Manual band edits it.
     ruleSet: RuleSet;
     errors: RuleSetError[];
-    /** Called with each new Plan of the sample and its page heights in points. */
+    // Called with each new Plan of the sample and its page heights in points.
     onplan?: (plan: Plan, heights: number[]) => void;
   }
 
   let { ruleSet = $bindable(), errors, onplan }: Props = $props();
 
-  /** Pixels per point the pages are drawn at; CSS scales them to fit. */
+  // Pixels per point the pages are drawn at; CSS scales them to fit.
   const RENDER_SCALE = 1.5;
-  /** Wait this long after the last change before re-running the sample. */
+  // Wait this long after the last change before re-running the sample.
   const DEBOUNCE_MS = 250;
-  /** Keyboard step for a band edge, as a fraction of page height. */
+  // Keyboard step for a band edge, as a fraction of page height.
   const KEY_STEP = 0.005;
 
   // The sample is held in memory only, like every Source PDF, and dropped
@@ -41,7 +41,7 @@
   const overlays = $derived(plan ? previewOverlays(plan, heights) : []);
   const manual = $derived(ruleSet.ignoreZones.mode === 'manual' ? ruleSet.ignoreZones : null);
 
-  /** pdf.js is loaded on the main thread only once a sample is picked. */
+  // pdf.js is loaded on the main thread only once a sample is picked.
   async function loadPdfjs() {
     const [pdfjs, worker] = await Promise.all([
       import('../../pdf/pdfjs'),

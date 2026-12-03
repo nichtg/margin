@@ -13,13 +13,7 @@ import { groupTextLines, type TextLine } from './textLines';
 import type { PDFDocument } from '@cantoo/pdf-lib';
 import type { BuildResult, Plan, PlannedQuestion, RejectedReason, ReviewOverrides, RuleSet, WorksheetOptions } from './types';
 
-/**
- * The Engine's single entry point: Source PDF in, Plan and Worksheet out.
- *
- * Given the Plan an earlier build of the same Source PDF and Rule Set
- * returned, nothing is detected again: the Review overrides are applied to
- * that Plan and the Worksheet is laid out from it.
- */
+// Turns a Source PDF into a Plan and Worksheet, reusing `previousPlan` instead of detecting again.
 export async function buildWorksheet(
   sourcePdf: Uint8Array,
   ruleSet: RuleSet,
@@ -49,6 +43,7 @@ export async function buildWorksheet(
   const candidates = findLabelCandidates(lines, ruleSet);
   const labelLines = new Set(candidates.filter((c) => c.atLineStart).map((c) => c.line));
   const ignoreZones = findIgnoreZones(ruleSet.ignoreZones, marks, heights, (m) => !!m.line && labelLines.has(m.line));
+  // Keeps the marks whose vertical midpoint falls inside the page's content band.
   const frames: PageFrame[] = pages.map((p, i) => {
     const band = contentBand(ignoreZones, p.pageNumber, p.height);
     const inside = marks[i].filter((m) => (m.top + m.bottom) / 2 >= band.top && (m.top + m.bottom) / 2 <= band.bottom);
@@ -120,17 +115,17 @@ export async function buildWorksheet(
   return { plan, worksheetPdf: await layOut(source, plan, options) };
 }
 
-/** The Split Policy for this kind of Question, flipped if the student flipped it in Review. */
+// The Split Policy for this kind of Question, flipped if the student flipped it in Review.
 function withOverrides(q: PlannedQuestion, ruleSet: RuleSet, overrides: ReviewOverrides): PlannedQuestion {
   const policy = QUESTION_KINDS[q.kind].splitPolicy(ruleSet);
   const flipped = q.kind !== 'plain' && !!overrides.splitFlips?.includes(q.number);
   return { ...q, split: policy !== flipped, discarded: !!overrides.discarded?.includes(q.number) };
 }
 
-/** Lay out the Worksheet for an "ok" Plan. */
+// Lay out the Worksheet for an "ok" Plan.
 function layOut(source: PDFDocument, plan: Plan, options: WorksheetOptions): Promise<Uint8Array> {
   const keptFrontMatter = options.keepFrontMatter ? plan.frontMatter : null;
-  /** Front Matter above the first Question; discarded Questions before any kept one join it. */
+  // Front Matter above the first Question; discarded Questions before any kept one join it.
   const frontBlock: Block = { regions: keptFrontMatter?.regions ?? [], workingSpace: false };
   const blocks: Block[] = options.keepFrontMatter ? [frontBlock] : [];
   let previous = frontBlock;
