@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import type { BatchSource } from '../../batch/runBatch';
+  import { QUESTION_KINDS } from '../../engine/questionKinds';
   import type { Plan, PlannedQuestion, ReviewOverrides } from '../../engine/types';
   import type { PDFDocumentProxy } from '../../pdf/pdfjs';
   import { planSummary, rejectedReason, reviewOverlays, toggleOverride } from './review';
@@ -87,7 +88,7 @@
         <tr class:discarded={q.discarded}>
           <td>{q.labelText}</td>
           <td>{q.regions[0]?.page ?? ''}</td>
-          <td>{q.kind === 'mcq' ? 'MCQ-style' : q.kind}{q.subParts.length ? ` (${q.subParts.map((s) => s.label).join(' ')})` : ''}</td>
+          <td>{QUESTION_KINDS[q.kind].name}{q.subParts.length ? ` (${q.subParts.map((s) => s.label).join(' ')})` : ''}</td>
           <td>
             <input
               type="checkbox"

@@ -4,13 +4,14 @@ import { contentBand, findIgnoreZones } from './ignoreZones';
 import { openForCopying, openSource } from './openSource';
 import { pageMarks } from './pageContent';
 import { isUnreadable, layoutWarnings, NO_QUESTIONS_MESSAGE, UNREADABLE_MESSAGE } from './sourceChecks';
+import { QUESTION_KINDS } from './questionKinds';
 import { acceptInSequence, findLabelCandidates, type LabelCandidate } from './questionLabels';
 import { frontMatterBefore, lineStart, questionStart, regionsBetween, type PageFrame, type PagePosition } from './questionRanges';
 import { renderWorksheet, type Block } from './renderWorksheet';
 import { findSubParts } from './subParts';
 import { groupTextLines, type TextLine } from './textLines';
 import type { PDFDocument } from '@cantoo/pdf-lib';
-import type { BuildResult, Plan, PlannedQuestion, QuestionKind, RejectedReason, ReviewOverrides, RuleSet, WorksheetOptions } from './types';
+import type { BuildResult, Plan, PlannedQuestion, RejectedReason, ReviewOverrides, RuleSet, WorksheetOptions } from './types';
 
 /**
  * The Engine's single entry point: Source PDF in, Plan and Worksheet out.
@@ -121,16 +122,10 @@ export async function buildWorksheet(
 
 /** The Split Policy for this kind of Question, flipped if the student flipped it in Review. */
 function withOverrides(q: PlannedQuestion, ruleSet: RuleSet, overrides: ReviewOverrides): PlannedQuestion {
-  const policy = SPLIT_POLICY[q.kind](ruleSet);
+  const policy = QUESTION_KINDS[q.kind].splitPolicy(ruleSet);
   const flipped = q.kind !== 'plain' && !!overrides.splitFlips?.includes(q.number);
   return { ...q, split: policy !== flipped, discarded: !!overrides.discarded?.includes(q.number) };
 }
-
-const SPLIT_POLICY: Record<QuestionKind, (ruleSet: RuleSet) => boolean> = {
-  plain: () => false,
-  structured: (r) => r.splitPolicy.structured,
-  mcq: (r) => r.splitPolicy.mcq,
-};
 
 /** Lay out the Worksheet for an "ok" Plan. */
 function layOut(source: PDFDocument, plan: Plan, options: WorksheetOptions): Promise<Uint8Array> {
