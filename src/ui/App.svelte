@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { checkBatchSize, runBatch, zipWorksheets, type BatchItem, type BatchProgress } from '../batch';
-  import { optionsFrom, questionN } from '../ruleSets/starters';
+  import { optionsFrom, starterRuleSets } from '../ruleSets/starters';
   import { EngineClient } from '../worker/engineClient';
+  import PrivacyNote from './PrivacyNote.svelte';
 
   const engine = new EngineClient();
 
@@ -13,6 +14,7 @@
     url: string;
   }
 
+  let ruleSetIndex = $state(0);
   let dragging = $state(false);
   let busy = $state(false);
   let zipping = $state(false);
@@ -33,7 +35,7 @@
 
     busy = true;
     rows = files.map((f) => ({ name: f.name, item: null, url: '' }));
-    const ruleSet = questionN;
+    const ruleSet = starterRuleSets[ruleSetIndex];
     const options = optionsFrom(ruleSet);
     try {
       // Each file's bytes are read only when its turn comes, then transferred to
@@ -108,7 +110,17 @@
 
 <main>
   <h1>Margin</h1>
-  <p>Drop up to 100 PDFs. They are processed on this device and never uploaded.</p>
+  <p>Drop up to 100 PDFs to turn them into Worksheets.</p>
+  <PrivacyNote />
+
+  <label class="rule-set">
+    Rule Set
+    <select bind:value={ruleSetIndex} disabled={busy}>
+      {#each starterRuleSets as ruleSet, i (ruleSet.name)}
+        <option value={i} title={ruleSet.description}>{ruleSet.name}</option>
+      {/each}
+    </select>
+  </label>
 
   <label
     class="drop"
@@ -126,7 +138,8 @@
       {#if progress}
         Processing {progress.current} of {progress.total}…
       {:else}
-        Drop PDFs here, or click to choose them
+        <span class="fine-pointer">Drop PDFs here, or click to choose them</span>
+        <span class="coarse-pointer">Tap to choose PDFs</span>
       {/if}
     </span>
   </label>
@@ -183,6 +196,10 @@
     margin: 2rem auto;
     padding: 0 1rem;
   }
+  .rule-set {
+    display: block;
+    margin-bottom: 1rem;
+  }
   .drop {
     display: block;
     border: 2px dashed #999;
@@ -198,8 +215,43 @@
   .drop.busy {
     cursor: progress;
   }
+  /* Visually hidden rather than display: none, so mobile browsers still open the file picker. */
+  .drop {
+    position: relative;
+  }
   .drop input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+  }
+  .coarse-pointer {
     display: none;
+  }
+  @media (pointer: coarse) {
+    .fine-pointer {
+      display: none;
+    }
+    .coarse-pointer {
+      display: inline;
+    }
+  }
+  /* Phones: tighter margins, a shorter drop zone, and full-width tap targets. */
+  @media (max-width: 30rem) {
+    main {
+      margin: 1rem auto;
+    }
+    .drop {
+      padding: 2rem 1rem;
+    }
+    .download {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      text-align: center;
+      padding: 0.75rem 1rem;
+    }
   }
   .download {
     display: inline-block;
