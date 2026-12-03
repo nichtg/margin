@@ -24,18 +24,23 @@ def font(name, size):
 
 SANS, SANS_B = "arial.ttf", "arialbd.ttf"
 SERIF = "cambria.ttc#1"  # Cambria Math: has ∀ ∃ ¬
+SERIF_B = "cambriab.ttf"
 MONO = "cour.ttf"
 
 # A line is a list of runs: (text, font_name, size, highlight or None).
 # A float in place of a run means "move x to this position (in pt)".
 
 
-def render(name, lines, line_gap=10):
+def render(name, lines, line_gap=10, boxes=()):
+    """boxes: (first_line, last_line) index pairs to frame as a pasted image."""
     img = Image.new("RGBA", (W, 2000 * SCALE), (0, 0, 0, 0))
     hl = Image.new("RGBA", img.size, (0, 0, 0, 0))
     d, dh = ImageDraw.Draw(img), ImageDraw.Draw(hl)
     y = 24 * SCALE
+    tops, bottoms = [], []
     for line in lines:
+        tops.append(y)
+        bottoms.append(y)
         if line == "":
             y += 12 * SCALE
             continue
@@ -55,6 +60,11 @@ def render(name, lines, line_gap=10):
             x = r
             height = max(height, (size + line_gap) * SCALE)
         y += height
+        bottoms[-1] = y
+    for first, last in boxes:
+        pad = 6 * SCALE
+        d.rectangle((40 * SCALE, tops[first] - pad, W - 40 * SCALE, bottoms[last] - pad),
+                    outline=(160, 160, 160, 255), width=2 * SCALE)
     y += 20 * SCALE
     out = Image.alpha_composite(Image.new("RGBA", img.size, "white"), hl)
     out = Image.alpha_composite(out, img).crop((0, 0, W, y)).convert("RGB")
@@ -131,4 +141,17 @@ render("mcq-style", [
     [16, ("(b)", SANS, 13, SUB), 50, ("Which loop always runs at least once?", SANS, 13, None)],
     body("A. for     B. while     C. do-while     D. none", SANS, 13, 50),
 ])
+
+# Tutor's own labels on top of pasted textbook exercises, with lettered numbering.
+# The textbook's bold numbers sit inside a pasted image (grey frame) and are not Question Labels.
+render("textbook-numbered", [
+    [("Q7)", SANS, 12, LABEL), (" Textbook Ch4.2, p.180, Example 3", SANS, 12, None)],
+    [48, ("12.", SERIF_B, 14, None), 80, ("Let A be a 2 × 2 matrix with A² = A. Find every", SERIF, 14, None)],
+    [80, ("possible eigenvalue of A.", SERIF, 14, None)],
+    "",
+    [("Q7A)", SANS, 12, LABEL), (" Textbook Ch4.5, p.201", SANS, 12, None)],
+    [48, ("3.", SERIF_B, 14, None), 80, ("Show that A and its transpose have the same eigenvalues.", SERIF, 14, None)],
+    "",
+    [("Q8)", SANS, 12, LABEL), (" Textbook Ch4.3, p.188, Q9+11", SANS, 12, None)],
+], boxes=[(1, 2), (5, 5)])
 print("\n".join(sorted(p.name for p in OUT.glob("*.png"))))

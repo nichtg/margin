@@ -33,7 +33,7 @@ A top-level numbered item in a **Source PDF**. It starts at its **Question Label
 _Avoid_: Problem, item, exercise
 
 **Question Label**:
-The text that marks where a **Question** starts, such as "Question 3" or "Discussion 1".
+The text that marks where a **Question** starts, such as "Question 3", "Discussion 1" or "Q7A)". Its number may carry a letter suffix for an inserted **Question**.
 _Avoid_: Heading, title, prefix
 
 **Sub-part**:
