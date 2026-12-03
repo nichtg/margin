@@ -1,13 +1,11 @@
-import { PDFDocument, type PDFPage } from 'pdf-lib';
-import type { Region, WorkingSpaceAmount } from './types';
+import { PDFDocument, rgb, type PDFPage } from 'pdf-lib';
+import type { Region, WorkingSpaceAmount, WorkingSpaceStyle } from './types';
 
-/** Working Space height as a fraction of the Worksheet page height. */
-const WORKING_SPACE_FRACTION: Record<WorkingSpaceAmount, number> = {
+/** Working Space height as a fraction of the Worksheet page height ("own page" is the rest of the page). */
+const WORKING_SPACE_FRACTION: Record<Exclude<WorkingSpaceAmount, 'page'>, number> = {
   quarter: 0.25,
   half: 0.5,
   full: 1,
-  // "Own page" layout arrives with the Working Space options; until then it is a full page.
-  page: 1,
 };
 
 /** Blank space (points) kept at the top and bottom of every laid-out Worksheet page. */
@@ -27,6 +25,8 @@ export interface WorksheetContent {
 
 export interface RenderOptions {
   workingSpace: WorkingSpaceAmount;
+  /** Blank when left out. */
+  workingSpaceStyle?: WorkingSpaceStyle;
   /** Worksheet page size in points: the Source PDF's page size. */
   pageSize: [number, number];
   /**
@@ -40,7 +40,7 @@ export interface RenderOptions {
 /**
  * Copy Front Matter pages unchanged, then lay out each block's Regions in
  * order, at their original scale, as vector content (form XObjects), each
- * Question followed by blank Working Space.
+ * Question followed by Working Space in the chosen amount and style.
  *
  * A block starts a new page unless it and its Working Space fit in the space
  * left on the current page. A Region too tall for the space left starts a new
@@ -53,7 +53,9 @@ export async function renderWorksheet(source: PDFDocument, content: WorksheetCon
   for (const n of content.frontMatterPages) worksheet.addPage(sourcePages[n - 1]);
 
   const [width, height] = options.pageSize;
-  const workingSpace = height * WORKING_SPACE_FRACTION[options.workingSpace];
+  const ownPage = options.workingSpace === 'page';
+  // "1 page" is a whole blank page: at most a page less its margins.
+  const workingSpace = ownPage ? 0 : Math.min(height * WORKING_SPACE_FRACTION[options.workingSpace], height - 2 * PAGE_MARGIN);
 
   let page: PDFPage;
   /** Distance from the top of the current page to the next free spot. */
@@ -69,7 +71,7 @@ export async function renderWorksheet(source: PDFDocument, content: WorksheetCon
   for (const block of content.blocks) {
     const blockHeight = block.regions.reduce((sum, r) => sum + (r.bottom - r.top), 0);
     const space = block.workingSpace ? workingSpace : 0;
-    if (!atTop() && blockHeight + space > remaining()) newPage();
+    if (!atTop() && ((ownPage && block.workingSpace) || blockHeight + space > remaining())) newPage();
 
     for (const region of block.regions) {
       if (!atTop() && region.bottom - region.top > remaining()) newPage();
@@ -84,13 +86,49 @@ export async function renderWorksheet(source: PDFDocument, content: WorksheetCon
       }
     }
 
-    if (space > 0) {
+    if (ownPage && block.workingSpace) {
+      drawWorkingSpace(page!, options.workingSpaceStyle, cursor, height - PAGE_MARGIN);
+      cursor = height - PAGE_MARGIN;
+    } else if (space > 0) {
       if (space > remaining()) newPage();
+      drawWorkingSpace(page!, options.workingSpaceStyle, cursor, cursor + space);
       cursor += space;
     }
   }
 
   return worksheet.save();
+}
+
+/** Gap between ruled lines, in points (about 8 mm). */
+const LINE_SPACING = 24;
+/** Grid square size, in points (5 mm). */
+const GRID_SPACING = (5 / 25.4) * 72;
+const RULING = { thickness: 0.5, color: rgb(0.75, 0.75, 0.75) };
+
+/**
+ * Rule lines or a grid inside the Working Space from `top` to `bottom`
+ * (points from the top of the page), between the side margins. Nothing is
+ * drawn outside it.
+ */
+function drawWorkingSpace(page: PDFPage, style: WorkingSpaceStyle = 'blank', top: number, bottom: number) {
+  if (style === 'blank') return;
+  const { width, height } = page.getSize();
+  const left = PAGE_MARGIN;
+  const right = width - PAGE_MARGIN;
+  const line = (x1: number, y1: number, x2: number, y2: number) =>
+    page.drawLine({ start: { x: x1, y: height - y1 }, end: { x: x2, y: height - y2 }, ...RULING });
+
+  if (style === 'lined') {
+    for (let i = 1; top + i * LINE_SPACING < bottom; i++) line(left, top + i * LINE_SPACING, right, top + i * LINE_SPACING);
+    return;
+  }
+  // Grid: whole squares from the top-left corner.
+  const rows = Math.floor((bottom - top) / GRID_SPACING);
+  const columns = Math.floor((right - left) / GRID_SPACING);
+  const gridRight = left + columns * GRID_SPACING;
+  const gridBottom = top + rows * GRID_SPACING;
+  for (let i = 0; i <= rows; i++) line(left, top + i * GRID_SPACING, gridRight, top + i * GRID_SPACING);
+  for (let i = 0; i <= columns; i++) line(left + i * GRID_SPACING, top, left + i * GRID_SPACING, gridBottom);
 }
 
 /**
