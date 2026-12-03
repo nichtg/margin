@@ -188,6 +188,25 @@ describe('Ignore Zones (Manual)', () => {
     expect(plan.rejectedCandidates).toEqual([expect.objectContaining({ number: '1', reason: 'in-ignore-zone' })]);
   });
 
+  it("measures each band as a fraction of each page's own height", async () => {
+    const landscape: [number, number] = [841.89, 595.28];
+    const source = await makeSourcePdf({
+      pages: [
+        { lines: [{ text: 'Question 1', x: 72, y: 200 }] },
+        { size: landscape, lines: [{ text: 'Question 2', x: 72, y: 130 }] },
+      ],
+    });
+    const ruleSet = { ...questionNRuleSet, ignoreZones: { mode: 'manual' as const, top: 0.2, bottom: 0 } };
+
+    const { plan } = await buildWorksheet(source, ruleSet, defaultOptions, {});
+
+    expect(plan.ignoreZones.zones).toEqual([
+      { edge: 'top', depth: expect.closeTo(168.38, 1), pages: [1] },
+      { edge: 'top', depth: expect.closeTo(119.06, 1), pages: [2] },
+    ]);
+    expect(plan.questions.map((q) => q.number)).toEqual(['1', '2']);
+  });
+
   it('with no bands, ignore nothing even where Auto would find a footer', async () => {
     const source = await withRepeat(undefined, { lines: [{ text: 'Page {page} of {pages}', x: 72, y: 810, size: 9 }] });
     const ruleSet = { ...questionNRuleSet, ignoreZones: { mode: 'manual' as const, top: 0, bottom: 0 } };

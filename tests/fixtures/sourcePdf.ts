@@ -43,6 +43,8 @@ export interface FixturePage {
   lines?: FixtureLine[];
   images?: FixtureImage[];
   rules?: FixtureRule[];
+  /** This page's size; default: the document's `pageSize`. */
+  size?: [number, number];
 }
 
 /** Repeated on every page. `{page}` and `{pages}` are replaced per page. */
@@ -119,7 +121,7 @@ export async function makeSourcePdf(spec: SourcePdfSpec): Promise<Uint8Array> {
   };
 
   for (const [i, content] of spec.pages.entries()) {
-    const page = doc.addPage(spec.pageSize ?? A4);
+    const page = doc.addPage(content.size ?? spec.pageSize ?? A4);
     if (spec.header) await draw(page, spec.header, i + 1);
     await draw(page, content, i + 1);
     if (spec.footer) await draw(page, spec.footer, i + 1);

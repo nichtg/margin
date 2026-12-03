@@ -26,11 +26,15 @@ export function findIgnoreZones(
   heights: number[],
   excluded: (mark: Mark) => boolean,
 ): IgnoreZones {
-  const allPages = heights.map((_, i) => i + 1);
   if (setting.mode === 'manual') {
+    // Bands are fractions of each page's own height: one zone per page height.
+    const byHeight = new Map<number, number[]>();
+    heights.forEach((h, i) => byHeight.set(h, [...(byHeight.get(h) ?? []), i + 1]));
     const zones: IgnoreZone[] = [];
-    if (setting.top > 0) zones.push({ edge: 'top', depth: setting.top * heights[0], pages: allPages });
-    if (setting.bottom > 0) zones.push({ edge: 'bottom', depth: setting.bottom * heights[0], pages: allPages });
+    for (const edge of ['top', 'bottom'] as const) {
+      if (setting[edge] <= 0) continue;
+      for (const [height, pages] of byHeight) zones.push({ edge, depth: setting[edge] * height, pages });
+    }
     return { mode: 'manual', zones };
   }
 
