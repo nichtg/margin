@@ -49,8 +49,14 @@ describe('nothing leaves the device', () => {
 });
 
 describe('nothing about a Source PDF is kept', () => {
-  // localStorage is allowed: the spec stores the student's Rule Sets there, and
-  // only Rule Sets. Every other persistent store is off limits.
+  // localStorage is allowed for the student's Rule Sets and the id of the Rule
+  // Set used last (ADR 0002), and nothing else. Every other persistent store is off limits.
+  it('keeps only Rule Sets and the last-used Rule Set id in localStorage', () => {
+    const keys = files.flatMap((f) => [...f.code.matchAll(/['"`](margin\.[\w.]+)['"`]/g)].map((m) => m[1]));
+    expect(new Set(keys)).toEqual(new Set(['margin.ruleSets', 'margin.lastRuleSet']));
+    expect(offenders(/\blocalStorage\b/).sort()).toEqual(['src/ui/ruleSets/RuleSetPicker.svelte', 'src/ui/ruleSets/browserLibrary.ts'].sort());
+  });
+
   it.each([
     ['sessionStorage', /\bsessionStorage\b/],
     ['IndexedDB', /\bindexedDB\b/],

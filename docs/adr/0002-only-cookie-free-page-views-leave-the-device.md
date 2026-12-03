@@ -2,7 +2,7 @@
 
 The privacy statement on the main page says that PDFs never leave the device, that nothing is kept after processing, and that nothing about a student's files or Rule Sets is recorded or sent. The only data Margin sends anywhere is Cloudflare Web Analytics page views, which use no cookies. Cloudflare Pages injects the analytics beacon at the edge, so the repo contains no analytics code or token.
 
-`tests/privacy/noLeaks.test.ts` guards this: app code may not use network APIs (`fetch`, `XMLHttpRequest`, `sendBeacon`, WebSockets), load third-party scripts, or use any persistent store other than `localStorage`, which holds the student's Rule Sets and nothing else.
+`tests/privacy/noLeaks.test.ts` guards this: app code may not use network APIs (`fetch`, `XMLHttpRequest`, `sendBeacon`, WebSockets), load third-party scripts, or use any persistent store other than `localStorage`, which holds the student's Rule Sets and the id of the Rule Set they used last, and nothing else: no file names and no PDF data.
 
 ## Considered Options
 
