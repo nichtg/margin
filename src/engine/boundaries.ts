@@ -1,5 +1,18 @@
 import { frontMatterBefore, regionsBetween, type PageFrame } from './questionRanges';
-import type { AddedQuestion, EditorEdits, FrontMatter, PagePosition, Plan, PlanLayout, PlannedQuestion, PlannedSubPart, QuestionEdit, QuestionId } from './types';
+import type {
+  AddedQuestion,
+  EditorEdits,
+  FrontMatter,
+  PagePosition,
+  Plan,
+  PlanLayout,
+  PlannedQuestion,
+  PlannedSubPart,
+  QuestionEdit,
+  QuestionId,
+  QuestionNumber,
+  RejectedCandidate,
+} from './types';
 
 // Whether `a` comes before `b` in reading order.
 export const isBefore = (a: PagePosition, b: PagePosition) => a.page < b.page || (a.page === b.page && a.top < b.top);
@@ -36,13 +49,14 @@ export function placeQuestions(detected: readonly PlannedQuestion[], edits: Edit
     const edit = edits.questions?.[q.id];
     return edit?.start || edit?.end ? cut(q, edit.start ?? startOf(q), edit.end ?? endOf(q), frames) : q;
   });
-  const known = new Map(placed.map((q) => [q.id, q]));
+  // Questions before any cut, so an added Question takes Sub-parts its parent's new end has dropped.
+  const uncut = new Map(detected.map((q) => [q.id, q]));
   for (const added of edits.added ?? []) {
-    if (known.has(added.id)) continue;
+    if (uncut.has(added.id)) continue;
     const edit = edits.questions?.[added.id];
-    const q = cut(fromAdded(added, known.get(added.from ?? '')), edit?.start ?? added.start, edit?.end ?? added.end, frames);
-    known.set(q.id, q);
-    placed.push(q);
+    const whole = fromAdded(added, uncut.get(added.from ?? ''));
+    uncut.set(added.id, whole);
+    placed.push(cut(whole, edit?.start ?? added.start, edit?.end ?? added.end, frames));
   }
   return placed.map((q, i) => ({ q, i })).sort((a, b) => order(a.q, b.q) || a.i - b.i).map(({ q }) => q);
 }
@@ -95,14 +109,35 @@ export function moveBoundary(plan: Plan, edits: EditorEdits, id: QuestionId, edg
   return next;
 }
 
+// A new Question's number and label text.
+export interface QuestionName {
+  number: QuestionNumber;
+  labelText: string;
+}
+
 // The edits with Question `id` cut in two at `at`: it ends there and a new Question `newId` takes the rest.
-// A point outside the Question leaves the edits unchanged.
-export function splitQuestion(plan: Plan, edits: EditorEdits, id: QuestionId, at: PagePosition, newId: QuestionId): EditorEdits {
+// The new Question is named `name`, or after the old one. A point outside the Question leaves the edits unchanged.
+export function splitQuestion(plan: Plan, edits: EditorEdits, id: QuestionId, at: PagePosition, newId: QuestionId, name?: QuestionName): EditorEdits {
   const q = plan.questions.find((q) => q.id === id);
   if (!q || !isBefore(startOf(q), at) || !isBefore(at, endOf(q))) return edits;
-  const added: AddedQuestion = { id: newId, number: q.number, labelText: `${q.labelText} (split)`, start: { page: at.page, top: at.top }, end: boundaryOf(plan, edits, id, 'end'), from: id };
+  const { number, labelText } = name ?? { number: q.number, labelText: `${q.labelText} (split)` };
+  const added: AddedQuestion = { id: newId, number, labelText, start: { page: at.page, top: at.top }, end: boundaryOf(plan, edits, id, 'end'), from: id };
   const next = setBoundary(plan, edits, id, 'end', at);
   return { ...next, added: [...(next.added ?? []), added] };
+}
+
+// The edits with a skipped label match made Question `newId`, starting at the match's line.
+// Inside a Question it splits that Question there; elsewhere it runs up to the next Question or the end of the paper.
+export function promoteCandidate(plan: Plan, edits: EditorEdits, candidate: RejectedCandidate, newId: QuestionId): EditorEdits {
+  const at = { page: candidate.page, top: candidate.top };
+  const name = { number: candidate.number, labelText: candidate.labelText };
+  const around = plan.questions.find((q) => isBefore(startOf(q), at) && isBefore(at, endOf(q)));
+  if (around) return splitQuestion(plan, edits, around.id, at, newId, name);
+  const last = plan.layout?.bands.length;
+  if (!last) return edits;
+  const next = plan.questions.find((q) => isBefore(at, startOf(q)));
+  const end = next ? startOf(next) : { page: last, top: plan.layout!.bands[last - 1].bottom };
+  return { ...edits, added: [...(edits.added ?? []), { id: newId, ...name, start: at, end }] };
 }
 
 // An id for a new Question that no added Question has yet: "e1", "e2"…

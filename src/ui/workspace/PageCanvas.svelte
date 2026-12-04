@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Tooltip } from 'bits-ui';
   import type { Edge } from '../../engine/boundaries';
-  import type { PagePosition, QuestionId } from '../../engine/types';
+  import type { PagePosition, QuestionId, RejectedCandidate } from '../../engine/types';
   import type { FailureAction, Row, View } from '../../workspace';
   import EditorCanvas from '../editor/EditorCanvas.svelte';
   import { MAX_ZOOM, MIN_ZOOM, statusLine, TOOLS, zoomStep, type Tool } from '../editor/editor';
@@ -27,9 +27,10 @@
     // The Move and Split tools' edits; a move returns false when it is refused.
     onmove?: (id: QuestionId, edge: Edge, to: PagePosition) => boolean;
     onsplit?: (id: QuestionId, at: PagePosition) => void;
+    onpromote?: (candidate: RejectedCandidate) => void;
   }
 
-  let { row, view, question, ruleSetName, readyCount, onview, onselect, ondownload, onfailure, onmove, onsplit }: Props = $props();
+  let { row, view, question, ruleSetName, readyCount, onview, onselect, ondownload, onfailure, onmove, onsplit, onpromote }: Props = $props();
 
   const plan = $derived(row.item?.plan ?? null);
   const worksheet = $derived(row.item?.worksheetPdf ?? null);
@@ -140,7 +141,7 @@
       <FailureCard {row} {ruleSetName} {readyCount} on={onfailure} />
     {:else if view === 'source' && plan && canEdit}
       <div class:dim={row.rebuilding}>
-        <EditorCanvas source={row.source} {plan} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} {tool} {onmove} {onsplit} />
+        <EditorCanvas source={row.source} {plan} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} {tool} {onmove} {onsplit} {onpromote} />
       </div>
     {:else if worksheet}
       {#key worksheet}

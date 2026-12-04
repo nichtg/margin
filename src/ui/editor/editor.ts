@@ -1,12 +1,13 @@
-import { endOf, startOf, type Edge } from '../../engine/boundaries';
-import type { PagePosition, Plan, PlannedQuestion, QuestionId, RejectedReason } from '../../engine/types';
+import { endOf, samePosition, startOf, type Edge } from '../../engine/boundaries';
+import type { PagePosition, Plan, PlannedQuestion, QuestionId, RejectedCandidate, RejectedReason } from '../../engine/types';
 
 // Something drawn over a Source PDF page in the editor. `top` and `bottom` are fractions of the page height.
 export type EditorBox =
   | { kind: 'question'; id: QuestionId; top: number; bottom: number; label: string; first: boolean; discarded: boolean }
   // A merged Sub-part shares the Working Space of the one before it.
   | { kind: 'sub-part'; id: QuestionId; top: number; bottom: number; label: string; merged: boolean }
-  | { kind: 'rejected'; top: number; bottom: number; label: string };
+  // A skipped label match; `candidate` is set when the student can make it a question.
+  | { kind: 'rejected'; top: number; bottom: number; label: string; candidate: RejectedCandidate | null };
 
 const REASONS: Record<RejectedReason, string> = {
   'out-of-sequence': 'out of sequence',
@@ -37,9 +38,12 @@ export function editorOverlays(plan: Plan, heights: number[]): EditorBox[][] {
       }
     }
   }
-  for (const c of plan.rejectedCandidates) {
+  const starts = plan.questions.map(startOf);
+  // A match the student already made a question starts that question, so it is no longer skipped.
+  for (const c of plan.rejectedCandidates.filter((c) => !starts.some((s) => samePosition(s, c)))) {
     const top = frac(c.page, c.top);
-    at(c.page)?.push({ kind: 'rejected', top, bottom: top, label: `“${c.lineText}”: ${rejectedReason(c.reason)}` });
+    const candidate = c.reason === 'in-ignore-zone' ? null : c;
+    at(c.page)?.push({ kind: 'rejected', top, bottom: top, label: `“${c.lineText}”: ${rejectedReason(c.reason)}`, candidate });
   }
   return pages;
 }

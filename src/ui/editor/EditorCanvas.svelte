@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { BatchSource } from '../../batch';
   import type { Edge } from '../../engine/boundaries';
-  import type { PagePosition, Plan, QuestionId } from '../../engine/types';
+  import type { PagePosition, Plan, QuestionId, RejectedCandidate } from '../../engine/types';
   import SourcePages from '../workspace/SourcePages.svelte';
   import { editorOverlays, nudge, positionText, questionEdges, splitPoint, type EdgeHandle, type Tool } from './editor';
 
@@ -18,9 +18,11 @@
     onmove?: (id: QuestionId, edge: Edge, to: PagePosition) => boolean;
     // Cuts the selected question in two at a point.
     onsplit?: (id: QuestionId, at: PagePosition) => void;
+    // Makes a label match Margin skipped a question.
+    onpromote?: (candidate: RejectedCandidate) => void;
   }
 
-  let { source, plan, selected, onselect, zoom, onpages, tool = 'select', onmove, onsplit }: Props = $props();
+  let { source, plan, selected, onselect, zoom, onpages, tool = 'select', onmove, onsplit, onpromote }: Props = $props();
 
   const question = $derived(plan.questions.find((q) => q.id === selected) ?? null);
   const handles = $derived(tool === 'move' && question ? questionEdges(question) : []);
@@ -140,6 +142,20 @@
       </div>
     {:else}
       <div class="skipped" style:top={pct(box.top)} title={box.label} aria-hidden="true"></div>
+      {#if box.candidate && onpromote}
+        {@const candidate = box.candidate}
+        <button
+          type="button"
+          class="promote"
+          data-keep-selection
+          style:top={pct(box.top)}
+          aria-label="Make this a question: {candidate.labelText}"
+          title={box.label}
+          onclick={() => onpromote(candidate)}
+        >
+          <span aria-hidden="true">+</span> Make this a question
+        </button>
+      {/if}
     {/if}
   {/each}
   {#each handles as h (h.edge)}
@@ -301,6 +317,35 @@
     font: 500 12px/24px var(--font-ui);
     white-space: nowrap;
     box-shadow: var(--e1);
+  }
+  /* A quiet dashed pill on a skipped label's line, above the question regions, that turns solid on hover or focus. */
+  .promote {
+    position: absolute;
+    right: 8px;
+    min-height: 0;
+    height: 24px;
+    margin: -12px 0 0;
+    padding: 0 var(--space-1);
+    border: 1px dashed var(--warn);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--warn-ink);
+    font: 500 12px/22px var(--font-ui);
+    white-space: nowrap;
+    box-shadow: none;
+    z-index: 2;
+    transition: background-color var(--fast);
+  }
+  @media (hover: hover) {
+    .promote:hover {
+      border-style: solid;
+      background: var(--warn-soft);
+      transform: none;
+    }
+  }
+  .promote:focus-visible {
+    border-style: solid;
+    z-index: 3;
   }
   .skipped {
     position: absolute;
