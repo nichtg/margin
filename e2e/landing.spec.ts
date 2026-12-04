@@ -1,0 +1,65 @@
+import { expect, test } from '@playwright/test';
+import { expectNoAxeViolations } from './support';
+
+const widths = [
+  ['phone', 375, 740],
+  ['tablet', 820, 1180],
+  ['desktop', 1440, 900],
+] as const;
+
+for (const [name, width, height] of widths) {
+  test(`the landing page reads well and passes axe on a ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Room to think, under every question.');
+    // Nothing on the page is wider than the screen.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+    // Scroll through so every section has revealed itself, then let the motion settle.
+    for (const id of ['features', 'editor', 'how', 'faq']) await page.locator(`#${id}`).scrollIntoViewIfNeeded();
+    await page.locator('footer').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1200);
+    await expectNoAxeViolations(page);
+  });
+}
+
+test('every call to action opens the tool', async ({ page, baseURL }) => {
+  await page.goto('/');
+
+  const ctas = page.getByRole('link', { name: /Make a worksheet|Open Margin/ });
+  await expect(ctas).toHaveCount(3);
+  for (const href of await ctas.evaluateAll((links) => links.map((a) => a.getAttribute('href')))) expect(href).toBe('/app');
+  await expect(page.locator('input[type=file]')).toHaveCount(0);
+
+  await ctas.first().click();
+  await expect(page).toHaveURL(`${baseURL}/app`);
+});
+
+test('the before/after can be switched by hand', async ({ page }) => {
+  await page.goto('/');
+  const source = page.getByRole('button', { name: 'Source PDF' });
+  const worksheet = page.getByRole('button', { name: 'Worksheet' });
+
+  await source.click();
+  await expect(source).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(5000);
+  await expect(source).toHaveAttribute('aria-pressed', 'true');
+  await worksheet.click();
+  await expect(worksheet).toHaveAttribute('aria-pressed', 'true');
+});
+
+test.describe('with reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('shows the worksheet, still, and runs no animations', async ({ page }) => {
+    await page.goto('/');
+
+    await expect(page.getByRole('button', { name: 'Worksheet' })).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForTimeout(5000);
+    await expect(page.getByRole('button', { name: 'Worksheet' })).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#editor').scrollIntoViewIfNeeded();
+    const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
+    expect(running).toBe(0);
+  });
+});
