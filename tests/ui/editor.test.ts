@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
-import type { Plan, PlannedQuestion } from '../../src/engine';
+import type { Plan, PlannedQuestion, RejectedCandidate, RejectedReason } from '../../src/engine';
 import { editorOverlays, markPoint, markTarget, nudge, pageRange, positionText, questionEdges, questionWarnings, splitPoint, statusLine, zoomStep } from '../../src/ui/editor/editor';
 import QuestionPanel from '../../src/ui/editor/QuestionPanel.svelte';
 
@@ -83,8 +83,22 @@ describe('the editor’s page view', () => {
       [
         { kind: 'question', id: 'd2', top: 0, bottom: 0.25, label: 'Question 2 (cont.)', first: false, discarded: false },
         { kind: 'question', id: 'd3', top: 0.25, bottom: 0.5, label: 'Question 3 (not a question)', first: true, discarded: true },
-        { kind: 'rejected', top: 0.375, bottom: 0.375, label: '“Question 9 of last week”: out of sequence' },
+        { kind: 'rejected', top: 0.375, bottom: 0.375, label: '“Question 9 of last week”: out of sequence', candidate: plan.rejectedCandidates[0] },
       ],
+    ]);
+  });
+
+  it('offers to make a skipped match a question, unless it sits in an ignore zone or already starts one', () => {
+    const skipped = (number: string, top: number, reason: RejectedReason): RejectedCandidate => ({ number, labelText: `Question ${number}`, lineText: `Question ${number}`, page: 1, top, reason });
+    const plan = planWith([question('1'), question('7', { id: 'e1', regions: [{ page: 1, top: 300, bottom: 400 }] })], {
+      rejectedCandidates: [skipped('4', 20, 'in-ignore-zone'), skipped('5', 150, 'not-at-line-start'), skipped('7', 300, 'out-of-sequence')],
+    });
+
+    const rejected = editorOverlays(plan, [1000])[0].filter((box) => box.kind === 'rejected');
+
+    expect(rejected.map((box) => [box.label, box.candidate?.number ?? null])).toEqual([
+      ['“Question 4”: inside an ignore zone', null],
+      ['“Question 5”: not at the start of a line', '5'],
     ]);
   });
 

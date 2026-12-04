@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Tooltip } from 'bits-ui';
   import type { Edge } from '../../engine/boundaries';
-  import type { PagePosition, QuestionId } from '../../engine/types';
+  import type { PagePosition, QuestionId, RejectedCandidate } from '../../engine/types';
   import type { FailureAction, Row, View } from '../../workspace';
   import EditorCanvas from '../editor/EditorCanvas.svelte';
   import { MARK_TOOL, MAX_ZOOM, MIN_ZOOM, statusLine, TOOLS, zoomStep, type Tool } from '../editor/editor';
@@ -30,9 +30,10 @@
     // The Mark questions tool's edits, on papers where Margin found no questions.
     onmark?: (at: PagePosition) => void;
     onmarkpart?: (id: QuestionId, at: PagePosition) => void;
+    onpromote?: (candidate: RejectedCandidate) => void;
   }
 
-  let { row, view, question, ruleSetName, readyCount, onview, onselect, ondownload, onfailure, onmove, onsplit, onmark, onmarkpart }: Props = $props();
+  let { row, view, question, ruleSetName, readyCount, onview, onselect, ondownload, onfailure, onmove, onsplit, onmark, onmarkpart, onpromote }: Props = $props();
 
   const plan = $derived(row.item?.plan ?? null);
   const worksheet = $derived(row.item?.worksheetPdf ?? null);
@@ -153,7 +154,7 @@
   <div class="canvas" tabindex="0" role="region" aria-label="Pages" bind:this={canvas} onscroll={track} onclick={clear}>
     {#if view === 'source' && plan && canEdit}
       <div class:dim={row.rebuilding}>
-        <EditorCanvas source={row.source} {plan} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} {tool} {onmove} {onsplit} {onmark} {onmarkpart} />
+        <EditorCanvas source={row.source} {plan} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} {tool} {onmove} {onsplit} {onmark} {onmarkpart} {onpromote} />
       </div>
     {:else if view === 'source' && toCheck}
       {#key row.source}

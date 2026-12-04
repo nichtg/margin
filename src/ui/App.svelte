@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
-  import { moveBoundary, nextQuestionId, splitQuestion, type Edge } from '../engine/boundaries';
+  import { moveBoundary, nextQuestionId, promoteCandidate, splitQuestion, type Edge } from '../engine/boundaries';
   import { markQuestion, markSubPart, renameQuestion } from '../engine/handMarks';
   import { editQuestion } from '../engine/editorEdits';
-  import type { PagePosition, QuestionEdit, QuestionId, WorksheetOptions } from '../engine';
+  import type { PagePosition, QuestionEdit, QuestionId, RejectedCandidate, WorksheetOptions } from '../engine';
   import { receiveShareLink } from '../ruleSets/shareLinkArrival';
   import { optionsFrom } from '../ruleSets/starters';
   import { EngineClient } from '../worker/engineClient';
@@ -118,6 +118,17 @@
     if (edits !== row.edits) void workspace.applyEdits(open, edits);
   }
 
+  // Makes a skipped label match on the open paper a question, and selects it.
+  function promote(candidate: RejectedCandidate) {
+    const plan = row?.item?.plan;
+    if (!row || !plan || open === null) return;
+    const id = nextQuestionId(row.edits);
+    const edits = promoteCandidate(plan, row.edits, candidate, id);
+    if (edits === row.edits) return;
+    void workspace.applyEdits(open, edits);
+    workspace.selectQuestion(id);
+  }
+
   // Edits live only in this page, so leaving or reloading it asks first.
   function warnBeforeLeaving(event: BeforeUnloadEvent) {
     if (!workspace.state.hasEdits) return;
@@ -228,6 +239,7 @@
             onsplit={split}
             onmark={mark}
             onmarkpart={markPart}
+            onpromote={promote}
             onfailure={{
               replace: () => replaceInput?.click(),
               remove: () => workspace.remove(open),
