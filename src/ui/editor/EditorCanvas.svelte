@@ -428,10 +428,11 @@
       var(--overlay-muted);
     pointer-events: none;
   }
+  /* On the left, clear of the boundary handles on the right. */
   .left-out span {
     position: absolute;
-    top: var(--space-half);
-    right: var(--space-half);
+    top: var(--space-1);
+    left: var(--space-1);
     padding: 0 var(--space-half);
     font: 500 11px/16px var(--font-ui);
     color: var(--ink-2);
