@@ -22,12 +22,12 @@ _Avoid_: Margin, gap, padding
 A group of **Source PDFs** that are processed together with one **Rule Set**, giving one **Worksheet** for each.
 _Avoid_: Bulk job, multi-upload
 
-**Review**:
-The optional step where a student checks how Margin split a **Source PDF** into **Questions** and corrects it, splitting or not splitting a **Question** at its **Sub-parts** or discarding a false **Question**, before downloading its **Worksheet**.
-_Avoid_: Check step, correction, editing
+**Editor**:
+Where a student changes how a **Source PDF** is divided into **Questions** before downloading its **Worksheet**: moving where a **Question** starts or ends, splitting or merging **Sub-parts**, discarding a false **Question**, turning a skipped label match into one, or marking **Questions** and **Sub-parts** by hand when Margin found none. Checking a **Batch** means opening its **Worksheets** in the Editor. The Editor never changes the content of the **Source PDF** itself.
+_Avoid_: Review, check step, correction
 
 **Unreadable PDF**:
-A **Source PDF** that has no text Margin can read, usually a scanned paper, so no **Questions** can be found in it.
+A **Source PDF** that has no text Margin can read, usually a scanned paper, so Margin cannot find its **Questions**; the student can still mark them by hand in the **Editor**.
 _Avoid_: Scanned file, image PDF
 
 ### Finding questions
