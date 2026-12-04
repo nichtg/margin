@@ -144,7 +144,7 @@
 <div class="pages">
   {#each sizes as size, i (i)}
     <div class="page" style:aspect-ratio="{size.width} / {size.height}">
-      <div class="sheet" role="img" aria-label="{PAPER_NAME}, page {i + 1} of {sizes.length}">
+      <div class="page-image" role="img" aria-label="{PAPER_NAME}, page {i + 1} of {sizes.length}">
         <canvas use:renderPage={i + 1}></canvas>
       </div>
       {#each overlays[i] ?? [] as box, b (b)}
@@ -233,7 +233,7 @@
     border-radius: var(--radius-xs);
     box-shadow: var(--e2);
   }
-  .sheet {
+  .page-image {
     height: 100%;
     border-radius: inherit;
     overflow: hidden;

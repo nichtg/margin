@@ -64,6 +64,12 @@
       <RulePreview bind:ruleSet={draft} {errors} onrun={(run) => (sample = run)} />
     </section>
   </div>
+  <div class="phone-block">
+    <Icon name="monitor" size={28} />
+    <h2>Editing rule sets needs a larger screen</h2>
+    <p>Open Margin on a tablet or computer to change this rule set. You can still pick, import and share rule sets here.</p>
+    <button type="button" onclick={() => onclose(false)}><Icon name="arrow-left" size={18} />Back</button>
+  </div>
 </main>
 
 <style>
@@ -131,9 +137,37 @@
     min-height: 0;
     background: var(--sunken);
   }
+  .phone-block {
+    display: none;
+  }
   @media (max-width: 75rem) {
     .body {
       grid-template-columns: 340px minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 40rem) {
+    .bar,
+    .body {
+      display: none;
+    }
+    .phone-block {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: var(--space-4) var(--space-3);
+      text-align: center;
+    }
+    .phone-block h2 {
+      margin: var(--space-1) 0 0;
+      font: 500 24px/1.25 var(--font-display);
+    }
+    .phone-block p {
+      margin: 0 0 12px;
+      color: var(--muted);
+      line-height: 1.55;
     }
   }
 </style>

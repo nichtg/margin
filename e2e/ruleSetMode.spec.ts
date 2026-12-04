@@ -97,3 +97,21 @@ test('Done applies the rule set to the batch', async ({ page }) => {
   await expect(page.getByRole('img', { name: /^Page 1 of / })).toBeVisible();
   await expect(page.getByRole('button', { name: /Rule set\s*New rule set/ })).toBeVisible();
 });
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true });
+
+  test('Duplicate says editing needs a larger screen, and Back keeps no copy', async ({ page }) => {
+    await page.goto('/app');
+    await openFromChip(page, /^Rule set: Question N$/, 'Duplicate');
+    const mode = page.getByRole('main', { name: 'Edit “Question N (copy)”' });
+    await expect(mode.getByRole('heading', { name: 'Editing rule sets needs a larger screen' })).toBeVisible();
+    const back = mode.getByRole('button', { name: 'Back' });
+    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expectNoAxeViolations(page);
+
+    await back.click();
+    await expect(mode).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Rule set: Question N' })).toBeVisible();
+  });
+});
