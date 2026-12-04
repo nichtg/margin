@@ -18,7 +18,7 @@ test('drop one paper and download its worksheet', async ({ page }) => {
     ],
   });
 
-  await page.goto('/');
+  await page.goto('/app');
   await expectNoAxeViolations(page);
 
   await dropFiles(page, [{ name: 'calculus.pdf', bytes: paper }]);

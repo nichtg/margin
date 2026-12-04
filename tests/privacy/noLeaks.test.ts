@@ -14,7 +14,12 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-const files = [...sourceFiles(join(root, 'src')), join(root, 'index.html')].map((path) => ({
+// Every page Vite builds: the landing page and the tool.
+const entryPages = readdirSync(root)
+  .filter((name) => name.endsWith('.html'))
+  .map((name) => join(root, name));
+
+const files = [...sourceFiles(join(root, 'src')), ...entryPages].map((path) => ({
   path: relative(root, path).split(sep).join('/'),
   code: readFileSync(path, 'utf8'),
 }));
@@ -26,6 +31,7 @@ function offenders(pattern: RegExp): string[] {
 describe('nothing leaves the device', () => {
   it('scans the app source', () => {
     expect(files.length).toBeGreaterThan(5);
+    expect(files.map((f) => f.path)).toEqual(expect.arrayContaining(['index.html', 'app.html']));
   });
 
   it.each([

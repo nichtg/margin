@@ -4,7 +4,8 @@
   import RuleSetEditor from './RuleSetEditor.svelte';
   import RuleSetImport from './RuleSetImport.svelte';
   import { onMount } from 'svelte';
-  import { decodeShareLink, encodeShareLink, isShareLink, ruleSetFileName, toFile } from '../../ruleSets/codec';
+  import { encodeShareLink, ruleSetFileName, toFile } from '../../ruleSets/codec';
+  import { receiveShareLink } from '../../ruleSets/shareLinkArrival';
   import { download } from '../files';
 
   interface Props {
@@ -86,14 +87,13 @@
   }
 
   // Opening a Share Link offers its Rule Set, then drops it from the address bar.
-  onMount(() => {
-    const link = location.href;
-    if (!isShareLink(link)) return;
-    history.replaceState(history.state, '', location.pathname + location.search);
-    decodeShareLink(link).then(
-      (shared) => (importing = { shared }),
-      (e) => (error = e instanceof Error ? e.message : String(e)),
-    );
+  onMount(async () => {
+    const arrival = await receiveShareLink({
+      href: location.href,
+      replace: (url) => history.replaceState(history.state, '', url),
+    });
+    if (arrival.status === 'shared') importing = { shared: arrival.ruleSet };
+    if (arrival.status === 'broken') error = arrival.message;
   });
 
   async function copyShareLink() {
