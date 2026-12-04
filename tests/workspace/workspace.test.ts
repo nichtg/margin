@@ -1,6 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BuildResult, Plan } from '../../src/engine';
-import { PASSWORD_MESSAGE } from '../../src/engine/openSource';
 import { Workspace, type BuildRequest, type WorkspaceState } from '../../src/workspace';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
@@ -165,12 +164,12 @@ describe('Workspace: selection', () => {
 });
 
 describe('Workspace: statuses and counts', () => {
-  const plan = (status: Plan['status'], message?: string): Plan => ({ ...okPlan(0), status, message });
+  const plan = (status: Plan['status'], invalidReason?: Plan['invalidReason']): Plan => ({ ...okPlan(0), status, invalidReason });
 
   it('sorts finished papers into ready, to check and can’t open, keeping warnings under ready', async () => {
     const gate = gatedBuild();
     const { workspace, current } = workspaceWith(gate);
-    const running = workspace.add(['ok', 'warned', 'scan', 'none', 'locked', 'crash'].map((n) => paper(`${n}.pdf`)));
+    const running = workspace.add(['ok', 'warned', 'scan', 'none', 'locked', 'torn', 'text', 'crash'].map((n) => paper(`${n}.pdf`)));
     await gate.finish('ok.pdf');
     await gate.finish('warned.pdf', {
       plan: { ...okPlan(3), warnings: [{ kind: 'two-column', pages: [1], message: 'Two columns' }] },
@@ -178,19 +177,222 @@ describe('Workspace: statuses and counts', () => {
     });
     await gate.finish('scan.pdf', { plan: plan('unreadable'), worksheetPdf: null });
     await gate.finish('none.pdf', { plan: plan('no-questions'), worksheetPdf: null });
-    await gate.finish('locked.pdf', { plan: plan('invalid', PASSWORD_MESSAGE), worksheetPdf: null });
+    await gate.finish('locked.pdf', { plan: plan('invalid', 'password'), worksheetPdf: null });
+    await gate.finish('torn.pdf', { plan: plan('invalid', 'damaged'), worksheetPdf: null });
+    await gate.finish('text.pdf', { plan: plan('invalid', 'not-pdf'), worksheetPdf: null });
     await gate.fail('crash.pdf', 'worker crashed');
     await running;
 
-    expect(current().rows.map((r) => [r.status, r.note])).toEqual([
-      ['ready', '2 questions'],
-      ['ready-with-warnings', '3 questions · 1 warning'],
-      ['to-check', 'Scanned, so no text to read'],
-      ['to-check', 'No questions found'],
-      ['cant-open', 'Password-protected'],
-      ['cant-open', 'Margin can’t open this file'],
+    expect(current().rows.map((r) => [r.status, r.failure, r.note])).toEqual([
+      ['ready', null, '2 questions'],
+      ['ready-with-warnings', null, '3 questions · 1 warning'],
+      ['to-check', 'scanned', 'Scanned, so no text to read'],
+      ['to-check', 'no-questions', 'No questions found'],
+      ['cant-open', 'password', 'Password-protected'],
+      ['cant-open', 'damaged', 'File is damaged'],
+      ['cant-open', 'not-pdf', 'Not a PDF'],
+      ['cant-open', 'unknown', 'Margin can’t open this file'],
     ]);
-    expect(current().counts).toEqual({ ready: 2, 'to-check': 2, 'cant-open': 2 });
+    expect(current().counts).toEqual({ ready: 2, 'to-check': 2, 'cant-open': 4 });
+  });
+});
+
+describe('Workspace: grouping', () => {
+  it('lists papers to check first, then files Margin can’t open, then ready ones, each in batch order', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add(['a', 'scan', 'b', 'locked', 'none'].map((n) => paper(`${n}.pdf`)));
+    await gate.finish('a.pdf');
+    await gate.finish('scan.pdf', { plan: { ...okPlan(0), status: 'unreadable' }, worksheetPdf: null });
+    await gate.finish('b.pdf');
+    await gate.finish('locked.pdf', { plan: { ...okPlan(0), status: 'invalid', invalidReason: 'password' }, worksheetPdf: null });
+    await gate.finish('none.pdf', { plan: { ...okPlan(0), status: 'no-questions' }, worksheetPdf: null });
+    await running;
+
+    const names = current().groups.map((g) => [g.heading, g.rows.map((i) => current().rows[i].name)]);
+    expect(names).toEqual([
+      ['To check', ['scan.pdf', 'none.pdf']],
+      ['Can’t open', ['locked.pdf']],
+      ['Ready', ['a.pdf', 'b.pdf']],
+    ]);
+  });
+
+  it('keeps papers still in the batch’s queue in a group of their own, after the finished ones', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    void workspace.add([paper('a.pdf'), paper('b.pdf'), paper('c.pdf')]);
+    await gate.finish('a.pdf');
+
+    expect(current().groups.map((g) => [g.heading, g.rows])).toEqual([
+      ['Ready', [0]],
+      ['Working', [1, 2]],
+    ]);
+  });
+});
+
+describe('Workspace: remove from batch and undo', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function finishedBatch(names: string[]) {
+    const gate = gatedBuild();
+    const setup = workspaceWith(gate);
+    const running = setup.workspace.add(names.map((n) => paper(n)));
+    for (const name of names) {
+      await gate.finish(name, name.startsWith('locked') ? { plan: { ...okPlan(0), status: 'invalid', invalidReason: 'password' }, worksheetPdf: null } : undefined);
+    }
+    await running;
+    return { ...setup, gate };
+  }
+
+  it('takes the paper off the list and the counts, opens the next paper in the list, and offers Undo', async () => {
+    const { workspace, current } = await finishedBatch(['a.pdf', 'locked.pdf', 'c.pdf', 'locked too.pdf']);
+    workspace.open(1);
+
+    workspace.remove(1);
+
+    expect(current().rows.map((r) => r.name)).toEqual(['a.pdf', 'c.pdf', 'locked too.pdf']);
+    expect(current().counts).toEqual({ ready: 2, 'to-check': 0, 'cant-open': 1 });
+    expect(current().removed).toEqual({ name: 'locked.pdf' });
+    expect(current().rows[current().selection.paper!].name).toBe('locked too.pdf');
+  });
+
+  it('opens the paper above when the last one in the list is removed', async () => {
+    const { workspace, current } = await finishedBatch(['a.pdf', 'locked.pdf', 'c.pdf']);
+    workspace.open(2);
+
+    workspace.remove(2);
+
+    expect(current().rows[current().selection.paper!].name).toBe('a.pdf');
+  });
+
+  it('keeps the open paper open when another one is removed', async () => {
+    const { workspace, current } = await finishedBatch(['a.pdf', 'b.pdf', 'c.pdf']);
+    workspace.open(2);
+
+    workspace.remove(0);
+
+    expect(current().rows[current().selection.paper!].name).toBe('c.pdf');
+  });
+
+  it('Undo puts the paper back where it was and opens it', async () => {
+    const { workspace, current } = await finishedBatch(['a.pdf', 'locked.pdf', 'c.pdf']);
+    workspace.remove(1);
+    vi.advanceTimersByTime(5000);
+
+    workspace.undo();
+
+    expect(current().rows.map((r) => r.name)).toEqual(['a.pdf', 'locked.pdf', 'c.pdf']);
+    expect(current().rows[1].note).toBe('Password-protected');
+    expect(current().counts['cant-open']).toBe(1);
+    expect(current().selection.paper).toBe(1);
+    expect(current().removed).toBeNull();
+  });
+
+  it('forgets the paper about 6 seconds after removing it, so Undo then does nothing', async () => {
+    const { workspace, current } = await finishedBatch(['a.pdf', 'b.pdf']);
+    workspace.remove(0);
+
+    vi.advanceTimersByTime(6000);
+    expect(current().removed).toBeNull();
+    workspace.undo();
+
+    expect(current().rows.map((r) => r.name)).toEqual(['b.pdf']);
+  });
+
+  it('holds Undo while the student hovers or focuses it, then gives the rest of the time back', async () => {
+    const { workspace, current } = await finishedBatch(['a.pdf', 'b.pdf']);
+    workspace.remove(0);
+    vi.advanceTimersByTime(4000);
+
+    workspace.pauseUndo();
+    vi.advanceTimersByTime(20000);
+    expect(current().removed).toEqual({ name: 'a.pdf' });
+
+    workspace.resumeUndo();
+    vi.advanceTimersByTime(1900);
+    expect(current().removed).toEqual({ name: 'a.pdf' });
+    vi.advanceTimersByTime(100);
+    expect(current().removed).toBeNull();
+  });
+
+  it('a second removal ends the first one’s Undo', async () => {
+    const { workspace, current } = await finishedBatch(['a.pdf', 'b.pdf', 'c.pdf']);
+    workspace.remove(0);
+    workspace.remove(0);
+    workspace.undo();
+
+    expect(current().rows.map((r) => r.name)).toEqual(['b.pdf', 'c.pdf']);
+  });
+
+  it('removing the last paper goes back to the set-up card, and Undo brings the paper back', async () => {
+    const { workspace, current } = await finishedBatch(['a.pdf']);
+    workspace.remove(0);
+    expect(current().screen).toBe('setup');
+
+    workspace.undo();
+
+    expect(current().screen).toBe('workspace');
+    expect(current().selection.paper).toBe(0);
+    expect(current().download.label).toBe('Download worksheet');
+  });
+
+  it('does not remove a paper the batch is still working on', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    void workspace.add([paper('a.pdf'), paper('b.pdf')]);
+    await gate.finish('a.pdf');
+
+    workspace.remove(1);
+
+    expect(current().rows.map((r) => r.name)).toEqual(['a.pdf', 'b.pdf']);
+    expect(current().removed).toBeNull();
+  });
+});
+
+describe('Workspace: adding a new copy of a file that can’t open', () => {
+  it('builds the new copy afresh in the same row, with the batch’s settings, and keeps it open', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('a.pdf'), paper('locked.pdf')]);
+    await gate.finish('a.pdf');
+    await gate.finish('locked.pdf', { plan: { ...okPlan(0), status: 'invalid', invalidReason: 'password' }, worksheetPdf: null });
+    await running;
+    workspace.open(1);
+
+    const replacing = workspace.replace(1, paper('unlocked.pdf'));
+    expect(current().rows[1]).toMatchObject({ name: 'unlocked.pdf', status: 'working', failure: null });
+    expect(current().download.disabledReason).toBe('Download waits until the worksheets are rebuilt.');
+    await gate.finish('unlocked.pdf');
+    await replacing;
+
+    expect(current().rows.map((r) => [r.name, r.status])).toEqual([
+      ['a.pdf', 'ready'],
+      ['unlocked.pdf', 'ready'],
+    ]);
+    expect(current().selection.paper).toBe(1);
+    expect(current().download.label).toBe('Download 2 worksheets');
+    const request = gate.requests.at(-1)!.request;
+    expect(request).toMatchObject({ edits: {}, options: { workingSpace: 'half' } });
+    expect(request.plan).toBeUndefined();
+  });
+
+  it('says so when the new copy can’t open either', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('torn.pdf')]);
+    await gate.finish('torn.pdf', { plan: { ...okPlan(0), status: 'invalid', invalidReason: 'damaged' }, worksheetPdf: null });
+    await running;
+
+    const replacing = workspace.replace(0, paper('still torn.pdf'));
+    await gate.finish('still torn.pdf', { plan: { ...okPlan(0), status: 'invalid', invalidReason: 'damaged' }, worksheetPdf: null });
+    await replacing;
+
+    expect(current().rows.map((r) => [r.name, r.note])).toEqual([['still torn.pdf', 'File is damaged']]);
   });
 });
 
@@ -212,7 +414,7 @@ describe('Workspace: download plan', () => {
     return { workspace, saved };
   }
   const notFound: BuildResult = { plan: { ...okPlan(0), status: 'no-questions' }, worksheetPdf: null };
-  const locked: BuildResult = { plan: { ...okPlan(0), status: 'invalid', message: PASSWORD_MESSAGE }, worksheetPdf: null };
+  const locked: BuildResult = { plan: { ...okPlan(0), status: 'invalid', invalidReason: 'password' }, worksheetPdf: null };
 
   it('is off while the batch works, saying why', async () => {
     const gate = gatedBuild();
@@ -284,6 +486,22 @@ describe('Workspace: download plan', () => {
     await workspace.download();
     expect(workspace.state.download.failed).toBe(false);
     expect(saved.map((f) => f.name)).toEqual(['margin.zip']);
+  });
+
+  it('after a failed ZIP, saves each worksheet as its own PDF, skipping papers without one', async () => {
+    const zip = async () => {
+      throw new Error('out of memory');
+    };
+    const { workspace, saved } = await batchOf({ 'a.pdf': null, 'c.pdf': notFound, 'b.pdf': null }, zip);
+    await workspace.download();
+
+    workspace.downloadSeparately();
+
+    expect(saved.map((f) => [f.name, f.type])).toEqual([
+      ['a.pdf', 'application/pdf'],
+      ['b.pdf', 'application/pdf'],
+    ]);
+    expect(workspace.state.download.failed).toBe(false);
   });
 
   it('saves one worksheet on its own', async () => {
@@ -580,7 +798,7 @@ describe('Workspace: batch settings', () => {
     const { workspace, current } = workspaceWith(gate);
     const running = workspace.add([paper('a.pdf'), paper('locked.pdf')]);
     await gate.finish('a.pdf');
-    await gate.finish('locked.pdf', { plan: { ...okPlan(), status: 'invalid', message: PASSWORD_MESSAGE }, worksheetPdf: null });
+    await gate.finish('locked.pdf', { plan: { ...okPlan(), status: 'invalid', invalidReason: 'password' }, worksheetPdf: null });
     await running;
     const edited = workspace.applyEdits(0, { discarded: ['2'] });
     await gate.finish('a.pdf');
@@ -619,5 +837,25 @@ describe('Workspace: batch settings', () => {
 
     expect(current().rebuilding).toBe(0);
     expect(gate.requests).toHaveLength(1);
+  });
+});
+
+describe('Workspace: re-run and Undo', () => {
+  it('a re-run drops the removed paper for good, so Undo can’t bring back a stale row', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const run = workspace.add([paper('a.pdf'), paper('b.pdf')]);
+    await gate.finish('a.pdf');
+    await gate.finish('b.pdf');
+    await run;
+    workspace.remove(1);
+    expect(current().removed).toEqual({ name: 'b.pdf' });
+
+    const rerun = workspace.pickRuleSet({ ...questionNRuleSet, name: 'Other' });
+    expect(current().removed).toBeNull();
+    await gate.finish('a.pdf');
+    await rerun;
+
+    expect(current().rows.map((r) => r.name)).toEqual(['a.pdf']);
   });
 });

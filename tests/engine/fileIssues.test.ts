@@ -24,6 +24,7 @@ describe('files with issues', () => {
 
     expect(plan.status).toBe('invalid');
     expect(plan.message).toMatch(/password/i);
+    expect(plan.invalidReason).toBe('password');
     expect(worksheetPdf).toBeNull();
   });
 
@@ -41,6 +42,7 @@ describe('files with issues', () => {
 
     expect(plan.status).toBe('invalid');
     expect(plan.message).toMatch(/isn.t a PDF/i);
+    expect(plan.invalidReason).toBe('not-pdf');
     expect(worksheetPdf).toBeNull();
   });
 
@@ -49,6 +51,7 @@ describe('files with issues', () => {
 
     expect(plan.status).toBe('invalid');
     expect(plan.message).toMatch(/damaged/i);
+    expect(plan.invalidReason).toBe('damaged');
     expect(worksheetPdf).toBeNull();
   });
 
@@ -60,6 +63,7 @@ describe('files with issues', () => {
 
     expect(plan.status).toBe('invalid');
     expect(plan.message).toMatch(/damaged/i);
+    expect(plan.invalidReason).toBe('damaged');
     expect(worksheetPdf).toBeNull();
   });
 

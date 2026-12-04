@@ -1,25 +1,33 @@
 <script lang="ts">
   import type { ReviewOverrides } from '../../engine';
-  import type { Row, View } from '../../workspace';
+  import type { FailureAction, Row, View } from '../../workspace';
   import Icon from '../Icon.svelte';
   import ReviewPanel from '../review/ReviewPanel.svelte';
+  import FailureCard from './FailureCard.svelte';
   import PdfPages from './PdfPages.svelte';
+  import SourcePages from './SourcePages.svelte';
 
   interface Props {
     row: Row;
     view: View;
+    // The rule set the batch was built with, and how many of its papers are ready: for the failure card.
+    ruleSetName: string;
+    readyCount: number;
     onview: (view: View) => void;
     onedits: (edits: ReviewOverrides) => void;
     ondownload: () => void;
-    // Opens the rule set menu, to re-run the batch with a better match.
-    ontryanother?: () => void;
+    // The failure card's next steps; one left out is not offered.
+    onfailure: Partial<Record<FailureAction, () => void>>;
   }
 
-  let { row, view, onview, onedits, ondownload, ontryanother }: Props = $props();
+  let { row, view, ruleSetName, readyCount, onview, onedits, ondownload, onfailure }: Props = $props();
 
   const plan = $derived(row.item?.plan ?? null);
   const worksheet = $derived(row.item?.worksheetPdf ?? null);
   const canEdit = $derived(plan?.status === 'ok');
+  // A paper to check has readable pages, where its questions get marked by hand.
+  const toCheck = $derived(row.status === 'to-check');
+  const failed = $derived(row.status === 'to-check' || row.status === 'cant-open');
   const pageCount = $derived(plan?.pageCount ?? 0);
 </script>
 
@@ -29,7 +37,7 @@
       <button type="button" class:on={view === 'worksheet'} aria-pressed={view === 'worksheet'} disabled={!worksheet} onclick={() => onview('worksheet')}>
         Worksheet
       </button>
-      <button type="button" class:on={view === 'source'} aria-pressed={view === 'source'} disabled={!canEdit} onclick={() => onview('source')}>
+      <button type="button" class:on={view === 'source'} aria-pressed={view === 'source'} disabled={!canEdit && !toCheck} onclick={() => onview('source')}>
         Source PDF
       </button>
     </div>
@@ -42,7 +50,13 @@
   <!-- Focusable, so the pages can be scrolled from the keyboard. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="canvas" tabindex="0" role="region" aria-label="Pages">
-    {#if view === 'source' && plan && canEdit}
+    {#if view === 'source' && toCheck}
+      {#key row.source}
+        <SourcePages source={row.source} />
+      {/key}
+    {:else if failed}
+      <FailureCard {row} {ruleSetName} {readyCount} on={onfailure} />
+    {:else if view === 'source' && plan && canEdit}
       <ReviewPanel
         source={row.source}
         {plan}
@@ -58,13 +72,7 @@
         </div>
       {/key}
     {:else}
-      <div class="no-worksheet">
-        <p class="title">{row.note}</p>
-        <p>Margin couldn’t make a worksheet from {row.name}.</p>
-        {#if row.status === 'to-check' && ontryanother}
-          <button type="button" onclick={ontryanother}>Try another rule set</button>
-        {/if}
-      </div>
+      <p class="waiting">{row.note}</p>
     {/if}
   </div>
 
@@ -74,7 +82,7 @@
     {:else if worksheet}
       <span>{row.note}{pageCount ? ` · ${pageCount} source ${pageCount === 1 ? 'page' : 'pages'}` : ''}</span>
     {:else}
-      <span>No worksheet</span>
+      <span>{row.note}</span>
     {/if}
   </div>
 </section>
@@ -155,23 +163,10 @@
     filter: grayscale(1) brightness(0.92);
     transition: filter var(--base);
   }
-  .no-worksheet {
-    width: min(32rem, 100%);
-    margin: 0 auto;
-    padding: var(--space-3);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    box-shadow: var(--e2);
-  }
-  .no-worksheet p {
+  .waiting {
     margin: 0;
+    text-align: center;
     color: var(--muted);
-  }
-  .no-worksheet .title {
-    margin-bottom: var(--space-1);
-    color: var(--ink);
-    font: 500 18px/1.3 var(--font-display);
   }
   .status {
     display: flex;

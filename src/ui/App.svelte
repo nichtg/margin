@@ -5,9 +5,8 @@
   import { optionsFrom } from '../ruleSets/starters';
   import { EngineClient } from '../worker/engineClient';
   import { RuleSetMenu, Workspace } from '../workspace';
-  import Icon from './Icon.svelte';
   import ConfirmDialog from './dialogs/ConfirmDialog.svelte';
-  import { download } from './files';
+  import { download, takeFiles } from './files';
   import { browserLibrary, browserStore } from './ruleSets/browserLibrary';
   import ImportDialog from './workspace/ImportDialog.svelte';
   import RuleSetChip from './workspace/RuleSetChip.svelte';
@@ -18,6 +17,8 @@
   import ProgressCard from './workspace/ProgressCard.svelte';
   import SetupCard from './workspace/SetupCard.svelte';
   import TopBar from './workspace/TopBar.svelte';
+  import UndoToast from './workspace/UndoToast.svelte';
+  import ZipFailure from './workspace/ZipFailure.svelte';
 
   const engine = new EngineClient();
 
@@ -51,6 +52,13 @@
   const downloadNote = $derived($workspace.download.disabledReason ?? $workspace.download.skipLine);
   const single = $derived($workspace.rows.length === 1);
 
+  // "Add the unlocked copy" and "Add a new copy" pick a file that takes the open paper's place.
+  let replaceInput = $state<HTMLInputElement>();
+  function replaceOpenPaper(event: Event) {
+    const [file] = takeFiles(event);
+    if (file && open !== null) void workspace.replace(open, file);
+  }
+
   onDestroy(() => engine.terminate());
 </script>
 
@@ -59,6 +67,17 @@
 {/snippet}
 {#snippet setupChip()}
   <RuleSetChip {menu} name={$workspace.ruleSet.name} kind="big" />
+{/snippet}
+{#snippet undoToast(name: string)}
+  <div class="dock">
+    <UndoToast
+      {name}
+      onundo={() => workspace.undo()}
+      ondismiss={() => workspace.dismissUndo()}
+      onpause={() => workspace.pauseUndo()}
+      onresume={() => workspace.resumeUndo()}
+    />
+  </div>
 {/snippet}
 
 <div class="shell">
@@ -71,7 +90,12 @@
     ondownload={() => workspace.download()}
   />
 
+  <input bind:this={replaceInput} type="file" accept="application/pdf,.pdf" hidden onchange={replaceOpenPaper} />
+
   {#if $workspace.screen === 'setup'}
+    {#if $workspace.removed}
+      <div class="float">{@render undoToast($workspace.removed.name)}</div>
+    {/if}
     <SetupCard
       ruleSet={$workspace.ruleSet}
       chip={setupChip}
@@ -93,6 +117,7 @@
       {#if !single}
         <BatchList
           rows={$workspace.rows}
+          groups={$workspace.groups}
           counts={$workspace.counts}
           progress={$workspace.progress}
           {open}
@@ -106,22 +131,33 @@
           {#if $workspace.refusal}
             <p class="bar-msg" role="alert">{$workspace.refusal}</p>
           {/if}
-          {#if $workspace.download.failed}
-            <div class="bar-msg zip" role="alert">
-              <Icon name="alert" size={18} />
-              <p>Couldn’t make the ZIP file. Your worksheets are fine, so try again.</p>
-              <button type="button" class="btn small" onclick={() => workspace.download()}>Try again</button>
-              <button type="button" onclick={() => workspace.dismissDownloadError()}>Dismiss</button>
-            </div>
-          {/if}
           <PageCanvas
             {row}
             view={$workspace.selection.view}
+            ruleSetName={$workspace.ruleSet.name}
+            readyCount={$workspace.counts.ready}
             onview={(v) => workspace.showView(v)}
             onedits={(edits) => workspace.applyEdits(open, edits)}
-            ontryanother={() => (chipOpen = true)}
             ondownload={() => workspace.downloadOne(open)}
+            onfailure={{
+              mark: () => workspace.showView('source'),
+              replace: () => replaceInput?.click(),
+              remove: () => workspace.remove(open),
+              'other-rule-set': () => (chipOpen = true),
+            }}
           />
+          <!-- Docked under the canvas in the flow, so neither one covers an action. -->
+          {#if $workspace.download.failed}
+            <ZipFailure
+              worksheets={$workspace.download.included}
+              onretry={() => workspace.download()}
+              onseparately={() => workspace.downloadSeparately()}
+              ondismiss={() => workspace.dismissDownloadError()}
+            />
+          {/if}
+          {#if $workspace.removed}
+            {@render undoToast($workspace.removed.name)}
+          {/if}
         </div>
         <PaperPanel
           {row}
@@ -233,10 +269,18 @@
   .notice.bad p {
     color: var(--danger);
   }
-  .zip p {
-    flex: 1;
-    margin: 0;
-    color: var(--ink);
+  .dock {
+    display: flex;
+    justify-content: center;
+    padding: 0 var(--space-2) var(--space-2);
+  }
+  /* On the set-up card, after the last paper is removed, the toast floats at the bottom. */
+  .float {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--space-2);
+    z-index: 2;
   }
   @media (max-width: 75rem) {
     .work {

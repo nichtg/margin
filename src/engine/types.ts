@@ -1,5 +1,9 @@
 // Public types of the Engine seam, shared with the worker and UI.
 
+import type { InvalidReason } from './fileMessages';
+
+export type { InvalidReason };
+
 export type NumberStyle = '1' | '1.' | '1)' | '(1)' | 'roman';
 export type WorkingSpaceAmount = 'page' | 'quarter' | 'half' | 'full';
 export type WorkingSpaceStyle = 'blank' | 'lined' | 'grid';
@@ -149,6 +153,8 @@ export interface Plan {
   status: PlanStatus;
   // Human-readable reason when status is not "ok".
   message?: string;
+  // Why the file can't be opened, when status is "invalid".
+  invalidReason?: InvalidReason;
   pageCount: number;
   ignoreZones: IgnoreZones;
   // Null when the first Question starts at the top of the document.

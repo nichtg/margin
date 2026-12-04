@@ -96,6 +96,7 @@ describe('the top bar and batch list', () => {
     const list = render(BatchList, {
       props: {
         rows: state.rows as Row[],
+        groups: state.groups,
         counts: state.counts,
         progress: null,
         open: 0,

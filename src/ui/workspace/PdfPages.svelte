@@ -6,9 +6,11 @@
     // The PDF to draw; the component is keyed on it, so a new PDF remounts it.
     pdf: Uint8Array;
     name: string;
+    // Whether the pages are a Worksheet or the paper's Source PDF.
+    kind?: 'worksheet' | 'source';
   }
 
-  let { pdf, name }: Props = $props();
+  let { pdf, name, kind = 'worksheet' }: Props = $props();
 
   // Pixels per point the pages are drawn at; CSS scales them to fit.
   const RENDER_SCALE = 1.5;
@@ -34,7 +36,7 @@
       doc = loaded;
       sizes = pageSizes;
     } catch {
-      error = `Couldn’t show the worksheet for ${name}. Download it to see it.`;
+      error = kind === 'worksheet' ? `Couldn’t show the worksheet for ${name}. Download it to see it.` : `Couldn’t show the pages of ${name}.`;
     }
   });
 
@@ -60,7 +62,7 @@
 {#if error}
   <p class="error" role="alert">{error}</p>
 {:else}
-  <div class="pages" aria-label="Worksheet pages" role="group">
+  <div class="pages" aria-label="{kind === 'worksheet' ? 'Worksheet' : 'Source PDF'} pages" role="group">
     {#each sizes as size, i (i)}
       <div class="page" style:aspect-ratio="{size.width} / {size.height}" role="img" aria-label="Page {i + 1} of {sizes.length}">
         <canvas use:renderPage={i + 1}></canvas>
