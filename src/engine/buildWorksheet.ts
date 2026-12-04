@@ -3,12 +3,13 @@ import { findEndMarker } from './endMarker';
 import { contentBand, findIgnoreZones } from './ignoreZones';
 import { openForCopying, openSource } from './openSource';
 import { applyEditorEdits } from './editorEdits';
+import { frontMatterFor } from './boundaries';
 import { workingSpacePieces } from './workingSpacePieces';
 import { pageMarks } from './pageContent';
 import { isUnreadable, layoutWarnings, NO_QUESTIONS_MESSAGE, UNREADABLE_MESSAGE } from './sourceChecks';
 import { QUESTION_KINDS } from './questionKinds';
 import { acceptInSequence, findLabelCandidates, type LabelCandidate } from './questionLabels';
-import { frontMatterBefore, lineStart, questionStart, regionsBetween, type PageFrame, type PagePosition } from './questionRanges';
+import { lineStart, questionStart, regionsBetween, type PageFrame, type PagePosition } from './questionRanges';
 import { renderWorksheet, type Block } from './renderWorksheet';
 import { findSubParts } from './subParts';
 import { groupTextLines, type TextLine } from './textLines';
@@ -26,7 +27,8 @@ export async function buildWorksheet(
   if (previousPlan?.status === 'ok' && previousPlan.layout) {
     const opened = await openForCopying(sourcePdf);
     if (!opened.ok) return { plan: { ...emptyPlan('invalid', 0, opened.message), invalidReason: opened.reason }, worksheetPdf: null };
-    const plan = { ...previousPlan, questions: applyEditorEdits(previousPlan.detected, edits) };
+    const questions = applyEditorEdits(previousPlan.detected, edits, previousPlan.layout);
+    const plan = { ...previousPlan, questions, frontMatter: frontMatterFor(questions, previousPlan.layout) };
     return { plan, worksheetPdf: await layOut(opened.doc, plan, options) };
   }
 
@@ -49,7 +51,7 @@ export async function buildWorksheet(
   const frames: PageFrame[] = pages.map((p, i) => {
     const band = contentBand(ignoreZones, p.pageNumber, p.height);
     const inside = marks[i].filter((m) => (m.top + m.bottom) / 2 >= band.top && (m.top + m.bottom) / 2 <= band.bottom);
-    return { page: p.pageNumber, height: p.height, ...band, marks: inside };
+    return { page: p.pageNumber, ...band, marks: inside };
   });
   const inFrame = (line: TextLine) => frames[line.page - 1].marks.some((m) => 'line' in m && m.line === line);
   const contentLines = lines.filter(inFrame);
@@ -90,13 +92,19 @@ export async function buildWorksheet(
     };
   });
 
+  const layout = {
+    pageSize: [pages[0].width, pages[0].height] as [number, number],
+    printed: marks.map((page) => page.map((m) => ({ top: m.top, bottom: m.bottom }))),
+    bands: frames.map(({ top, bottom }) => ({ top, bottom })),
+  };
+  const questions = applyEditorEdits(detected, edits, layout);
   const plan: Plan = {
     status: 'ok',
     pageCount: pages.length,
     ignoreZones,
-    frontMatter: starts.length ? frontMatterBefore(starts[0], frames) : null,
+    frontMatter: frontMatterFor(questions, layout),
     endMarker: endLine ? { text: endLine.text, page: endLine.page, top: endLine.top } : null,
-    questions: applyEditorEdits(detected, edits),
+    questions,
     detected,
     rejectedCandidates: rejected.map(({ candidate: c, reason }) => ({
       number: c.number,
@@ -107,10 +115,7 @@ export async function buildWorksheet(
       reason,
     })),
     warnings: layoutWarnings(pages),
-    layout: {
-      pageSize: [pages[0].width, pages[0].height],
-      printed: marks.map((page) => page.map((m) => ({ top: m.top, bottom: m.bottom }))),
-    },
+    layout,
   };
 
   if (plan.questions.length === 0) {

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
+  import { moveBoundary, nextQuestionId, splitQuestion, type Edge } from '../engine/boundaries';
   import { editQuestion } from '../engine/editorEdits';
-  import type { QuestionEdit, QuestionId, WorksheetOptions } from '../engine';
+  import type { PagePosition, QuestionEdit, QuestionId, WorksheetOptions } from '../engine';
   import { receiveShareLink } from '../ruleSets/shareLinkArrival';
   import { optionsFrom } from '../ruleSets/starters';
   import { EngineClient } from '../worker/engineClient';
@@ -76,6 +77,23 @@
     const plan = row?.item?.plan;
     if (!row || !plan || open === null) return;
     void workspace.applyEdits(open, editQuestion(plan, row.edits, question, change));
+  }
+
+  // Moves where a question of the open paper starts or ends; false when the move would leave a question empty.
+  function move(question: QuestionId, edge: Edge, to: PagePosition): boolean {
+    const plan = row?.item?.plan;
+    if (!row || !plan || open === null) return false;
+    const edits = moveBoundary(plan, row.edits, question, edge, to);
+    if (edits === row.edits) return false;
+    void workspace.applyEdits(open, edits);
+    return true;
+  }
+
+  // Cuts a question of the open paper in two; the second half is a new question with an id of its own.
+  function split(question: QuestionId, at: PagePosition) {
+    const plan = row?.item?.plan;
+    if (!row || !plan || open === null) return;
+    void workspace.applyEdits(open, splitQuestion(plan, row.edits, question, at, nextQuestionId(row.edits)));
   }
 
   // Edits live only in this page, so leaving or reloading it asks first.
@@ -184,6 +202,8 @@
             onview={(v) => workspace.showView(v)}
             onselect={(q) => workspace.selectQuestion(q)}
             ondownload={() => workspace.downloadOne(open)}
+            onmove={move}
+            onsplit={split}
             onfailure={{
               mark: () => workspace.showView('source'),
               replace: () => replaceInput?.click(),
