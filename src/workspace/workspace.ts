@@ -1,6 +1,6 @@
 import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem, type BatchSource, type BatchZip } from '../batch';
 import type { BuildResult, Plan, ReviewOverrides, RuleSet, WorksheetOptions } from '../engine';
-import { DAMAGED_MESSAGE, NOT_PDF_MESSAGE, PASSWORD_MESSAGE } from '../engine/fileMessages';
+import { FAILURES, STATUS_WORDS, WORKING_HEADING, type CountedStatus, type Failure } from './words';
 
 // What one Worksheet build needs besides the Source PDF's bytes.
 export interface BuildRequest {
@@ -34,16 +34,6 @@ export interface WorkspaceDeps {
 // Where a paper is in its batch: still queued, being built, or one of the four outcomes.
 export type RowStatus = 'waiting' | 'working' | 'ready' | 'ready-with-warnings' | 'to-check' | 'cant-open';
 
-// The outcomes a finished paper is counted under in the batch header.
-export type CountedStatus = 'ready' | 'to-check' | 'cant-open';
-
-// The words for each counted status, after a number ("3 to check") and as a heading.
-export const STATUS_WORDS: Record<CountedStatus, { count: string; heading: string }> = {
-  ready: { count: 'ready', heading: 'Ready' },
-  'to-check': { count: 'to check', heading: 'To check' },
-  'cant-open': { count: 'can’t open', heading: 'Can’t open' },
-};
-
 export interface Row {
   // Stays the same while the row is in the batch, whatever its position.
   id: number;
@@ -53,8 +43,18 @@ export interface Row {
   edits: ReviewOverrides;
   rebuilding: boolean;
   status: RowStatus;
+  // Why the paper has no Worksheet, once it is finished; null while it works or when it is ready.
+  failure: Failure | null;
   // One short line about the paper: what was found, or what went wrong.
   note: string;
+}
+
+// Papers listed together under one heading in the batch list.
+export interface RowGroup {
+  status: CountedStatus | 'working';
+  heading: string;
+  // Indexes into rows, in batch order.
+  rows: number[];
 }
 
 export interface Progress {
@@ -95,15 +95,22 @@ export interface WorkspaceState {
   // Null when no batch is working.
   progress: Progress | null;
   counts: Record<CountedStatus, number>;
+  // The batch list's order: papers to check, files that can't open, ready papers, then any still working.
+  groups: RowGroup[];
   selection: Selection;
   download: DownloadPlan;
   // A plain message refusing the last files added, or null.
   refusal: string | null;
   // True when any paper has edits made in the editor.
   hasEdits: boolean;
+  // The paper just removed from the batch, while Undo can still bring it back.
+  removed: { name: string } | null;
 }
 
 type Listener = (state: WorkspaceState) => void;
+
+// How long Undo is offered after a paper is removed from the batch.
+export const UNDO_MS = 6000;
 
 const NOTHING_SELECTED: Selection = { paper: null, question: null, view: 'worksheet' };
 
@@ -124,6 +131,7 @@ export class Workspace {
   #refusal: string | null = null;
   #zipping = false;
   #zipFailed = false;
+  #removed: { row: Row; index: number; left: number; since: number; timer?: ReturnType<typeof setTimeout> } | null = null;
   #state: WorkspaceState;
 
   constructor(deps: WorkspaceDeps) {
@@ -160,7 +168,10 @@ export class Workspace {
     this.#refusal = checkBatchSize([...this.#rows.map((r) => r.source), ...files]);
     if (this.#refusal) return this.#changed();
 
-    if (this.#rows.length === 0) this.#used = { ruleSet: this.#ruleSet, options: { ...this.#options } };
+    if (this.#rows.length === 0) {
+      this.#forgetRemoved();
+      this.#used = { ruleSet: this.#ruleSet, options: { ...this.#options } };
+    }
     const { ruleSet, options } = this.#used!;
     const first = this.#rows.length;
     const added = files.map((source) => this.#newRow(source));
@@ -189,6 +200,7 @@ export class Workspace {
     if (!this.#run) return;
     this.#run.abort.abort();
     this.#run = null;
+    this.#forgetRemoved();
     this.#rows = [];
     this.#used = null;
     this.#opened = false;
@@ -202,6 +214,71 @@ export class Workspace {
     if (!row || row.status === 'waiting' || row.status === 'working') return;
     this.#open(paper);
     this.#changed();
+  }
+
+  // Takes a finished paper off the list, leaving the file on the device, and offers Undo for a few seconds.
+  remove(paper: number): void {
+    const row = this.#rows[paper];
+    if (!row || row.status === 'waiting' || row.status === 'working') return;
+    this.#forgetRemoved();
+    // The paper to open instead, when the removed one is open: the next one down the list, else the one above.
+    const wasOpen = this.#selection.paper === paper;
+    const listed = groupRows(this.#rows).flatMap((group) => group.rows);
+    const at = listed.indexOf(paper);
+    const open = wasOpen ? (listed[at + 1] ?? listed[at - 1]) : this.#selection.paper;
+    const openRow = open === null || open === undefined ? null : this.#rows[open];
+    this.#rows = this.#rows.filter((r) => r.id !== row.id);
+    this.#removed = { row, index: paper, left: UNDO_MS, since: 0 };
+    this.#startUndoClock();
+    if (this.#rows.length === 0) {
+      this.#opened = false;
+      this.#selection = NOTHING_SELECTED;
+    } else if (openRow) {
+      const index = this.#rows.indexOf(openRow);
+      this.#selection = wasOpen ? { ...NOTHING_SELECTED, paper: index } : { ...this.#selection, paper: index };
+    }
+    this.#changed();
+  }
+
+  // Puts the paper removed last back where it was, and opens it.
+  undo(): void {
+    const removed = this.#removed;
+    if (!removed) return;
+    this.#forgetRemoved();
+    const index = Math.min(removed.index, this.#rows.length);
+    this.#rows = [...this.#rows.slice(0, index), removed.row, ...this.#rows.slice(index)];
+    this.#open(index);
+    this.#changed();
+  }
+
+  // Stops the Undo clock while the student hovers or focuses it.
+  pauseUndo(): void {
+    const removed = this.#removed;
+    if (!removed?.timer) return;
+    clearTimeout(removed.timer);
+    removed.timer = undefined;
+    removed.left -= Date.now() - removed.since;
+  }
+
+  resumeUndo(): void {
+    if (this.#removed && !this.#removed.timer) this.#startUndoClock();
+  }
+
+  // Ends the offer of Undo now.
+  dismissUndo(): void {
+    this.#forgetRemoved();
+    this.#changed();
+  }
+
+  #startUndoClock(): void {
+    const removed = this.#removed!;
+    removed.since = Date.now();
+    removed.timer = setTimeout(() => this.dismissUndo(), removed.left);
+  }
+
+  #forgetRemoved(): void {
+    clearTimeout(this.#removed?.timer);
+    this.#removed = null;
   }
 
   selectQuestion(question: string | null): void {
@@ -223,6 +300,19 @@ export class Workspace {
     this.#updateRow(row.id, { edits, rebuilding: true });
     const item = await buildItem(row.source, (bytes) => this.#deps.build(bytes, { ruleSet, options, edits, plan }));
     if (!this.#rows.some((r) => r.id === row.id)) return;
+    this.#updateRow(row.id, { ...finished(item), rebuilding: false });
+  }
+
+  // Builds a new copy of a paper's file in its place, such as the unlocked copy of a password-protected PDF.
+  async replace(paper: number, source: BatchSource): Promise<void> {
+    const row = this.#rows[paper];
+    if (!row || !this.#used || row.rebuilding) return;
+    this.#refusal = checkBatchSize([...this.#rows.filter((r) => r !== row).map((r) => r.source), source]);
+    if (this.#refusal) return this.#changed();
+    const { ruleSet, options } = this.#used;
+    const fresh = { name: source.name, source, item: null, edits: {}, failure: null };
+    this.#updateRow(row.id, { ...fresh, status: 'working', note: 'Working…', rebuilding: true });
+    const item = await buildItem(source, (bytes) => this.#deps.build(bytes, { ruleSet, options, edits: {} }));
     this.#updateRow(row.id, { ...finished(item), rebuilding: false });
   }
 
@@ -251,6 +341,13 @@ export class Workspace {
     if (row && included(row) && !row.rebuilding) this.#savePdf(row.item!);
   }
 
+  // Saves every included Worksheet as its own PDF, for when the ZIP couldn't be made.
+  downloadSeparately(): void {
+    if (this.#state.download.disabledReason) return;
+    for (const row of this.#rows.filter(included)) this.#savePdf(row.item!);
+    this.dismissDownloadError();
+  }
+
   dismissDownloadError(): void {
     this.#zipFailed = false;
     this.#changed();
@@ -261,7 +358,7 @@ export class Workspace {
   }
 
   #newRow(source: BatchSource): Row {
-    return { id: this.#nextId++, name: source.name, source, item: null, edits: {}, rebuilding: false, status: 'waiting', note: 'Waiting' };
+    return { id: this.#nextId++, name: source.name, source, item: null, edits: {}, rebuilding: false, status: 'waiting', failure: null, note: 'Waiting' };
   }
 
   #open(paper: number): void {
@@ -294,10 +391,12 @@ export class Workspace {
       rows,
       progress: run ? { done: run.done, total: run.total } : null,
       counts,
+      groups: groupRows(rows),
       selection: this.#selection,
       download: this.#downloadPlan(counts),
       refusal: this.#refusal,
       hasEdits: rows.some((r) => hasEdits(r.edits)),
+      removed: this.#removed && { name: this.#removed.row.name },
     };
   }
 
@@ -325,38 +424,40 @@ export class Workspace {
 }
 
 function finished(item: BatchItem): Partial<Row> {
-  const status = statusOf(item);
-  return { item, status, note: noteFor(item, status) };
+  const failure = failureOf(item);
+  if (failure) return { item, failure, status: FAILURES[failure].status, note: FAILURES[failure].reason };
+  const plan = item.plan!;
+  const parts = [plural(plan.questions.filter((q) => !q.discarded).length, 'question', 'questions')];
+  if (plan.warnings.length) parts.push(plural(plan.warnings.length, 'warning', 'warnings'));
+  return { item, failure: null, status: plan.warnings.length ? 'ready-with-warnings' : 'ready', note: parts.join(' · ') };
 }
 
-function statusOf(item: BatchItem): RowStatus {
+function failureOf(item: BatchItem): Failure | null {
   const plan = item.plan;
-  if (item.error || !plan || plan.status === 'invalid') return 'cant-open';
-  if (plan.status === 'unreadable' || plan.status === 'no-questions') return 'to-check';
-  if (!item.worksheetPdf) return 'cant-open';
-  return plan.warnings.length ? 'ready-with-warnings' : 'ready';
+  if (item.error || !plan) return 'unknown';
+  if (plan.status === 'invalid') return plan.invalidReason ?? 'unknown';
+  if (plan.status === 'unreadable') return 'scanned';
+  if (plan.status === 'no-questions') return 'no-questions';
+  return item.worksheetPdf ? null : 'unknown';
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-function noteFor(item: BatchItem, status: RowStatus): string {
-  const plan = item.plan;
-  if (status === 'to-check') return plan!.status === 'unreadable' ? 'Scanned, so no text to read' : 'No questions found';
-  if (status === 'cant-open') {
-    if (plan?.message === PASSWORD_MESSAGE) return 'Password-protected';
-    if (plan?.message === DAMAGED_MESSAGE) return 'File is damaged';
-    if (plan?.message === NOT_PDF_MESSAGE) return 'Not a PDF';
-    return 'Margin can’t open this file';
-  }
-  const parts = [plural(plan!.questions.filter((q) => !q.discarded).length, 'question', 'questions')];
-  if (plan!.warnings.length) parts.push(plural(plan!.warnings.length, 'warning', 'warnings'));
-  return parts.join(' · ');
-}
 
 function countedStatus(status: RowStatus): CountedStatus | null {
   if (status === 'ready' || status === 'ready-with-warnings') return 'ready';
   if (status === 'to-check' || status === 'cant-open') return status;
   return null;
+}
+
+function groupRows(rows: readonly Row[]): RowGroup[] {
+  const order = ['to-check', 'cant-open', 'ready', 'working'] as const;
+  return order
+    .map((status) => ({
+      status,
+      heading: status === 'working' ? WORKING_HEADING : STATUS_WORDS[status].heading,
+      rows: rows.flatMap((row, i) => ((countedStatus(row.status) ?? 'working') === status ? [i] : [])),
+    }))
+    .filter((group) => group.rows.length > 0);
 }
 
 function included(row: Row): boolean {
