@@ -60,3 +60,10 @@ test.describe('with reduced motion', () => {
     expect(running).toBe(0);
   });
 });
+
+test('a link to a section of the landing page stays on it', async ({ page, baseURL }) => {
+  await page.goto('/#how-it-works');
+
+  await expect(page).toHaveURL(`${baseURL}/#how-it-works`);
+  await expect(page.getByRole('link', { name: 'Open Margin' })).toHaveAttribute('href', '/app');
+});
