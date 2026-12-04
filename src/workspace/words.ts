@@ -14,7 +14,7 @@ export const STATUS_WORDS: Record<CountedStatus, { count: string; heading: strin
 export const WORKING_HEADING = 'Working';
 
 // Why Margin couldn't make a Worksheet from a paper.
-export type Failure = 'scanned' | 'no-questions' | 'password' | 'damaged' | 'not-pdf' | 'unknown';
+export type Failure = 'unreadable' | 'no-questions' | 'password' | 'damaged' | 'not-pdf' | 'unknown';
 
 // What a failure card's buttons do: mark questions by hand, add a new copy of the file,
 // pick another rule set, or take the paper off the list.
@@ -35,7 +35,7 @@ export interface FailureWords {
 const REMOVE = { action: 'remove', label: 'Remove from batch' } as const;
 
 export const FAILURES: Record<Failure, FailureWords> = {
-  scanned: {
+  unreadable: {
     status: 'to-check',
     reason: 'Scanned, so no text to read',
     fix: 'Mark them in the editor',

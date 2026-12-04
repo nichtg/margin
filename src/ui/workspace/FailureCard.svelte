@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FAILURES, type FailureAction, type Row } from '../../workspace';
+  import { FAILURES, type Failure, type FailureAction, type Row } from '../../workspace';
   import Icon, { type IconName } from '../Icon.svelte';
   import FileName from './FileName.svelte';
   import SourcePages from './SourcePages.svelte';
@@ -23,7 +23,7 @@
   const pageCount = $derived(row.item?.plan?.pageCount ?? 0);
   const actions = $derived([words.primary, ...words.others].filter((a) => on[a.action]));
 
-  const badges: Partial<Record<string, IconName>> = { scanned: 'scan', 'no-questions': 'search', password: 'lock' };
+  const badges: Partial<Record<Failure, IconName>> = { unreadable: 'scan', 'no-questions': 'search', password: 'lock' };
   const actionIcons: Partial<Record<FailureAction, IconName>> = { mark: 'edit', replace: 'file-plus' };
 
   const others = $derived(readyCount === 1 ? 'the other paper is' : `the other ${readyCount} papers are`);
@@ -114,7 +114,7 @@
       repeating-linear-gradient(to bottom, var(--line-strong) 0 2px, transparent 2px 8px) 10px 14px / 36px 34px no-repeat,
       var(--paper);
   }
-  .front.scanned {
+  .front.unreadable {
     background:
       repeating-linear-gradient(to bottom, var(--muted) 0 2px, transparent 2px 8px) 10px 14px / 36px 34px no-repeat,
       var(--sunken);

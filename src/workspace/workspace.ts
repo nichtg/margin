@@ -561,7 +561,7 @@ function failureOf(item: BatchItem): Failure | null {
   if (plan.status === 'invalid') return plan.invalidReason ?? 'unknown';
   // Questions marked by hand make a Worksheet even where Margin found none.
   if (item.worksheetPdf) return null;
-  if (plan.status === 'unreadable') return 'scanned';
+  if (plan.status === 'unreadable') return 'unreadable';
   if (plan.status === 'no-questions') return 'no-questions';
   return 'unknown';
 }

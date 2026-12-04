@@ -190,7 +190,7 @@ describe('Workspace: statuses and counts', () => {
     expect(current().rows.map((r) => [r.status, r.failure, r.note])).toEqual([
       ['ready', null, '2 questions'],
       ['ready-with-warnings', null, '3 questions · 1 warning'],
-      ['to-check', 'scanned', 'Scanned, so no text to read'],
+      ['to-check', 'unreadable', 'Scanned, so no text to read'],
       ['to-check', 'no-questions', 'No questions found'],
       ['cant-open', 'password', 'Password-protected'],
       ['cant-open', 'damaged', 'File is damaged'],
