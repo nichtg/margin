@@ -58,12 +58,18 @@ Goal (user's words): a clean, minimal UI with a great experience for the end use
 | Q34 | `/` with `#rule-set=…` does `location.replace('/app#rule-set=…')` before rendering; other fragments stay on the landing. `/app` shows the existing import as a **dialog** over the empty workspace (Save my copy / Cancel; Keep both / Replace mine on name clash). Adds a UI test for the load path. |
 | Q35 | Batch list header **"28 ready · 2 errors"** (user's wording). Failed rows: short reason plus next action ("Mark them in the Editor" for no-questions and Unreadable; a one-line fix for encrypted or damaged). Download all takes only ready Worksheets, with the count in its label. ZIP failure: plain message plus Try again, never raw `e.message`. **Failure messages must be well designed** (prototype them). |
 | Q36 | Phones can **pick, import (incl. Share Links) and share** Rule Sets; **editing needs tablet/desktop**, and the Edit entry says so in one line. |
+| Q31 | **A mixed with C** (2026-12-04): A's set-up card flow and full-window Rule Set mode, but the Rule Set preview can run on **the built-in sample paper or the student's own PDF**, as C allows. Details in Q31b. |
+| Q37 | **(b)** one quiet privacy line under the drop zone. Wording follows Q29b. |
+| Q38 | **Don't capitalise "editor"** in user-facing copy ("Mark them in the editor"); sentence case everywhere (Q27). Docs and code keep **Editor**. |
+| Q39 | **Rules accepted**: red only for files Margin can't open (damaged, password-protected); amber for papers that need the student (scan, no questions found); papers with warnings stay under Ready with an amber dot. **"Need you" rejected**; the term is open in Q39b. Replaces the Q35 header wording. |
+| Q40 | **Graphite theme confirmed**; the current design looks good to the user, but sign-off waits for review 5. |
+
 ## Resume here (paused 2026-12-03)
 
 **To pick up, type:**
 
 ```
-/grill-with-docs continue from DECISIONS.md. Re-ask the open questions in "Open frontier (round 6)" verbatim with their recommendations, report the latest prototype review verdict from "Prototype polish loop", and keep all prototyping in subagents.
+/grill-with-docs continue from DECISIONS.md. Re-ask the open questions in "Open frontier" verbatim with their recommendations, report the latest prototype review verdict from "Prototype polish loop", and keep all prototyping in subagents.
 ```
 
 If the old session is still open and near its context limit, run this first:
@@ -93,7 +99,7 @@ Each round is: a subagent fixes the issues, then a **fresh** reviewer subagent (
   2. The workspace uses three status vocabularies; see Q39.
 
   The rest is minor, and it judges option C too heavy (ship A or B).
-- **Next round (round 8), not started; it waits for the user's answer to Q39:** fix the 2 majors from `prototype-reviews/review-round7.md`, plus the cheap minors. Then run review 5. If review 5 finds no majors, the prototype is signed off and the remaining minors go into the build issues.
+- **Round 8, launched 2026-12-04** (term placeholder "to check" pending Q39b; Q31b built per recommendation so the user can see it). Review 5 waits for Q29b/Q39b wording: fix the 2 majors from `prototype-reviews/review-round7.md`, plus the cheap minors. Then run review 5. If review 5 finds no majors, the prototype is signed off and the remaining minors go into the build issues.
 - **Stop rule:** a review with no blockers and no majors counts as signed off, and its remaining minor items go on the build issues. This stops reviewers from finding fresh nitpicks forever.
 - Review texts: `prototype-reviews/review-roundN.md` on this branch. Each file is the review **of** round N. Backup of the uncommitted GLOSSARY.md edit: `prototype-reviews/glossary-for-master.patch`. Apply it on master with `git apply` if the working-tree copy is lost.
 - Screenshot scripts: `prototype-reviews/shots/`. Copy them to a scratch folder, then run `npm i playwright && npx playwright install chromium` and `node shootN.mjs <outdir>` with the dev server on :5178. Never add Playwright to package.json.
@@ -105,31 +111,20 @@ Override decisions the agent made while applying reviews (the user can reverse t
 - The menu item "Copy" becomes **"Duplicate"** (a wording change to Q32), because it sat next to "Copy share link".
 - Batch rows keep "Mark them in the Editor" (Q35). The button inside the Editor says "Mark questions".
 
-## Open frontier (round 6): asked, awaiting the user's answers
+## Open frontier (round 7): asked 2026-12-04, awaiting the user's answers
 
-Re-ask these verbatim, with their recommendations.
+Re-ask these with their recommendations. (Round 6's Q29b, Q31, Q37, Q38, Q39 are answered; see Settled and below.)
 
-- **Q29b Privacy wording.** The user wants "we don't store your PDFs" or a "serverless" framing.
-  - The agent's pushback: "we don't store" undersells the truth (the PDFs are never even sent). "Serverless" in industry means code running on cloud servers, the very ones that do process uploads, and Cloudflare does serve the page.
-  - ➡️ Recommend: **"Your PDFs never leave your device, so there's nothing for us to store."** Subline: "Margin runs in your browser · No account · Free".
-  - ➡️ FAQ answer to "Do my files get uploaded?": "No. When you drop a PDF, your browser reads it right there. It's never sent to us or anyone else, so we couldn't store it if we wanted to."
-- **Q31 Choosing a Rule Set before dropping.** The user likes today's "pick the Rule Set, then drop" flow, and a workspace-only editor would leave the drop page empty. All three variants are in the prototype (`page=empty&flow=A|B|C`, and `page=rules&flow=A|B`):
-  - **A, set-up card:** three steps (Rule Set chip with a summary, Working Space, drop). Edit opens a full-window Rule Set mode whose preview uses a sample paper.
-  - **B, drop page plus drawer:** a drop zone with the chip above it. Edit opens a drawer about 60–80% wide.
-  - **C, today's layout restyled:** the editor is always visible on the left.
-  - Opinions: the builder preferred **A**, because Working Space can be set before the drop and the preview gets real room. Review 2 preferred **B** (one decision, one action) and called A long and C backwards. Review 3 praised A's live preview.
-  - ➡️ Agent's recommendation: **A**. The user hasn't viewed the variants yet.
-- **Q37 Privacy note in the tool.** This follows Q29b; the user doubts the tool needs one at all. ADR 0002 only says "the privacy statement on the main page", which the landing page satisfies.
-  - The options: (a) none; (b) one quiet line under the drop zone in the empty state; (c) a lock badge in the top bar with a popover.
-  - ➡️ Recommend: **(b)**. It appears at the moment of handing over files, and it reaches students who arrive by Share Link and skip the landing page.
-- **Q39 Paper status wording (raised by review 4, revisits Q35).** The workspace currently says "N errors" in red. Its section heading is "Needs you". Scans and no-questions papers get red dots even though they aren't broken; they only need the student to mark questions. The reviewer wants one model.
-  - ➡️ Recommend: header **"28 ready · 6 need you"**.
-  - ➡️ Red is kept for files Margin can't open (damaged, password-protected).
-  - ➡️ Amber or neutral is used for papers that need the student (scan, no questions found).
-  - ➡️ Papers with warnings stay under "Ready" with an amber dot.
-  - This replaces the user's Q35 wording "28 ready · 2 errors", so it needs the user's yes.
-- **Q38 Capitalising "Editor".**
-  - ➡️ Recommend: capitalise **Editor** as a screen name ("Mark them in the Editor"). Everything else stays in sentence case (Q27).
+- **Q29b (second pass) Privacy headline.** The user rejected "Your PDFs never leave your device": students feel they are uploading, so it confuses. Wanted: non-technical, says we never receive their PDFs. Options offered: see the chat of 2026-12-04, repeated here:
+  1. "We never see your papers." Sub: "Margin works on them right in your browser, so they're never sent to us."
+  2. "Your PDFs are never sent to us."
+  3. "Your papers stay with you. We never get a copy."
+  4. "Private by design: we never receive your PDFs."
+  5. "Only you see your papers."
+  - ➡️ Recommend **1** for the landing headline, and **2** as the quiet tool line (Q37) and the FAQ opener.
+- **Q31b How A+C works.** ➡️ Recommend: Rule Set mode's preview has a two-way switch "Sample paper / Your paper". "Your paper" picks a PDF from the current Batch, or "Choose a PDF…" before any drop (that PDF is not added to the Batch). Opening Edit from the workspace starts on the selected paper. The preview re-runs as rules change, as today.
+- **Q39b The status term.** Options: "to check", "need attention", "need a look", "incomplete", "to mark" (avoid: students read "mark" as grading).
+  - ➡️ Recommend splitting by colour: **"28 ready · 4 to check · 2 can't open"** (amber "to check", red "can't open"). "Checking" already means opening papers in the editor (GLOSSARY.md).
 
 Not yet reached:
 - final landing copy (the hero headline and the FAQ answers)
