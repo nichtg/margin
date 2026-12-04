@@ -105,12 +105,28 @@ export interface WorkspaceState {
   hasEdits: boolean;
   // The paper just removed from the batch, while Undo can still bring it back.
   removed: { name: string } | null;
+  // How many worksheets are being rebuilt after a settings change or edits.
+  rebuilding: number;
 }
 
 type Listener = (state: WorkspaceState) => void;
 
 // How long Undo is offered after a paper is removed from the batch.
 export const UNDO_MS = 6000;
+
+// The rule set and settings a batch is built with.
+interface Settings {
+  ruleSet: RuleSet;
+  options: WorksheetOptions;
+}
+
+interface BatchRun {
+  abort: AbortController;
+  done: number;
+  total: number;
+  // The settings of the paper now being built.
+  building: Settings | null;
+}
 
 const NOTHING_SELECTED: Selection = { paper: null, question: null, view: 'worksheet' };
 
@@ -123,9 +139,12 @@ export class Workspace {
   #nextId = 1;
   #ruleSet: RuleSet;
   #options: WorksheetOptions;
-  // The rule set and settings the current batch was built with.
-  #used: { ruleSet: RuleSet; options: WorksheetOptions } | null = null;
-  #run: { abort: AbortController; done: number; total: number } | null = null;
+  // The rule set and settings the current batch is built with; replaced, never changed, on each change.
+  #used: Settings | null = null;
+  // The settings each row's worksheet was last built with, so a stale one can be rebuilt.
+  #builtWith = new Map<number, Settings>();
+  #rebuildLoop = false;
+  #run: BatchRun | null = null;
   #opened = false;
   #selection: Selection = NOTHING_SELECTED;
   #refusal: string | null = null;
@@ -157,8 +176,14 @@ export class Workspace {
     this.#changed();
   }
 
+  // Changes the working space settings; once papers are in, every worksheet rebuilds with them.
   setOptions(options: WorksheetOptions): void {
+    if (sameOptions(options, this.#options)) return;
     this.#options = { ...options };
+    if (this.#used) {
+      this.#used = { ...this.#used, options: { ...options } };
+      void this.#rebuildStale();
+    }
     this.#changed();
   }
 
@@ -172,20 +197,24 @@ export class Workspace {
       this.#forgetRemoved();
       this.#used = { ruleSet: this.#ruleSet, options: { ...this.#options } };
     }
-    const { ruleSet, options } = this.#used!;
     const first = this.#rows.length;
     const added = files.map((source) => this.#newRow(source));
     this.#rows = [...this.#rows, ...added];
-    const run = { abort: new AbortController(), done: 0, total: added.length };
+    const run: BatchRun = { abort: new AbortController(), done: 0, total: added.length, building: null };
     this.#run = run;
     this.#zipFailed = false;
     this.#changed();
 
-    await runBatch(files, (bytes) => this.#deps.build(bytes, { ruleSet, options, edits: {} }), {
+    const build = (bytes: Uint8Array) => {
+      run.building = this.#used!;
+      return this.#deps.build(bytes, { ...run.building, edits: {} });
+    };
+    await runBatch(files, build, {
       signal: run.abort.signal,
       onProgress: ({ current }) => this.#updateRow(added[current - 1].id, { status: 'working', note: 'Working…' }),
       onItem: (item, index) => {
         run.done++;
+        this.#builtWith.set(added[index].id, run.building!);
         this.#updateRow(added[index].id, finished(item));
       },
     });
@@ -193,6 +222,7 @@ export class Workspace {
     this.#run = null;
     if (!this.#opened) this.#open(first);
     this.#changed();
+    void this.#rebuildStale();
   }
 
   // Stops the batch that is working and goes back to the set-up card.
@@ -203,6 +233,7 @@ export class Workspace {
     this.#forgetRemoved();
     this.#rows = [];
     this.#used = null;
+    this.#builtWith.clear();
     this.#opened = false;
     this.#selection = NOTHING_SELECTED;
     this.#changed();
@@ -249,6 +280,7 @@ export class Workspace {
     this.#rows = [...this.#rows.slice(0, index), removed.row, ...this.#rows.slice(index)];
     this.#open(index);
     this.#changed();
+    void this.#rebuildStale();
   }
 
   // Stops the Undo clock while the student hovers or focuses it.
@@ -295,11 +327,12 @@ export class Workspace {
   async applyEdits(paper: number, edits: ReviewOverrides): Promise<void> {
     const row = this.#rows[paper];
     if (!row || !this.#used || row.rebuilding) return;
-    const { ruleSet, options } = this.#used;
+    const used = this.#used;
     const plan = row.item?.plan ?? undefined;
     this.#updateRow(row.id, { edits, rebuilding: true });
-    const item = await buildItem(row.source, (bytes) => this.#deps.build(bytes, { ruleSet, options, edits, plan }));
+    const item = await buildItem(row.source, (bytes) => this.#deps.build(bytes, { ...used, edits, plan }));
     if (!this.#rows.some((r) => r.id === row.id)) return;
+    this.#builtWith.set(row.id, used);
     this.#updateRow(row.id, { ...finished(item), rebuilding: false });
   }
 
@@ -309,11 +342,35 @@ export class Workspace {
     if (!row || !this.#used || row.rebuilding) return;
     this.#refusal = checkBatchSize([...this.#rows.filter((r) => r !== row).map((r) => r.source), source]);
     if (this.#refusal) return this.#changed();
-    const { ruleSet, options } = this.#used;
+    const used = this.#used;
     const fresh = { name: source.name, source, item: null, edits: {}, failure: null };
     this.#updateRow(row.id, { ...fresh, status: 'working', note: 'Working…', rebuilding: true });
-    const item = await buildItem(source, (bytes) => this.#deps.build(bytes, { ruleSet, options, edits: {} }));
+    const item = await buildItem(source, (bytes) => this.#deps.build(bytes, { ...used, edits: {} }));
+    if (!this.#rows.some((r) => r.id === row.id)) return;
+    this.#builtWith.set(row.id, used);
     this.#updateRow(row.id, { ...finished(item), rebuilding: false });
+    void this.#rebuildStale();
+  }
+
+  // Rebuilds, one at a time and from their plans, the worksheets built with older settings.
+  // A change made meanwhile leaves the row stale again, so the loop picks it up once more.
+  async #rebuildStale(): Promise<void> {
+    const stale = (r: Row) => included(r) && this.#builtWith.get(r.id) !== this.#used;
+    if (this.#rows.some(stale)) {
+      this.#rows = this.#rows.map((r) => (stale(r) ? { ...r, rebuilding: true } : r));
+      this.#changed();
+    }
+    if (this.#rebuildLoop) return;
+    this.#rebuildLoop = true;
+    for (let row = this.#rows.find(stale); row; row = this.#rows.find(stale)) {
+      const used = this.#used!;
+      const { edits, item } = row;
+      const rebuilt = await buildItem(row.source, (bytes) => this.#deps.build(bytes, { ...used, edits, plan: item!.plan ?? undefined }));
+      if (!this.#rows.some((r) => r.id === row!.id)) continue;
+      this.#builtWith.set(row.id, used);
+      this.#updateRow(row.id, { ...finished(rebuilt), rebuilding: used !== this.#used });
+    }
+    this.#rebuildLoop = false;
   }
 
   // Saves every included Worksheet: one paper as its PDF, more as a ZIP.
@@ -397,6 +454,7 @@ export class Workspace {
       refusal: this.#refusal,
       hasEdits: rows.some((r) => hasEdits(r.edits)),
       removed: this.#removed && { name: this.#removed.row.name },
+      rebuilding: rows.filter((r) => r.rebuilding).length,
     };
   }
 
@@ -421,6 +479,10 @@ export class Workspace {
     if (includedCount === 0) return 'No worksheets to download yet.';
     return null;
   }
+}
+
+function sameOptions(a: WorksheetOptions, b: WorksheetOptions): boolean {
+  return a.workingSpace === b.workingSpace && a.workingSpaceStyle === b.workingSpaceStyle && a.keepFrontMatter === b.keepFrontMatter;
 }
 
 function finished(item: BatchItem): Partial<Row> {

@@ -47,7 +47,7 @@ const noop = () => {};
 
 describe('the set-up card', () => {
   const html = render(SetupCard, {
-    props: { ruleSet: questionNRuleSet, options: defaultOptions, refusal: null, onfiles: noop },
+    props: { ruleSet: questionNRuleSet, options: defaultOptions, onoptions: noop, refusal: null, onfiles: noop },
   }).body;
   const text = visibleText(html);
 
@@ -64,7 +64,7 @@ describe('the set-up card', () => {
 
   it('shows a batch limit as a plain message', () => {
     const refused = render(SetupCard, {
-      props: { ruleSet: questionNRuleSet, options: defaultOptions, refusal: 'That’s 101 files.', onfiles: noop },
+      props: { ruleSet: questionNRuleSet, options: defaultOptions, onoptions: noop, refusal: 'That’s 101 files.', onfiles: noop },
     }).body;
     expect(visibleText(refused)).toContain('That’s 101 files.');
   });

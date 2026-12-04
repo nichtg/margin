@@ -354,8 +354,111 @@ details > summary {
   cursor: pointer;
 }
 
+/* Form controls shared by batch settings and, later, the rule set fields. */
+.f-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.f-label {
+  font: 500 13px/18px var(--font-ui);
+  color: var(--ink);
+}
+.f-help {
+  margin: 0;
+  font: 12px/17px var(--font-ui);
+  color: var(--muted);
+}
+/* Segmented control: a row of radios (or toggles) on one sunken track. */
+.f-seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 3px;
+  gap: 2px;
+  background: var(--sunken);
+  border-radius: var(--radius-sm);
+}
+.f-seg button {
+  min-height: 0;
+  height: 34px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: 500 13px/1 var(--font-ui);
+  box-shadow: none;
+  transition:
+    color var(--fast),
+    background-color var(--fast);
+}
+.f-seg button[aria-pressed='true'],
+.f-seg button[aria-checked='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: var(--e1);
+}
+.f-seg button:focus-visible {
+  /* Inset, so the ring stays inside its segment; the light inner ring shows on a selected segment too. */
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 4px var(--raised);
+}
+/* Off is a light track with a --control border (3:1) and thumb, so it never reads as disabled. */
+.f-switch {
+  flex: none;
+  width: 36px;
+  height: 20px;
+  padding: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1.5px var(--control);
+  box-sizing: border-box;
+  transition:
+    background-color var(--base),
+    box-shadow var(--base);
+}
+.f-switch::after {
+  content: '';
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--control);
+  transition:
+    transform var(--base) var(--ease-out),
+    background-color var(--base);
+}
+.f-switch.on {
+  background: var(--accent);
+  box-shadow: none;
+}
+.f-switch.on::after {
+  background: var(--paper);
+  box-shadow: var(--e1);
+  transform: translateX(16px);
+}
+@media (hover: hover) {
+  .f-seg button:hover:not(:disabled) {
+    border: 0;
+    color: var(--ink);
+    background: color-mix(in srgb, var(--line) 70%, transparent);
+    box-shadow: none;
+    transform: none;
+  }
+  .f-seg button[aria-checked='true']:hover:not(:disabled),
+  .f-seg button[aria-pressed='true']:hover:not(:disabled) {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+}
+
 /* Phones: every control is at least a 44px touch target. */
 @media (max-width: 40rem) {
+  .f-seg button {
+    height: 44px;
+  }
   button,
   .btn.small,
   input[type='text'],

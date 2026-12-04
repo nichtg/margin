@@ -355,7 +355,7 @@ describe('Workspace: remove from batch and undo', () => {
 });
 
 describe('Workspace: adding a new copy of a file that can’t open', () => {
-  it('builds the new copy in the same row, with the batch’s rule set, and keeps it open', async () => {
+  it('builds the new copy afresh in the same row, with the batch’s settings, and keeps it open', async () => {
     const gate = gatedBuild();
     const { workspace, current } = workspaceWith(gate);
     const running = workspace.add([paper('a.pdf'), paper('locked.pdf')]);
@@ -363,7 +363,6 @@ describe('Workspace: adding a new copy of a file that can’t open', () => {
     await gate.finish('locked.pdf', { plan: { ...okPlan(0), status: 'invalid', invalidReason: 'password' }, worksheetPdf: null });
     await running;
     workspace.open(1);
-    workspace.setOptions({ ...defaultOptions, workingSpace: 'full' });
 
     const replacing = workspace.replace(1, paper('unlocked.pdf'));
     expect(current().rows[1]).toMatchObject({ name: 'unlocked.pdf', status: 'working', failure: null });
@@ -541,21 +540,21 @@ describe('Workspace: batch limits', () => {
 });
 
 describe('Workspace: adding papers and edits', () => {
-  it('Add PDFs builds the new papers with the rule set and settings the batch started with', async () => {
+  it('Add PDFs builds the new papers with the rule set the batch started with', async () => {
     const gate = gatedBuild();
     const { workspace, current } = workspaceWith(gate);
     const first = workspace.add([paper('a.pdf')]);
     await gate.finish('a.pdf');
     await first;
 
-    workspace.setOptions({ ...defaultOptions, workingSpace: 'full' });
+    workspace.setRuleSet({ ...questionNRuleSet, name: 'Other' });
     const second = workspace.add([paper('b.pdf')]);
     expect(current().progress).toEqual({ done: 0, total: 1 });
     await gate.finish('b.pdf');
     await second;
 
     expect(current().rows.map((r) => r.status)).toEqual(['ready', 'ready']);
-    expect(gate.requests.map((r) => r.request.options.workingSpace)).toEqual(['half', 'half']);
+    expect(gate.requests.map((r) => r.request.ruleSet.name)).toEqual(['Question N', 'Question N']);
     expect(current().selection.paper).toBe(0);
   });
 
@@ -578,5 +577,120 @@ describe('Workspace: adding papers and edits', () => {
     expect(request.plan?.questions).toHaveLength(2);
     expect(current().rows[0]).toMatchObject({ rebuilding: false, note: '1 question' });
     expect(current().hasEdits).toBe(true);
+  });
+});
+
+describe('Workspace: batch settings', () => {
+  it('a settings change rebuilds each worksheet from its plan, and Download waits for it', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('a.pdf'), paper('b.pdf')]);
+    await gate.finish('a.pdf');
+    await gate.finish('b.pdf');
+    await running;
+
+    workspace.setOptions({ ...defaultOptions, workingSpace: 'page' });
+    expect(current().options.workingSpace).toBe('page');
+    expect(current().rebuilding).toBe(2);
+    expect(current().download.disabledReason).toBe('Download waits until the worksheets are rebuilt.');
+    await gate.finish('a.pdf');
+    expect(current().rebuilding).toBe(1);
+    await gate.finish('b.pdf');
+
+    expect(current().rebuilding).toBe(0);
+    expect(current().download.disabledReason).toBeNull();
+    const rebuilds = gate.requests.slice(2);
+    expect(rebuilds.map((r) => [r.name, r.request.options.workingSpace, r.request.plan?.questions.length])).toEqual([
+      ['a.pdf', 'page', 2],
+      ['b.pdf', 'page', 2],
+    ]);
+  });
+
+  it('a change during a rebuild builds the paper again with the newest settings', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('a.pdf')]);
+    await gate.finish('a.pdf');
+    await running;
+
+    workspace.setOptions({ ...defaultOptions, workingSpace: 'page' });
+    workspace.setOptions({ ...defaultOptions, workingSpace: 'quarter' });
+    await gate.finish('a.pdf');
+    expect(current().rebuilding).toBe(1);
+    await gate.finish('a.pdf');
+
+    expect(current().rebuilding).toBe(0);
+    expect(gate.requests.slice(1).map((r) => r.request.options.workingSpace)).toEqual(['page', 'quarter']);
+  });
+
+  it('a change while the batch works rebuilds the finished papers and builds the rest with it', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('a.pdf'), paper('b.pdf'), paper('c.pdf')]);
+    await gate.finish('a.pdf');
+
+    workspace.setOptions({ ...defaultOptions, workingSpace: 'page' });
+    await gate.finish('a.pdf');
+    await gate.finish('b.pdf');
+    await gate.finish('c.pdf');
+    await running;
+    await gate.finish('b.pdf');
+
+    const built = gate.requests.map((r) => [r.name, r.request.options.workingSpace, !!r.request.plan]);
+    expect(built).toEqual([
+      ['a.pdf', 'half', false],
+      ['b.pdf', 'half', false],
+      ['a.pdf', 'page', true],
+      ['c.pdf', 'page', false],
+      ['b.pdf', 'page', true],
+    ]);
+    expect(current().rebuilding).toBe(0);
+    expect(current().download.disabledReason).toBeNull();
+  });
+
+  it('keeps each paper’s edits and leaves papers without a worksheet alone', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('a.pdf'), paper('locked.pdf')]);
+    await gate.finish('a.pdf');
+    await gate.finish('locked.pdf', { plan: { ...okPlan(), status: 'invalid', invalidReason: 'password' }, worksheetPdf: null });
+    await running;
+    const edited = workspace.applyEdits(0, { discarded: ['2'] });
+    await gate.finish('a.pdf');
+    await edited;
+
+    workspace.setOptions({ ...defaultOptions, keepFrontMatter: false });
+    expect(current().rows.map((r) => r.rebuilding)).toEqual([true, false]);
+    await gate.finish('a.pdf');
+
+    const last = gate.requests.at(-1)!;
+    expect([last.name, last.request.edits, last.request.options.keepFrontMatter]).toEqual(['a.pdf', { discarded: ['2'] }, false]);
+    expect(gate.requests).toHaveLength(4);
+  });
+
+  it('before any drop, settings change only what the first batch is built with', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+
+    workspace.setOptions({ ...defaultOptions, workingSpaceStyle: 'grid' });
+    expect(gate.requests).toHaveLength(0);
+    expect(current().rebuilding).toBe(0);
+    void workspace.add([paper('a.pdf')]);
+    await gate.finish('a.pdf');
+
+    expect(gate.requests.map((r) => r.request.options.workingSpaceStyle)).toEqual(['grid']);
+  });
+
+  it('setting the same values again rebuilds nothing', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('a.pdf')]);
+    await gate.finish('a.pdf');
+    await running;
+
+    workspace.setOptions({ ...defaultOptions });
+
+    expect(current().rebuilding).toBe(0);
+    expect(gate.requests).toHaveLength(1);
   });
 });
