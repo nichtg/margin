@@ -18,3 +18,11 @@ The student's changes in the Editor are an `EditorEdits` value, a plain object k
 - A re-run with another Rule Set detects again and drops every edit, so ids never need to match across Rule Sets.
 - The workspace model treats a paper as stale when the edits it was last built with are not the ones it holds now, as it already does for settings. Edits made during a rebuild wait for it to finish, and the paper is then built once more with the newest edits.
 - Later edit kinds (moved boundaries, per-boundary Sub-part splits, promotions, hand-marked Questions) extend `QuestionEdit` or add lists of new Questions to `EditorEdits`. They must also be applied in `applyEditorEdits`, from `detected`.
+
+## Moved boundaries and added Questions
+
+- A Question's start and end are `PagePosition`s (`{ page, top }` in points). `QuestionEdit.start` and `QuestionEdit.end` replace what detection found, so a boundary can move onto another page.
+- A Question the student adds is an `AddedQuestion` in `EditorEdits.added`: its own id, number, label text, start and end, and optionally `from`, the Question it was cut from, whose kind and Sub-parts it takes within its range. A split sets the old Question's end and adds the second half; promoted labels and hand-marked Questions can use the same list.
+- Every build cuts each moved or added Question again from the Plan's layout (`PlanLayout.bands` holds each page's content band), keeps the Sub-parts whose markers fall inside, and orders all Questions by where they start. The Front Matter is whatever comes before the first Question as it now stands.
+- The boundary between two neighbouring Questions is shared: moving one's end moves the next one's start with it. Content after the last Question's end is left out of the Worksheet, as after an End Marker.
+- New ids are `e1`, `e2`, ... (`nextQuestionId`), counted over `EditorEdits.added`.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import type { Plan, PlannedQuestion } from '../../src/engine';
-import { editorOverlays, pageRange, questionWarnings, statusLine, zoomStep } from '../../src/ui/editor/editor';
+import { editorOverlays, nudge, pageRange, positionText, questionEdges, questionWarnings, splitPoint, statusLine, zoomStep } from '../../src/ui/editor/editor';
 import QuestionPanel from '../../src/ui/editor/QuestionPanel.svelte';
 
 const question = (number: string, change: Partial<PlannedQuestion> = {}): PlannedQuestion => ({
@@ -120,6 +120,35 @@ describe('the editor’s page view', () => {
     expect(zoomStep(100, -1)).toBe(90);
     expect(zoomStep(200, 1)).toBe(200);
     expect(zoomStep(50, -1)).toBe(50);
+  });
+});
+
+describe('moving and splitting on the page', () => {
+  const heights = [800, 600];
+
+  it('offers a handle at the start and the end of a question, named for it', () => {
+    const q = question('2', { regions: [{ page: 1, top: 500, bottom: 790 }, { page: 2, top: 40, bottom: 120 }] });
+
+    expect(questionEdges(q)).toEqual([
+      { edge: 'start', at: { page: 1, top: 500 }, label: 'Start of Question 2' },
+      { edge: 'end', at: { page: 2, top: 120 }, label: 'End of Question 2' },
+    ]);
+  });
+
+  it('nudges a position up or down, across a page break, and never off the paper', () => {
+    expect(nudge({ page: 1, top: 500 }, 8, heights)).toEqual({ page: 1, top: 508 });
+    expect(nudge({ page: 1, top: 796 }, 8, heights)).toEqual({ page: 2, top: 4 });
+    expect(nudge({ page: 2, top: 4 }, -8, heights)).toEqual({ page: 1, top: 796 });
+    expect(nudge({ page: 1, top: 4 }, -8, heights)).toEqual({ page: 1, top: 0 });
+    expect(nudge({ page: 2, top: 596 }, 8, heights)).toEqual({ page: 2, top: 600 });
+  });
+
+  it('says where a position is in words', () => {
+    expect(positionText({ page: 2, top: 150 }, heights)).toBe('Page 2, 25% down');
+  });
+
+  it('starts the split line halfway down the question’s first region', () => {
+    expect(splitPoint(question('1', { regions: [{ page: 1, top: 100, bottom: 300 }, { page: 2, top: 0, bottom: 50 }] }))).toEqual({ page: 1, top: 200 });
   });
 });
 

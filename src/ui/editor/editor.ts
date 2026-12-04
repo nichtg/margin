@@ -1,4 +1,5 @@
-import type { Plan, PlannedQuestion, QuestionId, RejectedReason } from '../../engine/types';
+import { endOf, startOf, type Edge } from '../../engine/boundaries';
+import type { PagePosition, Plan, PlannedQuestion, QuestionId, RejectedReason } from '../../engine/types';
 
 // Something drawn over a Source PDF page in the editor. `top` and `bottom` are fractions of the page height.
 export type EditorBox =
@@ -81,3 +82,35 @@ export const TOOLS: readonly { tool: Tool; icon: 'pointer' | 'move-v' | 'scissor
   { tool: 'move', icon: 'move-v', label: 'Move where a question starts or ends', key: 'M' },
   { tool: 'split', icon: 'scissors', label: 'Split here', key: 'S' },
 ];
+
+// A handle at a question's start or end, for the Move tool.
+export interface EdgeHandle {
+  edge: Edge;
+  at: PagePosition;
+  label: string;
+}
+
+// The two places a question can be moved from: where it starts and where it ends.
+export const questionEdges = (q: PlannedQuestion): EdgeHandle[] => [
+  { edge: 'start', at: startOf(q), label: `Start of ${q.labelText}` },
+  { edge: 'end', at: endOf(q), label: `End of ${q.labelText}` },
+];
+
+// `position` moved `by` points down (or up when negative), running on into the next or previous page.
+export function nudge(position: PagePosition, by: number, heights: number[]): PagePosition {
+  let { page, top } = position;
+  top += by;
+  while (top < 0 && page > 1) top += heights[--page - 1];
+  while (top > heights[page - 1] && page < heights.length) top -= heights[page++ - 1];
+  return { page, top: Math.min(Math.max(top, 0), heights[page - 1]) };
+}
+
+// "Page 2, 25% down", for screen readers.
+export const positionText = (position: PagePosition, heights: number[]) =>
+  `Page ${position.page}, ${Math.round((position.top / heights[position.page - 1]) * 100)}% down`;
+
+// Where the Split tool's line starts: halfway down the question's first region.
+export function splitPoint(q: PlannedQuestion): PagePosition {
+  const first = q.regions[0];
+  return { page: first.page, top: (first.top + first.bottom) / 2 };
+}

@@ -1,8 +1,9 @@
 <script lang="ts">
   import type { BatchSource } from '../../batch';
-  import type { Plan, QuestionId } from '../../engine/types';
+  import type { Edge } from '../../engine/boundaries';
+  import type { PagePosition, Plan, QuestionId } from '../../engine/types';
   import SourcePages from '../workspace/SourcePages.svelte';
-  import { editorOverlays } from './editor';
+  import { editorOverlays, nudge, positionText, questionEdges, splitPoint, type EdgeHandle, type Tool } from './editor';
 
   interface Props {
     // The Source PDF; read again here only to draw its pages.
@@ -12,9 +13,104 @@
     onselect: (id: QuestionId) => void;
     zoom: number;
     onpages?: (count: number) => void;
+    tool?: Tool;
+    // Moves where the selected question starts or ends; false when the move is refused.
+    onmove?: (id: QuestionId, edge: Edge, to: PagePosition) => boolean;
+    // Cuts the selected question in two at a point.
+    onsplit?: (id: QuestionId, at: PagePosition) => void;
   }
 
-  let { source, plan, selected, onselect, zoom, onpages }: Props = $props();
+  let { source, plan, selected, onselect, zoom, onpages, tool = 'select', onmove, onsplit }: Props = $props();
+
+  const question = $derived(plan.questions.find((q) => q.id === selected) ?? null);
+  const handles = $derived(tool === 'move' && question ? questionEdges(question) : []);
+
+  // Where a handle is while it is dragged or nudged, until the rebuilt plan puts it there.
+  let held = $state.raw<{ edge: Edge; at: PagePosition } | null>(null);
+  // Where the split line is, once it has moved from the middle of the question.
+  let cutAt = $state.raw<PagePosition | null>(null);
+  const splitLine = $derived(tool === 'split' && question ? (cutAt ?? splitPoint(question)) : null);
+
+  // A new plan, question or tool starts the handles afresh.
+  $effect(() => {
+    void [plan, selected, tool];
+    held = null;
+    cutAt = null;
+  });
+
+  const shownAt = (h: EdgeHandle) => (held?.edge === h.edge ? held.at : h.at);
+
+  // Points per arrow key press: about a line of text, or a tenth of a page with Shift.
+  const step = (e: KeyboardEvent) => (({ ArrowUp: -1, ArrowDown: 1 })[e.key] ?? 0) * (e.shiftKey ? 80 : 8);
+
+  // The position under the pointer: on the page it is over, or the nearest page edge in the gap between pages.
+  function positionUnder(event: MouseEvent, heights: number[]): PagePosition {
+    const pages = (event.currentTarget as HTMLElement).closest('.pages')?.querySelectorAll<HTMLElement>('[data-page]') ?? [];
+    let found: PagePosition = { page: 1, top: 0 };
+    for (const [i, el] of [...pages].entries()) {
+      const box = el.getBoundingClientRect();
+      if (event.clientY < box.top) break;
+      // Screen pixels down the page, scaled to points by the page's height in points.
+      found = { page: i + 1, top: (Math.min(event.clientY - box.top, box.height) / box.height) * heights[i] };
+    }
+    return found;
+  }
+
+  let dragging: Edge | null = null;
+
+  function startDrag(event: PointerEvent, edge: Edge) {
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    dragging = edge;
+    event.preventDefault();
+  }
+
+  function moveDrag(event: PointerEvent, heights: number[]) {
+    if (dragging) held = { edge: dragging, at: positionUnder(event, heights) };
+  }
+
+  function endDrag(edge: Edge) {
+    dragging = null;
+    if (held?.edge === edge) commit(edge, held.at);
+  }
+
+  function commit(edge: Edge, at: PagePosition) {
+    if (!question || !onmove?.(question.id, edge, at)) held = null;
+  }
+
+  function nudgeHandle(event: KeyboardEvent, h: EdgeHandle, heights: number[]) {
+    const by = step(event);
+    if (!by) return;
+    event.preventDefault();
+    const at = nudge(shownAt(h), by, heights);
+    held = { edge: h.edge, at };
+    commit(h.edge, at);
+  }
+
+  function splitKeys(event: KeyboardEvent, at: PagePosition, heights: number[]) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (question) onsplit?.(question.id, at);
+      return;
+    }
+    const by = step(event);
+    if (!by) return;
+    event.preventDefault();
+    cutAt = nudge(at, by, heights);
+  }
+
+  // With the Split tool, the line follows the pointer over the selected question.
+  function followPointer(event: PointerEvent, id: QuestionId, heights: number[]) {
+    if (tool === 'split' && id === selected) cutAt = positionUnder(event, heights);
+  }
+
+  // A click on the selected question with the Split tool cuts it there; any other click selects.
+  function pick(event: MouseEvent, id: QuestionId, heights: number[]) {
+    if (tool === 'split' && id === selected && event.detail > 0) onsplit?.(id, positionUnder(event, heights));
+    else onselect(id);
+  }
+
+  // A position as a percentage of the way through the paper, for a slider's value.
+  const through = (at: PagePosition, heights: number[]) => Math.round(((at.page - 1 + at.top / heights[at.page - 1]) / heights.length) * 100);
 
   const pct = (fraction: number) => `${fraction * 100}%`;
 </script>
@@ -33,7 +129,8 @@
         aria-label={box.label}
         aria-pressed={box.id === selected}
         tabindex={box.first ? 0 : -1}
-        onclick={() => onselect(box.id)}
+        onclick={(e) => pick(e, box.id, heights)}
+        onpointermove={(e) => followPointer(e, box.id, heights)}
       >
         <span class="tag" aria-hidden="true">{box.label}</span>
       </button>
@@ -45,6 +142,53 @@
       <div class="skipped" style:top={pct(box.top)} title={box.label} aria-hidden="true"></div>
     {/if}
   {/each}
+  {#each handles as h (h.edge)}
+    {@const at = shownAt(h)}
+    {#if at.page === page}
+      <div
+        class="line edge"
+        data-keep-selection
+        style:top={pct(at.top / heights[page - 1])}
+        role="slider"
+        tabindex="0"
+        aria-label={h.label}
+        aria-orientation="vertical"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={through(at, heights)}
+        aria-valuetext={positionText(at, heights)}
+        onpointerdown={(e) => startDrag(e, h.edge)}
+        onpointermove={(e) => moveDrag(e, heights)}
+        onpointerup={() => endDrag(h.edge)}
+        onpointercancel={() => ((dragging = null), (held = null))}
+        onkeydown={(e) => nudgeHandle(e, h, heights)}
+      >
+        <span class="grip" aria-hidden="true">{h.label}</span>
+      </div>
+    {/if}
+  {/each}
+  {#if question && splitLine?.page === page}
+    {@const at = splitLine}
+    <div
+      class="line cut"
+      data-keep-selection
+      style:top={pct(at.top / heights[page - 1])}
+      role="slider"
+      tabindex="0"
+      aria-label="Where to split {question.labelText}"
+      aria-keyshortcuts="Enter"
+      aria-orientation="vertical"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={through(at, heights)}
+      aria-valuetext={positionText(at, heights)}
+      onkeydown={(e) => splitKeys(e, at, heights)}
+      onpointermove={(e) => followPointer(e, question.id, heights)}
+      onclick={() => onsplit?.(question.id, at)}
+    >
+      <span class="grip" aria-hidden="true">Split here</span>
+    </div>
+  {/if}
 {/snippet}
 
 {#key source}
@@ -124,6 +268,39 @@
     left: auto;
     right: 0;
     background: var(--ok);
+  }
+  /* The selected question's start, end or split line: a 2px rule across a 24px band that is easy to grab. */
+  .line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 24px;
+    margin-top: -12px;
+    background: linear-gradient(var(--accent), var(--accent)) center / 100% 2px no-repeat;
+    z-index: 3;
+    touch-action: none;
+  }
+  .edge {
+    cursor: ns-resize;
+  }
+  .cut {
+    cursor: pointer;
+  }
+  .grip {
+    position: absolute;
+    right: 12px;
+    top: 0;
+    min-height: 0;
+    height: 24px;
+    margin: 0;
+    padding: 0 var(--space-1);
+    border: 0;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font: 500 12px/24px var(--font-ui);
+    white-space: nowrap;
+    box-shadow: var(--e1);
   }
   .skipped {
     position: absolute;

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Tooltip } from 'bits-ui';
-  import type { QuestionId } from '../../engine/types';
+  import type { Edge } from '../../engine/boundaries';
+  import type { PagePosition, QuestionId } from '../../engine/types';
   import type { FailureAction, Row, View } from '../../workspace';
   import EditorCanvas from '../editor/EditorCanvas.svelte';
   import { MAX_ZOOM, MIN_ZOOM, statusLine, TOOLS, zoomStep, type Tool } from '../editor/editor';
@@ -23,9 +24,12 @@
     ondownload: () => void;
     // The failure card's next steps; one left out is not offered.
     onfailure: Partial<Record<FailureAction, () => void>>;
+    // The Move and Split tools' edits; a move returns false when it is refused.
+    onmove?: (id: QuestionId, edge: Edge, to: PagePosition) => boolean;
+    onsplit?: (id: QuestionId, at: PagePosition) => void;
   }
 
-  let { row, view, question, ruleSetName, readyCount, onview, onselect, ondownload, onfailure }: Props = $props();
+  let { row, view, question, ruleSetName, readyCount, onview, onselect, ondownload, onfailure, onmove, onsplit }: Props = $props();
 
   const plan = $derived(row.item?.plan ?? null);
   const worksheet = $derived(row.item?.worksheetPdf ?? null);
@@ -81,9 +85,9 @@
     e.preventDefault();
   }
 
-  // A click on the canvas outside every question clears the selection.
+  // A click on the canvas outside every question and its handles clears the selection.
   function clear(e: MouseEvent) {
-    if (question !== null && e.target instanceof Element && !e.target.closest('.q')) onselect(null);
+    if (question !== null && e.target instanceof Element && !e.target.closest('.q, [data-keep-selection]')) onselect(null);
   }
 </script>
 
@@ -136,7 +140,7 @@
       <FailureCard {row} {ruleSetName} {readyCount} on={onfailure} />
     {:else if view === 'source' && plan && canEdit}
       <div class:dim={row.rebuilding}>
-        <EditorCanvas source={row.source} {plan} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} />
+        <EditorCanvas source={row.source} {plan} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} {tool} {onmove} {onsplit} />
       </div>
     {:else if worksheet}
       {#key worksheet}

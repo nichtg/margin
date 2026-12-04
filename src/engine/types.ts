@@ -43,6 +43,12 @@ export type QuestionNumber = string;
 // Detection numbers its Questions "d1", "d2"… in order; an edit that adds a Question brings its own id.
 export type QuestionId = string;
 
+// A point in the Source PDF: a 1-based page and a distance from its top, in points.
+export interface PagePosition {
+  page: number;
+  top: number;
+}
+
 // What the student changed about one Question in the editor; a field left out keeps what Margin found.
 export interface QuestionEdit {
   // Whether Working Space goes at each boundary between Sub-parts, in place of the Split Policy's choice.
@@ -50,12 +56,29 @@ export interface QuestionEdit {
   subPartSplits?: Record<number, boolean>;
   // Not a Question after all: its content joins the Question before it, or the Front Matter.
   discarded?: boolean;
+  // Where the Question starts or ends instead; either may be on another page.
+  start?: PagePosition;
+  end?: PagePosition;
+}
+
+// A Question the student added in the editor, holding the content from `start` up to `end`.
+export interface AddedQuestion {
+  // Chosen by the caller, never of the form detection uses ("d1", "d2"…).
+  id: QuestionId;
+  number: QuestionNumber;
+  labelText: string;
+  start: PagePosition;
+  end: PagePosition;
+  // The Question it was cut from, if any: it takes that Question's kind and Sub-parts in its range.
+  from?: QuestionId;
 }
 
 // The student's changes in the editor, made against the Plan, never against the Source PDF.
 // Every build applies them afresh to the detected Questions, so dropping an edit undoes it.
 export interface EditorEdits {
   questions?: Record<QuestionId, QuestionEdit>;
+  // Questions the student added, such as the second half of a split, in the order they were added.
+  added?: AddedQuestion[];
 }
 
 export type PlanStatus = 'ok' | 'unreadable' | 'no-questions' | 'invalid';
@@ -160,6 +183,8 @@ export interface PlanLayout {
   pageSize: [number, number];
   // Printed extents on each Source PDF page (index = page - 1), so tall Regions split between lines.
   printed: { top: number; bottom: number }[][];
+  // Each page's content band, between its Ignore Zones (index = page - 1), so moved boundaries can cut it again.
+  bands: { top: number; bottom: number }[];
 }
 
 // Plain, serialisable description of what Margin found and decided.
