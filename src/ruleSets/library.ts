@@ -60,7 +60,7 @@ export class RuleSetLibrary {
   // Add a new Rule Set that starts with the "Question N" starter's rules.
   create(name: string): LibraryEntry {
     const ruleSet = structuredClone(starterRuleSets[0]);
-    ruleSet.name = this.uniqueName(name.trim() || 'New Rule Set');
+    ruleSet.name = this.uniqueName(name.trim() || 'New rule set');
     delete ruleSet.description;
     return this.add(ruleSet);
   }
@@ -134,7 +134,7 @@ export class RuleSetLibrary {
 
   private require(id: string): LibraryEntry {
     const entry = this.get(id);
-    if (!entry) throw new Error('That Rule Set no longer exists.');
+    if (!entry) throw new Error('That rule set no longer exists.');
     return entry;
   }
 

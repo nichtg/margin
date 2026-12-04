@@ -73,7 +73,7 @@
       <p class="hint-select"><Icon name="plus" size={16} />With Mark questions on, click where each question starts. Each one runs to the next.</p>
     {/if}
     {#if plan?.layout && row.item?.worksheetPdf}
-      <p class="hint-select"><Icon name="pointer" size={16} />Select a question on the Source PDF to see its sub-parts and warnings.</p>
+      <p class="hint-select"><Icon name="pointer" size={16} />Select a question on the source PDF to see its sub-parts and warnings.</p>
     {/if}
   </aside>
 {/if}

@@ -44,19 +44,19 @@ export function isShareLink(link: string): boolean {
 export async function decodeShareLink(link: string): Promise<RuleSet> {
   const hash = fragmentOf(link);
   if (!isShareLink(link)) {
-    throw new RuleSetDecodeError("This isn't a Margin Share Link: it carries no Rule Set.");
+    throw new RuleSetDecodeError("This isn't a Margin share link: it carries no rule set.");
   }
   const tagged = hash.slice(FRAGMENT_KEY.length);
   if (tagged[0] !== CODEC_DEFLATE_BASE64URL) {
     throw new RuleSetDecodeError(
-      'This Share Link was made by a newer version of Margin, or is broken. Reload Margin and try again, or ask for a new link.',
+      'This share link was made by a newer version of Margin, or is broken. Reload Margin and try again, or ask for a new link.',
     );
   }
   let json: unknown;
   try {
     json = JSON.parse(await inflateRaw(fromBase64Url(tagged.slice(1))));
   } catch {
-    throw new RuleSetDecodeError('This Share Link is broken or incomplete. Check that you copied all of it, or ask for a new one.');
+    throw new RuleSetDecodeError('This share link is broken or incomplete. Check that you copied all of it, or ask for a new one.');
   }
   return toRuleSet(json);
 }
@@ -109,13 +109,13 @@ export function fromFile(text: string): RuleSet {
 // File's contents, or pasted JSON.
 export async function fromAny(input: string): Promise<RuleSet> {
   const text = input.trim();
-  if (!text) throw new RuleSetDecodeError('Paste a Share Link or the contents of a Rule Set File.');
+  if (!text) throw new RuleSetDecodeError('Paste a share link or the contents of a rule set file.');
   if (text.startsWith('{')) return fromFile(text);
   if (/^https?:\/\//i.test(text) || text.includes('#' + FRAGMENT_KEY)) return decodeShareLink(text);
   throw new RuleSetDecodeError(NOT_MARGIN);
 }
 
-const NOT_MARGIN ="This isn't a Margin Rule Set. Choose a .margin.json file, or paste a Share Link or a Rule Set File's contents.";
+const NOT_MARGIN ="This isn't a Margin rule set. Choose a .margin.json file, or paste a share link or a rule set file's contents.";
 
 // Migrate a decoded value to the current format and check it is a usable Rule Set.
 function toRuleSet(json: unknown): RuleSet {
@@ -124,7 +124,7 @@ function toRuleSet(json: unknown): RuleSet {
   }
   if ((json.formatVersion as number) > CURRENT_FORMAT_VERSION) {
     throw new RuleSetDecodeError(
-      'This Rule Set was made by a newer version of Margin. Reload Margin to get the latest version, then try again.',
+      'This rule set was made by a newer version of Margin. Reload Margin to get the latest version, then try again.',
     );
   }
   let current = json;
@@ -140,11 +140,11 @@ function toRuleSet(json: unknown): RuleSet {
 }
 
 const unusable = (messages: string[]) =>
-  new RuleSetDecodeError(`This Rule Set is damaged and can't be used. ${messages.join(' ')}`);
+  new RuleSetDecodeError(`This rule set is damaged and can't be used. ${messages.join(' ')}`);
 
 // `<name>.margin.json`, with characters that file systems refuse replaced by "-".
 export function ruleSetFileName(ruleSet: RuleSet): string {
   // Replaces path separators, reserved characters and control codes, then drops trailing dots.
   const safe = ruleSet.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').trim().replace(/\.+$/, '');
-  return `${safe || 'Rule Set'}.margin.json`;
+  return `${safe || 'Rule set'}.margin.json`;
 }

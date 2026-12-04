@@ -26,7 +26,7 @@ export const labelExamples = {
     src: textbookNumbered,
     caption: 'Labels with a letter suffix ("Q7A)") above textbook exercises whose own numbers are not labels.',
   },
-  subpartsBracketed: { src: subpartsBracketed, caption: '"(a)" Sub-parts, highlighted blue.' },
-  subpartSameLine: { src: subpartSameLine, caption: 'A Sub-part on the same line as the Question Label.' },
-  mcqStyle: { src: mcqStyle, caption: 'A multiple-choice Question: options are never split points.' },
+  subpartsBracketed: { src: subpartsBracketed, caption: '"(a)" sub-parts, highlighted blue.' },
+  subpartSameLine: { src: subpartSameLine, caption: 'A sub-part on the same line as the question label.' },
+  mcqStyle: { src: mcqStyle, caption: 'A multiple-choice question: options are never split points.' },
 } satisfies Record<string, LabelExample>;

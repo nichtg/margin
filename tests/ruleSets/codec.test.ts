@@ -124,7 +124,7 @@ describe('bad input', () => {
     const link = await encodeShareLink(maximal, BASE);
 
     const error = await errorFrom(() => decodeShareLink(link.slice(0, -20)));
-    expect(error.message).toMatch(/Share Link is broken or incomplete/);
+    expect(error.message).toMatch(/share link is broken or incomplete/);
   });
 
   it('rejects a tampered Share Link', async () => {
@@ -133,7 +133,7 @@ describe('bad input', () => {
     const tampered = link.slice(0, middle) + (link[middle] === 'A' ? 'B' : 'A') + link.slice(middle + 1);
 
     const error = await errorFrom(() => decodeShareLink(tampered));
-    expect(error.message).toMatch(/Share Link is broken or incomplete/);
+    expect(error.message).toMatch(/share link is broken or incomplete/);
   });
 
   it.each([
@@ -143,21 +143,21 @@ describe('bad input', () => {
     ['an unknown codec', 'https://margin.example/#rule-set=9abcdef'],
   ])('rejects %s', async (_what, link) => {
     const error = await errorFrom(() => decodeShareLink(link));
-    expect(error.message).toMatch(/Share Link/);
+    expect(error.message).toMatch(/share link/);
   });
 
   it.each([
-    ['text that is not JSON', 'hello there', /isn't a Margin Rule Set/],
-    ['JSON that is not an object', '[1, 2, 3]', /isn't a Margin Rule Set/],
-    ['JSON from something else', '{"name": "package", "version": "1.0.0"}', /isn't a Margin Rule Set/],
+    ['text that is not JSON', 'hello there', /isn't a Margin rule set/],
+    ['JSON that is not an object', '[1, 2, 3]', /isn't a Margin rule set/],
+    ['JSON from something else', '{"name": "package", "version": "1.0.0"}', /isn't a Margin rule set/],
     ['a Rule Set from a newer Margin', JSON.stringify({ ...maximal, formatVersion: 99 }), /newer version of Margin/],
     ['an unknown number style', JSON.stringify({ ...maximal, questionLabel: { ...maximal.questionLabel, numberStyle: 'banana' } }), /questionLabel\.numberStyle/],
     ['a missing section', JSON.stringify({ ...maximal, splitPolicy: undefined }), /splitPolicy/],
     ['a manual Ignore Zone without sizes', JSON.stringify({ ...maximal, ignoreZones: { mode: 'manual' } }), /ignoreZones\.top/],
     ['a list holding a non-string', JSON.stringify({ ...maximal, subPartStyles: ['(a)', 7] }), /subPartStyles/],
-    ['an unknown Sub-part style', JSON.stringify({ ...maximal, subPartStyles: ['(a)', '[x]'] }), /Sub-part style "\[x\]"/],
-    ['an unknown Working Space amount', JSON.stringify({ ...maximal, defaults: { ...maximal.defaults, workingSpace: 'double' } }), /Working Space/],
-    ['a blank name',JSON.stringify({ ...maximal, name: '  ' }), /Give the Rule Set a name/],
+    ['an unknown Sub-part style', JSON.stringify({ ...maximal, subPartStyles: ['(a)', '[x]'] }), /sub-part style "\[x\]"/],
+    ['an unknown Working Space amount', JSON.stringify({ ...maximal, defaults: { ...maximal.defaults, workingSpace: 'double' } }), /working space amount/],
+    ['a blank name',JSON.stringify({ ...maximal, name: '  ' }), /Give the rule set a name/],
     ['a broken advanced pattern', JSON.stringify({ ...maximal, questionLabel: { ...maximal.questionLabel, advancedPattern: '(' } }), /advanced pattern isn't valid/],
   ])('rejects a Rule Set File holding %s', async (_what, text, message) => {
     const error = await errorFrom(() => fromFile(text));
@@ -178,9 +178,9 @@ describe('importing whatever the student has', () => {
   });
 
   it('rejects anything else with a readable error', async () => {
-    await expect(fromAny('')).rejects.toThrow(/Paste a Share Link/);
+    await expect(fromAny('')).rejects.toThrow(/Paste a share link/);
     await expect(fromAny('see you at the tutorial')).rejects.toThrow(RuleSetDecodeError);
-    await expect(fromAny('https://example.com/notes')).rejects.toThrow(/isn't a Margin Share Link/);
+    await expect(fromAny('https://example.com/notes')).rejects.toThrow(/isn't a Margin share link/);
   });
 });
 
