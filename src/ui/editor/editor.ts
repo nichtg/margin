@@ -1,4 +1,4 @@
-import { endOf, startOf, type Edge } from '../../engine/boundaries';
+import { endOf, isBefore, startOf, type Edge } from '../../engine/boundaries';
 import type { PagePosition, Plan, PlannedQuestion, QuestionId, RejectedReason } from '../../engine/types';
 
 // Something drawn over a Source PDF page in the editor. `top` and `bottom` are fractions of the page height.
@@ -74,7 +74,7 @@ export const MAX_ZOOM = 200;
 // The zoom one step in (+1) or out (-1), in percent.
 export const zoomStep = (zoom: number, direction: 1 | -1) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom + direction * 10));
 
-export type Tool = 'select' | 'move' | 'split';
+export type Tool = 'select' | 'move' | 'split' | 'mark';
 
 // The editor's tools, with the key that picks each one.
 export const TOOLS: readonly { tool: Tool; icon: 'pointer' | 'move-v' | 'scissors'; label: string; key: string }[] = [
@@ -113,4 +113,19 @@ export const positionText = (position: PagePosition, heights: number[]) =>
 export function splitPoint(q: PlannedQuestion): PagePosition {
   const first = q.regions[0];
   return { page: first.page, top: (first.top + first.bottom) / 2 };
+}
+
+// The Mark questions tool, offered on papers where Margin found no questions.
+export const MARK_TOOL = { tool: 'mark', icon: 'plus', label: 'Mark questions', key: 'Q' } as const;
+
+// Where the mark line starts: where the last question ends, or a tenth of the way down the first page.
+export function markPoint(plan: Plan, heights: number[]): PagePosition {
+  const last = plan.questions[plan.questions.length - 1];
+  return last ? endOf(last) : { page: 1, top: heights[0] / 10 };
+}
+
+// What a mark at `at` makes: a sub-part inside the selected question marked by hand, else a question.
+export function markTarget(plan: Plan, selected: QuestionId | null, at: PagePosition): 'question' | 'sub-part' {
+  const q = plan.questions.find((q) => q.id === selected);
+  return q?.byHand && isBefore(startOf(q), at) && isBefore(at, endOf(q)) ? 'sub-part' : 'question';
 }

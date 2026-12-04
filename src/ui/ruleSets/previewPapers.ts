@@ -21,8 +21,10 @@ const OTHER_PAPERS = 'Other papers';
 const COURSE_CODE = /^[A-Z]{2,4}\d{4}[A-Z]?(?![A-Z0-9])/i;
 
 // Batch papers Margin can read: ready ones, ones still working, and ones where it found no questions.
-export function previewPapers(rows: readonly Pick<Row, 'id' | 'name' | 'source' | 'failure'>[]): PreviewPaper[] {
-  return rows.filter((r) => r.failure === null || r.failure === 'no-questions').map((r) => ({ id: r.id, name: r.name, source: r.source }));
+// A scan has no text, even once its questions are marked by hand.
+export function previewPapers(rows: readonly Pick<Row, 'id' | 'name' | 'source' | 'failure' | 'item'>[]): PreviewPaper[] {
+  const readable = (r: Pick<Row, 'failure' | 'item'>) => (r.failure === null && r.item?.plan?.status !== 'unreadable') || r.failure === 'no-questions';
+  return rows.filter(readable).map((r) => ({ id: r.id, name: r.name, source: r.source }));
 }
 
 // The selected paper if the preview can show it, else the first one it can.

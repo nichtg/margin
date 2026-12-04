@@ -14,9 +14,11 @@
     ondiscard: (discarded: boolean) => void;
     // Clears the selection, back to the batch settings.
     onback: () => void;
+    // Renames a question marked by hand; an empty name numbers it in page order again.
+    onrename?: (name: string) => void;
   }
 
-  let { plan, question, busy, onsubparts, ondiscard, onback }: Props = $props();
+  let { plan, question, busy, onsubparts, ondiscard, onback, onrename }: Props = $props();
 
   const uid = $props.id();
   const warnings = $derived(questionWarnings(plan, question));
@@ -30,9 +32,28 @@
   <button type="button" class="back" aria-label="Back to batch settings" aria-keyshortcuts="Escape" onclick={onback}>
     <Icon name="arrow-left" size={18} />
   </button>
-  <h2 class="name">{question.labelText}</h2>
+  {#if question.byHand}
+    <!-- Reads as the title until hovered or focused, when it shows it is a field; the hidden copy sizes it to the name. -->
+    <h2 class="name qname" data-value={question.labelText}>
+      <input
+        value={question.labelText}
+        aria-label="Question name"
+        spellcheck="false"
+        disabled={busy}
+        onchange={(e) => onrename?.(e.currentTarget.value)}
+        onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+      />
+      <span class="pencil" aria-hidden="true"><Icon name="edit" size={15} /></span>
+    </h2>
+  {:else}
+    <h2 class="name">{question.labelText}</h2>
+  {/if}
   <span class="pages">{pageRange(question)}</span>
 </div>
+
+{#if question.byHand}
+  <p class="byhand">Marked by hand. You can rename it.</p>
+{/if}
 
 {#each warnings as warning, i (i)}
   <p class="callout"><Icon name="alert" size={16} /><span>{warning}</span></p>
@@ -62,6 +83,9 @@
       {/if}
     {/if}
     <p class="hint">Move <kbd>M</kbd> changes where it starts or ends. Split <kbd>S</kbd> cuts it in two.</p>
+    {#if question.byHand}
+      <p class="hint">With Mark questions <kbd>Q</kbd> on, click inside this question where a sub-part starts.</p>
+    {/if}
   </div>
   <div class="discard">
     <button type="button" class="tertiary" disabled={busy} onclick={() => ondiscard(true)}><Icon name="trash" size={16} />Not a question</button>
@@ -106,6 +130,66 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .qname {
+    position: relative;
+    flex: 0 1 auto;
+    display: inline-grid;
+    margin-left: -6px;
+    overflow: visible;
+  }
+  .qname::after,
+  .qname input {
+    grid-area: 1 / 1;
+    padding: 0 30px 0 6px;
+    border: 1px solid transparent;
+    font: 500 18px/1 var(--font-display);
+  }
+  .qname::after {
+    content: attr(data-value) ' ';
+    visibility: hidden;
+    white-space: pre;
+    overflow: hidden;
+    height: 0;
+  }
+  .qname input {
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    box-sizing: border-box;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink);
+    text-overflow: ellipsis;
+    transition:
+      border-color var(--fast),
+      background-color var(--fast);
+  }
+  @media (hover: hover) {
+    .qname input:hover {
+      border-color: var(--line-strong);
+    }
+  }
+  .qname input:focus-visible,
+  .qname input:focus {
+    border-color: var(--accent);
+    background: var(--raised);
+  }
+  .pencil {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .byhand {
+    margin: calc(-1 * var(--space-1)) var(--space-2) var(--space-2);
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--muted);
   }
   .pages {
     flex: none;

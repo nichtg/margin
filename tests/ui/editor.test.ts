@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import type { Plan, PlannedQuestion } from '../../src/engine';
-import { editorOverlays, nudge, pageRange, positionText, questionEdges, questionWarnings, splitPoint, statusLine, zoomStep } from '../../src/ui/editor/editor';
+import { editorOverlays, markPoint, markTarget, nudge, pageRange, positionText, questionEdges, questionWarnings, splitPoint, statusLine, zoomStep } from '../../src/ui/editor/editor';
 import QuestionPanel from '../../src/ui/editor/QuestionPanel.svelte';
 
 const question = (number: string, change: Partial<PlannedQuestion> = {}): PlannedQuestion => ({
@@ -152,6 +152,25 @@ describe('moving and splitting on the page', () => {
   });
 });
 
+describe('marking questions by hand on the page', () => {
+  const heights = [800, 600];
+  const marked = question('1', { id: 'e1', byHand: true, regions: [{ page: 1, top: 100, bottom: 400 }] });
+
+  it('starts the mark line near the top of the paper, or where the last question ends', () => {
+    expect(markPoint(planWith([], { status: 'unreadable' }), heights)).toEqual({ page: 1, top: 80 });
+    expect(markPoint(planWith([marked], { status: 'unreadable' }), heights)).toEqual({ page: 1, top: 400 });
+  });
+
+  it('marks a sub-part inside the selected question marked by hand, and a question anywhere else', () => {
+    const plan = planWith([marked, question('2', { id: 'e2', byHand: true, regions: [{ page: 1, top: 400, bottom: 700 }] })], { status: 'unreadable' });
+
+    expect(markTarget(plan, 'e1', { page: 1, top: 200 })).toBe('sub-part');
+    expect(markTarget(plan, 'e1', { page: 1, top: 500 })).toBe('question');
+    expect(markTarget(plan, null, { page: 1, top: 200 })).toBe('question');
+    expect(markTarget(planWith([question('3')]), 'd3', { page: 1, top: 150 })).toBe('question');
+  });
+});
+
 describe('the selected question’s panel', () => {
   // Each switch's name, through its aria-labelledby, and whether it is on.
   const switches = (html: string) =>
@@ -169,6 +188,18 @@ describe('the selected question’s panel', () => {
     expect(text).toContain('Pages 2–3');
     expect(text).toContain('Move M changes where it starts or ends. Split S cuts it in two.');
     expect(text).toContain('Not a question');
+  });
+
+  it('lets the student rename a question marked by hand, and says so', () => {
+    const marked = question('2', { id: 'e2', byHand: true });
+    const html = render(QuestionPanel, {
+      props: { plan: planWith([marked], { status: 'unreadable' }), question: marked, busy: false, onsubparts: () => {}, ondiscard: () => {}, onback: () => {}, onrename: () => {} },
+    }).body;
+
+    expect(html).toMatch(/<input[^>]*aria-label="Question name"[^>]*value="Question 2"|<input[^>]*value="Question 2"[^>]*aria-label="Question name"/);
+    expect(visibleText(html)).toContain('Marked by hand. You can rename it.');
+    expect(visibleText(html)).toContain('With Mark questions Q on, click inside this question where a sub-part starts.');
+    expect(visibleText(panel(question('2')))).not.toContain('Marked by hand');
   });
 
   it('shows the sub-part switch only when the question has sub-parts', () => {

@@ -71,6 +71,12 @@ export interface AddedQuestion {
   end: PagePosition;
   // The Question it was cut from, if any: it takes that Question's kind and Sub-parts in its range.
   from?: QuestionId;
+  // Marked by the student on a paper where Margin found no Questions; numbered in page order unless `named`.
+  byHand?: boolean;
+  // Renamed by the student, so it keeps its own number and label text.
+  named?: boolean;
+  // Where each Sub-part after the first starts, marked by hand; the first starts with the Question.
+  parts?: PagePosition[];
 }
 
 // The student's changes in the editor, made against the Plan, never against the Source PDF.
@@ -120,6 +126,8 @@ export interface PlannedQuestion {
   subParts: PlannedSubPart[];
   // Discarded in the editor: its content joins the Question before it, or the Front Matter.
   discarded: boolean;
+  // Marked by the student by hand, so it can be renamed.
+  byHand?: boolean;
 }
 
 export type RejectedReason = 'out-of-sequence' | 'not-at-line-start' | 'in-ignore-zone';
@@ -205,7 +213,7 @@ export interface Plan {
   detected: PlannedQuestion[];
   rejectedCandidates: RejectedCandidate[];
   warnings: PlanWarning[];
-  // Set when status is "ok".
+  // Set for every paper Margin could open, so Questions can be cut again or marked by hand.
   layout?: PlanLayout;
 }
 
