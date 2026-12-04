@@ -1,6 +1,7 @@
 import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem, type BatchSource, type BatchZip } from '../batch';
 import type { BuildResult, Plan, ReviewOverrides, RuleSet, WorksheetOptions } from '../engine';
 import { DAMAGED_MESSAGE, NOT_PDF_MESSAGE, PASSWORD_MESSAGE } from '../engine/fileMessages';
+import { optionsFrom } from '../ruleSets/starters';
 
 // What one Worksheet build needs besides the Source PDF's bytes.
 export interface BuildRequest {
@@ -86,6 +87,13 @@ export interface DownloadPlan {
   failed: boolean;
 }
 
+// A re-run waiting for the student to confirm, because it would discard their edits.
+export interface PendingRerun {
+  ruleSet: RuleSet;
+  // How many papers run again.
+  papers: number;
+}
+
 export interface WorkspaceState {
   // The set-up card before any drop, the progress card while a batch works, then the workspace.
   screen: 'setup' | 'progress' | 'workspace';
@@ -101,6 +109,7 @@ export interface WorkspaceState {
   refusal: string | null;
   // True when any paper has edits made in the editor.
   hasEdits: boolean;
+  rerun: PendingRerun | null;
 }
 
 type Listener = (state: WorkspaceState) => void;
@@ -124,6 +133,7 @@ export class Workspace {
   #refusal: string | null = null;
   #zipping = false;
   #zipFailed = false;
+  #rerun: PendingRerun | null = null;
   #state: WorkspaceState;
 
   constructor(deps: WorkspaceDeps) {
@@ -150,7 +160,27 @@ export class Workspace {
   }
 
   setOptions(options: WorksheetOptions): void {
+    if (sameOptions(options, this.#options)) return;
     this.#options = { ...options };
+    this.#changed();
+  }
+
+  // Switches to another rule set and its default settings, keeping the working space style.
+  // A batch re-runs with it, after the student confirms when that would discard their edits.
+  async pickRuleSet(ruleSet: RuleSet): Promise<void> {
+    if (this.#rows.length && this.#state.hasEdits) {
+      this.#rerun = { ruleSet, papers: this.#rows.length };
+      return this.#changed();
+    }
+    await this.#rerunWith(ruleSet);
+  }
+
+  async confirmRerun(): Promise<void> {
+    if (this.#rerun) await this.#rerunWith(this.#rerun.ruleSet);
+  }
+
+  cancelRerun(): void {
+    this.#rerun = null;
     this.#changed();
   }
 
@@ -161,21 +191,43 @@ export class Workspace {
     if (this.#refusal) return this.#changed();
 
     if (this.#rows.length === 0) this.#used = { ruleSet: this.#ruleSet, options: { ...this.#options } };
-    const { ruleSet, options } = this.#used!;
     const first = this.#rows.length;
     const added = files.map((source) => this.#newRow(source));
     this.#rows = [...this.#rows, ...added];
-    const run = { abort: new AbortController(), done: 0, total: added.length };
+    await this.#runRows(added, first);
+  }
+
+  // Builds the whole batch again from scratch with another rule set, dropping every edit.
+  async #rerunWith(ruleSet: RuleSet): Promise<void> {
+    this.#rerun = null;
+    this.#ruleSet = ruleSet;
+    this.#options = { ...optionsFrom(ruleSet), workingSpaceStyle: this.#options.workingSpaceStyle };
+    if (this.#rows.length === 0) return this.#changed();
+    this.#run?.abort.abort();
+    const paper = this.#selection.paper ?? 0;
+    this.#opened = false;
+    this.#selection = NOTHING_SELECTED;
+    this.#used = { ruleSet, options: { ...this.#options } };
+    // New ids, so an edit rebuild still in flight can't land on the re-run rows.
+    this.#rows = this.#rows.map((r) => this.#newRow(r.source));
+    await this.#runRows(this.#rows, paper);
+  }
+
+  // Builds the given rows in order with the batch's rule set and settings, then opens `first`
+  // unless a paper is already open.
+  async #runRows(rows: readonly Row[], first: number): Promise<void> {
+    const { ruleSet, options } = this.#used!;
+    const run = { abort: new AbortController(), done: 0, total: rows.length };
     this.#run = run;
     this.#zipFailed = false;
     this.#changed();
 
-    await runBatch(files, (bytes) => this.#deps.build(bytes, { ruleSet, options, edits: {} }), {
+    await runBatch(rows.map((r) => r.source), (bytes) => this.#deps.build(bytes, { ruleSet, options, edits: {} }), {
       signal: run.abort.signal,
-      onProgress: ({ current }) => this.#updateRow(added[current - 1].id, { status: 'working', note: 'Working…' }),
+      onProgress: ({ current }) => this.#updateRow(rows[current - 1].id, { status: 'working', note: 'Working…' }),
       onItem: (item, index) => {
         run.done++;
-        this.#updateRow(added[index].id, finished(item));
+        this.#updateRow(rows[index].id, finished(item));
       },
     });
     if (this.#run !== run) return;
@@ -298,6 +350,7 @@ export class Workspace {
       download: this.#downloadPlan(counts),
       refusal: this.#refusal,
       hasEdits: rows.some((r) => hasEdits(r.edits)),
+      rerun: this.#rerun,
     };
   }
 
@@ -361,6 +414,10 @@ function countedStatus(status: RowStatus): CountedStatus | null {
 
 function included(row: Row): boolean {
   return countedStatus(row.status) === 'ready' && !!row.item?.worksheetPdf;
+}
+
+function sameOptions(a: WorksheetOptions, b: WorksheetOptions): boolean {
+  return a.workingSpace === b.workingSpace && a.workingSpaceStyle === b.workingSpaceStyle && a.keepFrontMatter === b.keepFrontMatter;
 }
 
 function hasEdits(edits: ReviewOverrides): boolean {

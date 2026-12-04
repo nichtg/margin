@@ -57,7 +57,7 @@ describe('nothing about a Source PDF is kept', () => {
   it('keeps only Rule Sets and the last-used Rule Set id in localStorage', () => {
     const keys = files.flatMap((f) => [...f.code.matchAll(/['"`](margin\.[\w.]+)['"`]/g)].map((m) => m[1]));
     expect(new Set(keys)).toEqual(new Set(['margin.ruleSets', 'margin.lastRuleSet']));
-    expect(offenders(/\blocalStorage\b/).sort()).toEqual(['src/ui/ruleSets/RuleSetPicker.svelte', 'src/ui/ruleSets/browserLibrary.ts'].sort());
+    expect(offenders(/\blocalStorage\b/)).toEqual(['src/ui/ruleSets/browserLibrary.ts']);
   });
 
   it.each([

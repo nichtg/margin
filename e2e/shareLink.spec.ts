@@ -10,14 +10,17 @@ test('a Share Link to the landing page opens the tool and imports its Rule Set',
   await page.goto(link);
 
   await expect(page).toHaveURL(`${baseURL}/app`);
-  await expect(page.getByRole('heading', { name: 'A Rule Set was shared with you' })).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'A rule set was shared with you' });
+  await expect(dialog).toBeVisible();
   await expectNoAxeViolations(page);
 
-  await page.getByRole('button', { name: 'Save my copy' }).click();
-  await expect(page.getByRole('combobox', { name: 'Rule Set' }).locator('option:checked')).toHaveText('CS2040 Tutorials');
+  await dialog.getByRole('button', { name: 'Save my copy' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Rule set: CS2040 Tutorials' })).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'A Rule Set was shared with you' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Rule set: CS2040 Tutorials' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('the landing page keeps other fragments', async ({ page, baseURL }) => {

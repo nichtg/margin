@@ -1,11 +1,12 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import type { DownloadPlan } from '../../workspace';
   import Icon from '../Icon.svelte';
   import { takeFiles } from '../files';
 
   interface Props {
-    // The rule set the batch is built with; shown, not changed, here.
-    ruleSetName: string;
+    // The rule set chip, whose menu changes the rule set.
+    chip?: Snippet;
     // False on the set-up card, where the bar shows only the brand.
     working: boolean;
     download: DownloadPlan;
@@ -15,7 +16,7 @@
     ondownload: () => void;
   }
 
-  let { ruleSetName, working, download, canAdd, onadd, ondownload }: Props = $props();
+  let { chip, working, download, canAdd, onadd, ondownload }: Props = $props();
 
   let input = $state<HTMLInputElement>();
   const describedBy = $derived(download.disabledReason || download.skipLine ? 'download-why' : undefined);
@@ -24,10 +25,7 @@
 <header class="bar">
   <a class="brand" href="/"><span class="mark" aria-hidden="true">M</span><span class="word">Margin</span></a>
   {#if working}
-    <span class="chip" title="Rule set">
-      <span class="sr-only">Rule set:</span>
-      <span class="chip-name">{ruleSetName}</span>
-    </span>
+    <div class="chip-slot">{@render chip?.()}</div>
     <div class="actions">
       <button type="button" disabled={!canAdd} onclick={() => input?.click()}>
         <Icon name="file-plus" size={18} /><span>Add PDFs</span>
@@ -82,22 +80,9 @@
     font-size: 15px;
     box-shadow: var(--e1);
   }
-  .chip {
-    display: inline-flex;
-    align-items: center;
+  .chip-slot {
+    display: flex;
     min-width: 0;
-    height: 32px;
-    padding: 0 12px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: var(--sunken);
-    font-size: 14px;
-    font-weight: 500;
-  }
-  .chip-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .actions {
     display: flex;

@@ -11,9 +11,11 @@
     onview: (view: View) => void;
     onedits: (edits: ReviewOverrides) => void;
     ondownload: () => void;
+    // Opens the rule set menu, to re-run the batch with a better match.
+    ontryanother?: () => void;
   }
 
-  let { row, view, onview, onedits, ondownload }: Props = $props();
+  let { row, view, onview, onedits, ondownload, ontryanother }: Props = $props();
 
   const plan = $derived(row.item?.plan ?? null);
   const worksheet = $derived(row.item?.worksheetPdf ?? null);
@@ -59,6 +61,9 @@
       <div class="no-worksheet">
         <p class="title">{row.note}</p>
         <p>Margin couldn’t make a worksheet from {row.name}.</p>
+        {#if row.status === 'to-check' && ontryanother}
+          <button type="button" onclick={ontryanother}>Try another rule set</button>
+        {/if}
       </div>
     {/if}
   </div>
