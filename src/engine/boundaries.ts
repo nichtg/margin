@@ -137,13 +137,25 @@ export function splitQuestion(plan: Plan, edits: EditorEdits, id: QuestionId, at
 export function promoteCandidate(plan: Plan, edits: EditorEdits, candidate: RejectedCandidate, newId: QuestionId): EditorEdits {
   const at = { page: candidate.page, top: candidate.top };
   const name = { number: candidate.number, labelText: candidate.labelText };
-  const around = plan.questions.find((q) => isBefore(startOf(q), at) && isBefore(at, endOf(q)));
+  const around = questionAround(plan, at);
   if (around) return splitQuestion(plan, edits, around.id, at, newId, name);
-  const last = plan.layout?.bands.length;
-  if (!last) return edits;
-  const next = plan.questions.find((q) => isBefore(at, startOf(q)));
-  const end = next ? startOf(next) : { page: last, top: plan.layout!.bands[last - 1].bottom };
+  const end = endFrom(plan, at);
+  if (!end) return edits;
   return { ...edits, added: [...(edits.added ?? []), { id: newId, ...name, start: at, end }] };
+}
+
+// The Question whose content runs past `at`, if any; a Question's own start is not inside it.
+export function questionAround(plan: Plan, at: PagePosition): PlannedQuestion | undefined {
+  return plan.questions.find((q) => isBefore(startOf(q), at) && isBefore(at, endOf(q)));
+}
+
+// Where a Question starting at `at` outside any Question ends: the next Question's start, or the end of the paper.
+// Without a layout Margin doesn't know where the paper ends.
+export function endFrom(plan: Plan, at: PagePosition): PagePosition | null {
+  const next = plan.questions.find((q) => isBefore(at, startOf(q)));
+  if (next) return startOf(next);
+  const bands = plan.layout?.bands;
+  return bands?.length ? { page: bands.length, top: bands[bands.length - 1].bottom } : null;
 }
 
 // An id for a new Question that no added Question has yet: "e1", "e2"…

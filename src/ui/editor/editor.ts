@@ -1,4 +1,4 @@
-import { endOf, isBefore, samePosition, startOf, type Edge } from '../../engine/boundaries';
+import { endOf, isBefore, questionAround, samePosition, startOf, type Edge } from '../../engine/boundaries';
 import type { PagePosition, Plan, PlannedQuestion, QuestionId, RejectedCandidate, RejectedReason } from '../../engine/types';
 
 // Something drawn over a Source PDF page in the editor. `top` and `bottom` are fractions of the page height.
@@ -130,6 +130,6 @@ export function markPoint(plan: Plan, heights: number[]): PagePosition {
 
 // What a mark at `at` makes: a sub-part inside the selected question marked by hand, else a question.
 export function markTarget(plan: Plan, selected: QuestionId | null, at: PagePosition): 'question' | 'sub-part' {
-  const q = plan.questions.find((q) => q.id === selected);
-  return q?.byHand && isBefore(startOf(q), at) && isBefore(at, endOf(q)) ? 'sub-part' : 'question';
+  const q = questionAround(plan, at);
+  return q?.byHand && q.id === selected ? 'sub-part' : 'question';
 }

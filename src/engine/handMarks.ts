@@ -1,4 +1,4 @@
-import { endOf, isBefore, samePosition, splitQuestion, startOf } from './boundaries';
+import { endFrom, endOf, isBefore, questionAround, samePosition, splitQuestion, startOf } from './boundaries';
 import type { AddedQuestion, EditorEdits, PagePosition, Plan, PlannedQuestion, QuestionId } from './types';
 
 // The edits with a Question marked by hand from `at` to the next Question's start, or to the end of the paper.
@@ -6,7 +6,7 @@ import type { AddedQuestion, EditorEdits, PagePosition, Plan, PlannedQuestion, Q
 export function markQuestion(plan: Plan, edits: EditorEdits, at: PagePosition, newId: QuestionId): EditorEdits {
   if (!plan.layout || plan.questions.some((q) => samePosition(startOf(q), at))) return edits;
   const mark: AddedQuestion = { id: newId, number: '', labelText: '', start: { page: at.page, top: at.top }, end: { page: at.page, top: at.top }, byHand: true };
-  const inside = plan.questions.find((q) => isBefore(startOf(q), at) && isBefore(at, endOf(q)));
+  const inside = questionAround(plan, at);
   if (inside) {
     // Sub-parts marked below the new mark move to the new Question.
     const below = edits.added?.find((a) => a.id === inside.id)?.parts?.filter((p) => isBefore(at, p)) ?? [];
@@ -17,9 +17,8 @@ export function markQuestion(plan: Plan, edits: EditorEdits, at: PagePosition, n
     });
     return { ...cut, added };
   }
-  const next = plan.questions.find((q) => isBefore(at, startOf(q)));
-  const bands = plan.layout.bands;
-  const end = next ? startOf(next) : { page: bands.length, top: bands[bands.length - 1].bottom };
+  const end = endFrom(plan, at);
+  if (!end) return edits;
   return { ...edits, added: [...(edits.added ?? []), { ...mark, end }] };
 }
 
