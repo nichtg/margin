@@ -18,6 +18,7 @@ const plan = (status: Plan['status'], extra: Partial<Plan> = {}): Plan => ({
   frontMatter: null,
   endMarker: null,
   questions: [],
+  detected: [],
   rejectedCandidates: [],
   warnings: [],
   ...extra,

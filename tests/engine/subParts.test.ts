@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildWorksheet, type RuleSet } from '../../src/engine';
+import { buildWorksheet, type EditorEdits, type RuleSet } from '../../src/engine';
 import { readVisibleText } from '../support/visibleText';
 import { makeSourcePdf, type FixtureLine } from '../fixtures/sourcePdf';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
@@ -16,8 +16,8 @@ const nDot = (subPartStyles: string[]) =>
   ruleSet({ subPartStyles }, { words: [], numberStyle: '1.', trailingPunctuation: [], allowLetterSuffix: false });
 const qn = (subPartStyles: string[]) => ruleSet({ subPartStyles }, { words: ['Q'], trailingPunctuation: [':'] });
 
-const plan = async (lines: FixtureLine[], rules: RuleSet, overrides = {}) =>
-  (await buildWorksheet(await makeSourcePdf({ pages: [{ lines }] }), rules, options, overrides)).plan;
+const plan = async (lines: FixtureLine[], rules: RuleSet, edits: EditorEdits = {}) =>
+  (await buildWorksheet(await makeSourcePdf({ pages: [{ lines }] }), rules, options, edits)).plan;
 const labels = (q: { subParts: { label: string }[] }) => q.subParts.map((s) => s.label);
 
 describe('Sub-parts', () => {
@@ -186,9 +186,11 @@ describe('Sub-parts', () => {
       ]);
     });
 
-    it('flips the split decision for Questions the student flipped in Review, but never splits a plain one', async () => {
-      const p = await plan(source, ruleSet({ subPartStyles: ['(a)'], splitPolicy: { structured: true, mcq: false } }), {
-        splitFlips: ['1', '2', '3'],
+    it('splits a Question or not as the student chose in the editor, but never splits a plain one', async () => {
+      const rules = ruleSet({ subPartStyles: ['(a)'], splitPolicy: { structured: true, mcq: false } });
+      const ids = (await plan(source, rules)).questions.map((q) => q.id);
+      const p = await plan(source, rules, {
+        questions: { [ids[0]]: { split: true }, [ids[1]]: { split: true }, [ids[2]]: { split: false } },
       });
 
       expect(kinds(p)).toEqual([

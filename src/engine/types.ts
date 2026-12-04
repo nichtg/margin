@@ -39,10 +39,22 @@ export interface WorksheetOptions {
 // A Question number: an integer with an optional letter suffix ("7", "7A").
 export type QuestionNumber = string;
 
-// The student's Review decisions, keyed by Question number.
-export interface ReviewOverrides {
-  splitFlips?: QuestionNumber[];
-  discarded?: QuestionNumber[];
+// Names one Question for as long as its Plan lasts, whatever its number or place.
+// Detection numbers its Questions "d1", "d2"… in order; an edit that adds a Question brings its own id.
+export type QuestionId = string;
+
+// What the student changed about one Question in the editor; a field left out keeps what Margin found.
+export interface QuestionEdit {
+  // Whether each Sub-part gets its own Working Space, in place of the Split Policy's choice.
+  split?: boolean;
+  // Not a Question after all: its content joins the Question before it, or the Front Matter.
+  discarded?: boolean;
+}
+
+// The student's changes in the editor, made against the Plan, never against the Source PDF.
+// Every build applies them afresh to the detected Questions, so dropping an edit undoes it.
+export interface EditorEdits {
+  questions?: Record<QuestionId, QuestionEdit>;
 }
 
 export type PlanStatus = 'ok' | 'unreadable' | 'no-questions' | 'invalid';
@@ -71,6 +83,7 @@ export interface PlannedSubPart {
 
 // A Question Margin found, and where its content sits in the Source PDF.
 export interface PlannedQuestion {
+  id: QuestionId;
   number: QuestionNumber;
   // The label as it appears in the Source PDF, e.g. "Question 3".
   labelText: string;
@@ -81,7 +94,7 @@ export interface PlannedQuestion {
   subParts: PlannedSubPart[];
   // Whether each Sub-part gets its own Working Space; always false for a plain Question.
   split: boolean;
-  // Discarded in Review: its content joins the Question before it, or the Front Matter.
+  // Discarded in the editor: its content joins the Question before it, or the Front Matter.
   discarded: boolean;
 }
 
@@ -140,7 +153,7 @@ export interface PlanWarning {
   message: string;
 }
 
-// What laying out a Worksheet needs from the Source PDF, kept so Review can rebuild without reading it again.
+// What laying out a Worksheet needs from the Source PDF, kept so the editor can rebuild without reading it again.
 export interface PlanLayout {
   // Worksheet page size in points: the size of the Source PDF's first page.
   pageSize: [number, number];
@@ -160,8 +173,10 @@ export interface Plan {
   // Null when the first Question starts at the top of the document.
   frontMatter: FrontMatter | null;
   endMarker: EndMarkerMatch | null;
-  // Accepted Questions, in order.
+  // The Questions in order, after the student's edits.
   questions: PlannedQuestion[];
+  // The Questions as detection found them, before any edit; a rebuild applies the edits to these.
+  detected: PlannedQuestion[];
   rejectedCandidates: RejectedCandidate[];
   warnings: PlanWarning[];
   // Set when status is "ok".

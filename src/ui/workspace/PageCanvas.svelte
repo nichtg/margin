@@ -1,8 +1,11 @@
 <script lang="ts">
-  import type { ReviewOverrides } from '../../engine';
+  import { Tooltip } from 'bits-ui';
+  import type { QuestionId } from '../../engine/types';
   import type { FailureAction, Row, View } from '../../workspace';
+  import EditorCanvas from '../editor/EditorCanvas.svelte';
+  import { MAX_ZOOM, MIN_ZOOM, statusLine, TOOLS, zoomStep, type Tool } from '../editor/editor';
+  import ToolButton from '../editor/ToolButton.svelte';
   import Icon from '../Icon.svelte';
-  import ReviewPanel from '../review/ReviewPanel.svelte';
   import FailureCard from './FailureCard.svelte';
   import PdfPages from './PdfPages.svelte';
   import SourcePages from './SourcePages.svelte';
@@ -10,17 +13,19 @@
   interface Props {
     row: Row;
     view: View;
+    // The selected question, by id.
+    question: QuestionId | null;
     // The rule set the batch was built with, and how many of its papers are ready: for the failure card.
     ruleSetName: string;
     readyCount: number;
     onview: (view: View) => void;
-    onedits: (edits: ReviewOverrides) => void;
+    onselect: (question: QuestionId | null) => void;
     ondownload: () => void;
     // The failure card's next steps; one left out is not offered.
     onfailure: Partial<Record<FailureAction, () => void>>;
   }
 
-  let { row, view, ruleSetName, readyCount, onview, onedits, ondownload, onfailure }: Props = $props();
+  let { row, view, question, ruleSetName, readyCount, onview, onselect, ondownload, onfailure }: Props = $props();
 
   const plan = $derived(row.item?.plan ?? null);
   const worksheet = $derived(row.item?.worksheetPdf ?? null);
@@ -28,47 +33,115 @@
   // A paper to check has readable pages, where its questions get marked by hand.
   const toCheck = $derived(row.status === 'to-check');
   const failed = $derived(row.status === 'to-check' || row.status === 'cant-open');
-  const pageCount = $derived(plan?.pageCount ?? 0);
+  const selected = $derived(plan?.questions.find((q) => q.id === question) ?? null);
+  const editing = $derived(view === 'source' && canEdit && !failed);
+
+  let tool = $state<Tool>('select');
+  let zoom = $state(100);
+  // The page across the middle of the canvas, and how many pages it shows.
+  let pageInView = $state(1);
+  let pagesShown = $state(0);
+  let canvas = $state<HTMLElement>();
+
+  // Picking a tool shows the Source PDF, where questions are edited.
+  function pick(next: Tool) {
+    tool = next;
+    if (view !== 'source') onview('source');
+  }
+
+  function track() {
+    if (!canvas) return;
+    const box = canvas.getBoundingClientRect();
+    const middle = Math.max(box.top, 0) + Math.min(box.height, innerHeight) / 2;
+    let n = 1;
+    canvas.querySelectorAll('[data-page]').forEach((page, i) => {
+      if (page.getBoundingClientRect().top <= middle) n = i + 1;
+    });
+    pageInView = n;
+  }
+
+  function shown(count: number) {
+    pagesShown = count;
+    track();
+  }
+
+  // Editor shortcuts, ignored while typing, in a dialog or menu, or with a modifier key.
+  function onkey(e: KeyboardEvent) {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !canEdit || failed) return;
+    const target = e.target instanceof Element ? e.target : null;
+    if (target?.closest('input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"], [role="menu"]')) return;
+    if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+    const key = e.key.toLowerCase();
+    const hit = TOOLS.find((t) => t.key.toLowerCase() === key);
+    if (hit) pick(hit.tool);
+    else if (key === '-') zoom = zoomStep(zoom, -1);
+    else if (key === '+' || key === '=') zoom = zoomStep(zoom, 1);
+    else if (key === 'escape' && question !== null) onselect(null);
+    else return;
+    e.preventDefault();
+  }
+
+  // A click on the canvas outside every question clears the selection.
+  function clear(e: MouseEvent) {
+    if (question !== null && e.target instanceof Element && !e.target.closest('.q')) onselect(null);
+  }
 </script>
 
+<svelte:window onkeydown={onkey} onscroll={track} />
+
 <section class="editor" aria-label="Editor">
-  <div class="tools" role="toolbar" aria-label="Editor tools">
-    <div class="seg" role="group" aria-label="Show">
-      <button type="button" class:on={view === 'worksheet'} aria-pressed={view === 'worksheet'} disabled={!worksheet} onclick={() => onview('worksheet')}>
-        Worksheet
-      </button>
-      <button type="button" class:on={view === 'source'} aria-pressed={view === 'source'} disabled={!canEdit && !toCheck} onclick={() => onview('source')}>
-        Source PDF
+  <Tooltip.Provider delayDuration={400}>
+    <div class="tools" role="toolbar" aria-label="Editor tools">
+      <div class="seg" role="group" aria-label="Show">
+        <button type="button" class:on={view === 'worksheet'} aria-pressed={view === 'worksheet'} disabled={!worksheet} onclick={() => onview('worksheet')}>
+          Worksheet
+        </button>
+        <button type="button" class:on={view === 'source'} aria-pressed={view === 'source'} disabled={!canEdit && !toCheck} onclick={() => onview('source')}>
+          Source PDF
+        </button>
+      </div>
+      <span class="divider edit-only"></span>
+      <div class="toolset edit-only">
+        {#each TOOLS as t (t.tool)}
+          <ToolButton label={t.label} keys={t.key} pressed={editing && tool === t.tool} disabled={!canEdit || failed} onclick={() => pick(t.tool)}>
+            <Icon name={t.icon} size={18} />
+          </ToolButton>
+        {/each}
+      </div>
+      <div class="grow"></div>
+      <div class="zoomer edit-only">
+        <ToolButton label="Zoom out" keys="-" disabled={failed || zoom <= MIN_ZOOM} onclick={() => (zoom = zoomStep(zoom, -1))}>
+          <Icon name="minus" size={18} />
+        </ToolButton>
+        <span class="zoom">{zoom}%</span>
+        <ToolButton label="Zoom in" keys="+" disabled={failed || zoom >= MAX_ZOOM} onclick={() => (zoom = zoomStep(zoom, 1))}>
+          <Icon name="plus" size={18} />
+        </ToolButton>
+      </div>
+      <span class="divider edit-only"></span>
+      <button type="button" class="dl" disabled={!worksheet || row.rebuilding} onclick={ondownload}>
+        <Icon name="download" size={18} /><span>This worksheet</span>
       </button>
     </div>
-    <div class="grow"></div>
-    <button type="button" class="dl" disabled={!worksheet || row.rebuilding} onclick={ondownload}>
-      <Icon name="download" size={18} /><span>This worksheet</span>
-    </button>
-  </div>
+  </Tooltip.Provider>
 
-  <!-- Focusable, so the pages can be scrolled from the keyboard. -->
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <div class="canvas" tabindex="0" role="region" aria-label="Pages">
+  <!-- Focusable, so the pages can be scrolled from the keyboard; Escape also clears the selection. -->
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+  <div class="canvas" tabindex="0" role="region" aria-label="Pages" bind:this={canvas} onscroll={track} onclick={clear}>
     {#if view === 'source' && toCheck}
       {#key row.source}
-        <SourcePages source={row.source} />
+        <SourcePages source={row.source} {zoom} onpages={shown} />
       {/key}
     {:else if failed}
       <FailureCard {row} {ruleSetName} {readyCount} on={onfailure} />
     {:else if view === 'source' && plan && canEdit}
-      <ReviewPanel
-        source={row.source}
-        {plan}
-        overrides={row.edits}
-        rebuilding={row.rebuilding}
-        onchange={onedits}
-        onclose={() => onview('worksheet')}
-      />
+      <div class:dim={row.rebuilding}>
+        <EditorCanvas source={row.source} {plan} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} />
+      </div>
     {:else if worksheet}
       {#key worksheet}
         <div class:dim={row.rebuilding}>
-          <PdfPages pdf={worksheet} name={row.name} />
+          <PdfPages pdf={worksheet} name={row.name} {zoom} onpages={shown} />
         </div>
       {/key}
     {:else}
@@ -79,8 +152,8 @@
   <div class="status" role="status">
     {#if row.rebuilding}
       <span>Rebuilding the worksheet…</span>
-    {:else if worksheet}
-      <span>{row.note}{pageCount ? ` · ${pageCount} source ${pageCount === 1 ? 'page' : 'pages'}` : ''}</span>
+    {:else if plan && canEdit && !failed && pagesShown}
+      <span>{statusLine(plan, selected, pageInView, pagesShown)} · {zoom}%</span>
     {:else}
       <span>{row.note}</span>
     {/if}
@@ -151,6 +224,26 @@
   .grow {
     flex: 1;
   }
+  .divider {
+    flex: none;
+    width: 1px;
+    height: 20px;
+    margin: 0 var(--space-1);
+    background: var(--line);
+  }
+  .toolset,
+  .zoomer {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .zoom {
+    width: 44px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
   .dl {
     min-height: 36px;
   }
@@ -196,7 +289,8 @@
     .editor {
       flex: none;
     }
-    .seg {
+    .seg,
+    .edit-only {
       display: none;
     }
     .tools {

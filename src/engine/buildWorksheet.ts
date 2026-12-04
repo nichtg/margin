@@ -2,6 +2,7 @@ import { readPdfGraphics } from '../pdf/readPdfGraphics';
 import { findEndMarker } from './endMarker';
 import { contentBand, findIgnoreZones } from './ignoreZones';
 import { openForCopying, openSource } from './openSource';
+import { applyEditorEdits } from './editorEdits';
 import { pageMarks } from './pageContent';
 import { isUnreadable, layoutWarnings, NO_QUESTIONS_MESSAGE, UNREADABLE_MESSAGE } from './sourceChecks';
 import { QUESTION_KINDS } from './questionKinds';
@@ -11,20 +12,20 @@ import { renderWorksheet, type Block } from './renderWorksheet';
 import { findSubParts } from './subParts';
 import { groupTextLines, type TextLine } from './textLines';
 import type { PDFDocument } from '@cantoo/pdf-lib';
-import type { BuildResult, Plan, PlannedQuestion, RejectedReason, ReviewOverrides, RuleSet, WorksheetOptions } from './types';
+import type { BuildResult, EditorEdits, Plan, PlannedQuestion, RejectedReason, RuleSet, WorksheetOptions } from './types';
 
 // Turns a Source PDF into a Plan and Worksheet, reusing `previousPlan` instead of detecting again.
 export async function buildWorksheet(
   sourcePdf: Uint8Array,
   ruleSet: RuleSet,
   options: WorksheetOptions,
-  reviewOverrides: ReviewOverrides,
+  edits: EditorEdits,
   previousPlan?: Plan,
 ): Promise<BuildResult> {
   if (previousPlan?.status === 'ok' && previousPlan.layout) {
     const opened = await openForCopying(sourcePdf);
     if (!opened.ok) return { plan: { ...emptyPlan('invalid', 0, opened.message), invalidReason: opened.reason }, worksheetPdf: null };
-    const plan = { ...previousPlan, questions: previousPlan.questions.map((q) => withOverrides(q, ruleSet, reviewOverrides)) };
+    const plan = { ...previousPlan, questions: applyEditorEdits(previousPlan.detected, edits) };
     return { plan, worksheetPdf: await layOut(opened.doc, plan, options) };
   }
 
@@ -71,28 +72,31 @@ export async function buildWorksheet(
   const end: PagePosition = endLine ? lineStart(endLine) : { page: lastFrame.page, top: lastFrame.bottom };
   const regions = regionsBetween(starts, end, frames);
 
+  const detected = accepted.map((c, i): PlannedQuestion => {
+    const stop = starts[i + 1] ?? end;
+    const lines = contentLines.filter((l) => !isBefore(l, starts[i]) && isBefore(l, stop));
+    const { kind, markers } = findSubParts(c, lines, ruleSet.subPartStyles);
+    const pieces = regionsBetween([starts[i], ...markers.slice(1).map((m) => lineStart(m.line))], stop, frames);
+    return {
+      id: `d${i + 1}`,
+      number: c.number,
+      labelText: c.labelText,
+      regions: regions[i],
+      kind,
+      subParts: markers.map((m, k) => ({ label: m.label, page: m.line.page, top: m.line.top, regions: pieces[k] })),
+      split: QUESTION_KINDS[kind].splitPolicy(ruleSet),
+      discarded: false,
+    };
+  });
+
   const plan: Plan = {
     status: 'ok',
     pageCount: pages.length,
     ignoreZones,
     frontMatter: starts.length ? frontMatterBefore(starts[0], frames) : null,
     endMarker: endLine ? { text: endLine.text, page: endLine.page, top: endLine.top } : null,
-    questions: accepted.map((c, i): PlannedQuestion => {
-      const stop = starts[i + 1] ?? end;
-      const lines = contentLines.filter((l) => !isBefore(l, starts[i]) && isBefore(l, stop));
-      const { kind, markers } = findSubParts(c, lines, ruleSet.subPartStyles);
-      const pieces = regionsBetween([starts[i], ...markers.slice(1).map((m) => lineStart(m.line))], stop, frames);
-      const question = {
-        number: c.number,
-        labelText: c.labelText,
-        regions: regions[i],
-        kind,
-        subParts: markers.map((m, k) => ({ label: m.label, page: m.line.page, top: m.line.top, regions: pieces[k] })),
-        split: false,
-        discarded: false,
-      };
-      return withOverrides(question, ruleSet, reviewOverrides);
-    }),
+    questions: applyEditorEdits(detected, edits),
+    detected,
     rejectedCandidates: rejected.map(({ candidate: c, reason }) => ({
       number: c.number,
       labelText: c.labelText,
@@ -113,13 +117,6 @@ export async function buildWorksheet(
     return { plan: { ...rest, status: 'no-questions', message: NO_QUESTIONS_MESSAGE }, worksheetPdf: null };
   }
   return { plan, worksheetPdf: await layOut(source, plan, options) };
-}
-
-// The Split Policy for this kind of Question, flipped if the student flipped it in Review.
-function withOverrides(q: PlannedQuestion, ruleSet: RuleSet, overrides: ReviewOverrides): PlannedQuestion {
-  const policy = QUESTION_KINDS[q.kind].splitPolicy(ruleSet);
-  const flipped = q.kind !== 'plain' && !!overrides.splitFlips?.includes(q.number);
-  return { ...q, split: policy !== flipped, discarded: !!overrides.discarded?.includes(q.number) };
 }
 
 // Lay out the Worksheet for an "ok" Plan.
@@ -159,6 +156,7 @@ function emptyPlan(status: Plan['status'], pageCount: number, message?: string):
     frontMatter: null,
     endMarker: null,
     questions: [],
+    detected: [],
     rejectedCandidates: [],
     warnings: [],
   };

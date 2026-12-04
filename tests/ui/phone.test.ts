@@ -18,6 +18,7 @@ const plan = (status: Plan['status'], extra: Partial<Plan> = {}): Plan => ({
   frontMatter: null,
   endMarker: null,
   questions: [],
+  detected: [],
   rejectedCandidates: [],
   warnings: [],
   ...extra,
@@ -80,7 +81,7 @@ describe('the phone preview', () => {
   it('says the editor needs a tablet or computer', async () => {
     const state = await batch(['Midterm.pdf']);
     const html = render(PageCanvas, {
-      props: { row: state.rows[0] as Row, view: 'worksheet', ruleSetName: 'Question N', readyCount: 1, onview: noop, onedits: noop, ondownload: noop, onfailure: {} },
+      props: { row: state.rows[0] as Row, view: 'worksheet', ruleSetName: 'Question N', readyCount: 1, question: null, onview: noop, onselect: noop, ondownload: noop, onfailure: {} },
     }).body;
 
     expect(visibleText(html)).toContain('Open Margin on a tablet or computer to use the editor.');
