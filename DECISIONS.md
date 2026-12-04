@@ -69,6 +69,9 @@ Goal (user's words): a clean, minimal UI with a great experience for the end use
 | Q42 | Phone Batch settings: set-up card step 2 before the drop; after, a "Settings" button beside Download opens a bottom sheet. **Accepted provisionally; user wants to see it in the prototype (round 9).** |
 | Q43 | Remove from batch: off the list (file untouched), with a few-second Undo. Try another rule set: opens the rule set menu; picking one re-runs the whole Batch; a dialog warns first if editor edits would be discarded (Q11). |
 | Q44 | Selected-question panel adds the question's **name** (editable only for hand-marked questions) and its **page range** ("Pages 2–3"). **User wants to see it in the prototype (round 9)** before confirming. |
+| Q42/Q44 | Confirmed after seeing round 9 ("the prototypes look good"). |
+| Q45 | Skipped label matches show as a faint "+ Make this a question" marker on the page where the label sits, not in the question panel. |
+| End | **Grilling closed 2026-12-04**: shared understanding confirmed. Review 5 not run; remaining minors (phone Undo toast covering a button, truncated rule set chip on phone, mock pages ignoring settings) are settled during development. Next: /to-spec from this file, then delete DECISIONS.md. |
 | Q40 | **Graphite theme confirmed**; the current design looks good to the user, but sign-off waits for review 5. |
 
 ## Resume here (paused 2026-12-03)
