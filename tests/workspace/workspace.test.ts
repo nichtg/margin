@@ -17,7 +17,6 @@ const okPlan = (count = 2): Plan => {
     regions: [],
     kind: 'plain' as const,
     subParts: [],
-    split: false,
     discarded: false,
   }));
   return {

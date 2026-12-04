@@ -15,7 +15,7 @@ const plan: Plan = {
   frontMatter: null,
   endMarker: { text: 'END OF PAPER', page: 2, top: 300 },
   questions: [
-    { id: 'd1', number: '1', labelText: 'Question 1', regions: [{ page: 1, top: 100, bottom: 500 }], kind: 'plain', subParts: [], split: false, discarded: false },
+    { id: 'd1', number: '1', labelText: 'Question 1', regions: [{ page: 1, top: 100, bottom: 500 }], kind: 'plain', subParts: [], discarded: false },
     {
       id: 'd2',
       number: '2',
@@ -24,7 +24,7 @@ const plan: Plan = {
         { page: 1, top: 500, bottom: 760 },
         { page: 2, top: 80, bottom: 300 },
       ],
-      kind: 'plain', subParts: [], split: false, discarded: false,
+      kind: 'plain', subParts: [], discarded: false,
     },
   ],
   detected: [],
@@ -73,10 +73,9 @@ describe('Rule Set preview', () => {
         {
           ...plan.questions[0],
           kind: 'structured',
-          split: true,
           subParts: [
-            { label: '(a)', page: 1, top: 200, regions: [{ page: 1, top: 100, bottom: 300 }] },
-            { label: '(b)', page: 1, top: 300, regions: [{ page: 1, top: 300, bottom: 500 }] },
+            { label: '(a)', page: 1, top: 200, regions: [{ page: 1, top: 100, bottom: 300 }], split: false },
+            { label: '(b)', page: 1, top: 300, regions: [{ page: 1, top: 300, bottom: 500 }], split: true },
           ],
         },
       ],
@@ -96,7 +95,7 @@ describe('Rule Set preview', () => {
       questions: counts.map((n, i) => ({
         ...plan.questions[0],
         number: String(i + 1),
-        subParts: Array.from({ length: n }, (_, j) => ({ label: `(${'abc'[j]})`, page: 1, top: 0, regions: [] })),
+        subParts: Array.from({ length: n }, (_, j) => ({ label: `(${'abc'[j]})`, page: 1, top: 0, regions: [], split: j > 0 })),
       })),
     });
     expect(readout(withParts(2, 0, 3, 2, 0))).toBe('Finds 5 questions · 7 sub-parts');

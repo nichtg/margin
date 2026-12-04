@@ -3,6 +3,7 @@ import { findEndMarker } from './endMarker';
 import { contentBand, findIgnoreZones } from './ignoreZones';
 import { openForCopying, openSource } from './openSource';
 import { applyEditorEdits } from './editorEdits';
+import { workingSpacePieces } from './workingSpacePieces';
 import { pageMarks } from './pageContent';
 import { isUnreadable, layoutWarnings, NO_QUESTIONS_MESSAGE, UNREADABLE_MESSAGE } from './sourceChecks';
 import { QUESTION_KINDS } from './questionKinds';
@@ -76,6 +77,7 @@ export async function buildWorksheet(
     const stop = starts[i + 1] ?? end;
     const lines = contentLines.filter((l) => !isBefore(l, starts[i]) && isBefore(l, stop));
     const { kind, markers } = findSubParts(c, lines, ruleSet.subPartStyles);
+    const split = QUESTION_KINDS[kind].splitPolicy(ruleSet);
     const pieces = regionsBetween([starts[i], ...markers.slice(1).map((m) => lineStart(m.line))], stop, frames);
     return {
       id: `d${i + 1}`,
@@ -83,8 +85,7 @@ export async function buildWorksheet(
       labelText: c.labelText,
       regions: regions[i],
       kind,
-      subParts: markers.map((m, k) => ({ label: m.label, page: m.line.page, top: m.line.top, regions: pieces[k] })),
-      split: QUESTION_KINDS[kind].splitPolicy(ruleSet),
+      subParts: markers.map((m, k) => ({ label: m.label, page: m.line.page, top: m.line.top, regions: pieces[k], split: k > 0 && split })),
       discarded: false,
     };
   });
@@ -132,7 +133,7 @@ function layOut(source: PDFDocument, plan: Plan, options: WorksheetOptions): Pro
       previous.regions = [...previous.regions, ...q.regions];
       continue;
     }
-    const own = q.split ? q.subParts.map((s) => ({ regions: s.regions, workingSpace: true })) : [{ regions: q.regions, workingSpace: true }];
+    const own = workingSpacePieces(q).map((regions) => ({ regions, workingSpace: true }));
     blocks.push(...own);
     previous = own[own.length - 1];
   }

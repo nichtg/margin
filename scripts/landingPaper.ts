@@ -57,7 +57,7 @@ export async function makeLandingPaper(): Promise<LandingPaper> {
   const pieces: { label: string | null; region: Region; workingSpace: boolean }[] = [
     ...(plan.frontMatter?.regions ?? []).map((region) => ({ label: null, region, workingSpace: false })),
     ...plan.questions.flatMap((q) =>
-      q.split
+      q.subParts.some((s) => s.split)
         ? q.subParts.map((s) => ({ label: `${q.labelText} ${s.label}`, region: one(s.regions), workingSpace: true }))
         : [{ label: q.labelText, region: one(q.regions), workingSpace: true }],
     ),

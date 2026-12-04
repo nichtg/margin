@@ -20,11 +20,14 @@ const crossReference = () =>
     ],
   });
 
-// Downloads the one worksheet and returns its text in reading order.
-async function worksheetText(page: Page): Promise<string[]> {
+// Downloads the one worksheet and returns its lines in reading order, with their page and height on it.
+async function worksheetLines(page: Page): Promise<{ text: string; page: number; y: number }[]> {
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download worksheet', exact: true }).click()]);
-  return (await readVisibleText(new Uint8Array(readFileSync(await download.path())))).flatMap((p) => p.items.map((i) => i.text));
+  const pages = await readVisibleText(new Uint8Array(readFileSync(await download.path())));
+  return pages.flatMap((p) => p.items.map((i) => ({ text: i.text, page: p.pageNumber, y: i.y })));
 }
+
+const worksheetText = async (page: Page) => (await worksheetLines(page)).map((l) => l.text);
 
 test('the editor selects a question, says where it is, and “Not a question” rebuilds the worksheet', async ({ page }) => {
   await page.goto('/app');
@@ -92,4 +95,42 @@ test('leaving the page with edits asks first; without edits it does not', async 
   await expect(page.getByRole('button', { name: 'Download worksheet', exact: true })).toBeEnabled();
   await page.close({ runBeforeUnload: true });
   await expect.poll(() => asked).toEqual(['beforeunload']);
+});
+
+test('merging sub-parts at one boundary rebuilds the worksheet with the other boundaries still split', async ({ page }) => {
+  const parts = await makeSourcePdf({
+    pages: [
+      {
+        lines: [
+          { text: 'Question 1', x: 72, y: 100 },
+          { text: 'Answer each part.', x: 72, y: 130 },
+          { text: '(a)', x: 90, y: 160 },
+          { text: 'Define a stack.', x: 120, y: 160 },
+          { text: '(b)', x: 90, y: 190 },
+          { text: 'Define a queue.', x: 120, y: 190 },
+          { text: '(c)', x: 90, y: 220 },
+          { text: 'Compare them.', x: 120, y: 220 },
+        ],
+      },
+    ],
+  });
+  await page.goto('/app');
+  await dropFiles(page, [{ name: 'tutorial.pdf', bytes: parts }]);
+  await page.getByRole('button', { name: 'Source PDF' }).click();
+  await page.getByRole('button', { name: 'Question 1', exact: true }).click();
+
+  const panel = page.getByRole('complementary', { name: 'Selected question' });
+  await expect(panel.getByRole('switch', { name: 'Split at sub-parts' })).toBeChecked();
+  await panel.getByRole('switch', { name: 'Split at (b)' }).click();
+  await expect(panel.getByRole('switch', { name: 'Split at (b)' })).not.toBeChecked();
+  await expect(panel.getByRole('switch', { name: 'Split at (c)' })).toBeChecked();
+  await expect(panel.getByRole('switch', { name: 'Split at sub-parts' })).not.toBeChecked();
+  await expectNoAxeViolations(page);
+
+  await expect(page.getByRole('button', { name: 'Download worksheet', exact: true })).toBeEnabled();
+  const lines = await worksheetLines(page);
+  const at = (text: string) => lines.find((l) => l.text === text)!;
+  // (a) and (b) now share one working space; (c) still has its own before it.
+  expect([at('Define a queue.').page, at('Define a queue.').y - at('Define a stack.').y]).toEqual([at('Define a stack.').page, 30]);
+  expect(at('Compare them.').page !== at('Define a queue.').page || at('Compare them.').y - at('Define a queue.').y > 30).toBe(true);
 });

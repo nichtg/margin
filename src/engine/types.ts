@@ -45,8 +45,9 @@ export type QuestionId = string;
 
 // What the student changed about one Question in the editor; a field left out keeps what Margin found.
 export interface QuestionEdit {
-  // Whether each Sub-part gets its own Working Space, in place of the Split Policy's choice.
-  split?: boolean;
+  // Whether Working Space goes at each boundary between Sub-parts, in place of the Split Policy's choice.
+  // Keyed by the index of the Sub-part after the boundary (1 is between the first and second); a boundary left out keeps it.
+  subPartSplits?: Record<number, boolean>;
   // Not a Question after all: its content joins the Question before it, or the Front Matter.
   discarded?: boolean;
 }
@@ -77,8 +78,10 @@ export interface PlannedSubPart {
   // Where the marker's line sits: 1-based page and its top, in points.
   page: number;
   top: number;
-  // Content when split; the first Sub-part also holds the stem, the last runs to the Question's end.
+  // The Sub-part's content; the first also holds the stem, the last runs to the Question's end.
   regions: Region[];
+  // Whether Working Space comes before this Sub-part, so it starts a piece of its own; always false for the first.
+  split: boolean;
 }
 
 // A Question Margin found, and where its content sits in the Source PDF.
@@ -92,8 +95,6 @@ export interface PlannedQuestion {
   kind: QuestionKind;
   // Empty for a plain Question.
   subParts: PlannedSubPart[];
-  // Whether each Sub-part gets its own Working Space; always false for a plain Question.
-  split: boolean;
   // Discarded in the editor: its content joins the Question before it, or the Front Matter.
   discarded: boolean;
 }

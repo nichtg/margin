@@ -1,4 +1,4 @@
-import type { EditorEdits, Plan, PlannedQuestion, QuestionEdit, QuestionId } from './types';
+import type { EditorEdits, Plan, PlannedQuestion, PlannedSubPart, QuestionEdit, QuestionId } from './types';
 
 // The Questions as the student left them: the detected ones with every edit applied.
 // An edit for a Question the Plan doesn't have is ignored.
@@ -6,22 +6,35 @@ export function applyEditorEdits(detected: readonly PlannedQuestion[], edits: Ed
   return detected.map((q) => {
     const edit = edits.questions?.[q.id];
     if (!edit) return q;
-    // A plain Question has no Sub-parts to split at.
-    return { ...q, split: q.kind !== 'plain' && (edit.split ?? q.split), discarded: edit.discarded ?? q.discarded };
+    return { ...q, subParts: withSubPartSplits(q.subParts, edit.subPartSplits), discarded: edit.discarded ?? q.discarded };
   });
 }
 
+// The Sub-parts with the student's choice at each boundary; the first Sub-part never has a boundary before it.
+function withSubPartSplits(subParts: PlannedSubPart[], splits: QuestionEdit['subPartSplits']): PlannedSubPart[] {
+  if (!splits) return subParts;
+  return subParts.map((s, k) => (k > 0 && splits[k] !== undefined ? { ...s, split: splits[k] } : s));
+}
+
 // The edits with one Question changed. A field set back to what Margin found is dropped, so the edits stay minimal.
+// Sub-part boundaries in the change join those already edited.
 export function editQuestion(plan: Plan, edits: EditorEdits, id: QuestionId, change: QuestionEdit): EditorEdits {
   const found = plan.detected.find((q) => q.id === id);
   const edit: QuestionEdit = { ...edits.questions?.[id] };
-  for (const key of Object.keys(change) as (keyof QuestionEdit)[]) {
-    const value = change[key];
-    if (value === undefined || (found && found[key] === value)) delete edit[key];
-    else edit[key] = value;
+  if (change.discarded === undefined || found?.discarded === change.discarded) delete edit.discarded;
+  else edit.discarded = change.discarded;
+  if (change.subPartSplits) {
+    const splits = changedSubPartSplits(found, { ...edit.subPartSplits, ...change.subPartSplits });
+    if (Object.keys(splits).length) edit.subPartSplits = splits;
+    else delete edit.subPartSplits;
   }
   const { [id]: _, ...others } = edits.questions ?? {};
   return { ...edits, questions: Object.keys(edit).length ? { ...others, [id]: edit } : others };
+}
+
+// The boundaries whose choice differs from what Margin found.
+function changedSubPartSplits(found: PlannedQuestion | undefined, splits: Record<number, boolean>): Record<number, boolean> {
+  return Object.fromEntries(Object.entries(splits).filter(([k, split]) => found?.subParts[Number(k)]?.split !== split));
 }
 
 // Whether the student changed anything in the editor.

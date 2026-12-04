@@ -38,7 +38,7 @@
         <span class="tag" aria-hidden="true">{box.label}</span>
       </button>
     {:else if box.kind === 'sub-part'}
-      <div class="part" style:top={pct(box.top)} style:height={pct(box.bottom - box.top)} aria-hidden="true">
+      <div class="part" class:merged={box.merged} style:top={pct(box.top)} style:height={pct(box.bottom - box.top)} aria-hidden="true">
         <span class="tag">{box.label}</span>
       </div>
     {:else}
@@ -115,6 +115,10 @@
     right: 0;
     border-top: 1px solid var(--ok);
     pointer-events: none;
+  }
+  /* A merged Sub-part shares the Working Space before it, so its line is dashed. */
+  .part.merged {
+    border-top-style: dashed;
   }
   .part .tag {
     left: auto;

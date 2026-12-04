@@ -9,16 +9,21 @@
     question: PlannedQuestion;
     // True while the worksheet rebuilds; changes wait for it.
     busy: boolean;
-    onsplit: (split: boolean) => void;
+    // Splits or merges the Sub-parts at the given boundaries, by the index of the Sub-part after each.
+    onsubparts: (splits: Record<number, boolean>) => void;
     ondiscard: (discarded: boolean) => void;
     // Clears the selection, back to the batch settings.
     onback: () => void;
   }
 
-  let { plan, question, busy, onsplit, ondiscard, onback }: Props = $props();
+  let { plan, question, busy, onsubparts, ondiscard, onback }: Props = $props();
 
   const uid = $props.id();
   const warnings = $derived(questionWarnings(plan, question));
+  // Every Sub-part after the first starts at a boundary the student can split or merge.
+  const boundaries = $derived(question.subParts.map((s, k) => ({ ...s, k })).slice(1));
+  const allSplit = $derived(boundaries.every((b) => b.split));
+  const splitAll = (split: boolean) => onsubparts(Object.fromEntries(boundaries.map((b) => [b.k, split])));
 </script>
 
 <div class="band">
@@ -41,10 +46,20 @@
 {:else}
   <div class="group">
     {#if question.subParts.length}
-      <Switch.Root class="row" aria-labelledby="{uid}-split" checked={question.split} disabled={busy} onCheckedChange={onsplit}>
+      <Switch.Root class="row" aria-labelledby="{uid}-split" checked={allSplit} disabled={busy} onCheckedChange={splitAll}>
         <span id="{uid}-split">Split at sub-parts</span>
-        <span class="f-switch" class:on={question.split} aria-hidden="true"></span>
+        <span class="f-switch" class:on={allSplit} aria-hidden="true"></span>
       </Switch.Root>
+      {#if boundaries.length > 1}
+        <div class="boundaries" role="group" aria-labelledby="{uid}-split">
+          {#each boundaries as b (b.k)}
+            <Switch.Root class="row" aria-labelledby="{uid}-at-{b.k}" checked={b.split} disabled={busy} onCheckedChange={(split) => onsubparts({ [b.k]: split })}>
+              <span id="{uid}-at-{b.k}">Split at {b.label}</span>
+              <span class="f-switch" class:on={b.split} aria-hidden="true"></span>
+            </Switch.Root>
+          {/each}
+        </div>
+      {/if}
     {/if}
     <p class="hint">Move <kbd>M</kbd> changes where it starts or ends. Split <kbd>S</kbd> cuts it in two.</p>
   </div>
@@ -145,6 +160,16 @@
       box-shadow: none;
       transform: none;
     }
+  }
+  /* The boundary switches sit under the whole-question one, indented a step. */
+  .boundaries {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    gap: var(--space-1);
+    margin-top: calc(-1 * var(--space-1));
+    padding-left: var(--space-2);
+    border-left: 1px solid var(--line);
   }
   .hint {
     margin: 0;

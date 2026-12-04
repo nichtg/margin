@@ -11,7 +11,6 @@ const question = (number: string, change: Partial<PlannedQuestion> = {}): Planne
   regions: [{ page: 1, top: 100, bottom: 200 }],
   kind: 'plain',
   subParts: [],
-  split: false,
   discarded: false,
   ...change,
 });
@@ -34,34 +33,35 @@ const visibleText = (html: string) =>
 
 const twoParts = {
   kind: 'structured' as const,
-  split: true,
   subParts: [
-    { label: '(a)', page: 1, top: 100, regions: [{ page: 1, top: 100, bottom: 150 }] },
-    { label: '(b)', page: 1, top: 150, regions: [{ page: 1, top: 150, bottom: 200 }] },
+    { label: '(a)', page: 1, top: 100, regions: [{ page: 1, top: 100, bottom: 150 }], split: false },
+    { label: '(b)', page: 1, top: 150, regions: [{ page: 1, top: 150, bottom: 200 }], split: true },
   ],
 };
 
 describe('the editor’s page view', () => {
-  it('draws each question by its id, its sub-parts when split, and skipped label matches, as fractions of page height', () => {
+  it('draws each question by its id, its sub-parts when split at any of them, and skipped label matches, as fractions of page height', () => {
     const plan = planWith(
       [
         question('1', {
           kind: 'structured',
-          split: true,
           regions: [{ page: 1, top: 100, bottom: 500 }],
           subParts: [
-            { label: '(a)', page: 1, top: 100, regions: [{ page: 1, top: 100, bottom: 300 }] },
-            { label: '(b)', page: 1, top: 300, regions: [{ page: 1, top: 300, bottom: 500 }] },
+            { label: '(a)', page: 1, top: 100, regions: [{ page: 1, top: 100, bottom: 300 }], split: false },
+            { label: '(b)', page: 1, top: 300, regions: [{ page: 1, top: 300, bottom: 400 }], split: true },
+            { label: '(c)', page: 1, top: 400, regions: [{ page: 1, top: 400, bottom: 500 }], split: false },
           ],
         }),
         question('2', {
           kind: 'structured',
-          split: false,
           regions: [
             { page: 1, top: 500, bottom: 800 },
             { page: 2, top: 0, bottom: 200 },
           ],
-          subParts: [{ label: '(a)', page: 1, top: 520, regions: [{ page: 1, top: 520, bottom: 800 }] }],
+          subParts: [
+            { label: '(a)', page: 1, top: 520, regions: [{ page: 1, top: 520, bottom: 700 }], split: false },
+            { label: '(b)', page: 1, top: 700, regions: [{ page: 1, top: 700, bottom: 800 }, { page: 2, top: 0, bottom: 200 }], split: false },
+          ],
         }),
         question('3', { discarded: true, regions: [{ page: 2, top: 200, bottom: 400 }] }),
       ],
@@ -75,8 +75,9 @@ describe('the editor’s page view', () => {
     expect(editorOverlays(plan, [1000, 800])).toEqual([
       [
         { kind: 'question', id: 'd1', top: 0.1, bottom: 0.5, label: 'Question 1', first: true, discarded: false },
-        { kind: 'sub-part', id: 'd1', top: 0.1, bottom: 0.3, label: '(a)' },
-        { kind: 'sub-part', id: 'd1', top: 0.3, bottom: 0.5, label: '(b)' },
+        { kind: 'sub-part', id: 'd1', top: 0.1, bottom: 0.3, label: '(a)', merged: false },
+        { kind: 'sub-part', id: 'd1', top: 0.3, bottom: 0.4, label: '(b)', merged: false },
+        { kind: 'sub-part', id: 'd1', top: 0.4, bottom: 0.5, label: '(c)', merged: true },
         { kind: 'question', id: 'd2', top: 0.5, bottom: 0.8, label: 'Question 2', first: true, discarded: false },
       ],
       [
@@ -123,8 +124,14 @@ describe('the editor’s page view', () => {
 });
 
 describe('the selected question’s panel', () => {
+  // Each switch's name, through its aria-labelledby, and whether it is on.
+  const switches = (html: string) =>
+    [...html.matchAll(/<button[^>]*role="switch"[^>]*>/g)].map(([tag]) => {
+      const name = new RegExp(`id="${/aria-labelledby="([^"]+)"/.exec(tag)![1]}"[^>]*>([^<]*)<`).exec(html)![1];
+      return [name, /aria-checked="(\w+)"/.exec(tag)![1]];
+    });
   const panel = (q: PlannedQuestion, plan = planWith([q])) =>
-    render(QuestionPanel, { props: { plan, question: q, busy: false, onsplit: () => {}, ondiscard: () => {}, onback: () => {} } }).body;
+    render(QuestionPanel, { props: { plan, question: q, busy: false, onsubparts: () => {}, ondiscard: () => {}, onback: () => {} } }).body;
 
   it('shows the question’s name, its pages, the tool hint and a quiet “Not a question”', () => {
     const text = visibleText(panel(question('4', { regions: [{ page: 2, top: 0, bottom: 800 }, { page: 3, top: 0, bottom: 100 }] })));
@@ -141,7 +148,26 @@ describe('the selected question’s panel', () => {
 
     expect(visibleText(plain)).not.toContain('Split at sub-parts');
     expect(visibleText(parts)).toContain('Split at sub-parts');
-    expect(parts).toMatch(/role="switch"[^>]*aria-checked="true"|aria-checked="true"[^>]*role="switch"/);
+    expect(switches(parts)).toEqual([['Split at sub-parts', 'true']]);
+  });
+
+  it('has a switch for each boundary when there are several, with the whole-question switch on only when every one is split', () => {
+    const three = panel(
+      question('3', {
+        kind: 'structured',
+        subParts: [
+          { label: '(a)', page: 1, top: 100, regions: [{ page: 1, top: 100, bottom: 130 }], split: false },
+          { label: '(b)', page: 1, top: 130, regions: [{ page: 1, top: 130, bottom: 160 }], split: false },
+          { label: '(c)', page: 1, top: 160, regions: [{ page: 1, top: 160, bottom: 200 }], split: true },
+        ],
+      }),
+    );
+
+    expect(switches(three)).toEqual([
+      ['Split at sub-parts', 'false'],
+      ['Split at (b)', 'false'],
+      ['Split at (c)', 'true'],
+    ]);
   });
 
   it('shows only the selected question’s own warnings', () => {
