@@ -54,7 +54,7 @@ export async function runBatch(
 }
 
 // Builds one Source PDF, reading its bytes afresh. Used for each file of a
-// Batch, and again when the student changes something in Review.
+// Batch, and again when the student changes something in the editor.
 export async function buildItem(source: BatchSource, build: BuildOne): Promise<BatchItem> {
   try {
     const result = await build(new Uint8Array(await source.arrayBuffer()));

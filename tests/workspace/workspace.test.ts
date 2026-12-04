@@ -9,13 +9,9 @@ const paper = (name: string, size = 10) => ({
   arrayBuffer: async () => new TextEncoder().encode(name).buffer as ArrayBuffer,
 });
 
-const okPlan = (questions = 2): Plan => ({
-  status: 'ok',
-  pageCount: 1,
-  ignoreZones: { mode: 'auto', zones: [] },
-  frontMatter: null,
-  endMarker: null,
-  questions: Array.from({ length: questions }, (_, i) => ({
+const okPlan = (count = 2): Plan => {
+  const questions = Array.from({ length: count }, (_, i) => ({
+    id: `d${i + 1}`,
     number: String(i + 1),
     labelText: `Question ${i + 1}`,
     regions: [],
@@ -23,10 +19,19 @@ const okPlan = (questions = 2): Plan => ({
     subParts: [],
     split: false,
     discarded: false,
-  })),
-  rejectedCandidates: [],
-  warnings: [],
-});
+  }));
+  return {
+    status: 'ok',
+    pageCount: 1,
+    ignoreZones: { mode: 'auto', zones: [] },
+    frontMatter: null,
+    endMarker: null,
+    questions,
+    detected: questions,
+    rejectedCandidates: [],
+    warnings: [],
+  };
+};
 
 // A fake build function whose builds finish only when the test says so, oldest first per paper.
 function gatedBuild() {
@@ -566,17 +571,91 @@ describe('Workspace: adding papers and edits', () => {
     await running;
     expect(current().hasEdits).toBe(false);
 
-    const rebuild = workspace.applyEdits(0, { discarded: ['2'] });
+    const rebuild = workspace.applyEdits(0, { questions: { d2: { discarded: true } } });
     expect(current().rows[0].rebuilding).toBe(true);
     expect(current().download.disabledReason).toBe('Download waits until the worksheets are rebuilt.');
     await gate.finish('a.pdf', { plan: okPlan(1), worksheetPdf: new Uint8Array([2]) });
     await rebuild;
 
     const request = gate.requests[1].request;
-    expect(request.edits).toEqual({ discarded: ['2'] });
+    expect(request.edits).toEqual({ questions: { d2: { discarded: true } } });
     expect(request.plan?.questions).toHaveLength(2);
     expect(current().rows[0]).toMatchObject({ rebuilding: false, note: '1 question' });
     expect(current().hasEdits).toBe(true);
+  });
+});
+
+describe('Workspace: edits made while a paper rebuilds', () => {
+  const discard = (id: string) => ({ questions: { [id]: { discarded: true } } });
+
+  it('keeps a second edit made during the first one’s rebuild, then builds again with the newest edits', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('a.pdf')]);
+    await gate.finish('a.pdf', { plan: okPlan(3), worksheetPdf: new Uint8Array([1]) });
+    await running;
+
+    void workspace.applyEdits(0, discard('d1'));
+    const both = { questions: { d1: { discarded: true }, d2: { discarded: true } } };
+    void workspace.applyEdits(0, both);
+    expect(current().rows[0].edits).toEqual(both);
+    await gate.finish('a.pdf');
+    expect(current().rows[0].rebuilding).toBe(true);
+    expect(current().download.disabledReason).toBe('Download waits until the worksheets are rebuilt.');
+    await gate.finish('a.pdf');
+
+    expect(gate.requests.slice(1).map((r) => r.request.edits)).toEqual([discard('d1'), both]);
+    expect(current().rows[0]).toMatchObject({ rebuilding: false, edits: both });
+    expect(current().download.disabledReason).toBeNull();
+  });
+
+  it('keeps an edit made while a settings change rebuilds the paper, and builds it with both', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('a.pdf')]);
+    await gate.finish('a.pdf');
+    await running;
+
+    workspace.setOptions({ ...defaultOptions, workingSpace: 'page' });
+    void workspace.applyEdits(0, discard('d2'));
+    await gate.finish('a.pdf');
+    await gate.finish('a.pdf');
+
+    const last = gate.requests.at(-1)!.request;
+    expect([last.options.workingSpace, last.edits]).toEqual(['page', discard('d2')]);
+    expect(gate.requests).toHaveLength(3);
+    expect(current().rows[0].rebuilding).toBe(false);
+    expect(current().hasEdits).toBe(true);
+  });
+
+  it('an edit that puts everything back as Margin found it leaves no unsaved edits', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('a.pdf')]);
+    await gate.finish('a.pdf');
+    await running;
+
+    void workspace.applyEdits(0, discard('d2'));
+    expect(current().hasEdits).toBe(true);
+    void workspace.applyEdits(0, { questions: {} });
+    await gate.finish('a.pdf');
+    await gate.finish('a.pdf');
+
+    expect(current().hasEdits).toBe(false);
+    expect(current().rows[0].rebuilding).toBe(false);
+  });
+
+  it('does not edit a file Margin can’t open', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('locked.pdf')]);
+    await gate.finish('locked.pdf', { plan: { ...okPlan(), status: 'invalid', invalidReason: 'password' }, worksheetPdf: null });
+    await running;
+
+    await workspace.applyEdits(0, discard('d1'));
+
+    expect(gate.requests).toHaveLength(1);
+    expect(current().hasEdits).toBe(false);
   });
 });
 
@@ -627,7 +706,7 @@ describe('Workspace: re-run with another rule set', () => {
 
   it('with edits, asks first, saying how many papers run again, and Cancel keeps everything', async () => {
     const { gate, workspace, current } = await finishedBatch(['a.pdf', 'b.pdf']);
-    const edit = workspace.applyEdits(1, { discarded: ['2'] });
+    const edit = workspace.applyEdits(1, { questions: { d2: { discarded: true } } });
     await gate.finish('b.pdf');
     await edit;
 
@@ -645,7 +724,7 @@ describe('Workspace: re-run with another rule set', () => {
 
   it('with edits, re-runs once confirmed and discards the edits', async () => {
     const { gate, workspace, current } = await finishedBatch(['a.pdf']);
-    const edit = workspace.applyEdits(0, { discarded: ['2'] });
+    const edit = workspace.applyEdits(0, { questions: { d2: { discarded: true } } });
     await gate.finish('a.pdf');
     await edit;
 
@@ -712,7 +791,7 @@ describe('Workspace: re-run and the open paper', () => {
     const run = workspace.add([paper('a.pdf')]);
     await gate.finish('a.pdf');
     await run;
-    void workspace.applyEdits(0, { discarded: ['1'] });
+    void workspace.applyEdits(0, { questions: { d1: { discarded: true } } });
 
     void workspace.pickRuleSet({ ...questionNRuleSet, name: 'Other' });
     const rerun = workspace.confirmRerun();
@@ -800,7 +879,7 @@ describe('Workspace: batch settings', () => {
     await gate.finish('a.pdf');
     await gate.finish('locked.pdf', { plan: { ...okPlan(), status: 'invalid', invalidReason: 'password' }, worksheetPdf: null });
     await running;
-    const edited = workspace.applyEdits(0, { discarded: ['2'] });
+    const edited = workspace.applyEdits(0, { questions: { d2: { discarded: true } } });
     await gate.finish('a.pdf');
     await edited;
 
@@ -809,7 +888,7 @@ describe('Workspace: batch settings', () => {
     await gate.finish('a.pdf');
 
     const last = gate.requests.at(-1)!;
-    expect([last.name, last.request.edits, last.request.options.keepFrontMatter]).toEqual(['a.pdf', { discarded: ['2'] }, false]);
+    expect([last.name, last.request.edits, last.request.options.keepFrontMatter]).toEqual(['a.pdf', { questions: { d2: { discarded: true } } }, false]);
     expect(gate.requests).toHaveLength(4);
   });
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, type Snippet } from 'svelte';
   import type { PDFDocumentProxy } from '../../pdf/pdfjs';
 
   interface Props {
@@ -8,9 +8,15 @@
     name: string;
     // Whether the pages are a Worksheet or the paper's Source PDF.
     kind?: 'worksheet' | 'source';
+    // Page width in percent of the normal width.
+    zoom?: number;
+    // Drawn over each page, given its 1-based number and every page's height in points.
+    overlay?: Snippet<[page: number, heights: number[]]>;
   }
 
-  let { pdf, name, kind = 'worksheet' }: Props = $props();
+  let { pdf, name, kind = 'worksheet', zoom = 100, overlay }: Props = $props();
+
+  const heights = $derived(sizes.map((s) => s.height));
 
   // Pixels per point the pages are drawn at; CSS scales them to fit.
   const RENDER_SCALE = 1.5;
@@ -62,10 +68,18 @@
 {#if error}
   <p class="error" role="alert">{error}</p>
 {:else}
-  <div class="pages" aria-label="{kind === 'worksheet' ? 'Worksheet' : 'Source PDF'} pages" role="group">
+  <div class="pages" style:--zoom={zoom / 100} aria-label="{kind === 'worksheet' ? 'Worksheet' : 'Source PDF'} pages" role="group">
     {#each sizes as size, i (i)}
-      <div class="page" style:aspect-ratio="{size.width} / {size.height}" role="img" aria-label="Page {i + 1} of {sizes.length}">
-        <canvas use:renderPage={i + 1}></canvas>
+      <!-- With an overlay, the page holds controls, so it is a group rather than an image. -->
+      <div
+        class="page"
+        data-page={i + 1}
+        style:aspect-ratio="{size.width} / {size.height}"
+        role={overlay ? 'group' : 'img'}
+        aria-label="Page {i + 1} of {sizes.length}"
+      >
+        <canvas use:renderPage={i + 1} aria-hidden={overlay ? 'true' : undefined}></canvas>
+        {@render overlay?.(i + 1, heights)}
       </div>
     {/each}
   </div>
@@ -74,12 +88,13 @@
 <style>
   .pages {
     margin: 0 auto;
-    width: min(46rem, 100%);
+    width: min(calc(46rem * var(--zoom, 1)), calc(100% * var(--zoom, 1)));
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
   }
   .page {
+    position: relative;
     background: var(--paper);
     border-radius: var(--radius-xs);
     box-shadow: var(--e2);

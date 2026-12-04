@@ -1,0 +1,82 @@
+import type { Plan, PlannedQuestion, QuestionId, RejectedReason } from '../../engine/types';
+
+// Something drawn over a Source PDF page in the editor. `top` and `bottom` are fractions of the page height.
+export type EditorBox =
+  | { kind: 'question'; id: QuestionId; top: number; bottom: number; label: string; first: boolean; discarded: boolean }
+  | { kind: 'sub-part'; id: QuestionId; top: number; bottom: number; label: string }
+  | { kind: 'rejected'; top: number; bottom: number; label: string };
+
+const REASONS: Record<RejectedReason, string> = {
+  'out-of-sequence': 'out of sequence',
+  'not-at-line-start': 'not at the start of a line',
+  'in-ignore-zone': 'inside an ignore zone',
+};
+
+// Why a label match was not taken as a Question, in words.
+export const rejectedReason = (reason: RejectedReason) => REASONS[reason];
+
+const round = (n: number) => Math.round(n * 1000) / 1000;
+
+// Boxes to draw over each Source PDF page, as fractions of the page height.
+export function editorOverlays(plan: Plan, heights: number[]): EditorBox[][] {
+  const pages: EditorBox[][] = heights.map(() => []);
+  const at = (page: number) => pages[page - 1];
+  const frac = (page: number, points: number) => round(points / heights[page - 1]);
+
+  for (const q of plan.questions) {
+    for (const [i, r] of q.regions.entries()) {
+      const label = `${q.labelText}${i > 0 ? ' (cont.)' : ''}${q.discarded ? ' (not a question)' : ''}`;
+      at(r.page)?.push({ kind: 'question', id: q.id, top: frac(r.page, r.top), bottom: frac(r.page, r.bottom), label, first: i === 0, discarded: q.discarded });
+      if (!q.split || q.discarded) continue;
+      for (const s of q.subParts) {
+        for (const sr of s.regions.filter((sr) => sr.page === r.page && sr.top >= r.top && sr.bottom <= r.bottom)) {
+          at(sr.page).push({ kind: 'sub-part', id: q.id, top: frac(sr.page, sr.top), bottom: frac(sr.page, sr.bottom), label: s.label });
+        }
+      }
+    }
+  }
+  for (const c of plan.rejectedCandidates) {
+    const top = frac(c.page, c.top);
+    at(c.page)?.push({ kind: 'rejected', top, bottom: top, label: `“${c.lineText}”: ${rejectedReason(c.reason)}` });
+  }
+  return pages;
+}
+
+const pagesOf = (q: PlannedQuestion) => q.regions.map((r) => r.page);
+
+// "Page 2", or "Pages 2–3" for a question that runs across pages.
+export function pageRange(q: PlannedQuestion): string {
+  const pages = pagesOf(q);
+  const first = Math.min(...pages);
+  const last = Math.max(...pages);
+  return first === last ? `Page ${first}` : `Pages ${first}–${last}`;
+}
+
+// The plan's warnings about any page the question sits on.
+export function questionWarnings(plan: Plan, q: PlannedQuestion): string[] {
+  const pages = new Set(pagesOf(q));
+  return plan.warnings.filter((w) => w.pages.some((p) => pages.has(p))).map((w) => w.message);
+}
+
+// "Page 2 of 5 · 6 questions", or "Question 3 · page 2 of 5 · 6 questions" while one is selected.
+export function statusLine(plan: Plan, selected: PlannedQuestion | null, pageInView: number): string {
+  const kept = plan.questions.filter((q) => !q.discarded).length;
+  const count = `${kept} ${kept === 1 ? 'question' : 'questions'}`;
+  if (selected) return `${selected.labelText} · page ${Math.min(...pagesOf(selected))} of ${plan.pageCount} · ${count}`;
+  return `Page ${pageInView} of ${plan.pageCount} · ${count}`;
+}
+
+export const MIN_ZOOM = 50;
+export const MAX_ZOOM = 200;
+
+// The zoom one step in (+1) or out (-1), in percent.
+export const zoomStep = (zoom: number, direction: 1 | -1) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom + direction * 10));
+
+export type Tool = 'select' | 'move' | 'split';
+
+// The editor's tools, with the key that picks each one.
+export const TOOLS: readonly { tool: Tool; icon: 'pointer' | 'move-v' | 'scissors'; label: string; key: string }[] = [
+  { tool: 'select', icon: 'pointer', label: 'Select a question', key: 'V' },
+  { tool: 'move', icon: 'move-v', label: 'Move where a question starts or ends', key: 'M' },
+  { tool: 'split', icon: 'scissors', label: 'Split here', key: 'S' },
+];
