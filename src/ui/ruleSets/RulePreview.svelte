@@ -1,23 +1,30 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, type Snippet } from 'svelte';
+  import type { BatchSource } from '../../batch';
   import type { Plan, RuleSet } from '../../engine';
   import type { PDFDocumentProxy } from '../../pdf/pdfjs';
   import { optionsFrom } from '../../ruleSets/starters';
   import type { RuleSetError } from '../../ruleSets/validate';
   import { EngineClient } from '../../worker/engineClient';
   import { dragBand, previewOverlays, readout } from './preview';
-  import { samplePaperBytes } from './samplePaper';
+  import type { PreviewPaper } from './previewPapers';
   import type { SampleRun } from './sections/types';
 
   interface Props {
+    // The paper to run the rules on; null shows no pages and no readout.
+    paper: PreviewPaper | null;
     // Rule Set mode's draft; dragging a manual band edits it.
     ruleSet: RuleSet;
     errors: RuleSetError[];
     // Called with each new run of the preview.
     onrun?: (run: SampleRun) => void;
+    // The left of the stage bar: which paper the preview is on.
+    source: Snippet;
+    // Shown under the stage bar, above the pages.
+    children?: Snippet;
   }
 
-  let { ruleSet = $bindable(), errors, onrun }: Props = $props();
+  let { paper, ruleSet = $bindable(), errors, onrun, source, children }: Props = $props();
 
   // Pixels per point the pages are drawn at; CSS scales them to fit.
   const RENDER_SCALE = 1.5;
@@ -25,54 +32,83 @@
   const DEBOUNCE_MS = 250;
   // Keyboard step for a band edge, as a fraction of page height.
   const KEY_STEP = 0.005;
-  const PAPER_NAME = 'Sample paper';
 
-  const bytes = samplePaperBytes();
+  let bytes = $state.raw<Uint8Array | null>(null);
   let doc = $state.raw<PDFDocumentProxy | null>(null);
   let sizes = $state.raw<{ width: number; height: number }[]>([]);
   let plan = $state.raw<Plan | null>(null);
   let error = $state('');
   let engine: EngineClient | null = null;
   let runId = 0;
-  let closed = false;
 
   const heights = $derived(sizes.map((s) => s.height));
   const overlays = $derived(plan ? previewOverlays(plan, heights) : []);
   const manual = $derived(ruleSet.ignoreZones.mode === 'manual' ? ruleSet.ignoreZones : null);
-  const status = $derived(errors.length ? 'Fix the rule set to update the preview' : plan ? readout(plan) : 'Reading the sample paper…');
+  const status = $derived(!paper ? '' : errors.length ? 'Fix the rule set to update the preview' : plan ? readout(plan) : 'Reading the paper…');
   const nothingFound = $derived(!errors.length && plan !== null && (plan.status !== 'ok' || plan.questions.length === 0));
 
   // pdf.js is loaded on the main thread only once Rule Set mode opens.
-  onMount(async () => {
-    try {
-      const [pdfjs, worker] = await Promise.all([import('../../pdf/pdfjs'), import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')]);
+  let pdfjsLoad: Promise<typeof import('../../pdf/pdfjs')> | null = null;
+  function loadPdfjs() {
+    pdfjsLoad ??= Promise.all([import('../../pdf/pdfjs'), import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')]).then(([pdfjs, worker]) => {
       pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-      const loaded = await pdfjs.getDocument({ data: bytes.slice() }).promise;
-      const pageSizes = [];
-      for (let n = 1; n <= loaded.numPages; n++) {
-        const [x0, y0, x1, y1] = (await loaded.getPage(n)).view;
-        pageSizes.push({ width: x1 - x0, height: y1 - y0 });
+      return pdfjs;
+    });
+    return pdfjsLoad;
+  }
+
+  // The file shown; it stays the same object while the batch around it changes.
+  const file = $derived(paper?.source ?? null);
+
+  // Reads the paper shown, and its pages, whenever it changes.
+  $effect(() => {
+    const shown = file;
+    let stale = false;
+    let loaded: PDFDocumentProxy | null = null;
+    bytes = null;
+    plan = null;
+    sizes = [];
+    doc = null;
+    error = '';
+    if (shown) void load(shown);
+    async function load(shown: BatchSource) {
+      try {
+        const read = new Uint8Array(await shown.arrayBuffer());
+        if (stale) return;
+        bytes = read;
+        const pdfjs = await loadPdfjs();
+        loaded = await pdfjs.getDocument({ data: read.slice() }).promise;
+        if (stale) return void loaded.loadingTask.destroy();
+        const pageSizes = [];
+        for (let n = 1; n <= loaded.numPages; n++) {
+          const [x0, y0, x1, y1] = (await loaded.getPage(n)).view;
+          pageSizes.push({ width: x1 - x0, height: y1 - y0 });
+        }
+        if (stale) return;
+        doc = loaded;
+        sizes = pageSizes;
+      } catch {
+        if (!stale) error = `Couldn’t show ${shown.name}.`;
       }
-      if (closed) return void loaded.loadingTask.destroy();
-      doc = loaded;
-      sizes = pageSizes;
-    } catch {
-      error = 'Couldn’t show the sample paper.';
     }
+    return () => {
+      stale = true;
+      void loaded?.loadingTask.destroy();
+    };
   });
 
-  // Runs the rules again whenever the draft changes. A broken draft is not run.
+  // Runs the rules again whenever the draft or the paper changes. A broken draft is not run.
   $effect(() => {
     const snapshot = $state.snapshot(ruleSet) as RuleSet;
-    if (errors.length > 0) return;
+    const source = bytes;
     const run = ++runId;
+    if (errors.length > 0 || !source) return;
     const timer = setTimeout(async () => {
       try {
         engine ??= new EngineClient();
-        const result = await engine.build(bytes.slice(), snapshot, optionsFrom(snapshot));
+        const result = await engine.build(source.slice(), snapshot, optionsFrom(snapshot));
         if (run !== runId) return;
         plan = result.plan;
-        error = '';
       } catch (e) {
         if (run === runId) error = e instanceof Error ? e.message : String(e);
       }
@@ -125,65 +161,73 @@
   const percent = (fraction: number) => Math.round(fraction * 1000) / 10;
 
   onDestroy(() => {
-    closed = true;
     runId++;
-    doc?.loadingTask.destroy();
     engine?.terminate();
   });
 </script>
 
 <div class="stagebar">
-  <span class="source"><span class="label">Preview on</span> {PAPER_NAME}</span>
-  <span class="found" role="status"><span class="dot" class:warn={nothingFound} class:wait={!plan || errors.length > 0}></span>{status}</span>
+  {@render source()}
+  <span class="found" role="status">
+    {#if status}<span class="dot" class:warn={nothingFound} class:wait={!plan || errors.length > 0}></span>{status}{/if}
+  </span>
 </div>
+
+{@render children?.()}
 
 {#if error}
   <p class="error" role="alert">{error}</p>
 {/if}
 
-<div class="pages">
-  {#each sizes as size, i (i)}
-    <div class="page" style:aspect-ratio="{size.width} / {size.height}">
-      <div class="page-image" role="img" aria-label="{PAPER_NAME}, page {i + 1} of {sizes.length}">
-        <canvas use:renderPage={i + 1}></canvas>
-      </div>
-      {#each overlays[i] ?? [] as box, b (b)}
-        {#if !(manual && box.kind === 'ignore')}
-          <div class="box {box.kind}" style:top={pct(box.top)} style:height={pct(box.bottom - box.top)} aria-hidden="true">
-            <!-- Sub-parts show only their outline, so their tags never cover the question's own label. -->
-            {#if box.label && box.kind !== 'part'}<span class="tag">{box.label}</span>{/if}
+{#if paper}
+  {#key doc}
+    <!-- Focusable, so the pages can be scrolled from the keyboard. -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <div class="pages" role="region" aria-label="Pages of {paper.name}" tabindex="0">
+      {#each sizes as size, i (i)}
+        <div class="page" style:aspect-ratio="{size.width} / {size.height}">
+          <div class="page-image" role="img" aria-label="{paper.name}, page {i + 1} of {sizes.length}">
+            <canvas use:renderPage={i + 1}></canvas>
           </div>
-        {/if}
+          {#each overlays[i] ?? [] as box, b (b)}
+            {#if !(manual && box.kind === 'ignore')}
+              <div class="box {box.kind}" style:top={pct(box.top)} style:height={pct(box.bottom - box.top)} aria-hidden="true">
+                <!-- Sub-parts show only their outline, so their tags never cover the question's own label. -->
+                {#if box.label && box.kind !== 'part'}<span class="tag">{box.label}</span>{/if}
+              </div>
+            {/if}
+          {/each}
+          {#if manual}
+            <div class="box ignore top" style:top="0" style:height={pct(manual.top)} aria-hidden="true"></div>
+            <div class="box ignore bottom" style:top={pct(1 - manual.bottom)} style:height={pct(manual.bottom)} aria-hidden="true"></div>
+            {#each [{ edge: 'top' as const, at: manual.top, value: manual.top }, { edge: 'bottom' as const, at: 1 - manual.bottom, value: manual.bottom }] as h (h.edge)}
+              <div
+                class="handle {h.edge}"
+                style:top={pct(h.at)}
+                role="slider"
+                tabindex="0"
+                aria-label="{h.edge === 'top' ? 'Top' : 'Bottom'} ignore zone edge, page {i + 1}"
+                aria-orientation="vertical"
+                aria-valuemin={0}
+                aria-valuemax={90}
+                aria-valuenow={percent(h.value)}
+                aria-valuetext="{percent(h.value)}% of the page"
+                onpointerdown={(e) => startDrag(e, h.edge)}
+                onpointermove={moveDrag}
+                onpointerup={() => (drag = null)}
+                onpointercancel={() => (drag = null)}
+                onkeydown={(e) => nudge(e, h.edge)}
+              >
+                <span class="grip" aria-hidden="true"></span>
+                <span class="zlabel" aria-hidden="true">Ignored · {percent(h.value)}%</span>
+              </div>
+            {/each}
+          {/if}
+        </div>
       {/each}
-      {#if manual}
-        <div class="box ignore top" style:top="0" style:height={pct(manual.top)} aria-hidden="true"></div>
-        <div class="box ignore bottom" style:top={pct(1 - manual.bottom)} style:height={pct(manual.bottom)} aria-hidden="true"></div>
-        {#each [{ edge: 'top' as const, at: manual.top, value: manual.top }, { edge: 'bottom' as const, at: 1 - manual.bottom, value: manual.bottom }] as h (h.edge)}
-          <div
-            class="handle {h.edge}"
-            style:top={pct(h.at)}
-            role="slider"
-            tabindex="0"
-            aria-label="{h.edge === 'top' ? 'Top' : 'Bottom'} ignore zone edge, page {i + 1}"
-            aria-orientation="vertical"
-            aria-valuemin={0}
-            aria-valuemax={90}
-            aria-valuenow={percent(h.value)}
-            aria-valuetext="{percent(h.value)}% of the page"
-            onpointerdown={(e) => startDrag(e, h.edge)}
-            onpointermove={moveDrag}
-            onpointerup={() => (drag = null)}
-            onpointercancel={() => (drag = null)}
-            onkeydown={(e) => nudge(e, h.edge)}
-          >
-            <span class="grip" aria-hidden="true"></span>
-            <span class="zlabel" aria-hidden="true">Ignored · {percent(h.value)}%</span>
-          </div>
-        {/each}
-      {/if}
     </div>
-  {/each}
-</div>
+  {/key}
+{/if}
 
 <style>
   /* Same 52px band as the first section heading on the left, so both rules line up. */
@@ -199,12 +243,6 @@
     background: var(--surface);
     border-bottom: 1px solid var(--line);
     flex: none;
-  }
-  .source {
-    display: inline-flex;
-    align-items: baseline;
-    gap: var(--space-1);
-    font: 500 14px/1 var(--font-ui);
   }
   .found {
     display: inline-flex;
@@ -226,6 +264,9 @@
     justify-content: center;
     align-content: start;
     gap: var(--space-4);
+  }
+  .pages:focus-visible {
+    outline-offset: -2px;
   }
   .page {
     position: relative;

@@ -90,8 +90,11 @@ test('Done applies the rule set to the batch', async ({ page }) => {
 
   await openFromChip(page, /^Rule set\s*Question N$/, 'New');
   const mode = page.getByRole('main', { name: 'Edit “New rule set”' });
-  await mode.getByRole('textbox', { name: 'Label words' }).fill('Q');
+  // The preview starts on the batch's paper, so the readout shows what the new label finds there.
+  await expect(mode.getByRole('img', { name: 'tutorial.pdf, page 1 of 1' })).toBeVisible();
   await expect(readout(page)).toHaveText('Finds no questions');
+  await mode.getByRole('textbox', { name: 'Label words' }).fill('Q');
+  await expect(readout(page)).toHaveText('Finds 2 questions');
   await mode.getByRole('button', { name: 'Done' }).click();
 
   await expect(page.getByRole('img', { name: /^Page 1 of / })).toBeVisible();

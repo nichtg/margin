@@ -10,6 +10,7 @@
   import ConfirmDialog from './dialogs/ConfirmDialog.svelte';
   import { download, takeFiles } from './files';
   import { browserLibrary, browserStore } from './ruleSets/browserLibrary';
+  import { previewPapers } from './ruleSets/previewPapers';
   import RuleSetMode from './ruleSets/RuleSetMode.svelte';
   import ImportDialog from './workspace/ImportDialog.svelte';
   import RuleSetChip from './workspace/RuleSetChip.svelte';
@@ -261,7 +262,13 @@
 
 {#if $menu.editing}
   {#key $menu.editing.id}
-    <RuleSetMode library={browserLibrary} editing={$menu.editing} onclose={closeRuleSetMode} />
+    <RuleSetMode
+      library={browserLibrary}
+      editing={$menu.editing}
+      onclose={closeRuleSetMode}
+      papers={previewPapers($workspace.rows)}
+      selected={row?.id ?? null}
+    />
   {/key}
 {/if}
 
