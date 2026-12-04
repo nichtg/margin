@@ -58,12 +58,12 @@ export function questionWarnings(plan: Plan, q: PlannedQuestion): string[] {
   return plan.warnings.filter((w) => w.pages.some((p) => pages.has(p))).map((w) => w.message);
 }
 
-// "Page 2 of 5 · 6 questions", or "Question 3 · page 2 of 5 · 6 questions" while one is selected.
-export function statusLine(plan: Plan, selected: PlannedQuestion | null, pageInView: number): string {
+// "Page 2 of 5 · 6 questions" for the page in view, or "Question 3 · pages 2–3 · 6 questions" while one is selected.
+export function statusLine(plan: Plan, selected: PlannedQuestion | null, pageInView: number, pagesShown: number): string {
   const kept = plan.questions.filter((q) => !q.discarded).length;
   const count = `${kept} ${kept === 1 ? 'question' : 'questions'}`;
-  if (selected) return `${selected.labelText} · page ${Math.min(...pagesOf(selected))} of ${plan.pageCount} · ${count}`;
-  return `Page ${pageInView} of ${plan.pageCount} · ${count}`;
+  if (selected) return `${selected.labelText} · ${pageRange(selected).toLowerCase()} · ${count}`;
+  return `Page ${pageInView} of ${pagesShown} · ${count}`;
 }
 
 export const MIN_ZOOM = 50;

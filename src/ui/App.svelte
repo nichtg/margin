@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import type { WorksheetOptions } from '../engine';
+  import { editQuestion } from '../engine/editorEdits';
+  import type { QuestionEdit, QuestionId, WorksheetOptions } from '../engine';
   import { receiveShareLink } from '../ruleSets/shareLinkArrival';
   import { optionsFrom } from '../ruleSets/starters';
   import { EngineClient } from '../worker/engineClient';
@@ -61,8 +62,24 @@
     if (file && open !== null) void workspace.replace(open, file);
   }
 
+  // Changes one question of the open paper; its worksheet rebuilds with the edits.
+  function edit(question: QuestionId, change: QuestionEdit) {
+    const plan = row?.item?.plan;
+    if (!row || !plan || open === null) return;
+    void workspace.applyEdits(open, editQuestion(plan, row.edits, question, change));
+  }
+
+  // Edits live only in this page, so leaving or reloading it asks first.
+  function warnBeforeLeaving(event: BeforeUnloadEvent) {
+    if (!workspace.state.hasEdits) return;
+    event.preventDefault();
+    event.returnValue = '';
+  }
+
   onDestroy(() => engine.terminate());
 </script>
+
+<svelte:window onbeforeunload={warnBeforeLeaving} />
 
 {#snippet barChip()}
   <RuleSetChip {menu} name={$workspace.ruleSet.name} bind:open={chipOpen} />
@@ -149,10 +166,11 @@
           <PageCanvas
             {row}
             view={$workspace.selection.view}
+            question={$workspace.selection.question}
             ruleSetName={$workspace.ruleSet.name}
             readyCount={$workspace.counts.ready}
             onview={(v) => workspace.showView(v)}
-            onedits={(edits) => workspace.applyEdits(open, edits)}
+            onselect={(q) => workspace.selectQuestion(q)}
             ondownload={() => workspace.downloadOne(open)}
             onfailure={{
               mark: () => workspace.showView('source'),
@@ -181,6 +199,9 @@
           rebuilding={$workspace.rebuilding}
           onoptions={setOptions}
           downloadNote={single ? downloadNote : null}
+          question={$workspace.selection.question}
+          onselect={(q) => workspace.selectQuestion(q)}
+          onedit={edit}
         />
       {/if}
     </div>

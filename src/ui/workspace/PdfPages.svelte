@@ -12,17 +12,18 @@
     zoom?: number;
     // Drawn over each page, given its 1-based number and every page's height in points.
     overlay?: Snippet<[page: number, heights: number[]]>;
+    // Told how many pages there are, once they are read.
+    onpages?: (count: number) => void;
   }
 
-  let { pdf, name, kind = 'worksheet', zoom = 100, overlay }: Props = $props();
-
-  const heights = $derived(sizes.map((s) => s.height));
+  let { pdf, name, kind = 'worksheet', zoom = 100, overlay, onpages }: Props = $props();
 
   // Pixels per point the pages are drawn at; CSS scales them to fit.
   const RENDER_SCALE = 1.5;
 
   let doc = $state.raw<PDFDocumentProxy | null>(null);
   let sizes = $state.raw<{ width: number; height: number }[]>([]);
+  const heights = $derived(sizes.map((s) => s.height));
   let error = $state('');
   let closed = false;
 
@@ -41,6 +42,7 @@
       if (closed) return void loaded.loadingTask.destroy();
       doc = loaded;
       sizes = pageSizes;
+      onpages?.(pageSizes.length);
     } catch {
       error = kind === 'worksheet' ? `Couldn’t show the worksheet for ${name}. Download it to see it.` : `Couldn’t show the pages of ${name}.`;
     }

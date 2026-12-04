@@ -11,9 +11,10 @@
     selected: QuestionId | null;
     onselect: (id: QuestionId) => void;
     zoom: number;
+    onpages?: (count: number) => void;
   }
 
-  let { source, plan, selected, onselect, zoom }: Props = $props();
+  let { source, plan, selected, onselect, zoom, onpages }: Props = $props();
 
   const pct = (fraction: number) => `${fraction * 100}%`;
 </script>
@@ -47,7 +48,7 @@
 {/snippet}
 
 {#key source}
-  <SourcePages {source} {zoom} overlay={regions} />
+  <SourcePages {source} {zoom} overlay={regions} {onpages} />
 {/key}
 
 <style>

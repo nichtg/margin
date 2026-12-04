@@ -108,8 +108,10 @@ describe('the editor’s page view', () => {
   it('has a status line that follows the page in view, or the selected question', () => {
     const plan = planWith([question('1'), question('2', { regions: [{ page: 2, top: 0, bottom: 100 }] }), question('3', { discarded: true })]);
 
-    expect(statusLine(plan, null, 2)).toBe('Page 2 of 3 · 2 questions');
-    expect(statusLine(plan, plan.questions[1], 1)).toBe('Question 2 · page 2 of 3 · 2 questions');
+    expect(statusLine(plan, null, 2, 5)).toBe('Page 2 of 5 · 2 questions');
+    expect(statusLine(plan, plan.questions[1], 1, 5)).toBe('Question 2 · page 2 · 2 questions');
+    const across = question('4', { regions: [{ page: 2, top: 0, bottom: 800 }, { page: 3, top: 0, bottom: 100 }] });
+    expect(statusLine(planWith([across]), across, 1, 3)).toBe('Question 4 · pages 2–3 · 1 question');
   });
 
   it('zooms in steps of 10%, between 50% and 200%', () => {

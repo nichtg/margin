@@ -7,9 +7,10 @@
     source: BatchSource;
     zoom?: number;
     overlay?: Snippet<[page: number, heights: number[]]>;
+    onpages?: (count: number) => void;
   }
 
-  let { source, zoom, overlay }: Props = $props();
+  let { source, zoom, overlay, onpages }: Props = $props();
 
   // Read once per source; a new source remounts this component.
   // svelte-ignore state_referenced_locally
@@ -17,5 +18,5 @@
 </script>
 
 {#await bytes then pdf}
-  <PdfPages {pdf} name={source.name} kind="source" {zoom} {overlay} />
+  <PdfPages {pdf} name={source.name} kind="source" {zoom} {overlay} {onpages} />
 {/await}

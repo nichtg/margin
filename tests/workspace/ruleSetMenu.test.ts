@@ -20,6 +20,7 @@ const emptyPlan: Plan = {
   frontMatter: null,
   endMarker: null,
   questions: [],
+  detected: [],
   rejectedCandidates: [],
   warnings: [],
 };
