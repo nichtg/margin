@@ -21,9 +21,9 @@ test('the rule set chip menu duplicates, edits and deletes a rule set, asking be
   await expectNoAxeViolations(page);
 
   await page.getByRole('menuitem', { name: 'Duplicate', exact: true }).click();
-  const editor = page.getByRole('dialog', { name: 'Edit “Question N (copy)”' });
+  const editor = page.getByRole('main', { name: 'Edit “Question N (copy)”' });
   await expect(editor).toBeVisible();
-  await editor.getByRole('button', { name: 'Save' }).click();
+  await editor.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('button', { name: 'Rule set: Question N (copy)' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Rule set: Question N (copy)' }).click();

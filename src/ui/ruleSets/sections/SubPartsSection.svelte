@@ -7,50 +7,40 @@
 
   let { ruleSet = $bindable(), errors }: SectionProps = $props();
 
-  // Keep any style a shared or older Rule Set lists, so the student can see and untick it.
+  // Keep any style a shared or older Rule Set lists, so the student can see and turn it off.
   const styleOptions = $derived([
     ...SUB_PART_STYLES,
     ...ruleSet.subPartStyles.filter((s) => !(SUB_PART_STYLES as readonly string[]).includes(s)),
   ]);
 
-  function toggleStyle(style: string, on: boolean) {
-    const rest = ruleSet.subPartStyles.filter((s) => s !== style);
-    ruleSet.subPartStyles = on ? [...rest, style] : rest;
+  function toggleStyle(style: string) {
+    const on = ruleSet.subPartStyles.includes(style);
+    ruleSet.subPartStyles = on ? ruleSet.subPartStyles.filter((s) => s !== style) : [...ruleSet.subPartStyles, style];
   }
 </script>
 
-<fieldset>
-  <legend>Sub-parts</legend>
-
-  <div class="group">
-    Sub-part styles <HoverExample example={labelExamples.subpartsBracketed} />
+<div class="f-field">
+  <span class="f-label"><span id="sub-part-styles">Sub-part styles</span> <HoverExample example={labelExamples.subpartsBracketed} /></span>
+  <div class="f-toggles" role="group" aria-labelledby="sub-part-styles">
     {#each styleOptions as s (s)}
-      <label class="inline">
-        <input
-          type="checkbox"
-          checked={ruleSet.subPartStyles.includes(s)}
-          onchange={(e) => toggleStyle(s, e.currentTarget.checked)}
-        />
-        {s}
-      </label>
+      <button type="button" aria-pressed={ruleSet.subPartStyles.includes(s)} onclick={() => toggleStyle(s)}>{s}</button>
     {/each}
-    <small>
-      Found at the start of a line, or right after the Question Label on its line
-      <HoverExample example={labelExamples.subpartSameLine} />. When styles nest, only the outermost counts.
-    </small>
   </div>
-  <FieldError message={errorFor(errors, 'subPartStyles')} />
+  <span class="f-help">
+    Found at the start of a line, or right after the question label on its line
+    <HoverExample example={labelExamples.subpartSameLine} />. When styles nest, only the outermost counts.
+  </span>
+</div>
+<FieldError message={errorFor(errors, 'subPartStyles')} />
 
-  <div class="group">
-    Split Policy: give each Sub-part its own Working Space in
-    <label class="inline">
-      <input type="checkbox" bind:checked={ruleSet.splitPolicy.structured} />
-      structured Questions
-    </label>
-    <label class="inline">
-      <input type="checkbox" bind:checked={ruleSet.splitPolicy.mcq} />
-      multiple-choice Questions (options under each Sub-part)
-      <HoverExample example={labelExamples.mcqStyle} />
-    </label>
-  </div>
-</fieldset>
+<div class="f-field">
+  <span class="f-label">Give each sub-part its own working space in</span>
+  <label class="f-check">
+    <input type="checkbox" bind:checked={ruleSet.splitPolicy.structured} />
+    Structured questions
+  </label>
+  <label class="f-check">
+    <input type="checkbox" bind:checked={ruleSet.splitPolicy.mcq} />
+    <span>Multiple-choice questions <HoverExample example={labelExamples.mcqStyle} /></span>
+  </label>
+</div>

@@ -1,0 +1,119 @@
+<script lang="ts">
+  import type { RuleSet } from '../../engine';
+  import type { RuleSetError } from '../../ruleSets/validate';
+  import Icon from '../Icon.svelte';
+  import { editorSections } from './sections';
+  import type { SampleRun } from './sections/types';
+  import { sectionFor, sectionSummary, type SectionKey } from './summaries';
+
+  interface Props {
+    ruleSet: RuleSet;
+    errors: RuleSetError[];
+    sample: SampleRun;
+  }
+
+  let { ruleSet = $bindable(), errors, sample }: Props = $props();
+
+  let opened = $state<SectionKey[]>(['name', 'labels']);
+  const toggle = (key: SectionKey) => (opened = opened.includes(key) ? opened.filter((k) => k !== key) : [...opened, key]);
+  const broken = $derived(new Set(errors.map((e) => sectionFor(e.field))));
+</script>
+
+<div class="fields">
+  {#each editorSections as section (section.key)}
+    {@const open = opened.includes(section.key)}
+    {@const Section = section.component}
+    <section class="sec">
+      <h2>
+        <button type="button" class="shead" aria-expanded={open} aria-controls="section-{section.key}" onclick={() => toggle(section.key)}>
+          <span class="stitle">{section.title}</span>
+          {#if broken.has(section.key)}
+            <span class="ssum bad">Needs a fix</span>
+          {:else if !open}
+            <span class="ssum">{sectionSummary(section.key, ruleSet)}</span>
+          {/if}
+          <Icon name="chevron-down" size={16} />
+        </button>
+      </h2>
+      <!-- Closed sections stay mounted, so text typed in them survives closing. -->
+      <div class="sbody" id="section-{section.key}" role="group" aria-label={section.title} hidden={!open}>
+        <Section bind:ruleSet {errors} {sample} />
+      </div>
+    </section>
+  {/each}
+</div>
+
+<style>
+  .fields {
+    display: flex;
+    flex-direction: column;
+  }
+  .sec {
+    border-bottom: 1px solid var(--line);
+  }
+  h2 {
+    margin: 0;
+    font: inherit;
+  }
+  .shead {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+    align-items: center;
+    justify-content: stretch;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    text-align: left;
+    white-space: normal;
+  }
+  .shead:focus-visible {
+    outline-offset: -2px;
+  }
+  .shead :global(.icon) {
+    grid-column: 3;
+    color: var(--muted);
+    transition: transform var(--base) var(--ease-out);
+  }
+  .shead[aria-expanded='true'] :global(.icon) {
+    transform: rotate(180deg);
+  }
+  .stitle {
+    font: 500 15px/1.3 var(--font-ui);
+  }
+  .ssum {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: right;
+    color: var(--muted);
+    font: 400 13px/1.3 var(--font-ui);
+  }
+  .ssum.bad {
+    color: var(--danger);
+  }
+  .sbody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-half) 20px var(--space-3);
+  }
+  .sbody[hidden] {
+    display: none;
+  }
+  @media (hover: hover) {
+    .shead:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--sunken) 60%, transparent);
+      border: 0;
+      box-shadow: none;
+      transform: none;
+    }
+  }
+  .shead:active {
+    box-shadow: none;
+  }
+</style>
