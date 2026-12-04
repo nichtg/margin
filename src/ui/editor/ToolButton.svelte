@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Tooltip } from 'bits-ui';
+  import { Toolbar, Tooltip } from 'bits-ui';
   import type { Snippet } from 'svelte';
 
   interface Props {
@@ -18,20 +18,14 @@
 
 <Tooltip.Root>
   <Tooltip.Trigger {disabled}>
-    {#snippet child({ props })}
-      <button
-        {...props}
-        type="button"
-        class="tool"
-        class:on={pressed}
-        aria-label={label}
-        aria-keyshortcuts={keys}
-        aria-pressed={pressed}
-        {disabled}
-        {onclick}
-      >
-        {@render children()}
-      </button>
+    {#snippet child({ props: trigger })}
+      <Toolbar.Button {...trigger} {disabled}>
+        {#snippet child({ props })}
+          <button {...props} class="tool" class:on={pressed} aria-label={label} aria-keyshortcuts={keys} aria-pressed={pressed} {onclick}>
+            {@render children()}
+          </button>
+        {/snippet}
+      </Toolbar.Button>
     {/snippet}
   </Tooltip.Trigger>
   <Tooltip.Portal>

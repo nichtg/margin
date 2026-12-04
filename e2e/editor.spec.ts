@@ -44,6 +44,11 @@ test('the editor selects a question, says where it is, and “Not a question” 
   await expect(tools.getByRole('button', { name: 'Split here' })).toHaveAttribute('aria-keyshortcuts', 'S');
   await tools.getByRole('button', { name: 'Split here' }).hover();
   await expect(page.locator('[data-tooltip-content]')).toHaveText('Split here S');
+  // The toolbar is one tab stop; arrow keys move between its buttons.
+  await tools.getByRole('button', { name: 'Source PDF' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(tools.getByRole('button', { name: 'Select a question' })).toBeFocused();
+  await expect(tools.locator('button[tabindex="0"]')).toHaveCount(1);
 
   await page.getByRole('button', { name: 'Question 2', exact: true }).click();
   const panel = page.getByRole('complementary', { name: 'Selected question' });

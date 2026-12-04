@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { Tooltip } from 'bits-ui';
+  import { Toolbar, Tooltip } from 'bits-ui';
+  import { tick } from 'svelte';
+  import { MediaQuery } from 'svelte/reactivity';
   import type { Edge } from '../../engine/boundaries';
   import type { PagePosition, QuestionId, RejectedCandidate } from '../../engine/types';
   import type { FailureAction, Row, View } from '../../workspace';
@@ -61,6 +63,23 @@
   let pageInView = $state(1);
   let pagesShown = $state(0);
   let canvas = $state<HTMLElement>();
+  let toolbar = $state<HTMLElement | null>(null);
+  // Phones get a read-only preview: the toolbar holds only the download button.
+  const phone = new MediaQuery('max-width: 40rem');
+
+  // Bits UI moves the toolbar's one tab stop only on arrow keys; when that button is disabled or gone,
+  // the first button that can take focus becomes the tab stop, so Tab still reaches the toolbar.
+  $effect(() => {
+    void [worksheet, canEdit, toCheck, markable, failed, zoom, row.rebuilding, phone.current];
+    void tick().then(keepTabStop);
+  });
+
+  function keepTabStop() {
+    const buttons = [...(toolbar?.querySelectorAll<HTMLButtonElement>('button') ?? [])];
+    const usable = buttons.filter((b) => !b.disabled && b.getClientRects().length > 0);
+    if (usable.length === 0 || usable.some((b) => b.tabIndex === 0)) return;
+    for (const b of buttons) b.tabIndex = b === usable[0] ? 0 : -1;
+  }
 
   // Picking a tool shows the Source PDF, where questions are edited.
   function pick(next: Tool) {
@@ -110,43 +129,68 @@
 
 <section class="editor" aria-label="Editor">
   <Tooltip.Provider delayDuration={400}>
-    <div class="tools" role="toolbar" aria-label="Editor tools">
-      <div class="seg" role="group" aria-label="Show">
-        <button type="button" class:on={view === 'worksheet'} aria-pressed={view === 'worksheet'} disabled={!worksheet} onclick={() => onview('worksheet')}>
-          Worksheet
-        </button>
-        <button type="button" class:on={view === 'source'} aria-pressed={view === 'source'} disabled={!canEdit && !toCheck} onclick={() => onview('source')}>
-          Source PDF
-        </button>
-      </div>
-      <span class="divider edit-only"></span>
-      <div class="toolset edit-only">
-        {#each TOOLS as t (t.tool)}
-          <ToolButton label={t.label} keys={t.key} pressed={editing && tool === t.tool} disabled={!canEdit} onclick={() => pick(t.tool)}>
-            <Icon name={t.icon} size={18} />
-          </ToolButton>
-        {/each}
-        {#if markable}
-          <button type="button" class="mark" class:on={editing && tool === 'mark'} aria-pressed={editing && tool === 'mark'} aria-keyshortcuts={MARK_TOOL.key} onclick={() => pick('mark')}>
-            <Icon name={MARK_TOOL.icon} size={18} />{MARK_TOOL.label}
-          </button>
-        {/if}
-      </div>
-      <div class="grow"></div>
-      <div class="zoomer edit-only">
-        <ToolButton label="Zoom out" keys="-" disabled={failed || zoom <= MIN_ZOOM} onclick={() => (zoom = zoomStep(zoom, -1))}>
-          <Icon name="minus" size={18} />
-        </ToolButton>
-        <span class="zoom">{zoom}%</span>
-        <ToolButton label="Zoom in" keys="+" disabled={failed || zoom >= MAX_ZOOM} onclick={() => (zoom = zoomStep(zoom, 1))}>
-          <Icon name="plus" size={18} />
-        </ToolButton>
-      </div>
-      <span class="divider edit-only"></span>
-      <button type="button" class="dl" disabled={!worksheet || row.rebuilding} onclick={ondownload}>
-        <Icon name="download" size={18} /><span>This worksheet</span>
-      </button>
-    </div>
+    <Toolbar.Root aria-label="Editor tools" bind:ref={toolbar}>
+      {#snippet child({ props: bar })}
+        <div {...bar} class="tools">
+          {#if !phone.current}
+            <div class="seg" role="group" aria-label="Show">
+              <Toolbar.Button disabled={!worksheet}>
+                {#snippet child({ props })}
+                  <button {...props} class:on={view === 'worksheet'} aria-pressed={view === 'worksheet'} onclick={() => onview('worksheet')}>Worksheet</button>
+                {/snippet}
+              </Toolbar.Button>
+              <Toolbar.Button disabled={!canEdit && !toCheck}>
+                {#snippet child({ props })}
+                  <button {...props} class:on={view === 'source'} aria-pressed={view === 'source'} onclick={() => onview('source')}>Source PDF</button>
+                {/snippet}
+              </Toolbar.Button>
+            </div>
+            <span class="divider edit-only"></span>
+            <div class="toolset edit-only">
+              {#each TOOLS as t (t.tool)}
+                <ToolButton label={t.label} keys={t.key} pressed={editing && tool === t.tool} disabled={!canEdit} onclick={() => pick(t.tool)}>
+                  <Icon name={t.icon} size={18} />
+                </ToolButton>
+              {/each}
+              {#if markable}
+                <Toolbar.Button>
+                  {#snippet child({ props })}
+                    <button
+                      {...props}
+                      class="mark"
+                      class:on={editing && tool === 'mark'}
+                      aria-pressed={editing && tool === 'mark'}
+                      aria-keyshortcuts={MARK_TOOL.key}
+                      onclick={() => pick('mark')}
+                    >
+                      <Icon name={MARK_TOOL.icon} size={18} />{MARK_TOOL.label}
+                    </button>
+                  {/snippet}
+                </Toolbar.Button>
+              {/if}
+            </div>
+          {/if}
+          <div class="grow"></div>
+          {#if !phone.current}
+            <div class="zoomer edit-only">
+              <ToolButton label="Zoom out" keys="-" disabled={failed || zoom <= MIN_ZOOM} onclick={() => (zoom = zoomStep(zoom, -1))}>
+                <Icon name="minus" size={18} />
+              </ToolButton>
+              <span class="zoom">{zoom}%</span>
+              <ToolButton label="Zoom in" keys="+" disabled={failed || zoom >= MAX_ZOOM} onclick={() => (zoom = zoomStep(zoom, 1))}>
+                <Icon name="plus" size={18} />
+              </ToolButton>
+            </div>
+            <span class="divider edit-only"></span>
+          {/if}
+          <Toolbar.Button disabled={!worksheet || row.rebuilding}>
+            {#snippet child({ props })}
+              <button {...props} class="dl" onclick={ondownload}><Icon name="download" size={18} /><span>This worksheet</span></button>
+            {/snippet}
+          </Toolbar.Button>
+        </div>
+      {/snippet}
+    </Toolbar.Root>
   </Tooltip.Provider>
 
   <!-- Focusable, so the pages can be scrolled from the keyboard; Escape also clears the selection. -->
