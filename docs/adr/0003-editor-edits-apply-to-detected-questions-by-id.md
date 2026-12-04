@@ -27,3 +27,10 @@ The student's changes in the Editor are an `EditorEdits` value, a plain object k
 - The boundary between two neighbouring Questions is shared: moving one's end moves the next one's start with it. Content after the last Question's end is left out of the Worksheet, as after an End Marker.
 - New ids are `e1`, `e2`, ... (`nextQuestionId`), counted over `EditorEdits.added`.
 - A promoted label match is an `AddedQuestion` named after the match and starting at its line. Inside a Question it is a split of that Question (`from` set); before the first Question, or in a gap, it runs up to the next Question or the end of the paper, with no `from`. An added Question takes its Sub-parts from its parent as detected, not as the parent was cut by the same edits.
+
+## Questions marked by hand
+
+- Every Plan for a file Margin could open has a `layout`, including Unreadable PDFs (each page's band is the whole page) and papers with no Questions found. A rebuild from such a Plan takes the previous-plan path, so Questions marked by hand go straight to layout without text.
+- A Question marked by hand is an `AddedQuestion` with `byHand` and no `from`. It runs from where the student marked it to the next Question's start, or to the end of the paper; a mark inside a Question cuts that Question there. Its Sub-parts are `parts`, the points where each Sub-part after the first starts.
+- Questions marked by hand are numbered in page order on every build ("Question 1", "Question 2", ...), unless the student renamed one (`named`), which keeps its own label and number.
+- The Plan's `status` still says what detection found (`unreadable` or `no-questions`). A Worksheet built from marked Questions makes the paper ready all the same.

@@ -5,7 +5,7 @@ import { openForCopying, openSource } from './openSource';
 import { applyEditorEdits } from './editorEdits';
 import { frontMatterFor } from './boundaries';
 import { workingSpacePieces } from './workingSpacePieces';
-import { pageMarks } from './pageContent';
+import { pageMarks, type Mark } from './pageContent';
 import { isUnreadable, layoutWarnings, NO_QUESTIONS_MESSAGE, UNREADABLE_MESSAGE } from './sourceChecks';
 import { QUESTION_KINDS } from './questionKinds';
 import { acceptInSequence, findLabelCandidates, type LabelCandidate } from './questionLabels';
@@ -14,7 +14,7 @@ import { renderWorksheet, type Block } from './renderWorksheet';
 import { findSubParts } from './subParts';
 import { groupTextLines, type TextLine } from './textLines';
 import type { PDFDocument } from '@cantoo/pdf-lib';
-import type { BuildResult, EditorEdits, Plan, PlannedQuestion, RejectedReason, RuleSet, WorksheetOptions } from './types';
+import type { BuildResult, EditorEdits, Plan, PlanLayout, PlannedQuestion, RejectedReason, RuleSet, WorksheetOptions } from './types';
 
 // Turns a Source PDF into a Plan and Worksheet, reusing `previousPlan` instead of detecting again.
 export async function buildWorksheet(
@@ -24,24 +24,26 @@ export async function buildWorksheet(
   edits: EditorEdits,
   previousPlan?: Plan,
 ): Promise<BuildResult> {
-  if (previousPlan?.status === 'ok' && previousPlan.layout) {
+  // A paper Margin found no Questions in has a layout too, so Questions marked by hand go straight to layout.
+  if (previousPlan?.layout && previousPlan.status !== 'invalid') {
     const opened = await openForCopying(sourcePdf);
     if (!opened.ok) return { plan: { ...emptyPlan('invalid', 0, opened.message), invalidReason: opened.reason }, worksheetPdf: null };
-    const questions = applyEditorEdits(previousPlan.detected, edits, previousPlan.layout);
-    const plan = { ...previousPlan, questions, frontMatter: frontMatterFor(questions, previousPlan.layout) };
-    return { plan, worksheetPdf: await layOut(opened.doc, plan, options) };
+    return withEdits(opened.doc, previousPlan, edits, options);
   }
 
   const opened = await openSource(sourcePdf);
   if (!opened.ok) return { plan: { ...emptyPlan('invalid', 0, opened.message), invalidReason: opened.reason }, worksheetPdf: null };
   const { doc: source, pages } = opened;
-  if (isUnreadable(pages)) {
-    return { plan: emptyPlan('unreadable', pages.length, UNREADABLE_MESSAGE), worksheetPdf: null };
-  }
-
   const lines = groupTextLines(pages);
   const marks = pageMarks(pages.length, lines, await readPdfGraphics(sourcePdf));
   const heights = pages.map((p) => p.height);
+
+  // A scan has no text to detect Questions in; its whole pages are there to mark them on by hand.
+  if (isUnreadable(pages)) {
+    const bands = heights.map((height) => ({ top: 0, bottom: height }));
+    const plan = { ...emptyPlan('unreadable', pages.length, UNREADABLE_MESSAGE), layout: layoutOf(pages, marks, bands) };
+    return withEdits(source, plan, edits, options);
+  }
 
   // Ignore Zones: Question Labels never count as a repeated header or footer.
   const candidates = findLabelCandidates(lines, ruleSet);
@@ -92,19 +94,14 @@ export async function buildWorksheet(
     };
   });
 
-  const layout = {
-    pageSize: [pages[0].width, pages[0].height] as [number, number],
-    printed: marks.map((page) => page.map((m) => ({ top: m.top, bottom: m.bottom }))),
-    bands: frames.map(({ top, bottom }) => ({ top, bottom })),
-  };
-  const questions = applyEditorEdits(detected, edits, layout);
   const plan: Plan = {
-    status: 'ok',
+    status: detected.length ? 'ok' : 'no-questions',
+    message: detected.length ? undefined : NO_QUESTIONS_MESSAGE,
     pageCount: pages.length,
     ignoreZones,
-    frontMatter: frontMatterFor(questions, layout),
+    frontMatter: null,
     endMarker: endLine ? { text: endLine.text, page: endLine.page, top: endLine.top } : null,
-    questions,
+    questions: [],
     detected,
     rejectedCandidates: rejected.map(({ candidate: c, reason }) => ({
       number: c.number,
@@ -115,14 +112,26 @@ export async function buildWorksheet(
       reason,
     })),
     warnings: layoutWarnings(pages),
-    layout,
+    layout: layoutOf(pages, marks, frames),
   };
+  return withEdits(source, plan, edits, options);
+}
 
-  if (plan.questions.length === 0) {
-    const { layout: _, ...rest } = plan;
-    return { plan: { ...rest, status: 'no-questions', message: NO_QUESTIONS_MESSAGE }, worksheetPdf: null };
-  }
-  return { plan, worksheetPdf: await layOut(source, plan, options) };
+// What laying out needs from the Source PDF: page size, printed extents and each page's content band.
+function layoutOf(pages: { width: number; height: number }[], marks: Mark[][], bands: { top: number; bottom: number }[]): PlanLayout {
+  return {
+    pageSize: [pages[0].width, pages[0].height],
+    printed: marks.map((page) => page.map((m) => ({ top: m.top, bottom: m.bottom }))),
+    bands: bands.map(({ top, bottom }) => ({ top, bottom })),
+  };
+}
+
+// The Plan with the edits applied to its detected Questions, and its Worksheet, or none when it has no Questions.
+async function withEdits(source: PDFDocument, found: Plan, edits: EditorEdits, options: WorksheetOptions): Promise<BuildResult> {
+  const layout = found.layout!;
+  const questions = applyEditorEdits(found.detected, edits, layout);
+  const plan = { ...found, questions, frontMatter: frontMatterFor(questions, layout) };
+  return { plan, worksheetPdf: questions.length ? await layOut(source, plan, options) : null };
 }
 
 // Lay out the Worksheet for an "ok" Plan.

@@ -70,10 +70,16 @@ function fromAdded(added: AddedQuestion, parent: PlannedQuestion | undefined): P
     number: added.number,
     labelText: added.labelText,
     regions: [],
-    kind: parent?.kind ?? 'plain',
-    subParts: parent?.subParts ?? [],
+    kind: parent?.kind ?? (added.parts?.length ? 'structured' : 'plain'),
+    subParts: parent?.subParts ?? markedSubParts(added),
     discarded: false,
   };
+}
+
+// Sub-parts marked by hand, lettered (a), (b)… in page order, with Working Space before each after the first.
+function markedSubParts(added: AddedQuestion): PlannedSubPart[] {
+  if (!added.parts?.length) return [];
+  return [added.start, ...added.parts].map((at, k) => ({ label: `(${String.fromCharCode(97 + k)})`, page: at.page, top: at.top, regions: [], split: k > 0 }));
 }
 
 // The Question cut to run from `start` to `end`, keeping the Sub-parts whose markers fall inside.

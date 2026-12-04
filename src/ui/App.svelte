@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
   import { moveBoundary, nextQuestionId, promoteCandidate, splitQuestion, type Edge } from '../engine/boundaries';
+  import { markQuestion, markSubPart, renameQuestion } from '../engine/handMarks';
   import { editQuestion } from '../engine/editorEdits';
   import type { PagePosition, QuestionEdit, QuestionId, RejectedCandidate, WorksheetOptions } from '../engine';
   import { receiveShareLink } from '../ruleSets/shareLinkArrival';
@@ -94,6 +95,27 @@
     const plan = row?.item?.plan;
     if (!row || !plan || open === null) return;
     void workspace.applyEdits(open, splitQuestion(plan, row.edits, question, at, nextQuestionId(row.edits)));
+  }
+
+  // Marks a question by hand on the open paper, from a point to the next question; it gets an id of its own.
+  function mark(at: PagePosition) {
+    const plan = row?.item?.plan;
+    if (!row || !plan || open === null) return;
+    void workspace.applyEdits(open, markQuestion(plan, row.edits, at, nextQuestionId(row.edits)));
+  }
+
+  // Marks where a sub-part starts in a question marked by hand.
+  function markPart(question: QuestionId, at: PagePosition) {
+    const plan = row?.item?.plan;
+    if (!row || !plan || open === null) return;
+    const edits = markSubPart(plan, row.edits, question, at);
+    if (edits !== row.edits) void workspace.applyEdits(open, edits);
+  }
+
+  function rename(question: QuestionId, name: string) {
+    if (!row || open === null) return;
+    const edits = renameQuestion(row.edits, question, name);
+    if (edits !== row.edits) void workspace.applyEdits(open, edits);
   }
 
   // Makes a skipped label match on the open paper a question, and selects it.
@@ -215,9 +237,10 @@
             ondownload={() => workspace.downloadOne(open)}
             onmove={move}
             onsplit={split}
+            onmark={mark}
+            onmarkpart={markPart}
             onpromote={promote}
             onfailure={{
-              mark: () => workspace.showView('source'),
               replace: () => replaceInput?.click(),
               remove: () => workspace.remove(open),
               'other-rule-set': () => (chipOpen = true),
@@ -246,6 +269,7 @@
           question={$workspace.selection.question}
           onselect={(q) => workspace.selectQuestion(q)}
           onedit={edit}
+          onrename={rename}
         />
       {/if}
     </div>

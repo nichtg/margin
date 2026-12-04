@@ -4,7 +4,7 @@
   import type { PagePosition, QuestionId, RejectedCandidate } from '../../engine/types';
   import type { FailureAction, Row, View } from '../../workspace';
   import EditorCanvas from '../editor/EditorCanvas.svelte';
-  import { MAX_ZOOM, MIN_ZOOM, statusLine, TOOLS, zoomStep, type Tool } from '../editor/editor';
+  import { MARK_TOOL, MAX_ZOOM, MIN_ZOOM, statusLine, TOOLS, zoomStep, type Tool } from '../editor/editor';
   import ToolButton from '../editor/ToolButton.svelte';
   import Icon from '../Icon.svelte';
   import FailureCard from './FailureCard.svelte';
@@ -27,19 +27,33 @@
     // The Move and Split tools' edits; a move returns false when it is refused.
     onmove?: (id: QuestionId, edge: Edge, to: PagePosition) => boolean;
     onsplit?: (id: QuestionId, at: PagePosition) => void;
+    // The Mark questions tool's edits, on papers where Margin found no questions.
+    onmark?: (at: PagePosition) => void;
+    onmarkpart?: (id: QuestionId, at: PagePosition) => void;
     onpromote?: (candidate: RejectedCandidate) => void;
   }
 
-  let { row, view, question, ruleSetName, readyCount, onview, onselect, ondownload, onfailure, onmove, onsplit, onpromote }: Props = $props();
+  let { row, view, question, ruleSetName, readyCount, onview, onselect, ondownload, onfailure, onmove, onsplit, onmark, onmarkpart, onpromote }: Props = $props();
 
   const plan = $derived(row.item?.plan ?? null);
   const worksheet = $derived(row.item?.worksheetPdf ?? null);
-  const canEdit = $derived(plan?.status === 'ok');
+  // Every paper Margin could open has a layout, so its questions can be edited or marked by hand.
+  const canEdit = $derived(!!plan?.layout && row.status !== 'cant-open');
+  // Where Margin found no questions, the student marks them by hand.
+  const markable = $derived(canEdit && plan?.status !== 'ok');
+  const tools = $derived(markable ? [...TOOLS, MARK_TOOL] : TOOLS);
   // A paper to check has readable pages, where its questions get marked by hand.
   const toCheck = $derived(row.status === 'to-check');
   const failed = $derived(row.status === 'to-check' || row.status === 'cant-open');
   const selected = $derived(plan?.questions.find((q) => q.id === question) ?? null);
-  const editing = $derived(view === 'source' && canEdit && !failed);
+  const editing = $derived(view === 'source' && canEdit);
+  // "Mark questions" on the failure card starts marking on the Source PDF.
+  const actions = $derived(markable ? { ...onfailure, mark: () => pick('mark') } : onfailure);
+
+  // Mark questions is only a tool where Margin found no questions.
+  $effect(() => {
+    if (!markable && tool === 'mark') tool = 'select';
+  });
 
   let tool = $state<Tool>('select');
   let zoom = $state(100);
@@ -72,12 +86,12 @@
 
   // Editor shortcuts, ignored while typing, in a dialog or menu, or with a modifier key.
   function onkey(e: KeyboardEvent) {
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !canEdit || failed) return;
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !canEdit) return;
     const target = e.target instanceof Element ? e.target : null;
     if (target?.closest('input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"], [role="menu"]')) return;
     if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
     const key = e.key.toLowerCase();
-    const hit = TOOLS.find((t) => t.key.toLowerCase() === key);
+    const hit = tools.find((t) => t.key.toLowerCase() === key);
     if (hit) pick(hit.tool);
     else if (key === '-') zoom = zoomStep(zoom, -1);
     else if (key === '+' || key === '=') zoom = zoomStep(zoom, 1);
@@ -108,10 +122,15 @@
       <span class="divider edit-only"></span>
       <div class="toolset edit-only">
         {#each TOOLS as t (t.tool)}
-          <ToolButton label={t.label} keys={t.key} pressed={editing && tool === t.tool} disabled={!canEdit || failed} onclick={() => pick(t.tool)}>
+          <ToolButton label={t.label} keys={t.key} pressed={editing && tool === t.tool} disabled={!canEdit} onclick={() => pick(t.tool)}>
             <Icon name={t.icon} size={18} />
           </ToolButton>
         {/each}
+        {#if markable}
+          <button type="button" class="mark" class:on={editing && tool === 'mark'} aria-pressed={editing && tool === 'mark'} aria-keyshortcuts={MARK_TOOL.key} onclick={() => pick('mark')}>
+            <Icon name={MARK_TOOL.icon} size={18} />{MARK_TOOL.label}
+          </button>
+        {/if}
       </div>
       <div class="grow"></div>
       <div class="zoomer edit-only">
@@ -133,16 +152,16 @@
   <!-- Focusable, so the pages can be scrolled from the keyboard; Escape also clears the selection. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
   <div class="canvas" tabindex="0" role="region" aria-label="Pages" bind:this={canvas} onscroll={track} onclick={clear}>
-    {#if view === 'source' && toCheck}
+    {#if view === 'source' && plan && canEdit}
+      <div class:dim={row.rebuilding}>
+        <EditorCanvas source={row.source} {plan} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} {tool} {onmove} {onsplit} {onmark} {onmarkpart} {onpromote} />
+      </div>
+    {:else if view === 'source' && toCheck}
       {#key row.source}
         <SourcePages source={row.source} {zoom} onpages={shown} />
       {/key}
     {:else if failed}
-      <FailureCard {row} {ruleSetName} {readyCount} on={onfailure} />
-    {:else if view === 'source' && plan && canEdit}
-      <div class:dim={row.rebuilding}>
-        <EditorCanvas source={row.source} {plan} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} {tool} {onmove} {onsplit} {onpromote} />
-      </div>
+      <FailureCard {row} {ruleSetName} {readyCount} on={actions} />
     {:else if worksheet}
       {#key worksheet}
         <div class:dim={row.rebuilding}>
@@ -157,7 +176,7 @@
   <div class="status" role="status">
     {#if row.rebuilding}
       <span>Rebuilding the worksheet…</span>
-    {:else if plan && canEdit && !failed && pagesShown}
+    {:else if plan && canEdit && (!failed || view === 'source') && pagesShown}
       <span>{statusLine(plan, selected, pageInView, pagesShown)} · {zoom}%</span>
     {:else}
       <span>{row.note}</span>
@@ -251,6 +270,18 @@
   }
   .dl {
     min-height: 36px;
+  }
+  .mark {
+    flex: none;
+    min-height: 36px;
+    margin-left: var(--space-half);
+    padding: 0 12px 0 var(--space-1);
+    font-size: 13px;
+  }
+  .mark.on {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
   }
   .canvas {
     flex: 1;

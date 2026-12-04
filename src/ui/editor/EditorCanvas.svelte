@@ -3,7 +3,7 @@
   import type { Edge } from '../../engine/boundaries';
   import type { PagePosition, Plan, QuestionId, RejectedCandidate } from '../../engine/types';
   import SourcePages from '../workspace/SourcePages.svelte';
-  import { editorOverlays, nudge, positionText, questionEdges, splitPoint, type EdgeHandle, type Tool } from './editor';
+  import { editorOverlays, markPoint, markTarget, nudge, positionText, questionEdges, splitPoint, type EdgeHandle, type Tool } from './editor';
 
   interface Props {
     // The Source PDF; read again here only to draw its pages.
@@ -18,11 +18,14 @@
     onmove?: (id: QuestionId, edge: Edge, to: PagePosition) => boolean;
     // Cuts the selected question in two at a point.
     onsplit?: (id: QuestionId, at: PagePosition) => void;
+    // Marks a question by hand starting at a point, or a sub-part inside a question marked by hand.
+    onmark?: (at: PagePosition) => void;
+    onmarkpart?: (id: QuestionId, at: PagePosition) => void;
     // Makes a label match Margin skipped a question.
     onpromote?: (candidate: RejectedCandidate) => void;
   }
 
-  let { source, plan, selected, onselect, zoom, onpages, tool = 'select', onmove, onsplit, onpromote }: Props = $props();
+  let { source, plan, selected, onselect, zoom, onpages, tool = 'select', onmove, onsplit, onmark, onmarkpart, onpromote }: Props = $props();
 
   const question = $derived(plan.questions.find((q) => q.id === selected) ?? null);
   const handles = $derived(tool === 'move' && question ? questionEdges(question) : []);
@@ -39,6 +42,29 @@
     held = null;
     cutAt = null;
   });
+
+  // Where the mark line is, once it has moved; kept through rebuilds so marks can follow each other down the paper.
+  let markAt = $state.raw<PagePosition | null>(null);
+  const markLine = (heights: number[]) => markAt ?? markPoint(plan, heights);
+  const markName = (at: PagePosition) => (markTarget(plan, selected, at) === 'sub-part' ? 'sub-part' : 'question');
+
+  function mark(at: PagePosition) {
+    markAt = at;
+    if (markTarget(plan, selected, at) === 'sub-part' && selected) onmarkpart?.(selected, { page: at.page, top: at.top });
+    else onmark?.({ page: at.page, top: at.top });
+  }
+
+  function markKeys(event: KeyboardEvent, at: PagePosition, heights: number[]) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      mark(at);
+      return;
+    }
+    const by = step(event);
+    if (!by) return;
+    event.preventDefault();
+    markAt = nudge(at, by, heights);
+  }
 
   const shownAt = (h: EdgeHandle) => (held?.edge === h.edge ? held.at : h.at);
 
@@ -100,14 +126,16 @@
     cutAt = nudge(at, by, heights);
   }
 
-  // With the Split tool, the line follows the pointer over the selected question.
-  function followPointer(event: PointerEvent, id: QuestionId, heights: number[]) {
-    if (tool === 'split' && id === selected) cutAt = positionUnder(event, heights);
+  // With the Split tool, the line follows the pointer over the selected question; with Mark questions, over the whole paper.
+  function followPointer(event: PointerEvent, id: QuestionId | null, heights: number[]) {
+    if (tool === 'split' && id !== null && id === selected) cutAt = positionUnder(event, heights);
+    if (tool === 'mark') markAt = positionUnder(event, heights);
   }
 
-  // A click on the selected question with the Split tool cuts it there; any other click selects.
+  // A click with Mark questions marks there; with Split, on the selected question, cuts it; any other click selects.
   function pick(event: MouseEvent, id: QuestionId, heights: number[]) {
-    if (tool === 'split' && id === selected && event.detail > 0) onsplit?.(id, positionUnder(event, heights));
+    if (tool === 'mark' && event.detail > 0) mark(positionUnder(event, heights));
+    else if (tool === 'split' && id === selected && event.detail > 0) onsplit?.(id, positionUnder(event, heights));
     else onselect(id);
   }
 
@@ -118,6 +146,16 @@
 </script>
 
 {#snippet regions(page: number, heights: number[])}
+  {#if tool === 'mark'}
+    <!-- The whole page takes a mark; the slider below is the keyboard's way in. -->
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <div
+      class="pad"
+      data-keep-selection
+      onpointermove={(e) => followPointer(e, null, heights)}
+      onclick={(e) => mark(positionUnder(e, heights))}
+    ></div>
+  {/if}
   {#each editorOverlays(plan, heights)[page - 1] ?? [] as box, b (b)}
     {#if box.kind === 'question'}
       <!-- A question's later pages are reached through its first, so only the first is in the tab order. -->
@@ -204,6 +242,30 @@
     >
       <span class="grip" aria-hidden="true">Split here</span>
     </div>
+  {/if}
+  {#if tool === 'mark' && heights.length}
+    {@const at = markLine(heights)}
+    {#if at.page === page}
+      <div
+        class="line cut"
+        data-keep-selection
+        style:top={pct(at.top / heights[page - 1])}
+        role="slider"
+        tabindex="0"
+        aria-label="Where to mark a {markName(at)}"
+        aria-keyshortcuts="Enter"
+        aria-orientation="vertical"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={through(at, heights)}
+        aria-valuetext={positionText(at, heights)}
+        onkeydown={(e) => markKeys(e, at, heights)}
+        onpointermove={(e) => followPointer(e, null, heights)}
+        onclick={() => mark(at)}
+      >
+        <span class="grip" aria-hidden="true">{markName(at) === 'sub-part' ? 'Sub-part starts here' : 'Question starts here'}</span>
+      </div>
+    {/if}
   {/if}
 {/snippet}
 
@@ -317,6 +379,12 @@
     font: 500 12px/24px var(--font-ui);
     white-space: nowrap;
     box-shadow: var(--e1);
+  }
+  /* Under the questions, so the whole page takes a mark. */
+  .pad {
+    position: absolute;
+    inset: 0;
+    cursor: crosshair;
   }
   /* A quiet dashed pill on a skipped label's line, above the question regions, that turns solid on hover or focus. */
   .promote {

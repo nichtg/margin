@@ -937,3 +937,53 @@ describe('Workspace: re-run and Undo', () => {
     expect(current().rows.map((r) => r.name)).toEqual(['a.pdf']);
   });
 });
+
+describe('Workspace: questions marked by hand', () => {
+  const marked = (status: 'unreadable' | 'no-questions', count: number): Plan => {
+    const plan = okPlan(count);
+    const questions = plan.questions.map((q) => ({ ...q, id: `e${q.id.slice(1)}`, byHand: true }));
+    return { ...plan, status, questions, detected: [] };
+  };
+  const mark = { added: [{ id: 'e1', number: '', labelText: '', start: { page: 1, top: 0 }, end: { page: 1, top: 400 }, byHand: true }] };
+
+  it('moves a scanned paper from To check to Ready once its questions are marked, and Download includes it', async () => {
+    const gate = gatedBuild();
+    const { workspace, current, saved } = workspaceWith(gate);
+    const running = workspace.add([paper('scan.pdf'), paper('a.pdf')]);
+    await gate.finish('scan.pdf', { plan: marked('unreadable', 0), worksheetPdf: null });
+    await gate.finish('a.pdf');
+    await running;
+    expect(current().counts).toEqual({ ready: 1, 'to-check': 1, 'cant-open': 0 });
+    expect(current().download.label).toBe('Download 1 of 2');
+
+    const rebuild = workspace.applyEdits(0, mark);
+    await gate.finish('scan.pdf', { plan: marked('unreadable', 2), worksheetPdf: new Uint8Array([3]) });
+    await rebuild;
+
+    expect(gate.requests[2].request).toMatchObject({ edits: mark, plan: { status: 'unreadable' } });
+    expect(current().rows[0]).toMatchObject({ status: 'ready', failure: null, note: '2 questions · marked by hand' });
+    expect(current().counts).toEqual({ ready: 2, 'to-check': 0, 'cant-open': 0 });
+    expect(current().groups.map((g) => g.heading)).toEqual(['Ready']);
+    expect(current().download).toMatchObject({ label: 'Download 2 worksheets', skipLine: null });
+    await workspace.download();
+    expect(saved[0].type).toBe('application/zip');
+  });
+
+  it('puts a paper back under To check when its last marked question is taken away', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('none.pdf')]);
+    await gate.finish('none.pdf', { plan: marked('no-questions', 0), worksheetPdf: null });
+    await running;
+
+    const marking = workspace.applyEdits(0, mark);
+    await gate.finish('none.pdf', { plan: marked('no-questions', 1), worksheetPdf: new Uint8Array([3]) });
+    await marking;
+    expect(current().rows[0]).toMatchObject({ status: 'ready', note: '1 question · marked by hand' });
+
+    const unmarking = workspace.applyEdits(0, {});
+    await gate.finish('none.pdf', { plan: marked('no-questions', 0), worksheetPdf: null });
+    await unmarking;
+    expect(current().rows[0]).toMatchObject({ status: 'to-check', failure: 'no-questions' });
+  });
+});

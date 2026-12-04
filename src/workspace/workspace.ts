@@ -550,6 +550,7 @@ function finished(item: BatchItem): Partial<Row> {
   if (failure) return { item, failure, status: FAILURES[failure].status, note: FAILURES[failure].reason };
   const plan = item.plan!;
   const parts = [plural(plan.questions.filter((q) => !q.discarded).length, 'question', 'questions')];
+  if (plan.status !== 'ok') parts.push('marked by hand');
   if (plan.warnings.length) parts.push(plural(plan.warnings.length, 'warning', 'warnings'));
   return { item, failure: null, status: plan.warnings.length ? 'ready-with-warnings' : 'ready', note: parts.join(' · ') };
 }
@@ -558,9 +559,11 @@ function failureOf(item: BatchItem): Failure | null {
   const plan = item.plan;
   if (item.error || !plan) return 'unknown';
   if (plan.status === 'invalid') return plan.invalidReason ?? 'unknown';
+  // Questions marked by hand make a Worksheet even where Margin found none.
+  if (item.worksheetPdf) return null;
   if (plan.status === 'unreadable') return 'scanned';
   if (plan.status === 'no-questions') return 'no-questions';
-  return item.worksheetPdf ? null : 'unknown';
+  return 'unknown';
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;

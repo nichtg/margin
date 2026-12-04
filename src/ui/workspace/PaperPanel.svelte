@@ -19,12 +19,14 @@
     question: QuestionId | null;
     onselect: (question: QuestionId | null) => void;
     onedit: (question: QuestionId, change: QuestionEdit) => void;
+    // Renames a question marked by hand.
+    onrename?: (question: QuestionId, name: string) => void;
   }
 
-  let { row, options, worksheets, rebuilding, onoptions, downloadNote, question, onselect, onedit }: Props = $props();
+  let { row, options, worksheets, rebuilding, onoptions, downloadNote, question, onselect, onedit, onrename }: Props = $props();
 
   const plan = $derived(row.item?.plan ?? null);
-  const selected = $derived(plan?.status === 'ok' ? (plan.questions.find((q) => q.id === question) ?? null) : null);
+  const selected = $derived(plan?.layout ? (plan.questions.find((q) => q.id === question) ?? null) : null);
 </script>
 
 {#if plan && selected}
@@ -36,6 +38,7 @@
       onsubparts={(subPartSplits) => onedit(selected.id, { subPartSplits })}
       ondiscard={(discarded) => onedit(selected.id, { discarded })}
       onback={() => onselect(null)}
+      onrename={(name) => onrename?.(selected.id, name)}
     />
     {#if downloadNote}
       <p class="sr-only" id="download-why">{downloadNote}</p>
@@ -66,7 +69,10 @@
       {/if}
     </div>
     <SettingsGroup {options} {worksheets} {rebuilding} onchange={onoptions} />
-    {#if plan?.status === 'ok' && row.item?.worksheetPdf}
+    {#if plan?.layout && plan.status !== 'ok' && row.status !== 'cant-open'}
+      <p class="hint-select"><Icon name="plus" size={16} />With Mark questions on, click where each question starts. Each one runs to the next.</p>
+    {/if}
+    {#if plan?.layout && row.item?.worksheetPdf}
       <p class="hint-select"><Icon name="pointer" size={16} />Select a question on the Source PDF to see its sub-parts and warnings.</p>
     {/if}
   </aside>

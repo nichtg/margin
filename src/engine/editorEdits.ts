@@ -1,10 +1,11 @@
 import { placeQuestions, withEdge } from './boundaries';
+import { numberMarked } from './handMarks';
 import type { EditorEdits, Plan, PlanLayout, PlannedQuestion, PlannedSubPart, QuestionEdit, QuestionId } from './types';
 
 // The Questions as the student left them: the detected ones with every edit applied.
 // An edit for a Question the Plan doesn't have is ignored; moved boundaries need the Plan's layout.
 export function applyEditorEdits(detected: readonly PlannedQuestion[], edits: EditorEdits, layout?: PlanLayout): PlannedQuestion[] {
-  return placeQuestions(detected, edits, layout).map((q) => {
+  return numberMarked(placeQuestions(detected, edits, layout), edits).map((q) => {
     const edit = edits.questions?.[q.id];
     if (!edit) return q;
     return { ...q, subParts: withSubPartSplits(q.subParts, edit.subPartSplits), discarded: edit.discarded ?? q.discarded };

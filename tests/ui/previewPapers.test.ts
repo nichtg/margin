@@ -48,6 +48,11 @@ describe('papers the rule set preview can show', () => {
     expect(names(previewPapers(state.rows))).toEqual(['CS2040 AY23-24 Sem 1.pdf', 'Practice set.pdf', 'MA1521 Tutorial 3.pdf']);
   });
 
+  it('leave out a scan even once its questions are marked by hand, since it has no text to preview', async () => {
+    const state = await batchOf({ ...mixed, 'Scanned midterm.pdf': { plan: plan('unreadable'), worksheetPdf: new Uint8Array([1]) } });
+    expect(names(previewPapers(state.rows))).toEqual(['CS2040 AY23-24 Sem 1.pdf', 'Practice set.pdf', 'MA1521 Tutorial 3.pdf']);
+  });
+
   it('carry the file the student dropped, so the preview reads the same bytes', async () => {
     const state = await batchOf(mixed);
     const [first] = previewPapers(state.rows);
