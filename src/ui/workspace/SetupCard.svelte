@@ -9,12 +9,13 @@
   interface Props {
     ruleSet: RuleSet;
     options: WorksheetOptions;
+    onoptions: (options: WorksheetOptions) => void;
     // A plain message refusing the last files dropped, or null.
     refusal: string | null;
     onfiles: (files: File[]) => void;
   }
 
-  let { ruleSet = $bindable(), options = $bindable(), refusal, onfiles }: Props = $props();
+  let { ruleSet = $bindable(), options, onoptions, refusal, onfiles }: Props = $props();
 </script>
 
 <main class="setup">
@@ -37,7 +38,7 @@
       <span class="num" aria-hidden="true">2</span>
       <div class="sbody">
         <h2 class="shead">Working space</h2>
-        <BatchSettings bind:options />
+        <BatchSettings {options} onchange={onoptions} />
       </div>
     </li>
     <li class="step">

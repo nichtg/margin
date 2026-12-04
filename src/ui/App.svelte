@@ -16,13 +16,6 @@
   const engine = new EngineClient();
 
   let chosenRuleSet = $state.raw<RuleSet>(starterRuleSets[0]);
-  // Batch settings: reset to the rule set's defaults whenever another rule set is chosen.
-  // Working space style is a batch setting only, so it is kept.
-  let batchOptions = $state<WorksheetOptions>(optionsFrom(starterRuleSets[0]));
-  $effect(() => {
-    const defaults = optionsFrom(chosenRuleSet);
-    batchOptions = { ...defaults, workingSpaceStyle: untrack(() => batchOptions.workingSpaceStyle) };
-  });
 
   const workspace = new Workspace({
     build: (bytes, r) => engine.build(bytes, r.ruleSet, r.options, r.edits, r.plan),
@@ -31,7 +24,13 @@
     options: optionsFrom(starterRuleSets[0]),
   });
   $effect(() => workspace.setRuleSet(chosenRuleSet));
-  $effect(() => workspace.setOptions($state.snapshot(batchOptions)));
+  // Batch settings reset to the rule set's defaults whenever another rule set is chosen.
+  // Working space style is a batch setting only, so it is kept.
+  $effect(() => {
+    const defaults = optionsFrom(chosenRuleSet);
+    untrack(() => workspace.setOptions({ ...defaults, workingSpaceStyle: workspace.state.options.workingSpaceStyle }));
+  });
+  const setOptions = (options: WorksheetOptions) => workspace.setOptions(options);
 
   const open = $derived($workspace.selection.paper);
   const row = $derived(open === null ? null : $workspace.rows[open]);
@@ -52,7 +51,11 @@
   />
 
   {#if $workspace.screen === 'setup'}
-    <SetupCard bind:ruleSet={chosenRuleSet} bind:options={batchOptions} refusal={$workspace.refusal} onfiles={(files) => workspace.add(files)} />
+    <SetupCard
+      bind:ruleSet={chosenRuleSet}
+      options={$workspace.options}
+      onoptions={setOptions}
+      refusal={$workspace.refusal} onfiles={(files) => workspace.add(files)} />
   {:else if $workspace.screen === 'progress' && $workspace.progress}
     <ProgressCard
       rows={$workspace.rows}
@@ -95,7 +98,14 @@
             ondownload={() => workspace.downloadOne(open)}
           />
         </div>
-        <PaperPanel {row} options={$workspace.options} downloadNote={single ? downloadNote : null} />
+        <PaperPanel
+          {row}
+          options={$workspace.options}
+          worksheets={$workspace.download.included}
+          rebuilding={$workspace.rebuilding}
+          onoptions={setOptions}
+          downloadNote={single ? downloadNote : null}
+        />
       {/if}
     </div>
   {/if}
