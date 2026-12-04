@@ -10,7 +10,7 @@ import type {
   PlannedSubPart,
   QuestionEdit,
   QuestionId,
-  QuestionNumber,
+  QuestionName,
   RejectedCandidate,
 } from './types';
 
@@ -67,8 +67,9 @@ const order = (a: PlannedQuestion, b: PlannedQuestion) => (isBefore(startOf(a), 
 function fromAdded(added: AddedQuestion, parent: PlannedQuestion | undefined): PlannedQuestion {
   return {
     id: added.id,
-    number: added.number,
-    labelText: added.labelText,
+    // A Question marked by hand without a name is numbered once all are placed.
+    number: added.name?.number ?? '',
+    labelText: added.name?.labelText ?? '',
     regions: [],
     kind: parent?.kind ?? (added.parts?.length ? 'structured' : 'plain'),
     subParts: parent?.subParts ?? markedSubParts(added),
@@ -115,19 +116,18 @@ export function moveBoundary(plan: Plan, edits: EditorEdits, id: QuestionId, edg
   return next;
 }
 
-// A new Question's number and label text.
-export interface QuestionName {
-  number: QuestionNumber;
-  labelText: string;
-}
-
 // The edits with Question `id` cut in two at `at`: it ends there and a new Question `newId` takes the rest.
 // The new Question is named `name`, or after the old one. A point outside the Question leaves the edits unchanged.
 export function splitQuestion(plan: Plan, edits: EditorEdits, id: QuestionId, at: PagePosition, newId: QuestionId, name?: QuestionName): EditorEdits {
   const q = plan.questions.find((q) => q.id === id);
   if (!q || !isBefore(startOf(q), at) || !isBefore(at, endOf(q))) return edits;
-  const { number, labelText } = name ?? { number: q.number, labelText: `${q.labelText} (split)` };
-  const added: AddedQuestion = { id: newId, number, labelText, start: { page: at.page, top: at.top }, end: boundaryOf(plan, edits, id, 'end'), from: id };
+  const added: AddedQuestion = {
+    id: newId,
+    name: name ?? { number: q.number, labelText: `${q.labelText} (split)` },
+    start: { page: at.page, top: at.top },
+    end: boundaryOf(plan, edits, id, 'end'),
+    from: id,
+  };
   const next = setBoundary(plan, edits, id, 'end', at);
   return { ...next, added: [...(next.added ?? []), added] };
 }
@@ -141,7 +141,7 @@ export function promoteCandidate(plan: Plan, edits: EditorEdits, candidate: Reje
   if (around) return splitQuestion(plan, edits, around.id, at, newId, name);
   const end = endFrom(plan, at);
   if (!end) return edits;
-  return { ...edits, added: [...(edits.added ?? []), { id: newId, ...name, start: at, end }] };
+  return { ...edits, added: [...(edits.added ?? []), { id: newId, name, start: at, end }] };
 }
 
 // The Question whose content runs past `at`, if any; a Question's own start is not inside it.

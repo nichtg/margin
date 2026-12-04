@@ -5,7 +5,7 @@ import type { AddedQuestion, EditorEdits, PagePosition, Plan, PlannedQuestion, Q
 // A mark inside a Question cuts it there. A mark where a Question already starts changes nothing.
 export function markQuestion(plan: Plan, edits: EditorEdits, at: PagePosition, newId: QuestionId): EditorEdits {
   if (!plan.layout || plan.questions.some((q) => samePosition(startOf(q), at))) return edits;
-  const mark: AddedQuestion = { id: newId, number: '', labelText: '', start: { page: at.page, top: at.top }, end: { page: at.page, top: at.top }, byHand: true };
+  const mark: AddedQuestion = { id: newId, start: { page: at.page, top: at.top }, end: { page: at.page, top: at.top }, byHand: true };
   const inside = questionAround(plan, at);
   if (inside) {
     // Sub-parts marked below the new mark move to the new Question.
@@ -30,7 +30,7 @@ export function numberMarked(questions: PlannedQuestion[], edits: EditorEdits): 
     const added = marked.get(q.id);
     if (!added) return q;
     n++;
-    return added.named ? { ...q, byHand: true } : { ...q, number: String(n), labelText: `Question ${n}`, byHand: true };
+    return added.name ? { ...q, byHand: true } : { ...q, number: String(n), labelText: `Question ${n}`, byHand: true };
   });
 }
 
@@ -43,8 +43,8 @@ export function renameQuestion(edits: EditorEdits, id: QuestionId, name: string)
   // The number in the name, such as "7A" in "Q7a", else the whole name.
   const found = /(\d+)([a-z])?(?![a-z])/i.exec(labelText);
   const number = found ? found[1] + (found[2] ?? '').toUpperCase() : labelText;
-  const { named: _, ...rest } = marked;
-  const renamed: AddedQuestion = labelText ? { ...rest, labelText, number, named: true } : { ...rest, labelText: '', number: '' };
+  const { name: _, ...rest } = marked;
+  const renamed: AddedQuestion = labelText ? { ...rest, name: { labelText, number } } : rest;
   return { ...edits, added: edits.added!.map((a) => (a.id === id ? renamed : a)) };
 }
 

@@ -28,8 +28,8 @@ describe('marking Questions by hand on a scanned paper', () => {
 
     const edits: EditorEdits = {
       added: [
-        { id: 'e1', number: '1', labelText: 'Question 1', start: { page: 1, top: 100 }, end: { page: 1, top: 400 }, byHand: true },
-        { id: 'e2', number: '2', labelText: 'Question 2', start: { page: 1, top: 600 }, end: { page: 2, top: 200 }, byHand: true },
+        { id: 'e1', name: { number: '1', labelText: 'Question 1' }, start: { page: 1, top: 100 }, end: { page: 1, top: 400 }, byHand: true },
+        { id: 'e2', name: { number: '2', labelText: 'Question 2' }, start: { page: 1, top: 600 }, end: { page: 2, top: 200 }, byHand: true },
       ],
     };
     const { plan, worksheetPdf } = await build(scan, edits, scanned);
