@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { encodeShareLink } from '../src/ruleSets/codec';
 import { starterRuleSets } from '../src/ruleSets/starters';
-import { expectNoAxeViolations } from './support';
+import { expectNoAxeViolations, settleLanding } from './support';
 
 test('a Share Link to the landing page opens the tool and imports its Rule Set', async ({ page, baseURL }) => {
   const shared = { ...structuredClone(starterRuleSets[0]), name: 'CS2040 Tutorials' };
@@ -28,5 +28,6 @@ test('the landing page keeps other fragments', async ({ page, baseURL }) => {
 
   await expect(page).toHaveURL(`${baseURL}/#how-it-works`);
   await expect(page.getByRole('link', { name: 'Open Margin' })).toHaveAttribute('href', '/app');
+  await settleLanding(page);
   await expectNoAxeViolations(page);
 });

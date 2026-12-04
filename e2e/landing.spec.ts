@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoAxeViolations } from './support';
+import { expectNoAxeViolations, settleLanding } from './support';
 
 const widths = [
   ['phone', 375, 740],
@@ -16,10 +16,7 @@ for (const [name, width, height] of widths) {
     // Nothing on the page is wider than the screen.
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
-    // Scroll through so every section has revealed itself, then let the motion settle.
-    for (const id of ['features', 'editor', 'how', 'faq']) await page.locator(`#${id}`).scrollIntoViewIfNeeded();
-    await page.locator('footer').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(1200);
+    await settleLanding(page);
     await expectNoAxeViolations(page);
   });
 }

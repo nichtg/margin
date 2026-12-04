@@ -26,3 +26,15 @@ export async function expectNoAxeViolations(page: Page): Promise<void> {
     .analyze();
   expect(violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length} nodes)`)).toEqual([]);
 }
+
+// Stops the landing's before/after loop by picking a side, reveals every scroll-reveal section,
+// then waits for every finite animation and transition to end, so axe sees colours at rest.
+export async function settleLanding(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Worksheet' }).click();
+  for (const section of await page.locator('.reveal').all()) await section.scrollIntoViewIfNeeded();
+  await expect(page.locator('.reveal:not(.in)')).toHaveCount(0);
+  await page.evaluate(async () => {
+    const finite = document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity);
+    await Promise.all(finite.map((a) => a.finished.catch(() => undefined)));
+  });
+}
