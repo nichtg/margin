@@ -18,9 +18,9 @@ type Check = (ruleSet: RuleSet, context: ValidateContext) => RuleSetError[];
 
 const checkName: Check = (ruleSet, { takenNames = [] }) => {
   const name = ruleSet.name.trim();
-  if (!name) return [{ field: 'name', message: 'Give the Rule Set a name.' }];
+  if (!name) return [{ field: 'name', message: 'Give the rule set a name.' }];
   if (takenNames.some((t) => t.trim() === name)) {
-    return [{ field: 'name', message: `Another Rule Set is already called "${name}".` }];
+    return [{ field: 'name', message: `Another rule set is already called "${name}".` }];
   }
   return [];
 };
@@ -53,7 +53,7 @@ const checkLabelForm: Check = (ruleSet) => {
       {
         field: 'questionLabel.words',
         message:
-          'With no label word, any number starting a line would count as a Question. ' +
+          'With no label word, any number starting a line would count as a question. ' +
           'Add a label word, pick a number style such as "1." or "(1)", or require punctuation after the number.',
       },
     ];
@@ -70,7 +70,7 @@ const checkSubPartStyles: Check = (ruleSet) => {
   return [
     {
       field: 'subPartStyles',
-      message: `Margin does not know the Sub-part style${unknown.length > 1 ? 's' : ''} ${list}. Pick from ${choices} instead.`,
+      message: `Margin does not know the sub-part style${unknown.length > 1 ? 's' : ''} ${list}. Pick from ${choices} instead.`,
     },
   ];
 };
@@ -91,7 +91,7 @@ const checkIgnoreZones: Check = (ruleSet) => {
 const checkEndMarker: Check = (ruleSet) => {
   const marker = ruleSet.endMarker;
   if (marker.mode !== 'manual' || /[\p{L}\p{N}]/u.test(marker.text)) return [];
-  return [{ field: 'endMarker.text', message: 'Type the words that mark the end of the last Question, such as "END OF PAPER".' }];
+  return [{ field: 'endMarker.text', message: 'Type the words that mark the end of the last question, such as "END OF PAPER".' }];
 };
 
 // Every amount, so adding one to WorkingSpaceAmount fails to compile until listed here.
@@ -100,7 +100,7 @@ const workingSpaceAmounts: Record<WorkingSpaceAmount, true> = { page: true, quar
 // The editor offers only valid amounts, but Share Links and Rule Set Files are untrusted.
 const checkDefaults: Check = (ruleSet) => {
   if (Object.hasOwn(workingSpaceAmounts, ruleSet.defaults.workingSpace)) return [];
-  return [{ field: 'defaults.workingSpace', message: 'Choose a default Working Space amount: ¼ page, ½ page, 1 page or own page.' }];
+  return [{ field: 'defaults.workingSpace', message: 'Choose a default working space amount: ¼ page, ½ page, 1 page or own page.' }];
 };
 
 // Every check a Rule Set must pass before it is saved. Add a check here when

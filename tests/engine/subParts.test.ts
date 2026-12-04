@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildWorksheet, type RuleSet } from '../../src/engine';
+import { buildWorksheet, type EditorEdits, type Plan, type RuleSet } from '../../src/engine';
 import { readVisibleText } from '../support/visibleText';
 import { makeSourcePdf, type FixtureLine } from '../fixtures/sourcePdf';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
@@ -16,8 +16,8 @@ const nDot = (subPartStyles: string[]) =>
   ruleSet({ subPartStyles }, { words: [], numberStyle: '1.', trailingPunctuation: [], allowLetterSuffix: false });
 const qn = (subPartStyles: string[]) => ruleSet({ subPartStyles }, { words: ['Q'], trailingPunctuation: [':'] });
 
-const plan = async (lines: FixtureLine[], rules: RuleSet, overrides = {}) =>
-  (await buildWorksheet(await makeSourcePdf({ pages: [{ lines }] }), rules, options, overrides)).plan;
+const plan = async (lines: FixtureLine[], rules: RuleSet, edits: EditorEdits = {}) =>
+  (await buildWorksheet(await makeSourcePdf({ pages: [{ lines }] }), rules, options, edits)).plan;
 const labels = (q: { subParts: { label: string }[] }) => q.subParts.map((s) => s.label);
 
 describe('Sub-parts', () => {
@@ -38,12 +38,13 @@ describe('Sub-parts', () => {
 
     const [q1, q2] = p.questions;
     expect(q1.kind).toBe('structured');
-    expect(q1.split).toBe(true);
+    // Working Space goes at the one boundary, before b.
+    expect(q1.subParts.map((s) => s.split)).toEqual([false, true]);
     expect(labels(q1)).toEqual(['a.', 'b.']);
     // The stem goes with the first Sub-part.
     expect(q1.subParts[0].regions).toEqual([{ page: 1, top: 89, bottom: 126.75 }]);
     expect(q1.subParts[1]).toMatchObject({ page: 1, top: 129, regions: [{ page: 1, top: 129, bottom: 146.75 }] });
-    expect(q2).toMatchObject({ kind: 'plain', subParts: [], split: false });
+    expect(q2).toMatchObject({ kind: 'plain', subParts: [] });
   });
 
   it('finds numeric "1." Sub-parts under a hanging-indent "QN:" label, and one on the label line', async () => {
@@ -162,7 +163,8 @@ describe('Sub-parts', () => {
       { text: '(b)', x: 56, y: 400 },
       { text: 'Define a queue.', x: 90, y: 400 },
     ];
-    const kinds = (p: { questions: { kind: string; split: boolean }[] }) => p.questions.map((q) => [q.kind, q.split]);
+    // Each Question's kind and whether it is split at its Sub-parts.
+    const kinds = (p: Plan) => p.questions.map((q) => [q.kind, q.subParts.some((s) => s.split)]);
 
     it('tells MCQ-style, plain and structured Questions apart, never splitting at options', async () => {
       const p = await plan(source, ruleSet({ subPartStyles: ['(a)'], splitPolicy: { structured: true, mcq: true } }));
@@ -186,9 +188,11 @@ describe('Sub-parts', () => {
       ]);
     });
 
-    it('flips the split decision for Questions the student flipped in Review, but never splits a plain one', async () => {
-      const p = await plan(source, ruleSet({ subPartStyles: ['(a)'], splitPolicy: { structured: true, mcq: false } }), {
-        splitFlips: ['1', '2', '3'],
+    it('splits a Question or not as the student chose in the editor, but never splits a plain one', async () => {
+      const rules = ruleSet({ subPartStyles: ['(a)'], splitPolicy: { structured: true, mcq: false } });
+      const ids = (await plan(source, rules)).questions.map((q) => q.id);
+      const p = await plan(source, rules, {
+        questions: { [ids[0]]: { subPartSplits: { 1: true } }, [ids[1]]: { subPartSplits: { 1: true } }, [ids[2]]: { subPartSplits: { 1: false } } },
       });
 
       expect(kinds(p)).toEqual([

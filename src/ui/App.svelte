@@ -1,335 +1,449 @@
 <script lang="ts">
-  import { onDestroy, untrack } from 'svelte';
-  import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem, type BatchProgress } from '../batch';
-  import type { Plan, ReviewOverrides, RuleSet, WorksheetOptions } from '../engine';
-  import { optionsFrom, starterRuleSets } from '../ruleSets/starters';
-  import { browserLibrary } from './ruleSets/browserLibrary';
-  import RuleSetPicker from './ruleSets/RuleSetPicker.svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
+  import { moveBoundary, nextQuestionId, promoteCandidate, splitQuestion, type Edge } from '../engine/boundaries';
+  import { markQuestion, markSubPart, renameQuestion } from '../engine/handMarks';
+  import { editQuestion } from '../engine/editorEdits';
+  import type { PagePosition, QuestionEdit, QuestionId, RejectedCandidate, WorksheetOptions } from '../engine';
+  import { receiveShareLink } from '../workspace';
+  import { optionsFrom } from '../ruleSets/starters';
   import { EngineClient } from '../worker/engineClient';
-  import PrivacyNote from './PrivacyNote.svelte';
-  import BatchSettings from './BatchSettings.svelte';
-  import ReviewPanel from './review/ReviewPanel.svelte';
-  import { planSummary } from './review/review';
+  import { RuleSetMenu, Workspace } from '../workspace';
+  import ConfirmDialog from './dialogs/ConfirmDialog.svelte';
   import { download, takeFiles } from './files';
+  import { browserLibrary, browserStore } from './ruleSets/browserLibrary';
+  import { previewPapers } from './ruleSets/previewPapers';
+  import RuleSetMode from './ruleSets/RuleSetMode.svelte';
+  import ImportDialog from './workspace/ImportDialog.svelte';
+  import RuleSetChip from './workspace/RuleSetChip.svelte';
+  import BatchList from './workspace/BatchList.svelte';
+  import PageCanvas from './workspace/PageCanvas.svelte';
+  import PaperPanel from './workspace/PaperPanel.svelte';
+  import PaperPicker from './workspace/PaperPicker.svelte';
+  import SettingsSheet from './workspace/SettingsSheet.svelte';
+  import ProgressCard from './workspace/ProgressCard.svelte';
+  import SetupCard from './workspace/SetupCard.svelte';
+  import TopBar from './workspace/TopBar.svelte';
+  import UndoToast from './workspace/UndoToast.svelte';
+  import ZipFailure from './workspace/ZipFailure.svelte';
 
   const engine = new EngineClient();
 
-  interface Row {
-    name: string;
-    item: BatchItem | null;
-    // Object URL for this row's Worksheet, once built.
-    url: string;
-    // Kept (not its bytes) so the Worksheet can be rebuilt after Review.
-    source: File;
-    overrides: ReviewOverrides;
-    rebuilding: boolean;
-  }
-
-  let chosenRuleSet = $state.raw<RuleSet>(starterRuleSets[0]);
-  // Per-Batch settings: reset to the Rule Set's defaults whenever another Rule
-  // Set is chosen. Working Space style is a Batch setting only, so it is kept.
-  let batchOptions = $state<WorksheetOptions>(optionsFrom(starterRuleSets[0]));
-  $effect(() => {
-    const defaults = optionsFrom(chosenRuleSet);
-    batchOptions = { ...defaults, workingSpaceStyle: untrack(() => batchOptions.workingSpaceStyle) };
+  const save = (file: { name: string; type: string; bytes: Uint8Array }) => download(file.bytes, file.type, file.name);
+  const menu = new RuleSetMenu({
+    library: browserLibrary,
+    store: browserStore,
+    copyText: (text) => navigator.clipboard.writeText(text),
+    save,
   });
-  let dragging = $state(false);
-  let busy = $state(false);
-  let zipping = $state(false);
-  let error = $state('');
-  let progress = $state<BatchProgress | null>(null);
-  let rows = $state<Row[]>([]);
-  // The Rule Set and settings the current results were built with.
-  let batchUsed: { ruleSet: RuleSet; options: WorksheetOptions } | null = null;
-  // Index of the row open in Review, if any.
-  let reviewing = $state<number | null>(null);
+  const firstRuleSet = menu.state.current!.ruleSet;
+  const workspace = new Workspace({
+    build: (bytes, r) => engine.build(bytes, r.ruleSet, r.options, r.edits, r.plan),
+    save,
+    ruleSet: firstRuleSet,
+    options: optionsFrom(firstRuleSet),
+  });
+  menu.connect(workspace);
 
-  const built = $derived(rows.filter((r) => r.item?.worksheetPdf));
+  const setOptions = (options: WorksheetOptions) => workspace.setOptions(options);
 
-  async function process(files: File[]) {
-    if (busy || files.length === 0) return;
-    reset();
-    const refusal = checkBatchSize(files);
-    if (refusal) {
-      error = refusal;
-      return;
-    }
+  let chipOpen = $state(false);
+  let barChipSlot = $state<HTMLElement>();
 
-    busy = true;
-    rows = files.map((f) => ({ name: f.name, item: null, url: '', source: f, overrides: {}, rebuilding: false }));
-    const ruleSet = chosenRuleSet;
-    const options = { ...batchOptions };
-    batchUsed = { ruleSet, options };
-    try {
-      // Each file's bytes are read only when its turn comes, then transferred to
-      // the worker, so the page holds at most one Source PDF at a time.
-      await runBatch(files, (bytes) => engine.build(bytes, ruleSet, options), {
-        onProgress: (p) => (progress = p),
-        onItem: (item, i) => {
-          rows[i].item = item;
-          if (item.worksheetPdf) rows[i].url = URL.createObjectURL(pdfBlob(item.worksheetPdf));
-        },
-      });
-    } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
-    } finally {
-      busy = false;
-      progress = null;
-    }
+  // Leaving Rule Set mode applies or drops the edit, then puts focus back on the chip.
+  async function closeRuleSetMode(saved: boolean) {
+    menu.editorClosed(saved);
+    await tick();
+    barChipSlot?.querySelector('button')?.focus();
   }
 
-  // Rebuild one Worksheet with the student's Review changes, from its existing Plan without detecting again.
-  async function applyReview(i: number, overrides: ReviewOverrides) {
-    const row = rows[i];
-    if (!batchUsed || row.rebuilding) return;
-    const { ruleSet, options } = batchUsed;
-    row.overrides = overrides;
-    row.rebuilding = true;
-    const snapshot = $state.snapshot(overrides) as ReviewOverrides;
-    const plan = row.item?.plan ? ($state.snapshot(row.item.plan) as Plan) : undefined;
-    const item = await buildItem(row.source, (bytes) => engine.build(bytes, ruleSet, options, snapshot, plan));
-    if (rows[i] !== row) return; // a new Batch replaced this one
-    if (row.url) URL.revokeObjectURL(row.url);
-    row.item = item;
-    row.url = item.worksheetPdf ? URL.createObjectURL(pdfBlob(item.worksheetPdf)) : '';
-    row.rebuilding = false;
+  // Opening a Share Link offers its rule set, then drops it from the address bar.
+  onMount(async () => {
+    menu.receive(await receiveShareLink({ href: location.href, replace: (url) => history.replaceState(history.state, '', url) }));
+  });
+
+  const open = $derived($workspace.selection.paper);
+  const row = $derived(open === null ? null : $workspace.rows[open]);
+  const downloadNote = $derived($workspace.download.disabledReason ?? $workspace.download.skipLine);
+  const single = $derived($workspace.rows.length === 1);
+
+  // "Add the unlocked copy" and "Add a new copy" pick a file that takes the open paper's place.
+  let replaceInput = $state<HTMLInputElement>();
+  function replaceOpenPaper(event: Event) {
+    const [file] = takeFiles(event);
+    if (file && open !== null) void workspace.replace(open, file);
   }
 
-  async function downloadAll() {
-    zipping = true;
-    try {
-      const zip = await zipWorksheets(
-        rows.flatMap((r) => (r.item ? [r.item] : [])),
-        new Date(),
-      );
-      download(zip.bytes, 'application/zip', zip.fileName);
-    } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
-    } finally {
-      zipping = false;
-    }
+  // Changes one question of the open paper; its worksheet rebuilds with the edits.
+  function edit(question: QuestionId, change: QuestionEdit) {
+    const plan = row?.item?.plan;
+    if (!row || !plan || open === null) return;
+    void workspace.applyEdits(open, editQuestion(plan, row.edits, question, change));
   }
 
-  function pdfBlob(bytes: Uint8Array): Blob {
-    return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/pdf' });
+  // Moves where a question of the open paper starts or ends; false when the move would leave a question empty.
+  function move(question: QuestionId, edge: Edge, to: PagePosition): boolean {
+    const plan = row?.item?.plan;
+    if (!row || !plan || open === null) return false;
+    const edits = moveBoundary(plan, row.edits, question, edge, to);
+    if (edits === row.edits) return false;
+    void workspace.applyEdits(open, edits);
+    return true;
   }
 
-  function summary(item: BatchItem): string {
-    if (item.error) return item.error;
-    const plan = item.plan!;
-    if (plan.status !== 'ok') return plan.message ?? plan.status;
-    return planSummary(plan);
+  // Cuts a question of the open paper in two; the second half is a new question with an id of its own.
+  function split(question: QuestionId, at: PagePosition) {
+    const plan = row?.item?.plan;
+    if (!row || !plan || open === null) return;
+    void workspace.applyEdits(open, splitQuestion(plan, row.edits, question, at, nextQuestionId(row.edits)));
   }
 
-  function reset() {
-    for (const r of rows) if (r.url) URL.revokeObjectURL(r.url);
-    rows = [];
-    reviewing = null;
-    error = '';
+  // Marks a question by hand on the open paper, from a point to the next question; it gets an id of its own.
+  function mark(at: PagePosition) {
+    const plan = row?.item?.plan;
+    if (!row || !plan || open === null) return;
+    void workspace.applyEdits(open, markQuestion(plan, row.edits, at, nextQuestionId(row.edits)));
   }
 
-  function onDrop(event: DragEvent) {
+  // Marks where a sub-part starts in a question marked by hand.
+  function markPart(question: QuestionId, at: PagePosition) {
+    const plan = row?.item?.plan;
+    if (!row || !plan || open === null) return;
+    const edits = markSubPart(plan, row.edits, question, at);
+    if (edits !== row.edits) void workspace.applyEdits(open, edits);
+  }
+
+  function rename(question: QuestionId, name: string) {
+    if (!row || open === null) return;
+    const edits = renameQuestion(row.edits, question, name);
+    if (edits !== row.edits) void workspace.applyEdits(open, edits);
+  }
+
+  // Makes a skipped label match on the open paper a question, and selects it.
+  function promote(candidate: RejectedCandidate) {
+    const plan = row?.item?.plan;
+    if (!row || !plan || open === null) return;
+    const id = nextQuestionId(row.edits);
+    const edits = promoteCandidate(plan, row.edits, candidate, id);
+    if (edits === row.edits) return;
+    void workspace.applyEdits(open, edits);
+    workspace.selectQuestion(id);
+  }
+
+  // Edits live only in this page, so leaving or reloading it asks first.
+  function warnBeforeLeaving(event: BeforeUnloadEvent) {
+    if (!workspace.state.hasEdits) return;
     event.preventDefault();
-    dragging = false;
-    process([...(event.dataTransfer?.files ?? [])]);
+    event.returnValue = '';
   }
 
-  function onPick(event: Event) {
-    process(takeFiles(event));
-  }
-
-  onDestroy(() => {
-    reset();
-    engine.terminate();
-  });
+  onDestroy(() => engine.terminate());
 </script>
 
-<main>
-  <h1>Margin</h1>
-  <p>Drop up to 100 PDFs to turn them into Worksheets.</p>
-  <PrivacyNote />
+<svelte:window onbeforeunload={warnBeforeLeaving} />
 
-  <RuleSetPicker library={browserLibrary} bind:ruleSet={chosenRuleSet} disabled={busy} />
+{#snippet barChip()}
+  <span class="chip-slot" bind:this={barChipSlot}>
+    <RuleSetChip {menu} name={$workspace.ruleSet.name} bind:open={chipOpen} />
+  </span>
+{/snippet}
+{#snippet setupChip()}
+  <RuleSetChip {menu} name={$workspace.ruleSet.name} kind="big" />
+{/snippet}
+{#snippet settingsSheet()}
+  <SettingsSheet options={$workspace.options} worksheets={$workspace.download.included} rebuilding={$workspace.rebuilding} onchange={setOptions} />
+{/snippet}
+{#snippet undoToast(name: string)}
+  <div class="dock">
+    <UndoToast
+      {name}
+      onundo={() => workspace.undo()}
+      ondismiss={() => workspace.dismissUndo()}
+      onpause={() => workspace.pauseUndo()}
+      onresume={() => workspace.resumeUndo()}
+    />
+  </div>
+{/snippet}
 
-  <BatchSettings bind:options={batchOptions} disabled={busy} />
+<!-- Rule Set mode takes over the window; the workspace stays as it was underneath. -->
+<div class="shell" hidden={!!$menu.editing}>
+  <TopBar
+    chip={barChip}
+    settings={settingsSheet}
+    working={$workspace.screen !== 'setup'}
+    download={$workspace.download}
+    canAdd={!$workspace.progress}
+    onadd={(files) => workspace.add(files)}
+    ondownload={() => workspace.download()}
+  />
 
-  <label
-    class="drop"
-    class:dragging
-    class:busy
-    ondragover={(e) => {
-      e.preventDefault();
-      dragging = true;
-    }}
-    ondragleave={() => (dragging = false)}
-    ondrop={onDrop}
-  >
-    <input type="file" accept="application/pdf,.pdf" multiple disabled={busy} onchange={onPick} />
-    <span aria-live="polite">
-      {#if progress}
-        Processing {progress.current} of {progress.total}…
-      {:else}
-        <span class="fine-pointer">Drop PDFs here, or click to choose them</span>
-        <span class="coarse-pointer">Tap to choose PDFs</span>
+  <input bind:this={replaceInput} type="file" accept="application/pdf,.pdf" hidden onchange={replaceOpenPaper} />
+
+  {#if $workspace.screen === 'setup'}
+    {#if $workspace.removed}
+      <div class="float">{@render undoToast($workspace.removed.name)}</div>
+    {/if}
+    <SetupCard
+      ruleSet={$workspace.ruleSet}
+      chip={setupChip}
+      options={$workspace.options}
+      onoptions={setOptions}
+      refusal={$workspace.refusal}
+      onfiles={(files) => workspace.add(files)}
+    />
+  {:else if $workspace.screen === 'progress' && $workspace.progress}
+    <ProgressCard
+      rows={$workspace.rows}
+      progress={$workspace.progress}
+      downloadReason={$workspace.download.disabledReason}
+      onopen={(i) => workspace.open(i)}
+      oncancel={() => workspace.cancel()}
+    />
+  {:else}
+    <div class="work" class:single>
+      {#if !single}
+        <BatchList
+          rows={$workspace.rows}
+          groups={$workspace.groups}
+          counts={$workspace.counts}
+          progress={$workspace.progress}
+          {open}
+          {downloadNote}
+          onopen={(i) => workspace.open(i)}
+          oncancel={() => workspace.cancel()}
+        />
       {/if}
-    </span>
-  </label>
-
-  {#if error}
-    <p class="error" role="alert">{error}</p>
-  {/if}
-
-  {#if built.length > 1 && !busy}
-    <button class="download" onclick={downloadAll} disabled={zipping}>
-      {zipping ? 'Preparing ZIP…' : `Download all (${built.length} Worksheets, ZIP)`}
-    </button>
-  {/if}
-
-  {#if rows.length}
-    <ul class="results">
-      {#each rows as row, i (i)}
-        <li>
-          <div class="name">{row.name}</div>
-          {#if row.item}
-            {#if row.item.worksheetPdf}
-              <div>{summary(row.item)}</div>
-            {:else}
-              <div class="error"><strong>No Worksheet:</strong> {summary(row.item)}</div>
-            {/if}
-            {#each row.item.plan?.warnings ?? [] as w, j (j)}
-              <div class="warning"><strong>Warning:</strong> {w.message}</div>
-            {/each}
-            {#if row.item.plan?.rejectedCandidates.length}
-              <details>
-                <summary>{row.item.plan.rejectedCandidates.length} label match(es) not treated as Questions</summary>
-                <ul>
-                  {#each row.item.plan.rejectedCandidates as c, j (j)}
-                    <li>Page {c.page}: "{c.lineText}" ({c.reason.replaceAll('-', ' ')})</li>
-                  {/each}
-                </ul>
-              </details>
-            {/if}
-            {#if row.url}
-              <a class="download" href={row.url} download={row.name}>Download Worksheet</a>
-            {/if}
-            {#if row.item.plan?.status === 'ok' && !busy}
-              <button class="review-button" onclick={() => (reviewing = reviewing === i ? null : i)}>
-                {reviewing === i ? 'Close Review' : 'Review'}
-              </button>
-            {/if}
-            {#if reviewing === i && row.item.plan}
-              <ReviewPanel
-                source={row.source}
-                plan={row.item.plan}
-                overrides={row.overrides}
-                rebuilding={row.rebuilding}
-                onchange={(o) => applyReview(i, o)}
-                onclose={() => (reviewing = null)}
-              />
-            {/if}
-          {:else}
-            <div class="pending">{busy && progress?.current === i + 1 ? 'Processing…' : 'Waiting'}</div>
+      {#if row && open !== null}
+        <PaperPicker
+          rows={$workspace.rows}
+          groups={$workspace.groups}
+          counts={$workspace.counts}
+          {open}
+          options={$workspace.options}
+          {downloadNote}
+          onopen={(i) => workspace.open(i)}
+        />
+        <div class="middle">
+          {#if $workspace.refusal}
+            <p class="bar-msg" role="alert">{$workspace.refusal}</p>
           {/if}
-        </li>
-      {/each}
-    </ul>
+          <PageCanvas
+            {row}
+            view={$workspace.selection.view}
+            question={$workspace.selection.question}
+            ruleSetName={$workspace.ruleSet.name}
+            readyCount={$workspace.counts.ready}
+            onview={(v) => workspace.showView(v)}
+            onselect={(q) => workspace.selectQuestion(q)}
+            ondownload={() => workspace.downloadOne(open)}
+            onmove={move}
+            onsplit={split}
+            onmark={mark}
+            onmarkpart={markPart}
+            onpromote={promote}
+            onfailure={{
+              replace: () => replaceInput?.click(),
+              remove: () => workspace.remove(open),
+              'other-rule-set': () => (chipOpen = true),
+            }}
+          />
+          <!-- Docked in the flow, so neither one covers an action: under the canvas, or above it on phones. -->
+          {#if $workspace.download.failed}
+            <ZipFailure
+              worksheets={$workspace.download.included}
+              onretry={() => workspace.download()}
+              onseparately={() => workspace.downloadSeparately()}
+              ondismiss={() => workspace.dismissDownloadError()}
+            />
+          {/if}
+          {#if $workspace.removed}
+            {@render undoToast($workspace.removed.name)}
+          {/if}
+        </div>
+        <PaperPanel
+          {row}
+          options={$workspace.options}
+          worksheets={$workspace.download.included}
+          rebuilding={$workspace.rebuilding}
+          onoptions={setOptions}
+          downloadNote={single ? downloadNote : null}
+          question={$workspace.selection.question}
+          onselect={(q) => workspace.selectQuestion(q)}
+          onedit={edit}
+          onrename={rename}
+        />
+      {/if}
+    </div>
   {/if}
-</main>
+</div>
+
+{#if $menu.message}
+  <div class="notice" class:bad={$menu.message.tone === 'error'} role={$menu.message.tone === 'error' ? 'alert' : 'status'}>
+    <p>{$menu.message.text}</p>
+    <button type="button" onclick={() => menu.dismissMessage()}>Dismiss</button>
+  </div>
+{/if}
+
+{#if $menu.dialog?.kind === 'import'}
+  <ImportDialog {menu} dialog={$menu.dialog} />
+{:else if $menu.dialog?.kind === 'delete'}
+  <ConfirmDialog
+    title="Delete “{$menu.dialog.name}”?"
+    body="This can’t be undone. Papers already in the batch keep their worksheets until the batch runs again."
+    confirm="Delete"
+    danger
+    onconfirm={() => menu.confirmDelete()}
+    oncancel={() => menu.closeDialog()}
+  />
+{/if}
+
+{#if $menu.editing}
+  {#key $menu.editing.id}
+    <RuleSetMode
+      library={browserLibrary}
+      editing={$menu.editing}
+      onclose={closeRuleSetMode}
+      papers={previewPapers($workspace.rows)}
+      selected={row?.id ?? null}
+    />
+  {/key}
+{/if}
+
+{#if $workspace.rerun}
+  <ConfirmDialog
+    title="Re-run the batch with {$workspace.rerun.ruleSet.name}?"
+    body="All {$workspace.rerun.papers} papers run again with the new rule set. Your edits in the editor will be discarded."
+    confirm="Re-run batch"
+    onconfirm={() => workspace.confirmRerun()}
+    oncancel={() => workspace.cancelRerun()}
+  />
+{/if}
 
 <style>
-  main {
-    max-width: 48rem;
-    margin: 2rem auto;
-    padding: 0 1rem;
+  .shell {
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
   }
-  .drop {
-    display: block;
-    border: 2px dashed #999;
-    border-radius: 8px;
-    padding: 3rem 1rem;
-    text-align: center;
-    cursor: pointer;
-  }
-  .drop.dragging {
-    border-color: #2a6df4;
-    background: #eef3fe;
-  }
-  .drop.busy {
-    cursor: progress;
-  }
-  /* Visually hidden rather than display: none, so mobile browsers still open the file picker. */
-  .drop {
-    position: relative;
-  }
-  .drop input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    overflow: hidden;
-  }
-  .coarse-pointer {
+  .shell[hidden] {
     display: none;
   }
-  @media (pointer: coarse) {
-    .fine-pointer {
+  .chip-slot {
+    display: contents;
+  }
+  .work {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 264px minmax(0, 1fr) 280px;
+    /* One row that fills the shell, so the canvas scrolls inside it and the page itself never scrolls. */
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+  /* A batch of one folds the list away, so its pages fill the canvas. */
+  .work.single {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+  .middle {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .middle > :global(.editor) {
+    flex: 1;
+  }
+  .bar-msg {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 12px var(--space-2);
+    background: var(--danger-soft);
+    color: var(--danger);
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .notice {
+    position: fixed;
+    left: 50%;
+    bottom: var(--space-3);
+    z-index: 50;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: max-content;
+    max-width: calc(100% - var(--space-4));
+    padding: 10px 10px 10px var(--space-2);
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--e3);
+    font-size: 14px;
+  }
+  .notice p {
+    margin: 0;
+  }
+  .notice.bad p {
+    color: var(--danger);
+  }
+  .dock {
+    display: flex;
+    justify-content: center;
+    padding: 0 var(--space-2) var(--space-2);
+  }
+  /* On the set-up card, after the last paper is removed, the toast floats at the bottom. */
+  .float {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--space-2);
+    z-index: 2;
+  }
+  @media (max-width: 75rem) {
+    .work {
+      grid-template-columns: 240px minmax(0, 1fr) 256px;
+    }
+    .work.single {
+      grid-template-columns: minmax(0, 1fr) 256px;
+    }
+  }
+  /* Narrow screens stack the columns. */
+  @media (max-width: 52rem) {
+    .work,
+    .work.single {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto;
+      overflow: auto;
+    }
+  }
+  /* Phones: the page itself scrolls, so the read-only preview flows at full height. The batch list
+     folds into the paper picker, and the settings move to a sheet. */
+  @media (max-width: 40rem) {
+    .shell {
+      height: auto;
+      min-height: 100dvh;
+    }
+    .work,
+    .work.single {
+      display: flex;
+      flex-direction: column;
+      flex: 1 0 auto;
+      overflow: visible;
+    }
+    .work > :global(.files),
+    .work > :global(.inspector) {
       display: none;
     }
-    .coarse-pointer {
-      display: inline;
+    .middle > :global(.zipbar),
+    .dock {
+      order: -1;
     }
-  }
-  /* Phones: tighter margins, a shorter drop zone, and full-width tap targets. */
-  @media (max-width: 30rem) {
-    main {
-      margin: 1rem auto;
+    .dock {
+      padding: var(--space-1) var(--space-1) 0;
     }
-    .drop {
-      padding: 2rem 1rem;
+    .dock > :global(*) {
+      flex: 1;
     }
-    .download {
-      display: block;
-      width: 100%;
-      box-sizing: border-box;
-      text-align: center;
-      padding: 0.75rem 1rem;
-    }
-  }
-  .download {
-    display: inline-block;
-    margin: 0.5rem 0;
-    padding: 0.5rem 1rem;
-    background: #2a6df4;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    font: inherit;
-    text-decoration: none;
-    cursor: pointer;
-  }
-  .review-button {
-    margin-left: 0.5rem;
-    font: inherit;
-  }
-  .results {
-    list-style: none;
-    padding: 0;
-  }
-  .results > li {
-    padding: 0.75rem 0;
-    border-bottom: 1px solid #ddd;
-  }
-  .name {
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-  .pending {
-    color: #666;
-  }
-  .error {
-    color: #b00020;
-  }
-  .warning {
-    color: #8a5a00;
   }
 </style>

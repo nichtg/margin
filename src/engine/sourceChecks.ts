@@ -2,8 +2,8 @@ import type { PdfTextPage } from '../pdf/readPdfText';
 import type { PlanWarning } from './types';
 
 export const UNREADABLE_MESSAGE =
-  'This PDF has no text Margin can read — it is probably a scan. Margin can’t find Questions in scanned papers.';
-export const NO_QUESTIONS_MESSAGE = 'No Questions found — check your Rule Set';
+  'This PDF has no text Margin can read — it is probably a scan. Margin can’t find questions in scanned papers.';
+export const NO_QUESTIONS_MESSAGE = 'No questions found — check your rule set';
 
 // Below this many visible characters per page, averaged over the whole document, a Source PDF is Unreadable.
 const MIN_CHARS_PER_PAGE = 5;
@@ -86,7 +86,7 @@ export function layoutWarnings(pages: PdfTextPage[]): PlanWarning[] {
     {
       kind: 'two-column',
       pages: twoColumn,
-      message: `This file may be laid out in two columns (${which}), so its Worksheet may be wrong.`,
+      message: `This file may be laid out in two columns (${which}), so its worksheet may be wrong.`,
     },
   ];
 }

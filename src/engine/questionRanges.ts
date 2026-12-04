@@ -1,16 +1,11 @@
 import type { TextLine } from './textLines';
-import type { FrontMatter, Region } from './types';
+import type { FrontMatter, PagePosition, Region } from './types';
 
-// Where something starts in the Source PDF: a page and a distance from its top.
-export interface PagePosition {
-  page: number;
-  top: number;
-}
+export type { PagePosition };
 
 // A page's content band (between its Ignore Zones) and what is printed inside it.
 export interface PageFrame {
   page: number;
-  height: number;
   top: number;
   bottom: number;
   // Vertical extents of the text lines, images and paths inside the band.

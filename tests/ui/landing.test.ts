@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { render } from 'svelte/server';
+import Landing from '../../src/ui/landing/Landing.svelte';
+
+const html = render(Landing).body;
+
+// Visible text with typographic quotes, apostrophes and hyphens folded to plain ones.
+const text = html
+  .replace(/<!--.*?-->/gs, '')
+  .replace(/<(script|style)\b.*?<\/\1>/gs, ' ')
+  .replace(/<[^>]+>/g, ' ')
+  .replace(/&nbsp;| /g, ' ')
+  .replace(/&#39;|&apos;|[‘’]/g, "'")
+  .replace(/&quot;|[“”]/g, '"')
+  .replace(/‑/g, '-')
+  .replace(/\s+/g, ' ')
+  .trim();
+
+describe('the landing page', () => {
+  it('says what Margin does in the hero', () => {
+    expect(text).toContain('Room to think, under every question.');
+    expect(text).toContain('Margin turns past-year papers and tutorials into worksheets with working space under each question.');
+  });
+
+  it.each([
+    ['Space to work', 'Under every question and sub-part.'],
+    ['We never see your PDFs', "Margin works on them right in your browser, so they're never sent to us."],
+    ['A whole semester at once', 'Up to 100 papers in one batch, one ZIP.'],
+    ['Fits your course', "Rule sets learn your school's format."],
+  ])('has the feature card "%s"', (title, body) => {
+    expect(text).toContain(`${title} ${body}`);
+  });
+
+  it('explains how it works in three steps, with Edit optional', () => {
+    expect(text).toContain('Drop One paper or a whole folder of PDFs.');
+    expect(text).toMatch(/Edit optional Fix any question Margin split wrong\./);
+    expect(text).toContain('Download Print it, or write on it on your tablet.');
+  });
+
+  it.each([
+    ['Is it free?', 'Yes. Margin is free and open source, and there is no account to make.'],
+    [
+      'Do my files get uploaded?',
+      'No. Your PDFs are never sent to us: Margin works on them right in your browser. The site only counts visits, anonymously and without cookies.',
+    ],
+    [
+      'Which papers work?',
+      'Papers with numbered question labels, such as "Question 3" or "Q7". A rule set teaches Margin your school\'s format, and you can share it with a link.',
+    ],
+    [
+      'What about scanned papers?',
+      "Margin can't read the text on a scan, so it can't find the questions itself. You can still mark them by hand in the editor.",
+    ],
+  ])('answers "%s"', (question, answer) => {
+    expect(text).toContain(`${question} ${answer}`);
+  });
+
+  // Margin claims only what it can back up: nothing about where files go beyond the agreed words, and no timing.
+  it.each(['never leave your device', 'no upload', 'serverless', 'seconds?', 'minutes?', 'instant(ly)?', 'fast', 'quick(ly)?', 'speedy'])(
+    'never says "%s"',
+    (phrase) => {
+      expect(text).not.toMatch(new RegExp(String.raw`\b${phrase}\b`, 'i'));
+    },
+  );
+
+  it('sends every call to action to the tool', () => {
+    const ctas = [...html.matchAll(/<a\b[^>]*class="[^"]*\bbtn\b[^"]*"[^>]*>/g)].map((m) => m[0]);
+    expect(ctas.length).toBeGreaterThanOrEqual(3);
+    for (const cta of ctas) expect(cta).toContain('href="/app"');
+  });
+
+  it('has no drop zone and no file picker', () => {
+    expect(html).not.toMatch(/type="file"/);
+    expect(text.toLowerCase()).not.toMatch(/drop (your )?pdfs here|choose pdfs/);
+  });
+
+  it('links to the open-source code in the footer', () => {
+    const footer = html.match(/<footer\b.*?<\/footer>/s)?.[0] ?? '';
+    expect(footer).toMatch(/href="https:\/\/github\.com\/nichtg\/margin"/);
+  });
+});

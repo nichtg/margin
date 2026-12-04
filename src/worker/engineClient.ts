@@ -1,4 +1,4 @@
-import type { BuildResult, Plan, ReviewOverrides, RuleSet, WorksheetOptions } from '../engine';
+import type { BuildResult, EditorEdits, Plan, RuleSet, WorksheetOptions } from '../engine';
 import type { PdfTextPage } from '../pdf/readPdfText';
 import type { EngineRequest, EngineResponse } from './protocol';
 
@@ -24,11 +24,11 @@ export class EngineClient {
     sourcePdf: Uint8Array,
     ruleSet: RuleSet,
     options: WorksheetOptions,
-    reviewOverrides: ReviewOverrides = {},
+    edits: EditorEdits = {},
     plan?: Plan,
   ): Promise<BuildResult> {
     const res = await this.send(
-      { kind: 'build', sourcePdf, ruleSet, options, reviewOverrides, plan },
+      { kind: 'build', sourcePdf, ruleSet, options, edits, plan },
       [sourcePdf.buffer as ArrayBuffer],
     );
     if (res.kind !== 'build') throw new Error('Unexpected engine response');

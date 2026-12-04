@@ -30,6 +30,8 @@ export interface RunBatchHooks {
   onProgress?: (progress: BatchProgress) => void;
   // Called as each Source PDF finishes, so results can be shown before the Batch ends.
   onItem?: (item: BatchItem, index: number) => void;
+  // Cancels the Batch: no further file is built, and the one in progress is not reported.
+  signal?: AbortSignal;
 }
 
 // Processes a Batch one Source PDF at a time. Each file's bytes are read only
@@ -41,8 +43,10 @@ export async function runBatch(
 ): Promise<BatchItem[]> {
   const items: BatchItem[] = [];
   for (const [index, source] of sources.entries()) {
+    if (hooks.signal?.aborted) break;
     hooks.onProgress?.({ current: index + 1, total: sources.length });
     const item = await buildItem(source, build);
+    if (hooks.signal?.aborted) break;
     items.push(item);
     hooks.onItem?.(item, index);
   }
@@ -50,7 +54,7 @@ export async function runBatch(
 }
 
 // Builds one Source PDF, reading its bytes afresh. Used for each file of a
-// Batch, and again when the student changes something in Review.
+// Batch, and again when the student changes something in the editor.
 export async function buildItem(source: BatchSource, build: BuildOne): Promise<BatchItem> {
   try {
     const result = await build(new Uint8Array(await source.arrayBuffer()));

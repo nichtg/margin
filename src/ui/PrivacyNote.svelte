@@ -1,31 +1,21 @@
 <script lang="ts">
-  // Privacy statement on the main page; true only while PDFs are processed in the browser.
+  import Icon from './Icon.svelte';
+
+  // The privacy promise where files are handed over; true only while PDFs are processed in the browser.
 </script>
 
-<section class="privacy" aria-label="Privacy">
-  <p>
-    <strong>Your PDFs never leave your device.</strong>
-    Margin builds Worksheets right here in your browser, and nothing is kept after processing.
-  </p>
-  <p class="small">
-    Margin counts page views with Cloudflare Web Analytics, which uses no cookies.
-    Nothing about your files or Rule Sets is recorded or sent.
-  </p>
-</section>
+<p class="privacy"><Icon name="lock" size={14} />Your PDFs are never sent to us.</p>
 
 <style>
   .privacy {
-    margin: 1rem 0;
-    padding: 0.75rem 1rem;
-    border-left: 4px solid #2a6df4;
-    background: #eef3fe;
-    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
   }
-  .privacy p {
-    margin: 0.25rem 0;
-  }
-  .small {
-    font-size: 0.875rem;
-    color: #444;
+  .privacy :global(.icon) {
+    color: var(--ok);
   }
 </style>

@@ -1,0 +1,281 @@
+{
+  "pageSize": [
+    595.28,
+    841.89
+  ],
+  "blocks": [
+    {
+      "label": null,
+      "source": {
+        "top": 44,
+        "bottom": 90.75
+      },
+      "worksheet": {
+        "page": 1,
+        "top": 36
+      },
+      "lines": [
+        {
+          "text": "Tutorial 3",
+          "x": 56,
+          "top": 7.2,
+          "size": 16,
+          "bold": true
+        },
+        {
+          "text": "Limits and derivatives",
+          "x": 56,
+          "top": 31.2,
+          "size": 11,
+          "bold": false
+        }
+      ],
+      "workingSpace": 0
+    },
+    {
+      "label": "Question 1 (a)",
+      "source": {
+        "top": 113,
+        "bottom": 186.75
+      },
+      "worksheet": {
+        "page": 1,
+        "top": 82.75
+      },
+      "lines": [
+        {
+          "text": "Question 1",
+          "x": 56,
+          "top": 2.2,
+          "size": 11,
+          "bold": true
+        },
+        {
+          "text": "Let f(x) = x² - 3x + 2. Answer each part, showing",
+          "x": 56,
+          "top": 20.2,
+          "size": 11,
+          "bold": false
+        },
+        {
+          "text": "your working.",
+          "x": 56,
+          "top": 36.2,
+          "size": 11,
+          "bold": false
+        },
+        {
+          "text": "(a)",
+          "x": 72,
+          "top": 58.2,
+          "size": 11,
+          "bold": false
+        },
+        {
+          "text": "Find f'(x) from first principles.",
+          "x": 96,
+          "top": 58.2,
+          "size": 11,
+          "bold": false
+        }
+      ],
+      "workingSpace": 210.47
+    },
+    {
+      "label": "Question 1 (b)",
+      "source": {
+        "top": 189,
+        "bottom": 238.75
+      },
+      "worksheet": {
+        "page": 1,
+        "top": 366.97
+      },
+      "lines": [
+        {
+          "text": "(b)",
+          "x": 72,
+          "top": 2.2,
+          "size": 11,
+          "bold": false
+        },
+        {
+          "text": "Find the gradient of the curve where it crosses the",
+          "x": 96,
+          "top": 2.2,
+          "size": 11,
+          "bold": false
+        },
+        {
+          "text": "x-axis, and the equation of the",
+          "x": 96,
+          "top": 18.2,
+          "size": 11,
+          "bold": false
+        },
+        {
+          "text": "tangent there.",
+          "x": 96,
+          "top": 34.2,
+          "size": 11,
+          "bold": false
+        }
+      ],
+      "workingSpace": 210.47
+    },
+    {
+      "label": "Question 2",
+      "source": {
+        "top": 259,
+        "bottom": 310.75
+      },
+      "worksheet": {
+        "page": 2,
+        "top": 36
+      },
+      "lines": [
+        {
+          "text": "Question 2",
+          "x": 56,
+          "top": 2.2,
+          "size": 11,
+          "bold": true
+        },
+        {
+          "text": "Evaluate the limit of sin(3x) / x as x tends to 0,",
+          "x": 56,
+          "top": 20.2,
+          "size": 11,
+          "bold": false
+        },
+        {
+          "text": "giving a reason for each step.",
+          "x": 56,
+          "top": 36.2,
+          "size": 11,
+          "bold": false
+        }
+      ],
+      "workingSpace": 210.47
+    },
+    {
+      "label": "Question 3 (a)",
+      "source": {
+        "top": 331,
+        "bottom": 420.75
+      },
+      "worksheet": {
+        "page": 2,
+        "top": 298.22
+      },
+      "lines": [
+        {
+          "text": "Question 3",
+          "x": 56,
+          "top": 2.2,
+          "size": 11,
+          "bold": true
+        },
+        {
+          "text": "A ladder 5 m long leans against a wall. Its foot slides",
+          "x": 56,
+          "top": 20.2,
+          "size": 11,
+          "bold": false
+        },
+        {
+          "text": "away from the wall at 0.5 m/s.",
+          "x": 56,
+          "top": 36.2,
+          "size": 11,
+          "bold": false
+        },
+        {
+          "text": "(a)",
+          "x": 72,
+          "top": 58.2,
+          "size": 11,
+          "bold": false
+        },
+        {
+          "text": "At what speed does the top slide down when the foot",
+          "x": 96,
+          "top": 58.2,
+          "size": 11,
+          "bold": false
+        },
+        {
+          "text": "is 3 m from the wall?",
+          "x": 96,
+          "top": 74.2,
+          "size": 11,
+          "bold": false
+        }
+      ],
+      "workingSpace": 210.47
+    },
+    {
+      "label": "Question 3 (b)",
+      "source": {
+        "top": 425,
+        "bottom": 442.75
+      },
+      "worksheet": {
+        "page": 3,
+        "top": 36
+      },
+      "lines": [
+        {
+          "text": "(b)",
+          "x": 72,
+          "top": 2.2,
+          "size": 11,
+          "bold": false
+        },
+        {
+          "text": "At what rate is the angle with the ground changing?",
+          "x": 96,
+          "top": 2.2,
+          "size": 11,
+          "bold": false
+        }
+      ],
+      "workingSpace": 210.47
+    },
+    {
+      "label": "Question 4",
+      "source": {
+        "top": 463,
+        "bottom": 514.75
+      },
+      "worksheet": {
+        "page": 3,
+        "top": 264.22
+      },
+      "lines": [
+        {
+          "text": "Question 4",
+          "x": 56,
+          "top": 2.2,
+          "size": 11,
+          "bold": true
+        },
+        {
+          "text": "Sketch y = x e^(-x), marking any stationary points and",
+          "x": 56,
+          "top": 20.2,
+          "size": 11,
+          "bold": false
+        },
+        {
+          "text": "points of inflection.",
+          "x": 56,
+          "top": 36.2,
+          "size": 11,
+          "bold": false
+        }
+      ],
+      "workingSpace": 210.47
+    }
+  ]
+}

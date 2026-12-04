@@ -1,4 +1,4 @@
-import type { BuildResult, Plan, ReviewOverrides, RuleSet, WorksheetOptions } from '../engine';
+import type { BuildResult, EditorEdits, Plan, RuleSet, WorksheetOptions } from '../engine';
 import type { PdfTextPage } from '../pdf/readPdfText';
 
 // Messages between the UI thread and the engine worker. Source PDF bytes are
@@ -11,7 +11,7 @@ export type EngineRequest =
       sourcePdf: Uint8Array;
       ruleSet: RuleSet;
       options: WorksheetOptions;
-      reviewOverrides: ReviewOverrides;
+      edits: EditorEdits;
       // An earlier Plan for this Source PDF: only re-render, don't detect again.
       plan?: Plan;
     }

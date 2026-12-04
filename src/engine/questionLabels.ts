@@ -61,7 +61,7 @@ function compileAdvancedPattern(source: string): RegExp {
   try {
     return new RegExp(source, 'gu');
   } catch (e) {
-    throw new Error(`The Rule Set's advanced pattern is not a valid pattern: ${(e as Error).message}`);
+    throw new Error(`The rule set's advanced pattern is not a valid pattern: ${(e as Error).message}`);
   }
 }
 
