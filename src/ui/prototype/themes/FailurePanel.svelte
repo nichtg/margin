@@ -12,7 +12,7 @@
     none: {
       icon: 'search',
       title: 'Margin couldn’t find questions',
-      body: 'None of the text matched the labels in NUS Past Year (Question N). Mark the questions yourself in the Editor, or try a rule set that fits this paper.',
+      body: 'None of the text matched the labels in NUS Past Year (Question N). Mark the questions yourself in the editor, or try a rule set that fits this paper.',
       primary: 'Mark questions',
       primaryIcon: 'edit',
       secondary: 'Try another rule set',

@@ -32,7 +32,7 @@
 
   const features: { icon: IconName; title: string; body: string }[] = [
     { icon: 'space', title: 'Space to work', body: 'Under every question and sub‑part.' },
-    { icon: 'device', title: 'Private by design', body: 'Your PDFs never leave your device.' },
+    { icon: 'device', title: 'We never see your PDFs', body: 'Margin works on them right in your browser, so they’re never sent to us.' },
     { icon: 'stack', title: 'A whole semester at once', body: 'Up to 100 papers in one batch, one ZIP.' },
     { icon: 'tune', title: 'Fits your course', body: 'Rule sets learn your school’s format.' },
   ];
@@ -45,8 +45,8 @@
   const faq = [
     { q: 'Is it free?', a: 'Yes. Margin is free and open source, and there is no account to make.' },
     {
-      q: 'Do my files get uploaded?',
-      a: 'Your PDFs never leave your device: Margin processes them right in your browser. The site only keeps anonymous visit counts, without cookies.',
+      q: 'Do you see my PDFs?',
+      a: 'No. Your PDFs are never sent to us: Margin works on them right in your browser. The site only keeps anonymous visit counts, without cookies.',
     },
     {
       q: 'Which papers work?',
@@ -54,7 +54,7 @@
     },
     {
       q: 'What about scanned papers?',
-      a: 'Margin can’t read the text on a scan, so it can’t find the questions itself. You can still mark them by hand in the Editor.',
+      a: 'Margin can’t read the text on a scan, so it can’t find the questions itself. You can still mark them by hand in the editor.',
     },
   ];
 </script>
@@ -77,7 +77,7 @@
       <p class="lede rise" style:--i="2">Margin turns past-year papers into worksheets with working space under each question.</p>
       <div class="cta rise" style:--i="3">
         <button class="btn" onclick={onstart}>Make a worksheet <span class="arrow"><Icon name="arrow-right" size={18} /></span></button>
-        <span class="private"><Icon name="lock" size={16} />Free, no account, processed right in your browser</span>
+        <span class="private"><Icon name="lock" size={16} />Free, no account. We never see your PDFs.</span>
       </div>
     </div>
 
@@ -107,7 +107,7 @@
 
   <section id="editor" class="showcase">
     <div class="scopy" use:reveal>
-      <p class="label">The Editor</p>
+      <p class="label">The editor</p>
       <h2>Margin got a question wrong? Fix the split.</h2>
       <ul>
         {#each editorPoints as p (p)}
@@ -154,7 +154,7 @@
     <span class="sep" aria-hidden="true">·</span>
     <a href="https://github.com/nichtg/margin">Open source on GitHub</a>
     <span class="sep" aria-hidden="true">·</span>
-    <span>Your PDFs never leave your device.</span>
+    <span>We never see your PDFs.</span>
   </footer>
 </div>
 
@@ -222,8 +222,12 @@
     display: grid;
     grid-template-columns: 1.1fr 1fr;
     gap: 64px;
-    align-items: center;
-    padding: 88px 0 72px;
+    /* Top-aligned, so the copy starts near the fold rather than floating halfway down beside the tall preview. */
+    align-items: start;
+    padding: 56px 0 72px;
+  }
+  .copy {
+    padding-top: 64px;
   }
   .rise {
     animation: rise var(--slow) var(--ease-out) both;
@@ -597,6 +601,9 @@
     .hero {
       gap: 48px;
       padding: 48px 0 88px;
+    }
+    .copy {
+      padding-top: 0;
     }
     .stage {
       width: min(320px, 100%);

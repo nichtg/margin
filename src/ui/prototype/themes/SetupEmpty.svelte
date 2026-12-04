@@ -88,7 +88,7 @@
         <div class="sbody">
           <h2 class="shead"><span class="wide-only">Drop PDFs</span><span class="phone-only">Add PDFs</span></h2>
           {@render drop('compact')}
-          <p class="quiet">Your PDFs never leave your device, so there’s nothing for us to store.</p>
+          <p class="quiet"><Icon name="lock" size={14} />Your PDFs are never sent to us.</p>
         </div>
       </li>
     </ol>
@@ -97,7 +97,7 @@
   <main class="b">
     <div class="intro">
       <h1><span class="wide-only">Drop in your papers</span><span class="phone-only">Add your papers</span></h1>
-      <p class="muted">Margin adds working space under every question. You can adjust any worksheet in the Editor before you download it.</p>
+      <p class="muted">Margin adds working space under every question. You can adjust any worksheet in the editor before you download it.</p>
     </div>
     <div class="rsline">
       <span class="muted using">Using</span>
@@ -105,7 +105,7 @@
     </div>
     {@render noEdit()}
     {@render drop('roomy')}
-    <p class="private"><Icon name="lock" size={16} />Processed right in your browser. Your PDFs never leave your device.</p>
+    <p class="private"><Icon name="lock" size={16} />Your PDFs are never sent to us.</p>
   </main>
 {:else}
   <main class="c">
@@ -128,7 +128,7 @@
       <div class="cbatch">
         <BatchPanel showFront={false} />
       </div>
-      <p class="private"><Icon name="lock" size={16} />Processed right in your browser. Your PDFs never leave your device.</p>
+      <p class="private"><Icon name="lock" size={16} />Your PDFs are never sent to us.</p>
     </div>
   </main>
 {/if}
@@ -297,7 +297,8 @@
     font-size: 14px;
     text-align: center;
   }
-  .private :global(.icon) {
+  .private :global(.icon),
+  .quiet :global(.icon) {
     color: var(--ok);
   }
 
@@ -366,6 +367,10 @@
     color: var(--muted);
   }
   .quiet {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     margin: 12px 0 0;
     text-align: center;
     font-size: 13px;

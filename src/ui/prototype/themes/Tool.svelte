@@ -11,6 +11,7 @@
   import FileName from './FileName.svelte';
   import RuleSetChip from './RuleSetChip.svelte';
   import RuleSetMode from './RuleSetMode.svelte';
+  import type { PaperKind } from './SamplePaper.svelte';
   import SetupEmpty from './SetupEmpty.svelte';
   import { tooltip } from './tooltip';
 
@@ -20,12 +21,28 @@
     menu?: boolean;
     zip?: boolean;
     hold?: boolean;
+    // Which paper the rule set preview starts on (Q31b): the built-in sample, the student's own (none chosen yet), or a chosen PDF.
+    src?: 'sample' | 'own' | 'picked';
+    // Rule set mode opened from the workspace (Q31b), so it previews the selected paper.
+    edit?: boolean;
     ondrop: () => void;
     onhome: () => void;
     onedit: () => void;
     ondone: () => void;
   }
-  let { mode, flow, menu = $bindable(false), zip = false, hold = false, ondrop, onhome, onedit, ondone }: Props = $props();
+  let {
+    mode,
+    flow,
+    menu = $bindable(false),
+    zip = false,
+    hold = false,
+    src = 'sample',
+    edit = $bindable(false),
+    ondrop,
+    onhome,
+    onedit,
+    ondone,
+  }: Props = $props();
 
   interface Paper {
     name: string;
@@ -34,16 +51,16 @@
     fail?: Failure;
   }
   const fixes: Record<Failure, { reason: string; fix: string }> = {
-    none: { reason: 'No questions found', fix: 'Mark them in the Editor' },
-    scan: { reason: 'Scanned, so no text to read', fix: 'Mark them in the Editor' },
+    none: { reason: 'No questions found', fix: 'Mark them in the editor' },
+    scan: { reason: 'Scanned, so no text to read', fix: 'Mark them in the editor' },
     // The row names the same next step as the card's button, so the two never disagree.
     locked: { reason: 'Password-protected', fix: 'Add the unlocked copy' },
     damaged: { reason: 'File is damaged', fix: 'Add a new copy' },
   };
 
   const small: Paper[] = [
-    { name: 'CS2040 AY23-24 Sem 1.pdf', note: '6 questions · 11 sub-parts' },
-    { name: 'CS2040 AY22-23 Sem 2.pdf', note: '5 questions · 1 warning', warn: true },
+    { name: 'CS2040 AY23-24 Sem 1.pdf', note: '6 questions · 1 warning', warn: true },
+    { name: 'CS2040 AY22-23 Sem 2.pdf', note: '5 questions · 8 sub-parts' },
     { name: 'Tutorial 04.pdf', note: '4 questions' },
     { name: 'Scanned midterm.pdf', note: '', fail: 'scan' },
   ];
@@ -66,16 +83,42 @@
     { name: 'ST2334 AY20-21 Sem 1.pdf', note: '', fail: 'damaged' },
   ];
 
+  // One status model (Q39): red only for files Margin can't open; amber for papers that need the student
+  // (a scan, or no questions found); papers with warnings stay under Ready with an amber dot.
+  type Status = 'ready' | 'check' | 'broken';
+  const statusOf = (f: Paper): Status => (!f.fail ? 'ready' : f.fail === 'locked' || f.fail === 'damaged' ? 'broken' : 'check');
+  // Every status word lives here (Q39b), so a later wording change is one edit. "count" follows a number.
+  const TERMS: Record<Status, { count: string; heading: string }> = {
+    ready: { count: 'ready', heading: 'Ready' },
+    check: { count: 'to check', heading: 'To check' },
+    broken: { count: 'can’t open', heading: 'Can’t open' },
+  };
+
   const files = $derived(mode === 'errors' ? [...failed, ...ready] : small);
   const bad = $derived(files.filter((f) => f.fail));
   const good = $derived(files.filter((f) => !f.fail));
+  const toCheck = $derived(files.filter((f) => statusOf(f) === 'check'));
+  const broken = $derived(files.filter((f) => statusOf(f) === 'broken'));
+  // List order: papers that need the student, then files that can't open, then the ready ones.
+  const groups = $derived(
+    (['check', 'broken', 'ready'] as const)
+      .map((k) => ({ k, items: k === 'ready' ? good : k === 'check' ? toCheck : broken }))
+      .filter((g) => g.items.length),
+  );
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   // What the download button skips, said in visible text (tooltips never show on touch), and tied to the button by aria-describedby.
   const skips = $derived(
-    bad.every((f) => f.fail === 'none' || f.fail === 'scan')
-      ? `Download skips ${plural(bad.length, 'paper', 'papers')} until ${bad.length === 1 ? 'its' : 'their'} questions are marked.`
-      : `Download skips ${plural(bad.length, 'paper', 'papers')} until ${bad.length === 1 ? 'it is' : 'each one is'} fixed.`,
+    'Download skips ' +
+      [
+        toCheck.length ? `${plural(toCheck.length, 'paper', 'papers')} until ${toCheck.length === 1 ? 'its' : 'their'} questions are marked` : '',
+        broken.length ? `${plural(broken.length, 'file', 'files')} Margin can’t open` : '',
+      ]
+        .filter(Boolean)
+        .join(', and ') +
+      '.',
   );
+  const dotClass = (f: Paper) => (statusOf(f) === 'broken' ? 'bad' : f.fail || f.warn ? 'warn' : '');
+  const dotLabel = (f: Paper) => (f.fail ? TERMS[statusOf(f)].heading : f.warn ? `${TERMS.ready.heading}, with a warning` : TERMS.ready.heading);
 
   let active = $state(0);
   let selected = $state<number | null>(null);
@@ -83,6 +126,14 @@
   let split = $state(true);
   let tool = $state<'select' | 'move' | 'split'>('select');
   const current = $derived(files[active] ?? files[0]);
+  const currentStatus = $derived(statusOf(current));
+
+  // Papers the rule set preview can show (Q31b): any Margin can read, including ones where it found no questions.
+  // Each stands in as the mock paper with the same number of questions.
+  const kindOf = (f: Paper): PaperKind =>
+    f.fail === 'none' ? 'unmatched' : f.note.startsWith('4 ') ? 'four' : f.note.startsWith('5 ') ? 'five' : 'six';
+  const previewable = $derived(files.filter((f) => !f.fail || f.fail === 'none').map((f) => ({ name: f.name, kind: kindOf(f) })));
+  const previewStart = $derived(previewable.some((p) => p.name === current.name) ? current.name : previewable[0]?.name);
   // Why the Editor's tools are off while a failure card fills the canvas. Said inline, since tooltips don't show on touch.
   const offReason = $derived(
     current.fail === 'none' || current.fail === 'scan'
@@ -92,17 +143,21 @@
 
   // MockPage shows questions 1 to 3 on its first page and 4 to 6 on its second; 2 and 5 have no sub-parts.
   const hasParts = (q: number) => q % 3 !== 2;
-  const warnings: Record<number, string> = { 4: 'Question 4 runs across a page break. Check where it ends.' };
+  const warnings: Record<number, string> = { 4: 'Margin found a second “Question 4” label further on. Check where this one ends.' };
 
   // Each screen opens on its first paper; in "errors" that is a failure, so the failure panel shows.
+  // A paper opened from the progress card before the batch finished starts there instead.
+  let openAt = 0;
   $effect(() => {
     void mode;
-    active = 0;
+    active = openAt;
+    openAt = 0;
     selected = null;
   });
 
   // Changing a batch setting rebuilds every worksheet. Download waits until the rebuild ends, and the panel says so.
   let rebuilding = $state(false);
+  let settingsOpen = $state(false);
   let rebuildTimer: ReturnType<typeof setTimeout>;
   function rebuild() {
     rebuilding = true;
@@ -131,11 +186,12 @@
   }
 
   // The status bar names the page in view (the one across the middle of the scroller), or the selected question and its page.
-  // The canvas scrolls on tablet and desktop; on phones the whole work area does.
+  // The canvas scrolls on tablet and desktop; on phones the page itself does, so the preview flows at full height.
   const PAGES = 2;
   let viewPage = $state(1);
   function track(e: Event) {
-    const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const el = e.currentTarget instanceof HTMLElement ? e.currentTarget : null;
+    const box = el ? el.getBoundingClientRect() : { top: 0, height: innerHeight };
     const line = Math.max(box.top, 0) + Math.min(box.height, innerHeight) / 2;
     let n = 1;
     document.querySelectorAll('.pages > div').forEach((p, i) => {
@@ -152,10 +208,22 @@
   // Fakes a Batch running: each file finishes in turn after the drop. With "hold" it stops halfway, for screenshots.
   let done = $state(0);
   let processing = $state(false);
+  let tick: ReturnType<typeof setInterval>;
+  // Cancel stops the batch and goes back to the set-up; a finished paper opens at once while the rest keep going.
+  function cancel() {
+    clearInterval(tick);
+    processing = false;
+  }
+  function openEarly(i: number) {
+    clearInterval(tick);
+    processing = false;
+    openAt = i;
+    ondrop();
+  }
   function fakeDrop() {
     processing = true;
     done = 0;
-    const tick = setInterval(() => {
+    tick = setInterval(() => {
       if (hold && done === 2) return clearInterval(tick);
       done++;
       if (done === small.length) {
@@ -178,7 +246,7 @@
 
   // Editor shortcuts, ignored while typing or when a dialog is open.
   function onKey(e: KeyboardEvent) {
-    if (empty || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (empty || edit || e.ctrlKey || e.metaKey || e.altKey) return;
     if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return;
     const k = e.key.toLowerCase();
     if (k === 'escape' && selected !== null && !menu) selected = null;
@@ -189,15 +257,15 @@
   }
 </script>
 
-<svelte:window onkeydown={onKey} />
+<svelte:window onkeydown={onKey} onscroll={track} />
 
 {#snippet row(f: Paper, i: number)}
   <li>
     <button class:on={active === i} class:failed={!!f.fail} aria-current={active === i} onclick={() => ((active = i), (selected = null))}>
-      <span class="dot" class:warn={f.warn} class:bad={!!f.fail} role="img" aria-label={f.fail ? 'Error' : f.warn ? 'Ready, with a warning' : 'Ready'}></span>
+      <span class="dot {dotClass(f)}" role="img" aria-label={dotLabel(f)}></span>
       <span class="fname"><FileName name={f.name} /></span>
       {#if f.fail}
-        <span class="note reason">{fixes[f.fail].reason}</span>
+        <span class="note reason {statusOf(f)}">{fixes[f.fail].reason}</span>
         <span class="fix">{fixes[f.fail].fix}<Icon name="chevron-right" size={14} /></span>
       {:else}
         <span class="note">{f.note}</span>
@@ -207,20 +275,29 @@
 {/snippet}
 
 {#snippet counts()}
+  <!-- "28 ready · 4 to check · 2 can't open": each count has its own dot, so the line can wrap cleanly in a narrow column. -->
   <p class="counts">
-    <span class="dot"></span>{good.length} ready
-    {#if bad.length}<span class="sep" aria-hidden="true">·</span><span class="dot bad"></span>{plural(bad.length, 'error', 'errors')}{/if}
+    <span class="c">
+      {#if rebuilding}
+        <span class="spin"><Icon name="refresh" size={14} /></span>Rebuilding {good.length}
+      {:else}
+        <span class="dot"></span>{good.length} {TERMS.ready.count}
+      {/if}
+    </span>
+    {#if toCheck.length}<span class="c"><span class="dot warn"></span>{toCheck.length} {TERMS.check.count}</span>{/if}
+    {#if broken.length}<span class="c"><span class="dot bad"></span>{broken.length} {TERMS.broken.count}</span>{/if}
   </p>
 {/snippet}
 
 <div class="shell">
   <header class="bar">
-    <button class="brand" onclick={onhome} aria-label="Margin home"><span class="mark" aria-hidden="true">M</span>Margin</button>
+    <button class="brand" onclick={onhome} aria-label="Margin home"><span class="mark" aria-hidden="true">M</span><span class="brand-word" class:squeeze={!empty || processing}>Margin</span></button>
     {#if !empty || processing}
-      <div class="bar-chip"><RuleSetChip kind="bar" bind:open={menu} {onedit} /></div>
+      <div class="bar-chip"><RuleSetChip kind="bar" bind:open={menu} onedit={() => (empty ? onedit() : (edit = true))} /></div>
       <div class="actions" in:fade={{ duration: ms(200) }}>
-        <button class="btn ghost small add" aria-label="Add PDFs" use:tooltip={{ text: 'Add PDFs to this batch' }}>
-          <Icon name="file-plus" size={18} /><span class="wide-only">Add PDFs</span>
+        <!-- The tooltip shows only while the label is hidden (tablet); a visible label needs no tooltip. Phones show "Add". -->
+        <button class="btn ghost small add" aria-label="Add PDFs" use:tooltip={{ text: 'Add PDFs to this batch', unless: '.wide-only' }}>
+          <Icon name="file-plus" size={18} /><span class="wide-only">Add PDFs</span><span class="phone-label" aria-hidden="true">Add</span>
         </button>
         <!-- No tooltip: every reason it is off, and what it skips, is visible text it points to with aria-describedby. -->
         {#if processing}
@@ -259,15 +336,24 @@
           <ul>
             {#each small as f, i (f.name)}
               <li in:fly={{ y: 6, delay: ms(i * 60), duration: ms(240), easing: cubicOut }}>
-                <span class="dot {i < done ? (f.fail ? 'bad' : f.warn ? 'warn' : '') : i === done ? 'busy' : 'wait'}"></span>
+                <span class="dot {i < done ? dotClass(f) : i === done ? 'busy' : 'wait'}"></span>
                 <span class="pname"><FileName name={f.name} /></span>
-                <span class="pnote" class:muted={i >= done || !f.fail} class:reason={i < done && !!f.fail}>
-                  {i < done ? (f.fail ? fixes[f.fail].reason : f.note) : i === done ? 'Working…' : 'Waiting'}
-                </span>
+                {#if i < done}
+                  <!-- A finished paper opens straight away; the others keep working. -->
+                  <button class="pnote open" onclick={() => openEarly(i)}>
+                    <span class={f.fail ? `reason ${statusOf(f)}` : 'muted'}>{f.fail ? fixes[f.fail].reason : f.note}</span>
+                    <span class="open-word">Open<Icon name="chevron-right" size={14} /></span>
+                  </button>
+                {:else}
+                  <span class="pnote muted">{i === done ? 'Working…' : 'Waiting'}</span>
+                {/if}
               </li>
             {/each}
           </ul>
-          <p class="pwhy" id="dl-why">Download turns on when all {small.length} papers are done.</p>
+          <div class="pfoot">
+            <p class="pwhy" id="dl-why">Download turns on when all {small.length} papers are done. Open a finished one to look now.</p>
+            <button class="btn ghost small" onclick={cancel}>Cancel</button>
+          </div>
         </div>
       </main>
     {/if}
@@ -277,34 +363,36 @@
   {:else}
     <div class="work" in:fade={{ duration: ms(240) }} onscroll={track} style:--zip-pad="{zipFailed ? zipH + 16 : 0}px">
       <aside class="files" aria-label="Batch">
-        <div class="band">
-          <h2 class="band-title">Batch</h2>
-          {@render counts()}
+        <!-- The counts get a row of their own, so all three fit in the narrow column; both stay put while the list scrolls. -->
+        <div class="files-head">
+          <div class="band">
+            <h2 class="band-title">Batch</h2>
+            <span class="band-n">{files.length} PDFs</span>
+          </div>
+          <div class="counts-row">{@render counts()}</div>
         </div>
         {#if bad.length}
-          <div class="label group-label">Needs you</div>
           <p class="skip" id="skip-why">{skips}</p>
-          <ul>
-            {#each bad as f (f.name)}{@render row(f, files.indexOf(f))}{/each}
-          </ul>
-          <div class="label group-label">Ready</div>
         {/if}
-        <ul>
-          {#each good as f (f.name)}{@render row(f, files.indexOf(f))}{/each}
-        </ul>
+        {#each groups as g (g.k)}
+          {#if bad.length}<h3 class="label group-label">{TERMS[g.k].heading}</h3>{/if}
+          <ul>
+            {#each g.items as f (f.name)}{@render row(f, files.indexOf(f))}{/each}
+          </ul>
+        {/each}
       </aside>
 
       <!-- Phones: the batch list folds into one file picker, so the chosen paper sits right under it. -->
       <div class="picker">
         <div class="pk-head">
-          <span class="label">Batch · {files.length} PDFs</span>
+          <span class="label pk-label">Batch · {files.length} PDFs</span>
           {@render counts()}
         </div>
         <label class="pk" class:failed={!!current.fail}>
-          <span class="dot" class:warn={current.warn} class:bad={!!current.fail}></span>
+          <span class="dot {dotClass(current)}" role="img" aria-label={dotLabel(current)}></span>
           <span class="pk-text">
             <span class="pk-name"><FileName name={current.name} /></span>
-            <span class="pk-note" class:reason={!!current.fail} class:busy={rebuilding && !current.fail}>
+            <span class="pk-note {current.fail ? `reason ${currentStatus}` : ''}" class:busy={rebuilding && !current.fail}>
               {current.fail ? fixes[current.fail].reason : rebuilding ? 'Rebuilding · download waits until it’s done' : current.note}
             </span>
           </span>
@@ -312,12 +400,11 @@
           <Icon name="chevron-down" size={18} />
           <select aria-label="Paper" bind:value={active} onchange={() => (selected = null)}>
             {#if bad.length}
-              <optgroup label="Needs you">
-                {#each bad as f (f.name)}<option value={files.indexOf(f)}>{f.name} · {f.fail ? fixes[f.fail].reason : ''}</option>{/each}
-              </optgroup>
-              <optgroup label="Ready">
-                {#each good as f (f.name)}<option value={files.indexOf(f)}>{f.name}</option>{/each}
-              </optgroup>
+              {#each groups as g (g.k)}
+                <optgroup label={TERMS[g.k].heading}>
+                  {#each g.items as f (f.name)}<option value={files.indexOf(f)}>{f.name}{f.fail ? ` · ${fixes[f.fail].reason}` : ''}</option>{/each}
+                </optgroup>
+              {/each}
             {:else}
               {#each files as f, i (f.name)}<option value={i}>{f.name}</option>{/each}
             {/if}
@@ -329,8 +416,9 @@
       <section class="editor" aria-label="Editor">
         <div class="tools" role="toolbar" aria-label="Editor tools">
           <div class="seg" role="group" aria-label="Show">
+            <!-- A file Margin can't open has neither view, so both segments turn off. -->
             <button class:on={!current.fail} aria-pressed={!current.fail} disabled={!!current.fail}>Worksheet</button>
-            <button class:on={!!current.fail} aria-pressed={!!current.fail}>Source PDF</button>
+            <button class:on={currentStatus === 'check'} aria-pressed={currentStatus === 'check'} disabled={currentStatus === 'broken'}>Source PDF</button>
           </div>
           <span class="divider edit-only"></span>
           <div class="edit-only toolset">
@@ -359,22 +447,36 @@
             </button>
           </div>
           <span class="divider edit-only"></span>
-          <button class="tool dl" aria-label="Download this worksheet" disabled={!!current.fail || rebuilding} use:tooltip={{ text: 'Download this worksheet only' }}>
-            <Icon name="download" size={18} />
+          <!-- Labelled where the toolbar has room; icon-only where it doesn't, with a tooltip that stays over the canvas. -->
+          <button
+            class="tool dl"
+            aria-label="Download this worksheet"
+            disabled={!!current.fail || rebuilding}
+            use:tooltip={{ text: 'Download this worksheet', place: 'below-end', unless: '.dl-text' }}
+          >
+            <Icon name="download" size={18} /><span class="dl-text">This worksheet</span>
           </button>
         </div>
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
         <div class="canvas" onclick={canvasClick} onscroll={track}>
           {#if current.fail}
             {#key current.name}
-              <!-- No questions and scans share one layout: the source pages sit beside the card (below it when narrow), so the paper itself is in view. -->
-              <div in:fade={{ duration: ms(200) }} class="fail-stack" class:with-pages={current.fail === 'none' || current.fail === 'scan'}>
+              <!-- One layout for all four kinds: the card, with the source pages beside it (below it when narrow).
+                   A file Margin can't open has no pages to show, so a plain slot says so in their place. -->
+              <div in:fade={{ duration: ms(200) }} class="fail-stack with-pages">
                 <div class="fail-wrap">
                   <FailurePanel kind={current.fail} name={current.name} pages={current.fail === 'scan' ? 8 : 6} ready={good.length} />
                 </div>
-                {#if current.fail === 'none' || current.fail === 'scan'}
+                {#if currentStatus === 'check'}
                   <div class="side-pages" aria-label="Source PDF pages">
                     {#each [1, 4] as first (first)}<MockPage mode="source" {first} labels={current.fail === 'scan'} scan={current.fail === 'scan'} />{/each}
+                  </div>
+                {:else}
+                  <div class="side-pages">
+                    <div class="no-pages">
+                      <Icon name={current.fail === 'locked' ? 'lock' : 'file-broken'} size={22} />
+                      <p>No preview: Margin can’t open this file.</p>
+                    </div>
                   </div>
                 {/if}
               </div>
@@ -402,21 +504,23 @@
             <span class="ticon"><Icon name="alert" size={18} /></span>
             <div class="ztext">
               <p class="ttitle">Couldn’t make the ZIP file</p>
-              <p class="ttext">Your {good.length} worksheets are fine. Try again, or download them one at a time.</p>
+              <p class="ttext">Your {good.length} worksheets are fine. Try again, or download them as separate files.</p>
             </div>
             <div class="tact">
               <button class="btn small" onclick={retry}><Icon name="refresh" size={16} />Try again</button>
-              <button class="btn ghost small" onclick={() => (zipFailed = false)}>Dismiss</button>
+              <button class="btn ghost small" onclick={() => (zipFailed = false)}><Icon name="download" size={16} />Download separately</button>
             </div>
+            <button class="tool zclose" aria-label="Dismiss" onclick={() => (zipFailed = false)}><Icon name="x" size={18} /></button>
           </div>
         {/if}
         <div class="status">
+          <!-- Phones never get the editor, so for a paper to check they show only the one line that says where to mark it. -->
           {#if current.fail}
-            <span>{offReason}</span>
+            <span class:wide-status={currentStatus === 'check'}>{offReason}</span>
           {:else}
             <span>{selected === null ? `Page ${viewPage}` : `Question ${selected} · page ${pageOf(selected)}`} of {PAGES} · 6 questions</span>
           {/if}
-          <span class="phone-only">Open Margin on a tablet or computer to use the Editor.</span>
+          {#if currentStatus !== 'broken'}<span class="phone-only">Open Margin on a tablet or computer to use the editor.</span>{/if}
         </div>
       </section>
 
@@ -454,6 +558,15 @@
               <div class="band">
                 <h2 class="band-title">Batch settings</h2>
               </div>
+              <!-- Phones: the settings fold under the preview, so the pages come first and never scroll inside a box. -->
+              <button class="settings-toggle" aria-expanded={settingsOpen} aria-controls="batch-settings" onclick={() => (settingsOpen = !settingsOpen)}>
+                <span class="st-text">
+                  <span class="st-title">Batch settings</span>
+                  <span class="st-sum">½ page · lined · no cover page</span>
+                </span>
+                <span class="st-chev"><Icon name="chevron-down" size={18} /></span>
+              </button>
+              <div class="settings-body" class:open={settingsOpen} id="batch-settings">
               <!-- A fixed slot: both messages share one grid cell, so swapping them never moves the controls below. -->
               <div class="isub" role="status">
                 <p class:gone={rebuilding}>Applies to all {good.length} worksheets. Changing a setting rebuilds them.</p>
@@ -463,6 +576,7 @@
               </div>
               <div class="group">
                 <BatchPanel onchange={rebuild} />
+              </div>
               </div>
               <p class="hint-select"><Icon name="pointer" size={16} />Select a question on the page to see its sub-parts and warnings.</p>
             {/if}
@@ -475,7 +589,14 @@
 </div>
 
 {#if mode === 'rules' && flow === 'A'}
-  <div class="takeover"><RuleSetMode layout="full" onclose={ondone} /></div>
+  {#key src}
+    <div class="takeover"><RuleSetMode layout="full" onclose={ondone} {src} /></div>
+  {/key}
+{:else if edit && !empty}
+  <!-- Edit from the workspace starts on "Your paper", showing the selected paper (or the first one Margin can read). -->
+  <div class="takeover">
+    <RuleSetMode layout="full" onclose={() => (edit = false)} src="own" papers={previewable} start={previewStart} />
+  </div>
 {/if}
 
 <style>
@@ -555,8 +676,11 @@
     font: 14px var(--font-ui);
     font-variant-numeric: tabular-nums;
   }
-  .progress .reason {
+  .progress .reason.broken {
     color: var(--danger);
+  }
+  .progress .reason.check {
+    color: var(--warn-ink);
   }
   .track {
     height: 6px;
@@ -1007,12 +1131,17 @@
     background: var(--surface);
     border-bottom: 1px solid var(--line);
   }
+  /* The label and the counts share a row when they fit; otherwise the counts drop to their own line. */
   .pk-head {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
+    gap: 2px 8px;
     margin-bottom: 8px;
+  }
+  .pk-label {
+    white-space: nowrap;
   }
   .pk {
     position: relative;
@@ -1048,8 +1177,11 @@
     line-height: 18px;
     color: var(--muted);
   }
-  .pk-note.reason {
+  .pk-note.reason.broken {
     color: var(--danger);
+  }
+  .pk-note.reason.check {
+    color: var(--warn-ink);
   }
   .pk-pos {
     flex: none;
@@ -1072,35 +1204,56 @@
   .not-phone {
     display: inline;
   }
+  .phone-label {
+    display: none;
+  }
 
   /* Batch list header and groups. */
   /* The batch header stays put while the list scrolls under it. */
-  .files .band {
+  .files-head {
     position: sticky;
     top: 0;
     z-index: 1;
     margin-bottom: 8px;
     background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .band-n {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .counts-row {
+    padding: 10px 16px 10px 24px;
+  }
+  .counts-row .counts {
+    flex-wrap: wrap;
+    row-gap: 0;
   }
   .counts {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 2px 14px;
     margin: 0;
     font: 500 13px/20px var(--font-ui);
     white-space: nowrap;
   }
-  .counts .sep {
-    color: var(--muted);
+  .counts .c {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
   .group-label {
+    margin: 0;
     padding: 12px 16px 6px 24px;
   }
   .files li button.failed .fname {
     color: var(--ink);
   }
-  .reason {
+  .reason.broken {
     color: var(--danger);
+  }
+  .reason.check {
+    color: var(--warn-ink);
   }
   .fix {
     grid-column: 2;
@@ -1445,12 +1598,228 @@
       flex: 1 1 100%;
       margin-left: 0;
     }
-    .tact .btn {
-      flex: 1;
+    .tact {
+      flex-direction: column;
     }
-    /* Phones scroll the work area under a fixed header, so the cue sits just below it rather than half under it. */
-    .rebuild {
-      margin-top: 8px;
+    /* Phones: the page itself scrolls, so the preview flows at full height with no box scrolling inside it.
+       The header stays at the top. Mock pages grow to fit their questions instead of clipping them. */
+    .shell {
+      height: auto;
+      min-height: 100dvh;
+    }
+    .bar {
+      position: sticky;
+      top: 0;
+    }
+    .work {
+      flex: 1 0 auto;
+      overflow: visible;
+    }
+    .canvas :global(.page) {
+      overflow: visible;
+    }
+    /* The rebuild cue would float over the preview's question labels; the picker and settings say "Rebuilding" instead. */
+    .rebuild-anchor {
+      display: none;
+    }
+    .phone-label {
+      display: inline;
+    }
+    .add {
+      width: auto;
+      padding: 0 14px 0 12px;
+    }
+    .wide-status {
+      display: none;
+    }
+    .inspector.batch-mode .band {
+      display: none;
+    }
+    .settings-toggle {
+      display: flex;
+    }
+    .settings-body {
+      display: none;
+      padding-top: 4px;
+    }
+    .settings-body.open {
+      display: block;
+    }
+    .no-pages {
+      min-height: 120px;
+    }
+  }
+  .zclose {
+    flex: none;
+    color: var(--muted);
+  }
+  @container editor (max-width: 600px) {
+    .ztext {
+      flex-basis: calc(100% - 88px);
+    }
+    .zclose {
+      order: 1;
+      margin: -6px -6px 0 auto;
+    }
+    .tact {
+      order: 2;
+    }
+  }
+  @media (max-width: 40rem) {
+    .ztext {
+      flex-basis: calc(100% - 92px);
+    }
+    .zclose {
+      order: 1;
+      margin: -10px -10px 0 auto;
+    }
+    .tact {
+      order: 2;
+    }
+  }
+  /* The per-paper download is labelled where the toolbar has room. */
+  .tool.dl {
+    width: auto;
+    min-width: 36px;
+    gap: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px 0 9px;
+    font: 500 13px/1 var(--font-ui);
+    white-space: nowrap;
+  }
+  @container editor (max-width: 720px) {
+    .dl-text {
+      display: none;
+    }
+    .tool.dl {
+      padding: 0;
+    }
+  }
+  /* Phone batch settings: one row that opens the settings under it. */
+  .settings-toggle {
+    display: none;
+    width: 100%;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 8px 16px;
+    border: 0;
+    background: var(--surface);
+    color: var(--ink);
+    font: 14px/20px var(--font-ui);
+    text-align: left;
+    cursor: pointer;
+  }
+  .settings-toggle:focus-visible {
+    outline-offset: -2px;
+  }
+  .st-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .st-title {
+    font: 500 18px/1.3 var(--font-display);
+  }
+  .st-sum {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .st-chev {
+    display: grid;
+    color: var(--muted);
+    transition: transform var(--base) var(--ease-out);
+  }
+  .settings-toggle[aria-expanded='true'] .st-chev {
+    transform: rotate(180deg);
+  }
+  /* In place of the pages of a file Margin can't open: a quiet, solid slot (dashes mean working space). */
+  .no-pages {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    aspect-ratio: 1 / 1.414;
+    padding: 24px;
+    box-sizing: border-box;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--line) 45%, transparent);
+    color: var(--muted);
+    text-align: center;
+    font-size: 13px;
+    line-height: 19px;
+  }
+  .no-pages p {
+    margin: 0;
+    max-width: 14rem;
+  }
+  /* Progress: finished papers open straight away; Cancel stops the batch. */
+  .pnote.open {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    justify-self: end;
+    min-height: 32px;
+    margin: -4px -8px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .pnote.open:hover {
+    background: var(--sunken);
+  }
+  .open-word {
+    display: inline-flex;
+    align-items: center;
+    font-weight: 500;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 3px;
+  }
+  .pfoot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+  .pfoot .pwhy {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  /* Phone overrides that must come after the base rules above. */
+  @media (max-width: 40rem) {
+    .settings-toggle {
+      display: flex;
+    }
+    .tool.dl {
+      min-width: 44px;
+    }
+    .pnote.open {
+      justify-self: start;
+      min-height: 44px;
+      margin: -6px -8px;
+    }
+    /* Row one: the M mark, Add and Download (the wordmark hides to make room); row two: the rule set chip. */
+    .brand-word.squeeze {
+      display: none;
+    }
+    .brand {
+      min-width: 44px;
+    }
+    .add {
+      height: 44px;
     }
   }
 </style>

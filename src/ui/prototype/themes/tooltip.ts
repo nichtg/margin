@@ -3,7 +3,9 @@
 export interface Tip {
   text: string;
   keys?: string;
-  place?: 'below' | 'above';
+  place?: 'below' | 'above' | 'below-end';
+  // Skips the tooltip while this element inside the button is visible: a button that shows its label needs no tooltip.
+  unless?: string;
 }
 
 const DELAY = 400;
@@ -22,6 +24,8 @@ export function tooltip(node: HTMLElement, tip: Tip) {
 
   function show() {
     hide();
+    const label = current.unless ? node.querySelector<HTMLElement>(current.unless) : null;
+    if (label && label.offsetParent !== null) return;
     el = document.createElement('div');
     el.className = 'tip';
     el.id = id;
@@ -38,7 +42,9 @@ export function tooltip(node: HTMLElement, tip: Tip) {
     const r = node.getBoundingClientRect();
     const t = el.getBoundingClientRect();
     const below = current.place !== 'above' && r.bottom + 8 + t.height < innerHeight;
-    const left = Math.min(Math.max(8, r.left + r.width / 2 - t.width / 2), innerWidth - t.width - 8);
+    // "below-end" lines the tip up with the button's right edge, so a tip at the toolbar's far end stays over the canvas, clear of the panel beside it.
+    const ideal = current.place === 'below-end' ? r.right - t.width : r.left + r.width / 2 - t.width / 2;
+    const left = Math.min(Math.max(8, ideal), innerWidth - t.width - 8);
     el.style.left = `${left}px`;
     el.style.top = `${below ? r.bottom + 8 : r.top - 8 - t.height}px`;
     el.dataset.side = below ? 'below' : 'above';

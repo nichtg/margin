@@ -1,6 +1,6 @@
 <script lang="ts">
-  // PROTOTYPE, throwaway: Graphite (A) is the default accent (?variant=A|B|C). Screens: ?page=landing|empty|rules|tool|errors.
-  // ?flow=A|B|C picks the rule set flow before a drop, ?menu=1 opens the rule set menu, ?zip=fail shows the ZIP failure toast.
+  // PROTOTYPE, throwaway: ?variant=A|B|C, ?page=landing|empty|rules|tool|errors, ?flow=A|B|C, ?menu=1, ?zip=fail,
+  // ?src=own|picked (flow A rule set mode on "Your paper") and ?edit=1 (rule set mode from the workspace).
   import Landing from './Landing.svelte';
   import Tool from './Tool.svelte';
   import './themes.css';
@@ -30,6 +30,16 @@
   let page = $state<Page>(PAGES.some((p) => p.key === params.get('page')) ? (params.get('page') as Page) : 'landing');
   let flow = $state<Flow>(FLOWS.some((f) => f.key === params.get('flow')) ? (params.get('flow') as Flow) : 'A');
   let menu = $state(params.get('menu') === '1');
+  // Q31b: ?src=own|picked starts rule set mode on "Your paper" (before any drop: nothing chosen yet, or a chosen PDF);
+  // ?edit=1 on the workspace opens rule set mode from there, on the selected paper.
+  const SRCS = [
+    { key: 'sample', name: 'sample paper' },
+    { key: 'own', name: 'your paper' },
+    { key: 'picked', name: 'your paper, chosen' },
+  ] as const;
+  type Src = (typeof SRCS)[number]['key'];
+  let src = $state<Src>(SRCS.some((s) => s.key === params.get('src')) ? (params.get('src') as Src) : 'sample');
+  let edit = $state(params.get('edit') === '1');
   const zip = params.get('zip') === 'fail';
   // ?hold=1 stops the fake batch halfway, so screenshots can catch the progress state.
   const hold = params.get('hold') === '1';
@@ -41,6 +51,8 @@
     const p = new URLSearchParams({ variant, page });
     if (showFlow) p.set('flow', flow);
     if (menu) p.set('menu', '1');
+    if (page === 'rules' && flow === 'A' && src !== 'sample') p.set('src', src);
+    if (edit && (page === 'tool' || page === 'errors')) p.set('edit', '1');
     if (zip && page === 'errors') p.set('zip', 'fail');
     if (hold) p.set('hold', '1');
     history.replaceState(null, '', `?${p}`);
@@ -70,6 +82,8 @@
     {flow}
     {zip}
     {hold}
+    {src}
+    bind:edit
     bind:menu
     ondrop={() => (page = 'tool')}
     onhome={() => (page = 'landing')}
@@ -93,6 +107,17 @@
       {#each FLOWS as f (f.key)}
         <button class:on={flow === f.key} onclick={() => (flow = f.key)} title={f.name}>{f.key} {f.name}</button>
       {/each}
+    {/if}
+    {#if page === 'rules' && flow === 'A'}
+      <span class="sep"></span>
+      <span>Q31b preview</span>
+      {#each SRCS as s (s.key)}
+        <button class:on={src === s.key} onclick={() => (src = s.key)}>{s.name}</button>
+      {/each}
+    {/if}
+    {#if page === 'tool' || page === 'errors'}
+      <span class="sep"></span>
+      <button class:on={edit} onclick={() => (edit = !edit)}>edit from workspace</button>
     {/if}
     {#if page !== 'landing'}
       <span class="sep"></span>

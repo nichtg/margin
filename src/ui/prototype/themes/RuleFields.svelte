@@ -45,7 +45,7 @@
     { k: 'name', title: 'Name', summary: name },
     { k: 'labels', title: 'Question labels', summary: `${words.split(',')[0].trim() || 'Bare numbers'} 3 · ${lineStart ? 'start of a line' : 'anywhere'}` },
     { k: 'parts', title: 'Sub-parts', summary: `${partStyles.join(' ') || 'None'} · ${subparts ? 'split' : 'kept whole'}` },
-    { k: 'defaults', title: 'Defaults', summary: '½ page of space · no cover page' },
+    { k: 'defaults', title: 'Defaults', summary: '½ page · no cover page' },
     { k: 'zones', title: 'Ignore zones', summary: zones === 'auto' ? 'Found automatically' : `Top ${top}% · bottom ${bottom}%` },
     { k: 'end', title: 'End marker', summary: end === 'auto' ? 'Found automatically' : end === 'manual' ? '“End of paper”' : 'None' },
   ].filter((s) => !omit.includes(s.k)));

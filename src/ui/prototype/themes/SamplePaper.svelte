@@ -1,5 +1,87 @@
+<script lang="ts" module>
+  // The mock papers a rule set can preview on (Q31b): the built-in sample, three stand-ins for the student's own PDFs,
+  // and one whose labels ("1.", "2.") this rule set doesn't match. "Finds N questions · M sub-parts" counts from these.
+  interface Part {
+    p: string;
+    lines: number[];
+  }
+  interface Q {
+    n: number;
+    lines: number[];
+    parts: Part[];
+  }
+  export type PaperKind = 'sample' | 'six' | 'five' | 'four' | 'unmatched';
+  type Pages = { 1: Q[]; 2: Q[] };
+  const P = (p: string, ...lines: number[]): Part => ({ p, lines });
+
+  export const PAPERS: Record<PaperKind, Pages> = {
+    sample: {
+      1: [
+        { n: 1, lines: [94, 88, 52], parts: [P('(a)', 70), P('(b)', 82, 40)] },
+        { n: 2, lines: [90, 76, 84, 30], parts: [] },
+        { n: 3, lines: [86, 60], parts: [P('(a)', 64), P('(b)', 58), P('(c)', 72, 36)] },
+      ],
+      2: [
+        { n: 4, lines: [92, 80, 66], parts: [P('(a)', 74, 50), P('(b)', 62)] },
+        { n: 5, lines: [88, 94, 46], parts: [] },
+      ],
+    },
+    six: {
+      1: [
+        { n: 1, lines: [92, 70], parts: [P('(a)', 66), P('(b)', 80, 40)] },
+        { n: 2, lines: [88, 60], parts: [P('(a)', 70), P('(b)', 54)] },
+        { n: 3, lines: [94, 82, 50], parts: [] },
+      ],
+      2: [
+        { n: 4, lines: [90, 64], parts: [P('(a)', 72, 30), P('(b)', 60)] },
+        { n: 5, lines: [86, 92, 40], parts: [] },
+        { n: 6, lines: [80, 50], parts: [P('(a)', 66), P('(b)', 58), P('(c)', 48)] },
+      ],
+    },
+    five: {
+      1: [
+        { n: 1, lines: [88, 60], parts: [P('(a)', 70), P('(b)', 64)] },
+        { n: 2, lines: [92, 80], parts: [] },
+        { n: 3, lines: [86, 50], parts: [P('(a)', 60), P('(b)', 72), P('(c)', 44)] },
+      ],
+      2: [
+        { n: 4, lines: [90, 82, 44], parts: [P('(a)', 66), P('(b)', 50), P('(c)', 58)] },
+        { n: 5, lines: [84, 60, 72], parts: [] },
+      ],
+    },
+    four: {
+      1: [
+        { n: 1, lines: [90, 84, 60], parts: [P('(a)', 70), P('(b)', 62, 30), P('(c)', 56)] },
+        { n: 2, lines: [88, 72], parts: [P('(a)', 76), P('(b)', 48)] },
+      ],
+      2: [
+        { n: 3, lines: [94, 90, 86, 40], parts: [] },
+        { n: 4, lines: [82, 66], parts: [P('(a)', 64, 38), P('(b)', 52)] },
+      ],
+    },
+    unmatched: {
+      1: [
+        { n: 1, lines: [92, 86, 60], parts: [] },
+        { n: 2, lines: [88, 74, 90, 36], parts: [] },
+        { n: 3, lines: [84, 62], parts: [] },
+      ],
+      2: [
+        { n: 4, lines: [90, 80, 54], parts: [] },
+        { n: 5, lines: [86, 92, 44], parts: [] },
+      ],
+    },
+  };
+
+  // What the rule set finds on a paper: no questions on the one whose labels it doesn't match.
+  export function finds(kind: PaperKind): { questions: number; parts: number } {
+    if (kind === 'unmatched') return { questions: 0, parts: 0 };
+    const qs = [...PAPERS[kind][1], ...PAPERS[kind][2]];
+    return { questions: qs.length, parts: qs.reduce((n, q) => n + q.parts.length, 0) };
+  }
+</script>
+
 <script lang="ts">
-  // PROTOTYPE, throwaway: a built-in synthetic sample paper with what the rule set finds drawn over it.
+  // PROTOTYPE, throwaway: a synthetic paper with what the rule set finds drawn over it.
   // Question boxes, sub-part boxes and the ignore zone bands, which can be dragged.
   import { tooltip } from './tooltip';
 
@@ -8,20 +90,21 @@
     subparts?: boolean;
     top?: number;
     bottom?: number;
+    kind?: PaperKind;
+    // The running header's two sides.
+    hdr?: [string, string];
   }
-  let { page = 1, subparts = true, top = $bindable(9), bottom = $bindable(7) }: Props = $props();
+  let {
+    page = 1,
+    subparts = true,
+    top = $bindable(9),
+    bottom = $bindable(7),
+    kind = 'sample',
+    hdr = ['CS0000 Sample examination', 'Semester 1'],
+  }: Props = $props();
 
-  const content = {
-    1: [
-      { n: 1, lines: [94, 88, 52], parts: [{ p: '(a)', lines: [70] }, { p: '(b)', lines: [82, 40] }] },
-      { n: 2, lines: [90, 76, 84, 30], parts: [] },
-      { n: 3, lines: [86, 60], parts: [{ p: '(a)', lines: [64] }, { p: '(b)', lines: [58] }, { p: '(c)', lines: [72, 36] }] },
-    ],
-    2: [
-      { n: 4, lines: [92, 80, 66], parts: [{ p: '(a)', lines: [74, 50] }, { p: '(b)', lines: [62] }] },
-      { n: 5, lines: [88, 94, 46], parts: [] },
-    ],
-  };
+  const content = $derived(PAPERS[kind]);
+  const matched = $derived(kind !== 'unmatched');
 
   // Text-style arrows: without the variation selector, some fonts draw them as coloured emoji.
   const arrows = String.fromCharCode(0x2191, 0xfe0e, 0x20, 0x2193, 0xfe0e);
@@ -59,15 +142,15 @@
 
 <div class="frame">
 <div class="page" bind:this={el}>
-  <div class="hdr" aria-hidden="true"><span>CS0000 Sample examination</span><span>Semester 1</span></div>
+  <div class="hdr" aria-hidden="true"><span>{hdr[0]}</span><span>{hdr[1]}</span></div>
   <div class="body" aria-hidden="true">
     {#if page === 1}
       <div class="title">Instructions: answer all questions. Write in the space provided.</div>
     {/if}
     {#each content[page] as q (q.n)}
-      <div class="q">
-        <span class="tag">Q{q.n}</span>
-        <div class="qlabel">Question {q.n}</div>
+      <div class="q" class:found={matched}>
+        {#if matched}<span class="tag">Q{q.n}</span>{/if}
+        <div class="qlabel">{matched ? `Question ${q.n}` : `${q.n}.`}</div>
         {#each q.lines as w, j (j)}<div class="txt" style:width="{w}%"></div>{/each}
         {#each q.parts as part (part.p)}
           <div class="part" class:boxed={subparts}>
@@ -154,7 +237,9 @@
     padding: 1.6cqi 2cqi;
     margin: 0 -2cqi 3.2cqi;
     border-radius: 1cqi;
-    /* A thin graphite outline and no fill: yellow is kept for the selected question in the Editor. */
+  }
+  /* A thin graphite outline and no fill: yellow is kept for the selected question in the editor. */
+  .q.found {
     outline: 1px solid var(--accent);
   }
   .tag {

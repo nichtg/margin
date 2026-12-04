@@ -4,15 +4,53 @@
   import { cubicOut } from 'svelte/easing';
   import { ms } from './reveal';
   import Icon from './Icon.svelte';
+  import FileName from './FileName.svelte';
   import RuleFields from './RuleFields.svelte';
-  import SamplePaper from './SamplePaper.svelte';
+  import SamplePaper, { finds, type PaperKind } from './SamplePaper.svelte';
 
-  let { layout, onclose }: { layout: 'full' | 'drawer'; onclose: () => void } = $props();
+  interface PreviewPaper {
+    name: string;
+    kind: PaperKind;
+  }
+  interface Props {
+    layout: 'full' | 'drawer';
+    onclose: () => void;
+    // Where the preview starts (Q31b): the built-in sample, the student's own paper (none chosen yet), or one already chosen.
+    src?: 'sample' | 'own' | 'picked';
+    // The current batch's papers that can be previewed; empty before any drop.
+    papers?: PreviewPaper[];
+    // The paper to start on, when opened from the workspace.
+    start?: string;
+  }
+  let { layout, onclose, src = 'sample', papers = [], start }: Props = $props();
 
   let subparts = $state(true);
   let top = $state(9);
   let bottom = $state(7);
-  const found = $derived(`Finds 5 questions${subparts ? ' · 7 sub-parts' : ''}`);
+
+  // "Your paper" previews a PDF from the batch or, before any drop, one chosen just for this preview (never added to the batch).
+  // The prototype fakes the file picker: choosing always "picks" the same mock tutorial sheet.
+  const CHOSEN: PreviewPaper = { name: 'MA1521 Tutorial 03.pdf', kind: 'four' };
+  // svelte-ignore state_referenced_locally
+  let source = $state<'sample' | 'own'>(src === 'sample' ? 'sample' : 'own');
+  // svelte-ignore state_referenced_locally
+  let chosen = $state<PreviewPaper | null>(src === 'picked' ? CHOSEN : null);
+  // svelte-ignore state_referenced_locally
+  let pickedName = $state(start ?? papers[0]?.name ?? '');
+  const own = $derived(papers.length ? (papers.find((p) => p.name === pickedName) ?? papers[0]) : chosen);
+  const shown = $derived<PreviewPaper | null>(source === 'sample' ? { name: 'Sample paper', kind: 'sample' } : own);
+  const hdr = $derived<[string, string]>(
+    shown && source === 'own' ? [shown.name.replace('.pdf', ''), 'Examination'] : ['CS0000 Sample examination', 'Semester 1'],
+  );
+  // The readout counts what the rules find on whichever paper is shown.
+  const count = $derived(shown ? finds(shown.kind) : null);
+  const found = $derived(
+    !count
+      ? ''
+      : count.questions === 0
+        ? 'Finds no questions'
+        : `Finds ${count.questions} questions${subparts ? ` · ${count.parts} sub-parts` : ''}`,
+  );
 
   function key(e: KeyboardEvent) {
     if (layout === 'drawer' && e.key === 'Escape') onclose();
@@ -56,13 +94,57 @@
       </aside>
       <section class="stage" aria-label="Preview">
         <div class="stagebar">
-          {@render note()}
-          <span class="found"><span class="dot"></span>{found}</span>
+          <div class="seg" role="group" aria-label="Preview on">
+            <button class:on={source === 'sample'} aria-pressed={source === 'sample'} onclick={() => (source = 'sample')}>Sample paper</button>
+            <button class:on={source === 'own'} aria-pressed={source === 'own'} onclick={() => (source = 'own')}>Your paper</button>
+          </div>
+          {#if found}
+            <span class="found" role="status"><span class="dot" class:warn={count?.questions === 0}></span>{found}</span>
+          {/if}
         </div>
-        <div class="pages">
-          <SamplePaper page={1} {subparts} bind:top bind:bottom />
-          <SamplePaper page={2} {subparts} bind:top bind:bottom />
-        </div>
+        {#if source === 'own' && own}
+          <!-- Which of the student's papers is shown: a small picker for a batch of several, or the chosen file before any drop. -->
+          <div class="srcbar">
+            {#if papers.length > 1}
+              <label class="ppick">
+                <span class="ppick-name"><FileName name={own.name} /></span>
+                <span class="ppick-pos">{papers.indexOf(own) + 1} of {papers.length}</span>
+                <Icon name="chevron-down" size={16} />
+                <select aria-label="Paper to preview" bind:value={pickedName}>
+                  {#each papers as p (p.name)}<option value={p.name}>{p.name}</option>{/each}
+                </select>
+              </label>
+              <span class="srcnote">From this batch</span>
+            {:else}
+              <span class="pfile"><FileName name={own.name} /></span>
+              {#if papers.length === 0}
+                <button class="link" onclick={() => (chosen = CHOSEN)}>Choose another…</button>
+                <span class="srcnote">Only for this preview. It isn’t added to your batch.</span>
+              {:else}
+                <span class="srcnote">From this batch</span>
+              {/if}
+            {/if}
+          </div>
+        {/if}
+        {#if shown}
+          {#key shown.name}
+            <div class="pages" in:fade={{ duration: ms(160) }}>
+              <SamplePaper page={1} kind={shown.kind} {hdr} {subparts} bind:top bind:bottom />
+              <SamplePaper page={2} kind={shown.kind} {hdr} {subparts} bind:top bind:bottom />
+            </div>
+          {/key}
+        {:else}
+          <!-- Your paper, before any drop: choose one PDF just to preview the rules on. -->
+          <div class="pages choose-own">
+            <div class="choose-card">
+              <span class="cc-icon"><Icon name="file-plus" size={22} /></span>
+              <h2>Preview on one of your PDFs</h2>
+              <p>See what these rules find on a paper from your course. It’s only for this preview and isn’t added to your batch.</p>
+              <button class="btn" onclick={() => (chosen = CHOSEN)}><Icon name="file-plus" size={18} />Choose a PDF…</button>
+              <p class="cc-quiet"><Icon name="lock" size={14} />Your PDFs are never sent to us.</p>
+            </div>
+          </div>
+        {/if}
       </section>
     </div>
     {@render phoneBlock()}
@@ -215,6 +297,156 @@
   }
   .phone-block {
     display: none;
+  }
+
+  /* Preview source: a two-way switch in the stage bar, the same segmented control as the workspace toolbar. */
+  .seg {
+    display: flex;
+    padding: 3px;
+    background: var(--sunken);
+    border-radius: var(--radius-sm);
+  }
+  .seg button {
+    height: 30px;
+    border: 0;
+    padding: 0 12px;
+    background: transparent;
+    color: var(--muted);
+    font: 500 13px/1 var(--font-ui);
+    white-space: nowrap;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: color var(--fast);
+  }
+  .seg button:hover:not(.on) {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--line) 70%, transparent);
+  }
+  .seg button.on {
+    background: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: var(--e1);
+  }
+  .seg button:focus-visible {
+    outline-offset: -2px;
+    box-shadow: inset 0 0 0 4px var(--raised);
+  }
+  .found .dot.warn {
+    background: var(--warn);
+  }
+  .srcbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    box-sizing: border-box;
+    padding: 6px 24px;
+    background: color-mix(in srgb, var(--surface) 55%, var(--sunken));
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    flex: none;
+    min-width: 0;
+  }
+  .srcnote {
+    color: var(--muted);
+    min-width: 0;
+  }
+  .pfile {
+    font-weight: 500;
+    min-width: 0;
+  }
+  .ppick {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 36px;
+    width: min(340px, 100%);
+    min-width: 0;
+    padding: 0 10px 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--raised);
+    box-shadow: var(--e1);
+    box-sizing: border-box;
+    cursor: pointer;
+  }
+  .ppick:hover {
+    border-color: var(--control);
+  }
+  .ppick:has(select:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .ppick-name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 500;
+  }
+  .ppick-pos {
+    flex: none;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .ppick :global(.icon) {
+    flex: none;
+    color: var(--muted);
+  }
+  .ppick select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .choose-own {
+    grid-template-columns: minmax(0, 30rem);
+    padding-top: 10vh;
+  }
+  .choose-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 36px 32px 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--e2);
+    text-align: center;
+  }
+  .cc-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .choose-card h2 {
+    margin: 4px 0 0;
+    font: 500 22px/1.25 var(--font-display);
+  }
+  .choose-card p {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.55;
+    font-size: 15px;
+  }
+  .choose-card .btn {
+    margin-top: 8px;
+  }
+  .choose-card .cc-quiet {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    font-size: 13px;
+  }
+  .cc-quiet :global(.icon) {
+    color: var(--ok);
   }
 
   .scrim {

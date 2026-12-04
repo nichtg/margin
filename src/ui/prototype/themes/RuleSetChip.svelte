@@ -62,7 +62,12 @@
         {/each}
       </div>
       <div class="group split">
-        <button role="menuitem" class="item"><Icon name="plus" size={16} />New</button>
+        <button role="menuitem" class="item wide-edit"><Icon name="plus" size={16} />New</button>
+        <!-- A new rule set opens straight in rule set mode, so phones disable it for the same reason as Edit. -->
+        <div class="item phone-edit" role="menuitem" aria-disabled="true">
+          <Icon name="plus" size={16} />
+          <span>New<span class="why">Needs a larger screen</span></span>
+        </div>
         <button role="menuitem" class="item"><Icon name="upload" size={16} />Import</button>
       </div>
       <div class="group">
