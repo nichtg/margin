@@ -35,6 +35,8 @@
   let notice = $state('');
 
   $effect(() => {
+    // A remembered Rule Set that no longer exists falls back to the first, and the list shows it.
+    if (selectedId !== selected.id) selectedId = selected.id;
     ruleSet = selected.ruleSet;
     try {
       localStorage.setItem(LAST_USED_KEY, selected.id);
@@ -156,9 +158,6 @@
       {/if}
     </div>
   {/if}
-  {#if selected.ruleSet.description && !editing}
-    <p class="description">{selected.ruleSet.description}</p>
-  {/if}
   {#if error}
     <p class="error" role="alert">{error}</p>
   {:else if notice}
@@ -202,10 +201,6 @@
     display: flex;
     gap: var(--space-1);
     margin-top: var(--space-1);
-  }
-  .description {
-    margin: var(--space-1) 0 0;
-    color: var(--muted);
   }
   .error {
     color: var(--danger);

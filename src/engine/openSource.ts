@@ -1,15 +1,12 @@
 import { PDFDocument } from '@cantoo/pdf-lib';
 import { readPdfText, type PdfTextPage } from '../pdf/readPdfText';
+import { DAMAGED_MESSAGE, NOT_PDF_MESSAGE, PASSWORD_MESSAGE } from './fileMessages';
+
+export { DAMAGED_MESSAGE, NOT_PDF_MESSAGE, PASSWORD_MESSAGE };
 
 export type OpenedSource =
   | { ok: true; doc: PDFDocument; pages: PdfTextPage[] }
   | { ok: false; message: string };
-
-export const NOT_PDF_MESSAGE = 'This file isn’t a PDF. Margin only works with PDF files.';
-export const DAMAGED_MESSAGE =
-  'This PDF is damaged and can’t be opened. Try downloading it again, or open it and save a fresh copy.';
-export const PASSWORD_MESSAGE =
-  'This PDF is password-protected, so Margin can’t open it. Save an unprotected copy (for example, print it to a new PDF) and try again.';
 
 // Opens a Source PDF for reading text (pdf.js) and copying pages (pdf-lib), or says why it can't.
 export async function openSource(bytes: Uint8Array): Promise<OpenedSource> {
