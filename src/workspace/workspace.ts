@@ -2,7 +2,7 @@ import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem, typ
 import { hasEdits } from '../engine/editorEdits';
 import type { BuildResult, EditorEdits, Plan, QuestionId, RuleSet, WorksheetOptions } from '../engine';
 import { optionsFrom } from '../ruleSets/starters';
-import { FAILURES, STATUS_WORDS, WORKING_HEADING, type CountedStatus, type Failure } from './words';
+import { FAILURES, ROW_STATUSES, STATUS_WORDS, WAITING, WORKING_HEADING, type CountedStatus, type Failure, type RowStatus } from './words';
 
 // What one Worksheet build needs besides the Source PDF's bytes.
 export interface BuildRequest {
@@ -32,9 +32,6 @@ export interface WorkspaceDeps {
   zip?: (items: readonly BatchItem[], date: Date) => Promise<BatchZip>;
   now?: () => Date;
 }
-
-// Where a paper is in its batch: still queued, being built, or one of the four outcomes.
-export type RowStatus = 'waiting' | 'working' | 'ready' | 'ready-with-warnings' | 'to-check' | 'cant-open';
 
 export interface Row {
   // Stays the same while the row is in the batch, whatever its position.
@@ -474,7 +471,7 @@ export class Workspace {
   }
 
   #newRow(source: BatchSource): Row {
-    return { id: this.#nextId++, name: source.name, source, item: null, edits: {}, rebuilding: false, status: 'waiting', failure: null, note: 'Waiting' };
+    return { id: this.#nextId++, name: source.name, source, item: null, edits: {}, rebuilding: false, status: 'waiting', failure: null, note: WAITING };
   }
 
   #open(paper: number): void {
@@ -496,7 +493,7 @@ export class Workspace {
     const rows = this.#rows;
     const counts = { ready: 0, 'to-check': 0, 'cant-open': 0 };
     for (const row of rows) {
-      const counted = countedStatus(row.status);
+      const counted = ROW_STATUSES[row.status].counted;
       if (counted) counts[counted]++;
     }
     const run = this.#run;
@@ -568,25 +565,19 @@ function failureOf(item: BatchItem): Failure | null {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-function countedStatus(status: RowStatus): CountedStatus | null {
-  if (status === 'ready' || status === 'ready-with-warnings') return 'ready';
-  if (status === 'to-check' || status === 'cant-open') return status;
-  return null;
-}
-
 function groupRows(rows: readonly Row[]): RowGroup[] {
   const order = ['to-check', 'cant-open', 'ready', 'working'] as const;
   return order
     .map((status) => ({
       status,
       heading: status === 'working' ? WORKING_HEADING : STATUS_WORDS[status].heading,
-      rows: rows.flatMap((row, i) => ((countedStatus(row.status) ?? 'working') === status ? [i] : [])),
+      rows: rows.flatMap((row, i) => ((ROW_STATUSES[row.status].counted ?? 'working') === status ? [i] : [])),
     }))
     .filter((group) => group.rows.length > 0);
 }
 
 function included(row: Row): boolean {
-  return countedStatus(row.status) === 'ready' && !!row.item?.worksheetPdf;
+  return ROW_STATUSES[row.status].counted === 'ready' && !!row.item?.worksheetPdf;
 }
 
 

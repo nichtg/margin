@@ -112,4 +112,20 @@ describe('the top bar and batch list', () => {
     expect(visibleText(list)).toContain('2 ready 1 to check');
     expect(list).toMatch(/id="download-why"[^>]*>Download skips 1 paper until its questions are marked\./);
   });
+
+  it("says what each paper's status dot means to screen readers", async () => {
+    const state = await workspaceWith({ 'a.pdf': 'ok', 'b.pdf': 'none', 'c.pdf': 'hold', 'd.pdf': 'hold' });
+    const list = render(BatchList, {
+      props: { rows: state.rows as Row[], groups: state.groups, counts: state.counts, progress: null, open: 0, downloadNote: null, onopen: noop, oncancel: noop },
+    }).body;
+
+    // The dot's colour class and label, without Svelte's scoping class.
+    const dots = [...list.matchAll(/class="dot ([^"]*)" role="img" aria-label="([^"]*)"/g)].map((m) => [m[1].replace(/svelte-\w+/, '').trim(), m[2]]);
+    expect(dots).toEqual([
+      ['warn', 'To check'],
+      ['', 'Ready'],
+      ['busy', 'Working'],
+      ['wait', 'Waiting'],
+    ]);
+  });
 });

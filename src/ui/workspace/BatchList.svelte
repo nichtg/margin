@@ -1,8 +1,7 @@
 <script lang="ts">
-  import { FAILURES, STATUS_WORDS, type CountedStatus, type Progress, type Row, type RowGroup } from '../../workspace';
+  import { FAILURES, ROW_STATUSES, STATUS_WORDS, type CountedStatus, type Progress, type Row, type RowGroup } from '../../workspace';
   import Icon from '../Icon.svelte';
   import FileName from './FileName.svelte';
-  import { dotClass, dotLabel } from './status';
 
   interface Props {
     rows: readonly Row[];
@@ -35,7 +34,7 @@
         <button type="button" class="cancel" onclick={oncancel}>Cancel</button>
       {:else}
         {#each shown as s (s)}
-          <span class="c"><span class="dot {s === 'to-check' ? 'warn' : s === 'cant-open' ? 'bad' : ''}" aria-hidden="true"></span>{counts[s]} {STATUS_WORDS[s].count}</span>
+          <span class="c"><span class="dot {ROW_STATUSES[s].dot}" aria-hidden="true"></span>{counts[s]} {STATUS_WORDS[s].count}</span>
         {/each}
       {/if}
     </p>
@@ -51,7 +50,7 @@
         {@const row = rows[i]}
         <li>
           <button type="button" class:on={open === i} aria-current={open === i} disabled={!canOpen(row)} onclick={() => onopen(i)}>
-            <span class="dot {dotClass(row.status)}" role="img" aria-label={dotLabel(row.status)}></span>
+            <span class="dot {ROW_STATUSES[row.status].dot}" role="img" aria-label={ROW_STATUSES[row.status].label}></span>
             <span class="fname"><FileName name={row.name} /></span>
             {#if row.failure}
               <span class="note reason {row.status}">{row.note}</span>

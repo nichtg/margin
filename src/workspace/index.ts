@@ -1,8 +1,8 @@
 export { LAST_USED_KEY, RuleSetMenu } from './ruleSetMenu';
 export type { DeleteDialog, Editing, ImportDialog, MenuDialog, MenuMessage, NameClash, OnNameTaken, RuleSetMenuDeps, RuleSetMenuState } from './ruleSetMenu';
 export { Workspace } from './workspace';
-export { FAILURES, STATUS_WORDS, WORKING_HEADING } from './words';
-export type { CountedStatus, Failure, FailureAction, FailureWords } from './words';
+export { FAILURES, ROW_STATUSES, STATUS_WORDS, WAITING, WORKING_HEADING } from './words';
+export type { CountedStatus, DotClass, Failure, FailureAction, FailureWords, RowStatus } from './words';
 export type {
   BuildRequest,
   BuildWorksheet,
@@ -11,7 +11,6 @@ export type {
   Progress,
   Row,
   RowGroup,
-  RowStatus,
   SavedFile,
   Selection,
   View,
