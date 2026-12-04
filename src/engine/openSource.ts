@@ -1,12 +1,22 @@
 import { PDFDocument } from '@cantoo/pdf-lib';
 import { readPdfText, type PdfTextPage } from '../pdf/readPdfText';
-import { DAMAGED_MESSAGE, NOT_PDF_MESSAGE, PASSWORD_MESSAGE } from './fileMessages';
+import { DAMAGED_MESSAGE, NOT_PDF_MESSAGE, PASSWORD_MESSAGE, type InvalidReason } from './fileMessages';
 
 export { DAMAGED_MESSAGE, NOT_PDF_MESSAGE, PASSWORD_MESSAGE };
 
-export type OpenedSource =
-  | { ok: true; doc: PDFDocument; pages: PdfTextPage[] }
-  | { ok: false; message: string };
+export interface NotOpened {
+  ok: false;
+  reason: InvalidReason;
+  message: string;
+}
+
+export type OpenedSource = { ok: true; doc: PDFDocument; pages: PdfTextPage[] } | NotOpened;
+
+const notOpened = (reason: InvalidReason): NotOpened => ({
+  ok: false,
+  reason,
+  message: { 'not-pdf': NOT_PDF_MESSAGE, damaged: DAMAGED_MESSAGE, password: PASSWORD_MESSAGE }[reason],
+});
 
 // Opens a Source PDF for reading text (pdf.js) and copying pages (pdf-lib), or says why it can't.
 export async function openSource(bytes: Uint8Array): Promise<OpenedSource> {
@@ -18,21 +28,21 @@ export async function openSource(bytes: Uint8Array): Promise<OpenedSource> {
   try {
     pages = await readPdfText(bytes);
   } catch {
-    return { ok: false, message: DAMAGED_MESSAGE };
+    return notOpened('damaged');
   }
-  if (pages.length === 0 || doc.getPageCount() !== pages.length) return { ok: false, message: DAMAGED_MESSAGE };
+  if (pages.length === 0 || doc.getPageCount() !== pages.length) return notOpened('damaged');
   return { ok: true, doc, pages };
 }
 
 // Open a Source PDF for copying its pages only (pdf-lib), decrypting it if it has only an owner password.
-export async function openForCopying(bytes: Uint8Array): Promise<{ ok: true; doc: PDFDocument } | { ok: false; message: string }> {
-  if (!hasPdfHeader(bytes)) return { ok: false, message: NOT_PDF_MESSAGE };
+export async function openForCopying(bytes: Uint8Array): Promise<{ ok: true; doc: PDFDocument } | NotOpened> {
+  if (!hasPdfHeader(bytes)) return notOpened('not-pdf');
   let doc: PDFDocument;
   try {
     // Loaded first without decrypting, so encrypted files can be told apart from damaged ones.
     doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
   } catch {
-    return { ok: false, message: DAMAGED_MESSAGE };
+    return notOpened('damaged');
   }
   if (!doc.isEncrypted) return { ok: true, doc };
   // An owner password only restricts editing: the file opens with the empty
@@ -40,7 +50,7 @@ export async function openForCopying(bytes: Uint8Array): Promise<{ ok: true; doc
   try {
     return { ok: true, doc: await PDFDocument.load(bytes, { password: '' }) };
   } catch {
-    return { ok: false, message: PASSWORD_MESSAGE };
+    return notOpened('password');
   }
 }
 

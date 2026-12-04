@@ -23,13 +23,13 @@ export async function buildWorksheet(
 ): Promise<BuildResult> {
   if (previousPlan?.status === 'ok' && previousPlan.layout) {
     const opened = await openForCopying(sourcePdf);
-    if (!opened.ok) return { plan: emptyPlan('invalid', 0, opened.message), worksheetPdf: null };
+    if (!opened.ok) return { plan: { ...emptyPlan('invalid', 0, opened.message), invalidReason: opened.reason }, worksheetPdf: null };
     const plan = { ...previousPlan, questions: previousPlan.questions.map((q) => withOverrides(q, ruleSet, reviewOverrides)) };
     return { plan, worksheetPdf: await layOut(opened.doc, plan, options) };
   }
 
   const opened = await openSource(sourcePdf);
-  if (!opened.ok) return { plan: emptyPlan('invalid', 0, opened.message), worksheetPdf: null };
+  if (!opened.ok) return { plan: { ...emptyPlan('invalid', 0, opened.message), invalidReason: opened.reason }, worksheetPdf: null };
   const { doc: source, pages } = opened;
   if (isUnreadable(pages)) {
     return { plan: emptyPlan('unreadable', pages.length, UNREADABLE_MESSAGE), worksheetPdf: null };

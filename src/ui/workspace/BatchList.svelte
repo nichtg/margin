@@ -1,9 +1,12 @@
 <script lang="ts">
-  import { STATUS_WORDS, type CountedStatus, type Progress, type Row } from '../../workspace';
+  import { FAILURES, STATUS_WORDS, type CountedStatus, type Progress, type Row, type RowGroup } from '../../workspace';
+  import Icon from '../Icon.svelte';
+  import FileName from './FileName.svelte';
   import { dotClass, dotLabel } from './status';
 
   interface Props {
     rows: readonly Row[];
+    groups: readonly RowGroup[];
     counts: Record<CountedStatus, number>;
     // Set while the rest of the batch still works.
     progress: Progress | null;
@@ -14,7 +17,7 @@
     oncancel: () => void;
   }
 
-  let { rows, counts, progress, open, downloadNote, onopen, oncancel }: Props = $props();
+  let { rows, groups, counts, progress, open, downloadNote, onopen, oncancel }: Props = $props();
 
   const shown = $derived((['ready', 'to-check', 'cant-open'] as const).filter((s) => s === 'ready' || counts[s] > 0));
   const canOpen = (row: Row) => row.status !== 'waiting' && row.status !== 'working';
@@ -40,17 +43,27 @@
       <p class="skip" id="download-why">{downloadNote}</p>
     {/if}
   </div>
-  <ul>
-    {#each rows as row, i (row.id)}
-      <li>
-        <button type="button" class:on={open === i} aria-current={open === i} disabled={!canOpen(row)} onclick={() => onopen(i)}>
-          <span class="dot {dotClass(row.status)}" role="img" aria-label={dotLabel(row.status)}></span>
-          <span class="fname">{row.name}</span>
-          <span class="note">{row.note}</span>
-        </button>
-      </li>
-    {/each}
-  </ul>
+  {#each groups as group (group.status)}
+    <!-- Headings only when the batch has more than one kind of paper. -->
+    {#if groups.length > 1}<h3 class="label group-label">{group.heading}</h3>{/if}
+    <ul>
+      {#each group.rows as i (rows[i].id)}
+        {@const row = rows[i]}
+        <li>
+          <button type="button" class:on={open === i} aria-current={open === i} disabled={!canOpen(row)} onclick={() => onopen(i)}>
+            <span class="dot {dotClass(row.status)}" role="img" aria-label={dotLabel(row.status)}></span>
+            <span class="fname"><FileName name={row.name} /></span>
+            {#if row.failure}
+              <span class="note reason {row.status}">{row.note}</span>
+              <span class="fix">{FAILURES[row.failure].fix}<Icon name="chevron-right" size={14} /></span>
+            {:else}
+              <span class="note">{row.note}</span>
+            {/if}
+          </button>
+        </li>
+      {/each}
+    </ul>
+  {/each}
 </aside>
 
 <style>
@@ -166,18 +179,44 @@
     border-radius: 2px;
     background: var(--accent);
   }
+  .group-label {
+    margin: 0;
+    padding: 12px var(--space-2) 6px var(--space-3);
+  }
   .fname {
     font-weight: 500;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .note {
     grid-column: 2;
     font-size: 12px;
     line-height: 16px;
     color: var(--muted);
+  }
+  .reason.cant-open {
+    color: var(--danger);
+  }
+  .reason.to-check {
+    color: var(--warn-ink);
+  }
+  /* The next step, named the same as the main button on the paper's card. */
+  .fix {
+    grid-column: 2;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 3px;
+  }
+  @media (hover: hover) {
+    li button:hover .fix {
+      text-decoration-color: currentColor;
+    }
   }
   .dot {
     align-self: center;
