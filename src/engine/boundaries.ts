@@ -41,29 +41,29 @@ export function framesOf(layout: PlanLayout): PageFrame[] {
 }
 
 // The Questions with moved starts and ends applied and added Questions put in, in reading order.
-// Without a layout there is nothing to cut, so the detected Questions come back as they are.
+// Without a layout there is nothing to fit, so the detected Questions come back as they are.
 export function placeQuestions(detected: readonly PlannedQuestion[], edits: EditorEdits, layout?: PlanLayout): PlannedQuestion[] {
   if (!layout) return [...detected];
   const frames = framesOf(layout);
   const placed = detected.map((q) => {
     const edit = edits.questions?.[q.id];
-    return edit?.start || edit?.end ? cut(q, edit.start ?? startOf(q), edit.end ?? endOf(q), frames) : q;
+    return edit?.start || edit?.end ? fitBetween(q, edit.start ?? startOf(q), edit.end ?? endOf(q), frames) : q;
   });
-  // Questions before any cut, so an added Question takes Sub-parts its parent's new end has dropped.
-  const uncut = new Map(detected.map((q) => [q.id, q]));
+  // Questions before fitting, so an added Question takes Sub-parts its parent's new end has dropped.
+  const unfitted = new Map(detected.map((q) => [q.id, q]));
   for (const added of edits.added ?? []) {
-    if (uncut.has(added.id)) continue;
+    if (unfitted.has(added.id)) continue;
     const edit = edits.questions?.[added.id];
-    const whole = fromAdded(added, uncut.get(added.from ?? ''));
-    uncut.set(added.id, whole);
-    placed.push(cut(whole, edit?.start ?? added.start, edit?.end ?? added.end, frames));
+    const whole = fromAdded(added, unfitted.get(added.from ?? ''));
+    unfitted.set(added.id, whole);
+    placed.push(fitBetween(whole, edit?.start ?? added.start, edit?.end ?? added.end, frames));
   }
   return placed.map((q, i) => ({ q, i })).sort((a, b) => order(a.q, b.q) || a.i - b.i).map(({ q }) => q);
 }
 
 const order = (a: PlannedQuestion, b: PlannedQuestion) => (isBefore(startOf(a), startOf(b)) ? -1 : isBefore(startOf(b), startOf(a)) ? 1 : 0);
 
-// An added Question before it is cut, carrying the kind and Sub-parts of the Question it came from.
+// An added Question before it is fitted, carrying the kind and Sub-parts of the Question it came from.
 function fromAdded(added: AddedQuestion, parent: PlannedQuestion | undefined): PlannedQuestion {
   return {
     id: added.id,
@@ -82,8 +82,8 @@ function markedSubParts(added: AddedQuestion): PlannedSubPart[] {
   return [added.start, ...added.parts].map((at, k) => ({ label: `(${String.fromCharCode(97 + k)})`, page: at.page, top: at.top, regions: [], split: k > 0 }));
 }
 
-// The Question cut to run from `start` to `end`, keeping the Sub-parts whose markers fall inside.
-function cut(q: PlannedQuestion, start: PagePosition, end: PagePosition, frames: PageFrame[]): PlannedQuestion {
+// The Question fitted to run from `start` to `end`, keeping the Sub-parts whose markers fall inside.
+function fitBetween(q: PlannedQuestion, start: PagePosition, end: PagePosition, frames: PageFrame[]): PlannedQuestion {
   const [regions] = regionsBetween([start], end, frames);
   const markers = q.subParts.filter((s) => !isBefore(s, start) && isBefore(s, end));
   // One Sub-part alone is no Sub-part: the Question becomes plain.
