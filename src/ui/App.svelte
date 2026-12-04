@@ -146,7 +146,7 @@
 
 <main>
   <h1>Margin</h1>
-  <p>Drop up to 100 PDFs to turn them into Worksheets.</p>
+  <p class="lede">Drop up to 100 PDFs to turn them into Worksheets.</p>
   <PrivacyNote />
 
   <RuleSetPicker library={browserLibrary} bind:ruleSet={chosenRuleSet} disabled={busy} />
@@ -180,7 +180,7 @@
   {/if}
 
   {#if built.length > 1 && !busy}
-    <button class="download" onclick={downloadAll} disabled={zipping}>
+    <button class="btn download-all" onclick={downloadAll} disabled={zipping}>
       {zipping ? 'Preparing ZIP…' : `Download all (${built.length} Worksheets, ZIP)`}
     </button>
   {/if}
@@ -209,13 +209,17 @@
                 </ul>
               </details>
             {/if}
-            {#if row.url}
-              <a class="download" href={row.url} download={row.name}>Download Worksheet</a>
-            {/if}
-            {#if row.item.plan?.status === 'ok' && !busy}
-              <button class="review-button" onclick={() => (reviewing = reviewing === i ? null : i)}>
-                {reviewing === i ? 'Close Review' : 'Review'}
-              </button>
+            {#if row.url || (row.item.plan?.status === 'ok' && !busy)}
+              <div class="actions">
+                {#if row.url}
+                  <a class="btn small" href={row.url} download={row.name}>Download Worksheet</a>
+                {/if}
+                {#if row.item.plan?.status === 'ok' && !busy}
+                  <button class="small" onclick={() => (reviewing = reviewing === i ? null : i)}>
+                    {reviewing === i ? 'Close Review' : 'Review'}
+                  </button>
+                {/if}
+              </div>
             {/if}
             {#if reviewing === i && row.item.plan}
               <ReviewPanel
@@ -239,23 +243,50 @@
 <style>
   main {
     max-width: 48rem;
-    margin: 2rem auto;
-    padding: 0 1rem;
+    margin: var(--space-6) auto;
+    padding: 0 var(--space-2);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  h1 {
+    margin: 0;
+    font-size: 40px;
+  }
+  .lede {
+    margin: calc(-1 * var(--space-2)) 0 0;
+    color: var(--muted);
+    font-size: 17px;
   }
   .drop {
     display: block;
-    border: 2px dashed #999;
-    border-radius: 8px;
-    padding: 3rem 1rem;
+    border: 1.5px dashed var(--control);
+    border-radius: var(--radius);
+    padding: var(--space-6) var(--space-2);
+    background: var(--surface);
+    color: var(--ink-2);
     text-align: center;
     cursor: pointer;
+    transition:
+      background-color var(--fast),
+      border-color var(--fast);
   }
   .drop.dragging {
-    border-color: #2a6df4;
-    background: #eef3fe;
+    border-color: var(--accent);
+    background: var(--accent-soft);
   }
   .drop.busy {
     cursor: progress;
+  }
+  .drop:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    .drop:hover:not(.busy) {
+      border-color: var(--ink-2);
+      background: var(--raised);
+    }
   }
   /* Visually hidden rather than display: none, so mobile browsers still open the file picker. */
   .drop {
@@ -279,57 +310,60 @@
       display: inline;
     }
   }
-  /* Phones: tighter margins, a shorter drop zone, and full-width tap targets. */
-  @media (max-width: 30rem) {
-    main {
-      margin: 1rem auto;
-    }
-    .drop {
-      padding: 2rem 1rem;
-    }
-    .download {
-      display: block;
-      width: 100%;
-      box-sizing: border-box;
-      text-align: center;
-      padding: 0.75rem 1rem;
-    }
-  }
-  .download {
-    display: inline-block;
-    margin: 0.5rem 0;
-    padding: 0.5rem 1rem;
-    background: #2a6df4;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    font: inherit;
-    text-decoration: none;
-    cursor: pointer;
-  }
-  .review-button {
-    margin-left: 0.5rem;
-    font: inherit;
+  .download-all {
+    align-self: flex-start;
   }
   .results {
     list-style: none;
+    margin: 0;
     padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
   }
   .results > li {
-    padding: 0.75rem 0;
-    border-bottom: 1px solid #ddd;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-half);
+    padding: var(--space-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--raised);
+    box-shadow: var(--e1);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-top: var(--space-1);
   }
   .name {
     font-weight: 600;
     overflow-wrap: anywhere;
   }
   .pending {
-    color: #666;
+    color: var(--muted);
   }
   .error {
-    color: #b00020;
+    margin: 0;
+    color: var(--danger);
   }
   .warning {
-    color: #8a5a00;
+    color: var(--warn-ink);
+  }
+  /* Phones: tighter margins, a shorter drop zone, and full-width tap targets. */
+  @media (max-width: 30rem) {
+    main {
+      margin: var(--space-2) auto;
+    }
+    .drop {
+      padding: var(--space-4) var(--space-2);
+    }
+    .download-all,
+    .actions,
+    .actions > * {
+      width: 100%;
+    }
   }
 </style>

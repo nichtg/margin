@@ -187,28 +187,30 @@
 {/if}
 
 <style>
-  .picker {
-    margin-bottom: 1rem;
+  .picker label {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-half);
+    font-weight: 600;
   }
   .picker select {
-    display: block;
-    margin-top: 0.25rem;
-    font: inherit;
+    max-width: 100%;
+    font-weight: 400;
   }
   .actions {
     flex-wrap: wrap;
     display: flex;
-    gap: 0.5rem;
-    margin-top: 0.5rem;
+    gap: var(--space-1);
+    margin-top: var(--space-1);
   }
   .description {
-    margin: 0.5rem 0 0;
-    color: #555;
+    margin: var(--space-1) 0 0;
+    color: var(--muted);
   }
   .error {
-    color: #b00020;
+    color: var(--danger);
   }
   .notice {
-    color: #1b5e20;
+    color: var(--ok);
   }
 </style>

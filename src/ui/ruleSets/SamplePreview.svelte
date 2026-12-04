@@ -227,26 +227,33 @@
 </fieldset>
 
 <style>
+  .preview {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
   .status {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    align-items: baseline;
+    gap: var(--space-1);
+    align-items: center;
+    margin: 0;
   }
   .error {
-    color: #b00020;
+    color: var(--danger);
   }
   .pages {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-    gap: 1rem;
+    gap: var(--space-2);
     max-height: 80vh;
     overflow-y: auto;
   }
   .page {
     position: relative;
-    border: 1px solid #ccc;
-    background: #fff;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    box-shadow: var(--e1);
   }
   canvas {
     display: block;
@@ -264,23 +271,23 @@
     position: absolute;
     top: 0;
     left: 0;
-    padding: 0 0.25rem;
-    font-size: 0.7rem;
-    color: #fff;
-    background: #1565c0;
+    padding: 0 var(--space-half);
+    font-size: 11px;
+    color: var(--accent-ink);
+    background: var(--accent);
   }
   .question {
-    border: 2px solid #1565c0;
-    background: rgb(21 101 192 / 0.08);
+    border: 2px solid var(--accent);
+    background: var(--overlay-question);
   }
   .ignore {
-    background: repeating-linear-gradient(45deg, rgb(0 0 0 / 0.18) 0 6px, rgb(0 0 0 / 0.08) 6px 12px);
+    background: repeating-linear-gradient(45deg, var(--overlay-hatch) 0 6px, var(--overlay-hatch-faint) 6px 12px);
   }
   .end {
-    border-top: 3px dashed #b00020;
+    border-top: 3px dashed var(--ink-2);
   }
   .end span {
-    background: #b00020;
+    background: var(--ink-2);
   }
   .handle {
     position: absolute;
@@ -290,9 +297,9 @@
     margin-top: -7px;
     cursor: ns-resize;
     touch-action: none;
-    background: linear-gradient(transparent 5px, #e65100 5px 9px, transparent 9px);
+    background: linear-gradient(transparent 5px, var(--warn) 5px 9px, transparent 9px);
   }
   .handle:focus-visible {
-    outline: 2px solid #e65100;
+    outline-offset: 0;
   }
 </style>

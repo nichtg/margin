@@ -8,8 +8,8 @@
 
 <style>
   .field-error {
-    margin: 0.25rem 0 0;
-    color: #b00020;
-    font-size: 0.9rem;
+    margin: var(--space-half) 0 0;
+    color: var(--danger);
+    font-size: 14px;
   }
 </style>

@@ -15,17 +15,17 @@
 
 <style>
   .privacy {
-    margin: 1rem 0;
-    padding: 0.75rem 1rem;
-    border-left: 4px solid #2a6df4;
-    background: #eef3fe;
-    border-radius: 4px;
+    padding: var(--space-2) var(--space-2);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
   }
   .privacy p {
-    margin: 0.25rem 0;
+    margin: var(--space-half) 0;
   }
   .small {
-    font-size: 0.875rem;
-    color: #444;
+    font-size: 13px;
+    color: var(--muted);
   }
 </style>

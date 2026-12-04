@@ -151,19 +151,21 @@
 
 <style>
   .review {
-    border: 1px solid #ccc;
-    border-radius: 8px;
-    padding: 0.75rem;
-    margin-top: 0.5rem;
+    margin-top: var(--space-1);
+    padding: var(--space-2);
+    align-self: stretch;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
   }
   header {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
-    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    align-items: center;
   }
   h2 {
-    font-size: 1.1rem;
+    font-size: 20px;
     margin: 0;
     overflow-wrap: anywhere;
   }
@@ -174,27 +176,33 @@
   th,
   td {
     text-align: left;
-    padding: 0.2rem 0.4rem;
-    border-bottom: 1px solid #eee;
+    padding: var(--space-half) var(--space-1);
+    border-bottom: 1px solid var(--line);
+  }
+  th {
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 13px;
   }
   tr.discarded td:first-child {
     text-decoration: line-through;
-    color: #888;
+    color: var(--muted);
   }
   .error {
-    color: #b00020;
+    color: var(--danger);
   }
   .pages {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-    gap: 1rem;
+    gap: var(--space-2);
     max-height: 80vh;
     overflow-y: auto;
   }
   .page {
     position: relative;
-    border: 1px solid #ccc;
-    background: #fff;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    box-shadow: var(--e1);
   }
   canvas {
     display: block;
@@ -212,39 +220,39 @@
     position: absolute;
     top: 0;
     left: 0;
-    padding: 0 0.25rem;
-    font-size: 0.7rem;
-    color: #fff;
-    background: #1565c0;
+    padding: 0 var(--space-half);
+    font-size: 11px;
+    color: var(--accent-ink);
+    background: var(--accent);
   }
   .question {
-    border: 2px solid #1565c0;
-    background: rgb(21 101 192 / 0.08);
+    border: 2px solid var(--accent);
+    background: var(--overlay-question);
   }
   .question.discarded {
     border-style: dashed;
-    border-color: #888;
-    background: rgb(0 0 0 / 0.05);
+    border-color: var(--control);
+    background: var(--overlay-muted);
   }
   .question.discarded span {
-    background: #888;
+    background: var(--ink-2);
   }
   .sub-part {
     left: 12px;
-    border-left: 4px solid #2e7d32;
-    border-top: 1px dashed #2e7d32;
+    border-left: 4px solid var(--ok);
+    border-top: 1px dashed var(--ok);
   }
   .sub-part span {
     left: auto;
     right: 0;
-    background: #2e7d32;
+    background: var(--ok);
   }
   .rejected {
-    border-top: 3px dotted #e65100;
+    border-top: 3px dotted var(--warn);
   }
   .rejected span {
     left: auto;
     right: 0;
-    background: #e65100;
+    background: var(--warn-ink);
   }
 </style>

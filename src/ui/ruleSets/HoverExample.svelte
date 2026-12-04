@@ -17,35 +17,40 @@
   .help {
     position: relative;
     display: inline-block;
-    margin-left: 0.25rem;
+    margin-left: var(--space-half);
   }
   .icon {
-    width: 1.25rem;
-    height: 1.25rem;
+    width: 24px;
+    height: 24px;
+    min-height: 24px;
     padding: 0;
-    border: 1px solid #888;
+    border-color: var(--control);
     border-radius: 50%;
-    background: white;
-    font-size: 0.75rem;
+    font-size: 12px;
     line-height: 1;
+    box-shadow: none;
     cursor: help;
   }
   .popup {
     display: none;
     position: absolute;
     z-index: 10;
-    top: 1.5rem;
+    top: 28px;
     left: 0;
     width: min(32rem, 80vw);
-    padding: 0.5rem;
-    background: white;
-    border: 1px solid #ccc;
-    border-radius: 6px;
-    box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+    padding: var(--space-1);
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--e3);
   }
-  .help:hover .popup,
   .help:focus-within .popup {
     display: block;
+  }
+  @media (hover: hover) {
+    .help:hover .popup {
+      display: block;
+    }
   }
   img {
     display: block;
@@ -53,8 +58,8 @@
   }
   .caption {
     display: block;
-    margin-top: 0.25rem;
-    font-size: 0.85rem;
-    color: #444;
+    margin-top: var(--space-half);
+    font-size: 13px;
+    color: var(--muted);
   }
 </style>
