@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "lint": "eslint .",
-    "landing:paper": "vitest run tests/ui/landingPaper.test.ts --update"
+    "landing:paper": "vitest run tests/ui/landingPaper.test.ts --update",
+    "sample:paper": "vitest run tests/ui/samplePaper.test.ts --update"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",
