@@ -1,6 +1,7 @@
 <script lang="ts">
   // PROTOTYPE, throwaway: the tool at "/app", a workspace that fits a full-size Editor canvas. Phones get a read-only preview.
   // The empty state shows one of three rule set flows; "errors" shows a batch with every kind of failure.
+  import { tick as nextTick, untrack } from 'svelte';
   import { fade, fly, scale } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
   import { ms } from './reveal';
@@ -13,6 +14,9 @@
   import RuleSetMode from './RuleSetMode.svelte';
   import type { PaperKind } from './SamplePaper.svelte';
   import SetupEmpty from './SetupEmpty.svelte';
+  import Sheet from './Sheet.svelte';
+  import Dialog from './Dialog.svelte';
+  import Toast from './Toast.svelte';
   import { tooltip } from './tooltip';
 
   interface Props {
@@ -25,6 +29,11 @@
     src?: 'sample' | 'own' | 'picked';
     // Rule set mode opened from the workspace (Q31b), so it previews the selected paper.
     edit?: boolean;
+    // Round 9 screenshot states: the phone settings sheet open, the Undo toast, the re-run dialog, a hand-marked question selected.
+    sheet?: boolean;
+    undo?: boolean;
+    rerun?: boolean;
+    hand?: boolean;
     ondrop: () => void;
     onhome: () => void;
     onedit: () => void;
@@ -38,6 +47,10 @@
     hold = false,
     src = 'sample',
     edit = $bindable(false),
+    sheet = false,
+    undo = false,
+    rerun = false,
+    hand = false,
     ondrop,
     onhome,
     onedit,
@@ -49,6 +62,9 @@
     note: string;
     warn?: boolean;
     fail?: Failure;
+    // Questions marked by hand in the editor (Q23), after Margin found none; "was" keeps the original failure.
+    hand?: boolean;
+    was?: Failure;
   }
   const fixes: Record<Failure, { reason: string; fix: string }> = {
     none: { reason: 'No questions found', fix: 'Mark them in the editor' },
@@ -94,7 +110,14 @@
     broken: { count: 'can’t open', heading: 'Can’t open' },
   };
 
-  const files = $derived(mode === 'errors' ? [...failed, ...ready] : small);
+  // Removing a paper takes it off the list (the file itself is untouched); marking a paper's questions by hand makes it ready.
+  let removed = $state<string[]>([]);
+  let marked = $state<string[]>([]);
+  const files = $derived(
+    (mode === 'errors' ? [...failed, ...ready] : small)
+      .filter((f) => !removed.includes(f.name))
+      .map((f): Paper => (marked.includes(f.name) ? { name: f.name, note: '6 questions · marked by hand', hand: true, was: f.fail } : f)),
+  );
   const bad = $derived(files.filter((f) => f.fail));
   const good = $derived(files.filter((f) => !f.fail));
   const toCheck = $derived(files.filter((f) => statusOf(f) === 'check'));
@@ -144,20 +167,116 @@
   // MockPage shows questions 1 to 3 on its first page and 4 to 6 on its second; 2 and 5 have no sub-parts.
   const hasParts = (q: number) => q % 3 !== 2;
   const warnings: Record<number, string> = { 4: 'Margin found a second “Question 4” label further on. Check where this one ends.' };
+  // Q44: the panel names the question and its pages. Hand-marked questions are numbered in page order and can be renamed (Q23).
+  let names = $state<Record<string, string>>({});
+  const nameOf = (q: number) => (current.hand ? (names[`${current.name}#${q}`] ?? `Question ${q}`) : `Question ${q}`);
+  const pagesOf = (q: number) => `Page ${pageOf(q)}`;
+  function rename(q: number, v: string) {
+    names[`${current.name}#${q}`] = v;
+    edited = true;
+  }
+  // Any change made in the editor; re-running the batch with another rule set would discard it (Q11, Q43).
+  let edited = $state(false);
 
   // Each screen opens on its first paper; in "errors" that is a failure, so the failure panel shows.
   // A paper opened from the progress card before the batch finished starts there instead.
   let openAt = 0;
+  let boot = true;
   $effect(() => {
     void mode;
     active = openAt;
     openAt = 0;
     selected = null;
+    if (boot) {
+      boot = false;
+      untrack(startState);
+    }
   });
+  // The URL's screenshot states, set once on load.
+  let holdToast = $state(false);
+  function startState() {
+    if (mode === 'tool' || mode === 'errors') {
+      if (hand && mode === 'errors') {
+        markByHand('CS3230 practice set.pdf');
+      }
+      if (undo && mode === 'errors') {
+        holdToast = true;
+        remove();
+      }
+      if (rerun) {
+        edited = true;
+        pending = 'Labels like “Q1”';
+      }
+      if (sheet) sheetOpen = true;
+    }
+  }
+
+  // Q43: "Remove from batch" takes the paper off the list and offers Undo for a few seconds.
+  let toast = $state<string | null>(null);
+  function remove() {
+    const name = current.name;
+    removed.push(name);
+    selected = null;
+    active = Math.min(active, files.length - 1);
+    toast = name;
+  }
+  function undoRemove() {
+    const name = toast;
+    toast = null;
+    if (!name) return;
+    removed = removed.filter((n) => n !== name);
+    active = files.findIndex((f) => f.name === name);
+  }
+  // Marking questions by hand: the prototype skips the marking itself and shows the paper once its questions are marked.
+  function markByHand(name: string) {
+    marked.push(name);
+    edited = true;
+    active = files.findIndex((f) => f.name === name);
+    selected = 1;
+  }
+
+  // Q43: "Try another rule set" opens the rule set menu. Picking one re-runs the batch, after a warning if editor edits would be lost.
+  let ruleSet = $state('NUS Past Year (Question N)');
+  let pending = $state<string | null>(null);
+  let rerunDone = $state<number | null>(null);
+  let rerunTimer: ReturnType<typeof setInterval>;
+  // Scans and files Margin can't open don't depend on the rule set, so they don't run again. Hand-marked papers do, losing their marks.
+  const runnable = $derived(files.filter((f) => (f.was ?? f.fail) !== 'scan' && statusOf(f) !== 'broken').length);
+  async function tryAnother() {
+    menu = true;
+    await nextTick();
+    document.querySelector<HTMLElement>('.bar-chip .menu [aria-checked="true"]')?.focus();
+  }
+  function pickRuleSet(name: string) {
+    if (edited) pending = name;
+    else startRerun(name);
+  }
+  function startRerun(name: string) {
+    pending = null;
+    ruleSet = name;
+    edited = false;
+    marked = [];
+    names = {};
+    selected = null;
+    rerunDone = 0;
+    clearInterval(rerunTimer);
+    rerunTimer = setInterval(() => {
+      rerunDone = Math.min(runnable, (rerunDone ?? 0) + 3);
+      if (rerunDone === runnable) {
+        clearInterval(rerunTimer);
+        setTimeout(() => (rerunDone = null), 400);
+      }
+    }, 160);
+  }
 
   // Changing a batch setting rebuilds every worksheet. Download waits until the rebuild ends, and the panel says so.
   let rebuilding = $state(false);
-  let settingsOpen = $state(false);
+  // Phones: the batch settings open in a bottom sheet from the top bar (Q42). One set of values feeds the sheet, the panel and the summary.
+  let sheetOpen = $state(false);
+  let amount = $state('½ page');
+  let wsStyle = $state<'Blank' | 'Lined' | 'Grid'>('Lined');
+  let front = $state(false);
+  const summary = $derived(`${amount}, ${wsStyle.toLowerCase()} · ${front ? 'cover page kept' : 'no cover page'}`);
   let rebuildTimer: ReturnType<typeof setTimeout>;
   function rebuild() {
     rebuilding = true;
@@ -169,8 +288,9 @@
   let zipFailed = $state(zip);
   let zipBusy = $state(false);
   let zipH = $state(0);
+  const busy = $derived(rebuilding || rerunDone !== null);
   function download() {
-    if (rebuilding || zipBusy) return;
+    if (busy || zipBusy) return;
     zipBusy = true;
     setTimeout(() => {
       zipBusy = false;
@@ -246,7 +366,7 @@
 
   // Editor shortcuts, ignored while typing or when a dialog is open.
   function onKey(e: KeyboardEvent) {
-    if (empty || edit || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (empty || edit || sheetOpen || pending || e.ctrlKey || e.metaKey || e.altKey) return;
     if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return;
     const k = e.key.toLowerCase();
     if (k === 'escape' && selected !== null && !menu) selected = null;
@@ -278,7 +398,9 @@
   <!-- "28 ready · 4 to check · 2 can't open": each count has its own dot, so the line can wrap cleanly in a narrow column. -->
   <p class="counts">
     <span class="c">
-      {#if rebuilding}
+      {#if rerunDone !== null}
+        <span class="spin"><Icon name="refresh" size={14} /></span>Re-running {rerunDone} of {runnable}
+      {:else if rebuilding}
         <span class="spin"><Icon name="refresh" size={14} /></span>Rebuilding {good.length}
       {:else}
         <span class="dot"></span>{good.length} {TERMS.ready.count}
@@ -290,14 +412,18 @@
 {/snippet}
 
 <div class="shell">
-  <header class="bar">
+  <header class="bar" class:has-work={!empty || processing}>
     <button class="brand" onclick={onhome} aria-label="Margin home"><span class="mark" aria-hidden="true">M</span><span class="brand-word" class:squeeze={!empty || processing}>Margin</span></button>
     {#if !empty || processing}
-      <div class="bar-chip"><RuleSetChip kind="bar" bind:open={menu} onedit={() => (empty ? onedit() : (edit = true))} /></div>
+      <div class="bar-chip"><RuleSetChip kind="bar" bind:open={menu} current={ruleSet} onpick={pickRuleSet} onedit={() => (empty ? onedit() : (edit = true))} /></div>
       <div class="actions" in:fade={{ duration: ms(200) }}>
         <!-- The tooltip shows only while the label is hidden (tablet); a visible label needs no tooltip. Phones show "Add". -->
         <button class="btn ghost small add" aria-label="Add PDFs" use:tooltip={{ text: 'Add PDFs to this batch', unless: '.wide-only' }}>
           <Icon name="file-plus" size={18} /><span class="wide-only">Add PDFs</span><span class="phone-label" aria-hidden="true">Add</span>
+        </button>
+        <!-- Phones only (Q42): the batch settings open in a bottom sheet, beside Download. -->
+        <button class="btn ghost small set-btn" aria-haspopup="dialog" onclick={() => (sheetOpen = true)}>
+          <Icon name="tune" size={18} /><span>Settings</span>
         </button>
         <!-- No tooltip: every reason it is off, and what it skips, is visible text it points to with aria-describedby. -->
         {#if processing}
@@ -308,8 +434,8 @@
           <button
             class="btn small dl-all"
             onclick={download}
-            aria-disabled={rebuilding || zipBusy}
-            aria-describedby={rebuilding ? 'rebuild-why' : bad.length ? 'skip-why' : undefined}
+            aria-disabled={busy || zipBusy}
+            aria-describedby={busy ? 'rebuild-why' : bad.length ? 'skip-why' : undefined}
           >
             <Icon name="download" size={18} />
             {#if bad.length}
@@ -361,7 +487,7 @@
       <RuleSetMode layout="drawer" onclose={ondone} />
     {/if}
   {:else}
-    <div class="work" in:fade={{ duration: ms(240) }} onscroll={track} style:--zip-pad="{zipFailed ? zipH + 16 : 0}px">
+    <div class="work" in:fade={{ duration: ms(240) }} onscroll={track} style:--zip-pad="{zipFailed ? zipH + 16 : toast ? 88 : 0}px">
       <aside class="files" aria-label="Batch">
         <!-- The counts get a row of their own, so all three fit in the narrow column; both stay put while the list scrolls. -->
         <div class="files-head">
@@ -392,8 +518,8 @@
           <span class="dot {dotClass(current)}" role="img" aria-label={dotLabel(current)}></span>
           <span class="pk-text">
             <span class="pk-name"><FileName name={current.name} /></span>
-            <span class="pk-note {current.fail ? `reason ${currentStatus}` : ''}" class:busy={rebuilding && !current.fail}>
-              {current.fail ? fixes[current.fail].reason : rebuilding ? 'Rebuilding · download waits until it’s done' : current.note}
+            <span class="pk-note {current.fail ? `reason ${currentStatus}` : ''}" class:busy={busy && !current.fail}>
+              {current.fail ? fixes[current.fail].reason : busy ? 'Rebuilding · download waits until it’s done' : current.note}
             </span>
           </span>
           <span class="pk-pos">{active + 1} of {files.length}</span>
@@ -411,6 +537,8 @@
           </select>
         </label>
         {#if bad.length}<p class="skip pk-skip">{skips}</p>{/if}
+        <!-- What the settings are now, so the student sees them without opening the sheet. -->
+        <p class="pk-sum"><Icon name="tune" size={16} /><span>Working space: {summary}</span></p>
       </div>
 
       <section class="editor" aria-label="Editor">
@@ -451,7 +579,7 @@
           <button
             class="tool dl"
             aria-label="Download this worksheet"
-            disabled={!!current.fail || rebuilding}
+            disabled={!!current.fail || busy}
             use:tooltip={{ text: 'Download this worksheet', place: 'below-end', unless: '.dl-text' }}
           >
             <Icon name="download" size={18} /><span class="dl-text">This worksheet</span>
@@ -465,7 +593,14 @@
                    A file Margin can't open has no pages to show, so a plain slot says so in their place. -->
               <div in:fade={{ duration: ms(200) }} class="fail-stack with-pages">
                 <div class="fail-wrap">
-                  <FailurePanel kind={current.fail} name={current.name} pages={current.fail === 'scan' ? 8 : 6} ready={good.length} />
+                  <FailurePanel
+                    kind={current.fail}
+                    name={current.name}
+                    pages={current.fail === 'scan' ? 8 : 6}
+                    ready={good.length}
+                    onprimary={() => (currentStatus === 'check' ? markByHand(current.name) : undefined)}
+                    onsecondary={() => (current.fail === 'none' ? tryAnother() : remove())}
+                  />
                 </div>
                 {#if currentStatus === 'check'}
                   <div class="side-pages" aria-label="Source PDF pages">
@@ -483,16 +618,17 @@
             {/key}
           {:else}
             <div class="rebuild-anchor" aria-hidden="true">
-              {#if rebuilding}
+              {#if busy}
                 <div class="rebuild" transition:fly={{ y: -6, duration: ms(180), easing: cubicOut }}>
-                  <span class="spin"><Icon name="refresh" size={16} /></span>Rebuilding {good.length} worksheets…
+                  <span class="spin"><Icon name="refresh" size={16} /></span>
+                  {rerunDone !== null ? `Re-running ${runnable} papers with ${ruleSet}…` : `Rebuilding ${good.length} worksheets…`}
                 </div>
               {/if}
             </div>
-            <div class="pages" class:dim={rebuilding} style:width="{zoom * 4.6}px">
+            <div class="pages" class:dim={busy} style:width="{zoom * 4.6}px">
               {#each [1, 4] as first, i (first)}
                 <div in:fly={{ y: 12, delay: ms(120 + i * 80), duration: ms(320), easing: cubicOut }}>
-                  <MockPage mode="worksheet" {first} {selected} onselect={(q) => (selected = q)} />
+                  <MockPage mode="worksheet" {first} {selected} labels={!current.hand} onselect={(q) => (selected = q)} />
                 </div>
               {/each}
             </div>
@@ -513,12 +649,17 @@
             <button class="tool zclose" aria-label="Dismiss" onclick={() => (zipFailed = false)}><Icon name="x" size={18} /></button>
           </div>
         {/if}
+        {#if toast}
+          {#key toast}
+            <div class="toast-anchor"><Toast name={toast} hold={holdToast} onundo={undoRemove} ondismiss={() => (toast = null)} /></div>
+          {/key}
+        {/if}
         <div class="status">
           <!-- Phones never get the editor, so for a paper to check they show only the one line that says where to mark it. -->
           {#if current.fail}
             <span class:wide-status={currentStatus === 'check'}>{offReason}</span>
           {:else}
-            <span>{selected === null ? `Page ${viewPage}` : `Question ${selected} · page ${pageOf(selected)}`} of {PAGES} · 6 questions</span>
+            <span>{selected === null ? `Page ${viewPage}` : `${nameOf(selected)} · page ${pageOf(selected)}`} of {PAGES} · 6 questions</span>
           {/if}
           {#if currentStatus !== 'broken'}<span class="phone-only">Open Margin on a tablet or computer to use the editor.</span>{/if}
         </div>
@@ -528,55 +669,53 @@
         {#key selected}
           <div in:fly={{ x: 8, duration: ms(200), easing: cubicOut }}>
             {#if selected}
-              <div class="band">
+              <!-- Q44: the question's name and its pages head the panel. Margin's own questions keep their label as the name;
+                   a hand-marked one gets an inline name field, since there was no label to take it from. -->
+              <div class="band qband">
                 <button class="back" onclick={() => (selected = null)} aria-label="Back to batch settings" use:tooltip={{ text: 'Back to batch settings', keys: 'Esc' }}>
                   <Icon name="arrow-left" size={18} />
                 </button>
-                <h2 class="band-title">Question {selected}</h2>
+                {#if current.hand}
+                  <label class="qname" data-value={nameOf(selected)}>
+                    <input value={nameOf(selected)} aria-label="Question name" spellcheck="false" oninput={(e) => rename(selected!, e.currentTarget.value)} />
+                    <span class="pencil" aria-hidden="true"><Icon name="edit" size={15} /></span>
+                  </label>
+                {:else}
+                  <h2 class="band-title qtitle">{nameOf(selected)}</h2>
+                {/if}
+                <span class="qpages">{pagesOf(selected)}</span>
               </div>
+              {#if current.hand}
+                <p class="byhand">Marked by hand. You can rename it.</p>
+              {/if}
+              {#if warnings[selected] && !current.hand}
+                <div class="callout"><Icon name="alert" size={16} /><span>{warnings[selected]}</span></div>
+              {/if}
               <div class="group">
-                {#if hasParts(selected)}
+                {#if hasParts(selected) && !current.hand}
                   <div class="row">
                     <span id="split-label">Split at sub-parts</span>
-                    <button class="f-switch" class:on={split} role="switch" aria-checked={split} aria-labelledby="split-label" onclick={() => (split = !split)}></button>
+                    <button class="f-switch" class:on={split} role="switch" aria-checked={split} aria-labelledby="split-label" onclick={() => ((split = !split), (edited = true))}></button>
                   </div>
-                {:else}
-                  <p class="muted none">No sub-parts in this question.</p>
                 {/if}
                 <p class="tools-hint">Move <kbd>M</kbd> changes where it starts or ends. Split <kbd>S</kbd> cuts it in two.</p>
               </div>
-              {#if warnings[selected]}
-                <div class="label pad">Warnings</div>
-                <div class="callout"><Icon name="alert" size={16} /><span>{warnings[selected]}</span></div>
-              {/if}
-              <div class="label pad">Skipped label matches</div>
-              <p class="muted inset">2 label matches were not treated as questions. <button class="link">Show them</button></p>
               <div class="discard">
-                <button class="tertiary"><Icon name="trash" size={16} />Not a question</button>
+                <button class="tertiary" onclick={() => ((edited = true), (selected = null))}><Icon name="trash" size={16} />Not a question</button>
               </div>
             {:else}
               <div class="band">
                 <h2 class="band-title">Batch settings</h2>
               </div>
-              <!-- Phones: the settings fold under the preview, so the pages come first and never scroll inside a box. -->
-              <button class="settings-toggle" aria-expanded={settingsOpen} aria-controls="batch-settings" onclick={() => (settingsOpen = !settingsOpen)}>
-                <span class="st-text">
-                  <span class="st-title">Batch settings</span>
-                  <span class="st-sum">½ page · lined · no cover page</span>
-                </span>
-                <span class="st-chev"><Icon name="chevron-down" size={18} /></span>
-              </button>
-              <div class="settings-body" class:open={settingsOpen} id="batch-settings">
               <!-- A fixed slot: both messages share one grid cell, so swapping them never moves the controls below. -->
               <div class="isub" role="status">
-                <p class:gone={rebuilding}>Applies to all {good.length} worksheets. Changing a setting rebuilds them.</p>
-                <p class="busy" class:gone={!rebuilding} id="rebuild-why">
-                  <span class="spin"><Icon name="refresh" size={14} /></span><span>Rebuilding {good.length} worksheets. Download waits for it.</span>
+                <p class:gone={busy}>Applies to all {good.length} worksheets. Changing a setting rebuilds them.</p>
+                <p class="busy" class:gone={!busy} id="rebuild-why">
+                  <span class="spin"><Icon name="refresh" size={14} /></span><span>{rerunDone !== null ? `Re-running ${runnable} papers` : `Rebuilding ${good.length} worksheets`}. Download waits for it.</span>
                 </p>
               </div>
               <div class="group">
-                <BatchPanel onchange={rebuild} />
-              </div>
+                <BatchPanel onchange={rebuild} bind:amount bind:style={wsStyle} bind:front />
               </div>
               <p class="hint-select"><Icon name="pointer" size={16} />Select a question on the page to see its sub-parts and warnings.</p>
             {/if}
@@ -587,6 +726,28 @@
   {/if}
 
 </div>
+
+{#if sheetOpen && (!empty || processing)}
+  <Sheet title="Batch settings" onclose={() => (sheetOpen = false)}>
+    <div class="isub sheet-sub" role="status">
+      <p class:gone={busy}>Applies to all {good.length} worksheets. Changing a setting rebuilds them.</p>
+      <p class="busy" class:gone={!busy}>
+        <span class="spin"><Icon name="refresh" size={14} /></span><span>Rebuilding {good.length} worksheets. Download waits for it.</span>
+      </p>
+    </div>
+    <BatchPanel onchange={rebuild} bind:amount bind:style={wsStyle} bind:front />
+  </Sheet>
+{/if}
+
+{#if pending}
+  <Dialog
+    title="Re-run the batch with {pending}?"
+    body="All {runnable} papers run again with the new rule set. Your edits in the editor will be discarded."
+    confirm="Re-run batch"
+    onconfirm={() => startRerun(pending!)}
+    oncancel={() => (pending = null)}
+  />
+{/if}
 
 {#if mode === 'rules' && flow === 'A'}
   {#key src}
@@ -804,6 +965,7 @@
   }
 
   .editor {
+    position: relative;
     container: editor / inline-size;
     display: flex;
     flex-direction: column;
@@ -1564,13 +1726,6 @@
     .picker {
       display: block;
     }
-    .inspector.batch-mode {
-      display: block;
-      flex: none;
-      overflow: visible;
-      border-left: 0;
-      border-top: 1px solid var(--line);
-    }
     .hint-select {
       display: none;
     }
@@ -1632,19 +1787,6 @@
     .wide-status {
       display: none;
     }
-    .inspector.batch-mode .band {
-      display: none;
-    }
-    .settings-toggle {
-      display: flex;
-    }
-    .settings-body {
-      display: none;
-      padding-top: 4px;
-    }
-    .settings-body.open {
-      display: block;
-    }
     .no-pages {
       min-height: 120px;
     }
@@ -1696,44 +1838,6 @@
     .tool.dl {
       padding: 0;
     }
-  }
-  /* Phone batch settings: one row that opens the settings under it. */
-  .settings-toggle {
-    display: none;
-    width: 100%;
-    align-items: center;
-    gap: 12px;
-    min-height: 60px;
-    padding: 8px 16px;
-    border: 0;
-    background: var(--surface);
-    color: var(--ink);
-    font: 14px/20px var(--font-ui);
-    text-align: left;
-    cursor: pointer;
-  }
-  .settings-toggle:focus-visible {
-    outline-offset: -2px;
-  }
-  .st-text {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-  .st-title {
-    font: 500 18px/1.3 var(--font-display);
-  }
-  .st-sum {
-    font-size: 13px;
-    color: var(--muted);
-  }
-  .st-chev {
-    display: grid;
-    color: var(--muted);
-    transition: transform var(--base) var(--ease-out);
-  }
-  .settings-toggle[aria-expanded='true'] .st-chev {
-    transform: rotate(180deg);
   }
   /* In place of the pages of a file Margin can't open: a quiet, solid slot (dashes mean working space). */
   .no-pages {
@@ -1800,9 +1904,6 @@
   }
   /* Phone overrides that must come after the base rules above. */
   @media (max-width: 40rem) {
-    .settings-toggle {
-      display: flex;
-    }
     .tool.dl {
       min-width: 44px;
     }
@@ -1820,6 +1921,167 @@
     }
     .add {
       height: 44px;
+    }
+  }
+  /* Round 9. */
+  /* Phones only: the settings button beside Download (Q42). */
+  .set-btn {
+    display: none;
+  }
+  /* The phone summary of the batch settings, under the paper picker. */
+  .pk-sum {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 10px 0 0;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+  .pk-sum :global(.icon) {
+    flex: none;
+    margin-top: 1px;
+  }
+  .sheet-sub {
+    margin: 0 0 16px;
+  }
+  /* The Undo toast sits above the status bar, centred on the canvas, clear of the panels and their buttons. */
+  .toast-anchor {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 48px;
+    z-index: 4;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .toast-anchor > :global(*) {
+    pointer-events: auto;
+  }
+  /* Q44: the selected question's header. */
+  .qband {
+    gap: 6px;
+  }
+  .qtitle {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .qpages {
+    flex: none;
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  /* A hand-marked question's name reads as the title until hovered or focused, when it shows it is a field. */
+  /* The field is as wide as the name, so the pencil sits right after it: a hidden copy of the name sizes the grid cell both share. */
+  .qname {
+    position: relative;
+    flex: 0 1 auto;
+    min-width: 0;
+    display: inline-grid;
+    margin-left: -6px;
+  }
+  .qname::after,
+  .qname input {
+    grid-area: 1 / 1;
+    padding: 0 30px 0 6px;
+    border: 1px solid transparent;
+    font: 500 18px/1 var(--font-display);
+  }
+  .qname::after {
+    content: attr(data-value) ' ';
+    visibility: hidden;
+    white-space: pre;
+    overflow: hidden;
+    height: 0;
+  }
+  .qname input {
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--ink);
+    font: 500 18px/1 var(--font-display);
+    text-overflow: ellipsis;
+    transition:
+      border-color var(--fast),
+      background-color var(--fast);
+  }
+  .qname input:hover {
+    border-color: var(--line-strong);
+  }
+  .qname input:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--raised);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .pencil {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .byhand {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: -4px 16px 16px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+  .inspector .callout {
+    margin-bottom: 16px;
+  }
+
+  @media (max-width: 40rem) {
+    /* Row one: the M mark, the rule set chip and Add. Row two: Settings beside Download. */
+    .bar.has-work {
+      display: grid;
+      grid-template-columns: 44px auto minmax(0, 1fr) auto;
+      column-gap: 8px;
+    }
+    .bar.has-work .actions {
+      display: contents;
+    }
+    .bar.has-work .brand {
+      grid-area: 1 / 1;
+    }
+    .bar.has-work .bar-chip {
+      grid-area: 1 / 2 / 2 / 4;
+    }
+    .bar.has-work .add {
+      grid-area: 1 / 4;
+    }
+    .set-btn {
+      display: inline-flex;
+      grid-area: 2 / 1 / 3 / 3;
+      height: 44px;
+      padding: 0 16px 0 14px;
+    }
+    .bar.has-work .dl-all {
+      grid-area: 2 / 3 / 3 / 5;
+      height: 44px;
+      justify-content: center;
+    }
+    .toast-anchor {
+      position: fixed;
+      left: 8px;
+      right: 8px;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      z-index: 50;
     }
   }
 </style>

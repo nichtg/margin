@@ -9,11 +9,13 @@
     open?: boolean;
     kind?: 'bar' | 'big' | 'change';
     onedit?: () => void;
+    current?: string;
+    // Picking another rule set (Q43): the workspace decides whether to re-run straight away or ask first.
+    onpick?: (name: string) => void;
   }
-  let { open = $bindable(false), kind = 'bar', onedit }: Props = $props();
+  let { open = $bindable(false), kind = 'bar', onedit, current = 'NUS Past Year (Question N)', onpick }: Props = $props();
 
-  const current = 'NUS Past Year (Question N)';
-  const yours = [current, 'MA1521 tutorials'];
+  const yours = ['NUS Past Year (Question N)', 'MA1521 tutorials'];
   // Each starter is named the same way: one sample of the label it finds, in quotes.
   const starters = ['Labels like “Question 1”', 'Labels like “Q1”', 'Labels like “1.”'];
 
@@ -23,6 +25,10 @@
   }
   function key(e: KeyboardEvent) {
     if (open && e.key === 'Escape') open = false;
+  }
+  function choose(r: string) {
+    open = false;
+    if (r !== current) onpick?.(r);
   }
   function edit() {
     open = false;
@@ -52,13 +58,15 @@
       <div class="group">
         <div class="label head">Your rule sets</div>
         {#each yours as r (r)}
-          <button role="menuitemradio" aria-checked={r === current} class="item">
+          <button role="menuitemradio" aria-checked={r === current} class="item" onclick={() => choose(r)}>
             <span class="tick">{#if r === current}<Icon name="check" size={16} />{/if}</span>{r}
           </button>
         {/each}
         <div class="label head">Starters</div>
         {#each starters as r (r)}
-          <button role="menuitemradio" aria-checked="false" class="item"><span class="tick"></span>{r}</button>
+          <button role="menuitemradio" aria-checked={r === current} class="item" onclick={() => choose(r)}>
+            <span class="tick">{#if r === current}<Icon name="check" size={16} />{/if}</span>{r}
+          </button>
         {/each}
       </div>
       <div class="group split">

@@ -1,13 +1,18 @@
 <script lang="ts">
   // PROTOTYPE, throwaway: the batch settings (working space amount and style, front matter), used in the set-up card and the workspace panel.
-  let { onchange, showFront = true }: { onchange?: () => void; showFront?: boolean } = $props();
+  // The values are bindable, so the phone sheet and its summary line share one set of settings.
+  interface Props {
+    onchange?: () => void;
+    showFront?: boolean;
+    amount?: string;
+    style?: 'Blank' | 'Lined' | 'Grid';
+    front?: boolean;
+  }
+  let { onchange, showFront = true, amount = $bindable('½ page'), style = $bindable('Lined'), front = $bindable(false) }: Props = $props();
 
   const uid = $props.id();
   const amounts = ['¼ page', '½ page', '1 page', 'Own page'];
   const styles = ['Blank', 'Lined', 'Grid'] as const;
-  let amount = $state('½ page');
-  let style = $state<(typeof styles)[number]>('Lined');
-  let front = $state(false);
 
   function set(fn: () => void) {
     fn();

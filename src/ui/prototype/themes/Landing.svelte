@@ -45,8 +45,8 @@
   const faq = [
     { q: 'Is it free?', a: 'Yes. Margin is free and open source, and there is no account to make.' },
     {
-      q: 'Do you see my PDFs?',
-      a: 'No. Your PDFs are never sent to us: Margin works on them right in your browser. The site only keeps anonymous visit counts, without cookies.',
+      q: 'Do my files get uploaded?',
+      a: 'No. Your PDFs are never sent to us: Margin works on them right in your browser. The site only counts visits, anonymously and without cookies.',
     },
     {
       q: 'Which papers work?',
@@ -74,7 +74,7 @@
     <div class="copy">
       <p class="label rise" style:--i="0">For past-year papers and tutorial sheets</p>
       <h1 class="rise" style:--i="1">Room to think, under <span class="hl">every&nbsp;question.</span></h1>
-      <p class="lede rise" style:--i="2">Margin turns past-year papers into worksheets with working space under each question.</p>
+      <p class="lede rise" style:--i="2">Margin turns past-year papers and tutorials into worksheets with working space under each question.</p>
       <div class="cta rise" style:--i="3">
         <button class="btn" onclick={onstart}>Make a worksheet <span class="arrow"><Icon name="arrow-right" size={18} /></span></button>
         <span class="private"><Icon name="lock" size={16} />Free, no account. We never see your PDFs.</span>

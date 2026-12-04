@@ -6,7 +6,16 @@
   // PROTOTYPE, throwaway: what the canvas shows for a paper Margin couldn't turn into a worksheet. Calm, specific, one clear next step.
   import Icon, { type IconName } from './Icon.svelte';
 
-  let { kind, name, pages = 0, ready = 0 }: { kind: Failure; name: string; pages?: number; ready?: number } = $props();
+  interface Props {
+    kind: Failure;
+    name: string;
+    pages?: number;
+    ready?: number;
+    onprimary?: () => void;
+    // "Remove from batch", or "Try another rule set" for a paper where Margin found no questions (Q43).
+    onsecondary?: () => void;
+  }
+  let { kind, name, pages = 0, ready = 0, onprimary, onsecondary }: Props = $props();
 
   const copy: Record<Failure, { icon: IconName; title: string; body: string; primary: string; primaryIcon: IconName; secondary: string }> = {
     none: {
@@ -57,11 +66,11 @@
     <h2>{c.title}</h2>
     <p class="body">{c.body}</p>
     <div class="actions">
-      <button class="btn" class:needs-editor={canPreview}><Icon name={c.primaryIcon} size={18} />{c.primary}</button>
+      <button class="btn" class:needs-editor={canPreview} onclick={onprimary}><Icon name={c.primaryIcon} size={18} />{c.primary}</button>
       {#if canPreview}
         <p class="phone-note"><Icon name="monitor" size={16} />Marking questions needs a tablet or computer.</p>
       {/if}
-      <button class="btn ghost">{c.secondary}</button>
+      <button class="btn ghost" onclick={onsecondary}>{c.secondary}</button>
     </div>
     <p class="foot">
       {#if canPreview}
@@ -162,9 +171,10 @@
     line-height: 1.6;
     color: var(--ink);
   }
+  /* One layout for every card: the main action over the second one, both the same width, so no label length can push one under the other unevenly. */
   .actions {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 18rem);
     justify-content: center;
     gap: 8px;
   }
@@ -196,8 +206,11 @@
     .foot {
       margin: 20px -20px 0;
     }
-    .actions .btn {
-      width: 100%;
+    .actions {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .phone-note {
+      justify-content: center;
     }
     h2 {
       font-size: 23px;

@@ -1,6 +1,6 @@
 <script lang="ts">
-  // PROTOTYPE, throwaway: ?variant=A|B|C, ?page=landing|empty|rules|tool|errors, ?flow=A|B|C, ?menu=1, ?zip=fail,
-  // ?src=own|picked (flow A rule set mode on "Your paper") and ?edit=1 (rule set mode from the workspace).
+  // PROTOTYPE, throwaway: ?variant, ?page, ?flow, ?menu=1, ?zip=fail, ?src=own|picked, ?edit=1, and round 9's
+  // ?sheet=settings, ?rerun=1, ?undo=1 and ?hand=1 (the last two on page=errors), each a state for screenshots.
   import Landing from './Landing.svelte';
   import Tool from './Tool.svelte';
   import './themes.css';
@@ -43,6 +43,22 @@
   const zip = params.get('zip') === 'fail';
   // ?hold=1 stops the fake batch halfway, so screenshots can catch the progress state.
   const hold = params.get('hold') === '1';
+  // Round 9 states, set once on load. The switcher reloads the page with one of them.
+  const sheet = params.get('sheet') === 'settings';
+  const undo = params.get('undo') === '1';
+  const rerun = params.get('rerun') === '1';
+  const hand = params.get('hand') === '1';
+  const R9 = [
+    { key: 'sheet', value: 'settings', name: 'phone settings sheet', page: 'tool', on: sheet },
+    { key: 'undo', value: '1', name: 'undo toast', page: 'errors', on: undo },
+    { key: 'rerun', value: '1', name: 're-run dialog', page: 'errors', on: rerun },
+    { key: 'hand', value: '1', name: 'hand-marked question', page: 'errors', on: hand },
+  ] as const;
+  function load(s: (typeof R9)[number]) {
+    const q = new URLSearchParams({ variant, page: s.page });
+    if (!s.on) q.set(s.key, s.value);
+    location.search = `?${q}`;
+  }
 
   const current = $derived(VARIANTS.find((v) => v.key === variant)!);
   const showFlow = $derived(page === 'empty' || page === 'rules');
@@ -55,6 +71,14 @@
     if (edit && (page === 'tool' || page === 'errors')) p.set('edit', '1');
     if (zip && page === 'errors') p.set('zip', 'fail');
     if (hold) p.set('hold', '1');
+    if (page === 'tool' || page === 'errors') {
+      if (sheet) p.set('sheet', 'settings');
+      if (rerun) p.set('rerun', '1');
+    }
+    if (page === 'errors') {
+      if (undo) p.set('undo', '1');
+      if (hand) p.set('hand', '1');
+    }
     history.replaceState(null, '', `?${p}`);
     document.documentElement.dataset.theme = variant;
   });
@@ -82,6 +106,10 @@
     {flow}
     {zip}
     {hold}
+    {sheet}
+    {undo}
+    {rerun}
+    {hand}
     {src}
     bind:edit
     bind:menu
@@ -122,6 +150,11 @@
     {#if page !== 'landing'}
       <span class="sep"></span>
       <button class:on={menu} onclick={() => (menu = !menu)}>chip menu</button>
+      <span class="sep"></span>
+      <span>Round 9</span>
+      {#each R9 as s (s.key)}
+        <button class:on={s.on} onclick={() => load(s)}>{s.name}</button>
+      {/each}
     {/if}
   </div>
 {/if}

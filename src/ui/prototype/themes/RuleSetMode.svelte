@@ -52,6 +52,16 @@
         : `Finds ${count.questions} questions${subparts ? ` · ${count.parts} sub-parts` : ''}`,
   );
 
+  // A long batch groups its papers by course code in the picker, so 30 names read as a few short lists.
+  const groups = $derived.by(() => {
+    const by = new Map<string, PreviewPaper[]>();
+    for (const p of papers) {
+      const code = /^[A-Z]{2,3}\d{4}/.exec(p.name)?.[0] ?? 'Other papers';
+      by.set(code, [...(by.get(code) ?? []), p]);
+    }
+    return [...by].sort(([a], [b]) => (a === 'Other papers' ? 1 : b === 'Other papers' ? -1 : a.localeCompare(b)));
+  });
+
   function key(e: KeyboardEvent) {
     if (layout === 'drawer' && e.key === 'Escape') onclose();
   }
@@ -111,7 +121,15 @@
                 <span class="ppick-pos">{papers.indexOf(own) + 1} of {papers.length}</span>
                 <Icon name="chevron-down" size={16} />
                 <select aria-label="Paper to preview" bind:value={pickedName}>
-                  {#each papers as p (p.name)}<option value={p.name}>{p.name}</option>{/each}
+                  {#if papers.length > 8}
+                    {#each groups as [code, list] (code)}
+                      <optgroup label={code}>
+                        {#each list as p (p.name)}<option value={p.name}>{p.name}</option>{/each}
+                      </optgroup>
+                    {/each}
+                  {:else}
+                    {#each papers as p (p.name)}<option value={p.name}>{p.name}</option>{/each}
+                  {/if}
                 </select>
               </label>
               <span class="srcnote">From this batch</span>
