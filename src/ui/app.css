@@ -471,6 +471,14 @@ details > summary {
   }
 }
 
+/* Touch screens never show tooltips: there is no hover to dismiss them, so anything they say must be visible text. */
+@media (hover: none) {
+  [data-tooltip-content],
+  [role='tooltip'] {
+    display: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
