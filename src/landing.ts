@@ -1,6 +1,6 @@
 import { mount } from 'svelte';
 import Landing from './ui/landing/Landing.svelte';
-import { forwardFromLanding } from './ruleSets/shareLinkArrival';
+import { forwardFromLanding } from './workspace';
 import './ui/app.css';
 
 // Old Share Links point here; send them on to the tool before anything is drawn.

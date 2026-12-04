@@ -1,7 +1,7 @@
 // What happens when Margin is opened from a Share Link: forwarding from the landing page,
 // then decoding the Rule Set and clearing it from the address bar.
 import type { RuleSet } from '../engine';
-import { decodeShareLink, isShareLink } from './codec';
+import { decodeShareLink, isShareLink } from '../ruleSets/codec';
 
 // The Rule Set a page was opened with, ready for the import dialog.
 export type ShareLinkArrival =
