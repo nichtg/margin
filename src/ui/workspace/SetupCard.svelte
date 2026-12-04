@@ -1,13 +1,14 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import type { RuleSet, WorksheetOptions } from '../../engine';
   import BatchSettings from '../BatchSettings.svelte';
   import PrivacyNote from '../PrivacyNote.svelte';
-  import RuleSetPicker from '../ruleSets/RuleSetPicker.svelte';
-  import { browserLibrary } from '../ruleSets/browserLibrary';
   import DropZone from './DropZone.svelte';
 
   interface Props {
     ruleSet: RuleSet;
+    // The rule set chip, whose menu changes the rule set.
+    chip?: Snippet;
     options: WorksheetOptions;
     onoptions: (options: WorksheetOptions) => void;
     // A plain message refusing the last files dropped, or null.
@@ -15,7 +16,7 @@
     onfiles: (files: File[]) => void;
   }
 
-  let { ruleSet = $bindable(), options, onoptions, refusal, onfiles }: Props = $props();
+  let { ruleSet, chip, options, onoptions, refusal, onfiles }: Props = $props();
 </script>
 
 <main class="setup">
@@ -25,13 +26,14 @@
       <span class="num" aria-hidden="true">1</span>
       <div class="sbody">
         <h2 class="shead">Rule set</h2>
-        <p class="rs-name">{ruleSet.name}</p>
+        {#if chip}
+          {@render chip()}
+        {:else}
+          <p class="rs-name">{ruleSet.name}</p>
+        {/if}
         {#if ruleSet.description}
           <p class="rs-sum">{ruleSet.description}</p>
         {/if}
-        <div class="picker">
-          <RuleSetPicker library={browserLibrary} bind:ruleSet />
-        </div>
       </div>
     </li>
     <li class="step">
@@ -110,12 +112,9 @@
     font: 500 18px/1.3 var(--font-display);
   }
   .rs-sum {
-    margin: 0;
+    margin: var(--space-1) 0 0;
     color: var(--muted);
     font-size: 14px;
-  }
-  .picker {
-    margin-top: var(--space-2);
   }
   .refusal {
     margin: 12px 0 0;
