@@ -62,6 +62,13 @@ Goal (user's words): a clean, minimal UI with a great experience for the end use
 | Q37 | **(b)** one quiet privacy line under the drop zone. Wording follows Q29b. |
 | Q38 | **Don't capitalise "editor"** in user-facing copy ("Mark them in the editor"); sentence case everywhere (Q27). Docs and code keep **Editor**. |
 | Q39 | **Rules accepted**: red only for files Margin can't open (damaged, password-protected); amber for papers that need the student (scan, no questions found); papers with warnings stay under Ready with an amber dot. **"Need you" rejected**; the term is open in Q39b. Replaces the Q35 header wording. |
+| Q29b | Landing privacy headline **"We never see your PDFs."** Sub: "Margin works on them right in your browser, so they're never sent to us." Tool line under the drop zone (Q37) and FAQ opener: **"Your PDFs are never sent to us."** Avoid "never leave your device", "No upload", "serverless". |
+| Q31b | Rule Set mode preview has a **"Sample paper / Your paper"** switch. Your paper = a PDF from the Batch, or "Choose a PDF…" before any drop (preview only, not added to the Batch). Edit from the workspace starts on the selected paper. The "Finds N questions · M sub-parts" readout follows the paper shown. |
+| Q39b | Batch header **"28 ready · 4 to check · 2 can't open"**: amber "to check", red "can't open". |
+| Q41 | Keep hero "Room to think, under every question." Lede: **"Margin turns past-year papers and tutorials into worksheets with working space under each question."** FAQ "Do my files get uploaded?": "No. Your PDFs are never sent to us: Margin works on them right in your browser. The site only counts visits, anonymously and without cookies." Other FAQ answers unchanged. |
+| Q42 | Phone Batch settings: set-up card step 2 before the drop; after, a "Settings" button beside Download opens a bottom sheet. **Accepted provisionally; user wants to see it in the prototype (round 9).** |
+| Q43 | Remove from batch: off the list (file untouched), with a few-second Undo. Try another rule set: opens the rule set menu; picking one re-runs the whole Batch; a dialog warns first if editor edits would be discarded (Q11). |
+| Q44 | Selected-question panel adds the question's **name** (editable only for hand-marked questions) and its **page range** ("Pages 2–3"). **User wants to see it in the prototype (round 9)** before confirming. |
 | Q40 | **Graphite theme confirmed**; the current design looks good to the user, but sign-off waits for review 5. |
 
 ## Resume here (paused 2026-12-03)
@@ -99,7 +106,8 @@ Each round is: a subagent fixes the issues, then a **fresh** reviewer subagent (
   2. The workspace uses three status vocabularies; see Q39.
 
   The rest is minor, and it judges option C too heavy (ship A or B).
-- **Round 8, launched 2026-12-04** (term placeholder "to check" pending Q39b; Q31b built per recommendation so the user can see it). Review 5 waits for Q29b/Q39b wording: fix the 2 majors from `prototype-reviews/review-round7.md`, plus the cheap minors. Then run review 5. If review 5 finds no majors, the prototype is signed off and the remaining minors go into the build issues.
+- **Round 9, queued after round 8:** Q41 copy, Q42 phone settings sheet, Q43 Undo + re-run dialog, Q44 panel; screenshots for the user. Then review 5.
+- Round 8 (`316afca`): review 4 majors and minors, status model (Q39b), lowercase editor (Q38), privacy wording (Q29b), Q31b "Your paper" preview. Shots: scratchpad shots/round8/final.
 - **Stop rule:** a review with no blockers and no majors counts as signed off, and its remaining minor items go on the build issues. This stops reviewers from finding fresh nitpicks forever.
 - Review texts: `prototype-reviews/review-roundN.md` on this branch. Each file is the review **of** round N. Backup of the uncommitted GLOSSARY.md edit: `prototype-reviews/glossary-for-master.patch`. Apply it on master with `git apply` if the working-tree copy is lost.
 - Screenshot scripts: `prototype-reviews/shots/`. Copy them to a scratch folder, then run `npm i playwright && npx playwright install chromium` and `node shootN.mjs <outdir>` with the dev server on :5178. Never add Playwright to package.json.
@@ -111,26 +119,10 @@ Override decisions the agent made while applying reviews (the user can reverse t
 - The menu item "Copy" becomes **"Duplicate"** (a wording change to Q32), because it sat next to "Copy share link".
 - Batch rows keep "Mark them in the Editor" (Q35). The button inside the Editor says "Mark questions".
 
-## Open frontier (round 7): asked 2026-12-04, awaiting the user's answers
-
-Re-ask these with their recommendations. (Round 6's Q29b, Q31, Q37, Q38, Q39 are answered; see Settled and below.)
-
-- **Q29b (second pass) Privacy headline.** The user rejected "Your PDFs never leave your device": students feel they are uploading, so it confuses. Wanted: non-technical, says we never receive their PDFs. Options offered: see the chat of 2026-12-04, repeated here:
-  1. "We never see your papers." Sub: "Margin works on them right in your browser, so they're never sent to us."
-  2. "Your PDFs are never sent to us."
-  3. "Your papers stay with you. We never get a copy."
-  4. "Private by design: we never receive your PDFs."
-  5. "Only you see your papers."
-  - ➡️ Recommend **1** for the landing headline, and **2** as the quiet tool line (Q37) and the FAQ opener.
-- **Q31b How A+C works.** ➡️ Recommend: Rule Set mode's preview has a two-way switch "Sample paper / Your paper". "Your paper" picks a PDF from the current Batch, or "Choose a PDF…" before any drop (that PDF is not added to the Batch). Opening Edit from the workspace starts on the selected paper. The preview re-runs as rules change, as today.
-- **Q39b The status term.** Options: "to check", "need attention", "need a look", "incomplete", "to mark" (avoid: students read "mark" as grading).
-  - ➡️ Recommend splitting by colour: **"28 ready · 4 to check · 2 can't open"** (amber "to check", red "can't open"). "Checking" already means opening papers in the editor (GLOSSARY.md).
+## Open frontier
+Round 8 answered (Q41–Q44). Next: show Q42 and Q44 in round 9 screenshots, get the user's confirmation, then the issue breakdown (Q8).
 
 Not yet reached:
-- final landing copy (the hero headline and the FAQ answers)
-- Batch settings on phone (round 4 stacked them under the preview, unspecified)
-- what *Remove from batch* and *Try another rule set* do on failed papers
-- whether the selected-question panel needs more than warnings, sub-part split and "Not a question"
 - the issue breakdown itself: a parent issue plus small ready-for-agent issues on nichtg/margin (Q8)
 
 Then confirm shared understanding before any real work.
