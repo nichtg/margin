@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount, untrack } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import type { WorksheetOptions } from '../engine';
   import { receiveShareLink } from '../ruleSets/shareLinkArrival';
   import { optionsFrom } from '../ruleSets/starters';
@@ -37,14 +37,7 @@
   });
   menu.connect(workspace);
 
-  // Batch settings as the form edits them; the workspace resets them when the rule set changes.
-  let batchOptions = $state<WorksheetOptions>(optionsFrom(firstRuleSet));
-  const modelOptions = $derived($workspace.options);
-  $effect(() => {
-    const options = modelOptions;
-    untrack(() => (batchOptions = { ...options }));
-  });
-  $effect(() => workspace.setOptions($state.snapshot(batchOptions)));
+  const setOptions = (options: WorksheetOptions) => workspace.setOptions(options);
 
   let chipOpen = $state(false);
 
@@ -79,7 +72,14 @@
   />
 
   {#if $workspace.screen === 'setup'}
-    <SetupCard ruleSet={$workspace.ruleSet} chip={setupChip} bind:options={batchOptions} refusal={$workspace.refusal} onfiles={(files) => workspace.add(files)} />
+    <SetupCard
+      ruleSet={$workspace.ruleSet}
+      chip={setupChip}
+      options={$workspace.options}
+      onoptions={setOptions}
+      refusal={$workspace.refusal}
+      onfiles={(files) => workspace.add(files)}
+    />
   {:else if $workspace.screen === 'progress' && $workspace.progress}
     <ProgressCard
       rows={$workspace.rows}
@@ -123,7 +123,14 @@
             ondownload={() => workspace.downloadOne(open)}
           />
         </div>
-        <PaperPanel {row} options={$workspace.options} downloadNote={single ? downloadNote : null} />
+        <PaperPanel
+          {row}
+          options={$workspace.options}
+          worksheets={$workspace.download.included}
+          rebuilding={$workspace.rebuilding}
+          onoptions={setOptions}
+          downloadNote={single ? downloadNote : null}
+        />
       {/if}
     </div>
   {/if}

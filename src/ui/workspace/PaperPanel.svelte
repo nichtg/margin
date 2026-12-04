@@ -2,21 +2,22 @@
   import type { WorksheetOptions } from '../../engine';
   import type { Row } from '../../workspace';
   import { rejectedReason } from '../review/review';
-  import { workingSpaceAmounts, workingSpaceStyles } from '../workingSpaceChoices';
+  import SettingsGroup from './SettingsGroup.svelte';
 
   interface Props {
     row: Row;
-    // The settings the batch was built with.
+    // The batch settings, how many worksheets they apply to, and how many are rebuilding.
     options: WorksheetOptions;
+    worksheets: number;
+    rebuilding: number;
+    onoptions: (options: WorksheetOptions) => void;
     // Why Download is off, or what it skips; shown here when the batch list is folded away.
     downloadNote: string | null;
   }
 
-  let { row, options, downloadNote }: Props = $props();
+  let { row, options, worksheets, rebuilding, onoptions, downloadNote }: Props = $props();
 
   const plan = $derived(row.item?.plan ?? null);
-  const amount = $derived(workingSpaceAmounts.find((a) => a.value === options.workingSpace)?.text ?? '');
-  const style = $derived(workingSpaceStyles.find((s) => s.value === options.workingSpaceStyle)?.text.toLowerCase() ?? '');
 </script>
 
 <aside class="inspector" aria-label="Paper">
@@ -42,10 +43,7 @@
       </details>
     {/if}
   </div>
-  <div class="group settings">
-    <h3 class="label">Working space</h3>
-    <p class="muted">{amount}, {style} · {options.keepFrontMatter ? 'cover page kept' : 'no cover page'}</p>
-  </div>
+  <SettingsGroup {options} {worksheets} {rebuilding} onchange={onoptions} />
 </aside>
 
 <style>
@@ -97,13 +95,5 @@
     margin: var(--space-1) 0 0;
     padding-left: var(--space-2);
     color: var(--ink-2);
-  }
-  .settings {
-    border-top: 1px solid var(--line);
-    padding-top: var(--space-2);
-    gap: var(--space-half);
-  }
-  .settings h3 {
-    margin: 0;
   }
 </style>
