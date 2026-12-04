@@ -1,4 +1,4 @@
-import type { WorkingSpaceAmount, WorkingSpaceStyle } from '../engine';
+import type { WorkingSpaceAmount, WorkingSpaceStyle, WorksheetOptions } from '../engine';
 
 // Working Space amounts as the student sees them, in menu order.
 export const workingSpaceAmounts: { value: WorkingSpaceAmount; text: string }[] = [
@@ -13,3 +13,10 @@ export const workingSpaceStyles: { value: WorkingSpaceStyle; text: string }[] = 
   { value: 'lined', text: 'Lined' },
   { value: 'grid', text: 'Grid' },
 ];
+
+// The batch settings in one line, e.g. "½ page, lined · cover page kept".
+export function settingsSummary(options: WorksheetOptions): string {
+  const amount = workingSpaceAmounts.find((a) => a.value === options.workingSpace)?.text ?? options.workingSpace;
+  const style = workingSpaceStyles.find((s) => s.value === options.workingSpaceStyle)?.text ?? options.workingSpaceStyle;
+  return `${amount}, ${style.toLowerCase()} · ${options.keepFrontMatter ? 'cover page kept' : 'no cover page'}`;
+}

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { DropdownMenu } from 'bits-ui';
+  import { MediaQuery } from 'svelte/reactivity';
   import type { RuleSetMenu } from '../../workspace';
   import Icon from '../Icon.svelte';
 
@@ -16,6 +17,8 @@
 
   const current = $derived($menu.current);
   const mine = $derived(!!current && !current.readOnly);
+  // Phones can pick, import and share rule sets, but making or editing one needs a larger screen.
+  const phone = new MediaQuery('max-width: 40rem');
 </script>
 
 <DropdownMenu.Root bind:open>
@@ -39,13 +42,19 @@
         {/each}
       </DropdownMenu.RadioGroup>
       <DropdownMenu.Separator class="sep" />
-      <DropdownMenu.Item class="item" onSelect={() => menu.create()}><Icon name="plus" size={16} />New</DropdownMenu.Item>
+      <DropdownMenu.Item class="item" disabled={phone.current} onSelect={() => menu.create()}>
+        <Icon name="plus" size={16} /><span>New{#if phone.current}<span class="why">Needs a larger screen</span>{/if}</span>
+      </DropdownMenu.Item>
       <DropdownMenu.Item class="item" onSelect={() => menu.openImport()}><Icon name="upload" size={16} />Import</DropdownMenu.Item>
       <DropdownMenu.Separator class="sep" />
       <DropdownMenu.Group aria-label="This rule set">
         <DropdownMenu.GroupHeading class="label head">This rule set</DropdownMenu.GroupHeading>
-        <DropdownMenu.Item class="item" disabled={!mine} onSelect={() => menu.edit()}>
-          <Icon name="edit" size={16} /><span>Edit{#if current?.readOnly}<span class="why">Starters can’t be changed. Duplicate one.</span>{/if}</span>
+        <DropdownMenu.Item class="item" disabled={!mine || phone.current} onSelect={() => menu.edit()}>
+          <Icon name="edit" size={16} /><span
+            >Edit{#if phone.current}<span class="why">Needs a larger screen</span>{:else if current?.readOnly}<span class="why"
+                >Starters can’t be changed. Duplicate one.</span
+              >{/if}</span
+          >
         </DropdownMenu.Item>
         <DropdownMenu.Item class="item" disabled={!current} onSelect={() => menu.duplicate()}><Icon name="copy" size={16} />Duplicate</DropdownMenu.Item>
         <DropdownMenu.Item class="item" disabled={!current} onSelect={() => menu.copyShareLink()}><Icon name="link" size={16} />Copy share link</DropdownMenu.Item>
@@ -110,6 +119,23 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* Phones give the chip a row of its own, and keep its label for screen readers only, so the name shows whole. */
+  @media (max-width: 40rem) {
+    :global(.chip.bar) {
+      height: 44px;
+    }
+    :global(.chip.bar .label) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    :global(.rs-menu .item) {
+      min-height: 44px;
+    }
   }
   :global(.rs-menu) {
     z-index: 60;

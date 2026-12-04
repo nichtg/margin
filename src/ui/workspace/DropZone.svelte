@@ -49,6 +49,11 @@
     onchange={(e) => onfiles(takeFiles(e))}
   />
 </div>
+<!-- Phones can't drag files in, so they get one big button instead of the drop area. -->
+<div class="phone">
+  <button type="button" class="btn phone-choose" onclick={() => input.click()}><Icon name="file-plus" size={20} />Choose PDFs</button>
+  <p class="phone-hint">Up to 100 at once, from Files or your downloads</p>
+</div>
 
 <style>
   /* The dashed border uses --control, 3:1 on the surface; drag-over turns it solid. */
@@ -150,20 +155,28 @@
   .choose {
     grid-area: btn;
   }
-  /* Narrow screens stack the zone, so the button stays full size under the text. */
+  .phone {
+    display: none;
+  }
   @media (max-width: 40rem) {
     .drop {
-      grid-template-columns: auto;
-      grid-template-areas: 'sheets' 'big' 'hint' 'btn';
-      justify-items: center;
-      text-align: center;
-      padding: var(--space-3) var(--space-2);
-    }
-    .or {
       display: none;
     }
-    .sheets {
-      margin-bottom: var(--space-1);
+    .phone {
+      display: block;
+    }
+    .phone-choose {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      height: 48px;
+      font-size: 16px;
+    }
+    .phone-hint {
+      margin: var(--space-1) 0 0;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
     }
   }
 </style>

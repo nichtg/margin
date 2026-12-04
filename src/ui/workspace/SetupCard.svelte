@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import type { RuleSet, WorksheetOptions } from '../../engine';
   import BatchSettings from '../BatchSettings.svelte';
+  import Icon from '../Icon.svelte';
   import PrivacyNote from '../PrivacyNote.svelte';
   import DropZone from './DropZone.svelte';
 
@@ -34,6 +35,7 @@
         {#if ruleSet.description}
           <p class="rs-sum">{ruleSet.description}</p>
         {/if}
+        <p class="no-edit phone-only"><Icon name="monitor" size={16} />Editing rule sets needs a larger screen</p>
       </div>
     </li>
     <li class="step">
@@ -46,7 +48,7 @@
     <li class="step">
       <span class="num" aria-hidden="true">3</span>
       <div class="sbody">
-        <h2 class="shead">Drop PDFs</h2>
+        <h2 class="shead"><span class="wide-only">Drop PDFs</span><span class="phone-only">Add PDFs</span></h2>
         <DropZone {onfiles} />
         {#if refusal}
           <p class="refusal" role="alert">{refusal}</p>
@@ -124,7 +126,24 @@
   .quiet {
     margin-top: 12px;
   }
+  .phone-only {
+    display: none;
+  }
   @media (max-width: 40rem) {
+    .wide-only {
+      display: none;
+    }
+    .phone-only {
+      display: inline;
+    }
+    .no-edit {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      margin: var(--space-1) 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
     .setup {
       padding: var(--space-2) var(--space-1) var(--space-4);
     }

@@ -14,6 +14,8 @@
   import BatchList from './workspace/BatchList.svelte';
   import PageCanvas from './workspace/PageCanvas.svelte';
   import PaperPanel from './workspace/PaperPanel.svelte';
+  import PaperPicker from './workspace/PaperPicker.svelte';
+  import SettingsSheet from './workspace/SettingsSheet.svelte';
   import ProgressCard from './workspace/ProgressCard.svelte';
   import SetupCard from './workspace/SetupCard.svelte';
   import TopBar from './workspace/TopBar.svelte';
@@ -78,6 +80,9 @@
 {#snippet setupChip()}
   <RuleSetChip {menu} name={$workspace.ruleSet.name} kind="big" />
 {/snippet}
+{#snippet settingsSheet()}
+  <SettingsSheet options={$workspace.options} worksheets={$workspace.download.included} rebuilding={$workspace.rebuilding} onchange={setOptions} />
+{/snippet}
 {#snippet undoToast(name: string)}
   <div class="dock">
     <UndoToast
@@ -94,6 +99,7 @@
 <div class="shell" hidden={!!$menu.editing}>
   <TopBar
     chip={barChip}
+    settings={settingsSheet}
     working={$workspace.screen !== 'setup'}
     download={$workspace.download}
     canAdd={!$workspace.progress}
@@ -138,6 +144,15 @@
         />
       {/if}
       {#if row && open !== null}
+        <PaperPicker
+          rows={$workspace.rows}
+          groups={$workspace.groups}
+          counts={$workspace.counts}
+          {open}
+          options={$workspace.options}
+          {downloadNote}
+          onopen={(i) => workspace.open(i)}
+        />
         <div class="middle">
           {#if $workspace.refusal}
             <p class="bar-msg" role="alert">{$workspace.refusal}</p>
@@ -157,7 +172,7 @@
               'other-rule-set': () => (chipOpen = true),
             }}
           />
-          <!-- Docked under the canvas in the flow, so neither one covers an action. -->
+          <!-- Docked in the flow, so neither one covers an action: under the canvas, or above it on phones. -->
           {#if $workspace.download.failed}
             <ZipFailure
               worksheets={$workspace.download.included}
@@ -309,13 +324,42 @@
       grid-template-columns: minmax(0, 1fr) 256px;
     }
   }
-  /* Narrow screens stack the columns; the phone layout comes later. */
+  /* Narrow screens stack the columns. */
   @media (max-width: 52rem) {
     .work,
     .work.single {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto;
       overflow: auto;
+    }
+  }
+  /* Phones: the page itself scrolls, so the read-only preview flows at full height. The batch list
+     folds into the paper picker, and the settings move to a sheet. */
+  @media (max-width: 40rem) {
+    .shell {
+      height: auto;
+      min-height: 100dvh;
+    }
+    .work,
+    .work.single {
+      display: flex;
+      flex-direction: column;
+      flex: 1 0 auto;
+      overflow: visible;
+    }
+    .work > :global(.files),
+    .work > :global(.inspector) {
+      display: none;
+    }
+    .middle > :global(.zipbar),
+    .dock {
+      order: -1;
+    }
+    .dock {
+      padding: var(--space-1) var(--space-1) 0;
+    }
+    .dock > :global(*) {
+      flex: 1;
     }
   }
 </style>
