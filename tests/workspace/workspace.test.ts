@@ -190,7 +190,7 @@ describe('Workspace: statuses and counts', () => {
     expect(current().rows.map((r) => [r.status, r.failure, r.note])).toEqual([
       ['ready', null, '2 questions'],
       ['ready-with-warnings', null, '3 questions · 1 warning'],
-      ['to-check', 'scanned', 'Scanned, so no text to read'],
+      ['to-check', 'unreadable', 'Scanned, so no text to read'],
       ['to-check', 'no-questions', 'No questions found'],
       ['cant-open', 'password', 'Password-protected'],
       ['cant-open', 'damaged', 'File is damaged'],
@@ -944,7 +944,7 @@ describe('Workspace: questions marked by hand', () => {
     const questions = plan.questions.map((q) => ({ ...q, id: `e${q.id.slice(1)}`, byHand: true }));
     return { ...plan, status, questions, detected: [] };
   };
-  const mark = { added: [{ id: 'e1', number: '', labelText: '', start: { page: 1, top: 0 }, end: { page: 1, top: 400 }, byHand: true }] };
+  const mark = { added: [{ id: 'e1', start: { page: 1, top: 0 }, end: { page: 1, top: 400 }, byHand: true }] };
 
   it('moves a scanned paper from To check to Ready once its questions are marked, and Download includes it', async () => {
     const gate = gatedBuild();

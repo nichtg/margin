@@ -13,8 +13,27 @@ export const STATUS_WORDS: Record<CountedStatus, { count: string; heading: strin
 // The heading for papers the batch hasn't finished yet.
 export const WORKING_HEADING = 'Working';
 
+// The word for a paper still queued in its batch.
+export const WAITING = 'Waiting';
+
+// Where a paper is in its batch: still queued, being built, or one of the four outcomes.
+export type RowStatus = 'waiting' | 'working' | 'ready' | 'ready-with-warnings' | 'to-check' | 'cant-open';
+
+// The colour class of a status dot: amber needs the student, red only for files Margin can't open.
+export type DotClass = '' | 'wait' | 'busy' | 'warn' | 'bad';
+
+// For each status: what the batch header counts it as, its dot's colour, and what the dot means to screen readers.
+export const ROW_STATUSES: Record<RowStatus, { counted: CountedStatus | null; dot: DotClass; label: string }> = {
+  waiting: { counted: null, dot: 'wait', label: WAITING },
+  working: { counted: null, dot: 'busy', label: WORKING_HEADING },
+  ready: { counted: 'ready', dot: '', label: STATUS_WORDS.ready.heading },
+  'ready-with-warnings': { counted: 'ready', dot: 'warn', label: `${STATUS_WORDS.ready.heading}, with a warning` },
+  'to-check': { counted: 'to-check', dot: 'warn', label: STATUS_WORDS['to-check'].heading },
+  'cant-open': { counted: 'cant-open', dot: 'bad', label: STATUS_WORDS['cant-open'].heading },
+};
+
 // Why Margin couldn't make a Worksheet from a paper.
-export type Failure = 'scanned' | 'no-questions' | 'password' | 'damaged' | 'not-pdf' | 'unknown';
+export type Failure = 'unreadable' | 'no-questions' | 'password' | 'damaged' | 'not-pdf' | 'unknown';
 
 // What a failure card's buttons do: mark questions by hand, add a new copy of the file,
 // pick another rule set, or take the paper off the list.
@@ -35,7 +54,7 @@ export interface FailureWords {
 const REMOVE = { action: 'remove', label: 'Remove from batch' } as const;
 
 export const FAILURES: Record<Failure, FailureWords> = {
-  scanned: {
+  unreadable: {
     status: 'to-check',
     reason: 'Scanned, so no text to read',
     fix: 'Mark them in the editor',

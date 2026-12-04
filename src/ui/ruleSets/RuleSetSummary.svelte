@@ -23,18 +23,18 @@
       ...(label.advancedPattern?.trim() ? [['Advanced pattern', label.advancedPattern]] : []),
       ['Sub-part styles', list(ruleSet.subPartStyles)],
       [
-        'Ignore Zones',
+        'Ignore zones',
         zones.mode === 'auto' ? 'automatic' : `top ${percent(zones.top)}, bottom ${percent(zones.bottom)} of each page`,
       ],
-      ['End Marker', end.mode === 'auto' ? 'automatic' : end.mode === 'none' ? 'none' : `"${end.text}"`],
+      ['End marker', end.mode === 'auto' ? 'automatic' : end.mode === 'none' ? 'none' : `"${end.text}"`],
       [
-        'Split into Sub-parts',
-        [ruleSet.splitPolicy.structured && 'structured Questions', ruleSet.splitPolicy.mcq && 'multiple-choice Questions']
+        'Split into sub-parts',
+        [ruleSet.splitPolicy.structured && 'structured questions', ruleSet.splitPolicy.mcq && 'multiple-choice questions']
           .filter(Boolean)
           .join(' and ') || 'never',
       ],
-      ['Working Space', ruleSet.defaults.workingSpace],
-      ['Front Matter', ruleSet.defaults.keepFrontMatter ? 'kept' : 'left out'],
+      ['Working space', ruleSet.defaults.workingSpace],
+      ['Front matter', ruleSet.defaults.keepFrontMatter ? 'kept' : 'left out'],
     ] as [string, string][];
   });
 </script>

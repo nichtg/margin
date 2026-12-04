@@ -10,7 +10,7 @@ import type {
   PlannedSubPart,
   QuestionEdit,
   QuestionId,
-  QuestionNumber,
+  QuestionName,
   RejectedCandidate,
 } from './types';
 
@@ -41,34 +41,35 @@ export function framesOf(layout: PlanLayout): PageFrame[] {
 }
 
 // The Questions with moved starts and ends applied and added Questions put in, in reading order.
-// Without a layout there is nothing to cut, so the detected Questions come back as they are.
+// Without a layout there is nothing to fit, so the detected Questions come back as they are.
 export function placeQuestions(detected: readonly PlannedQuestion[], edits: EditorEdits, layout?: PlanLayout): PlannedQuestion[] {
   if (!layout) return [...detected];
   const frames = framesOf(layout);
   const placed = detected.map((q) => {
     const edit = edits.questions?.[q.id];
-    return edit?.start || edit?.end ? cut(q, edit.start ?? startOf(q), edit.end ?? endOf(q), frames) : q;
+    return edit?.start || edit?.end ? fitBetween(q, edit.start ?? startOf(q), edit.end ?? endOf(q), frames) : q;
   });
-  // Questions before any cut, so an added Question takes Sub-parts its parent's new end has dropped.
-  const uncut = new Map(detected.map((q) => [q.id, q]));
+  // Questions before fitting, so an added Question takes Sub-parts its parent's new end has dropped.
+  const unfitted = new Map(detected.map((q) => [q.id, q]));
   for (const added of edits.added ?? []) {
-    if (uncut.has(added.id)) continue;
+    if (unfitted.has(added.id)) continue;
     const edit = edits.questions?.[added.id];
-    const whole = fromAdded(added, uncut.get(added.from ?? ''));
-    uncut.set(added.id, whole);
-    placed.push(cut(whole, edit?.start ?? added.start, edit?.end ?? added.end, frames));
+    const whole = fromAdded(added, unfitted.get(added.from ?? ''));
+    unfitted.set(added.id, whole);
+    placed.push(fitBetween(whole, edit?.start ?? added.start, edit?.end ?? added.end, frames));
   }
   return placed.map((q, i) => ({ q, i })).sort((a, b) => order(a.q, b.q) || a.i - b.i).map(({ q }) => q);
 }
 
 const order = (a: PlannedQuestion, b: PlannedQuestion) => (isBefore(startOf(a), startOf(b)) ? -1 : isBefore(startOf(b), startOf(a)) ? 1 : 0);
 
-// An added Question before it is cut, carrying the kind and Sub-parts of the Question it came from.
+// An added Question before it is fitted, carrying the kind and Sub-parts of the Question it came from.
 function fromAdded(added: AddedQuestion, parent: PlannedQuestion | undefined): PlannedQuestion {
   return {
     id: added.id,
-    number: added.number,
-    labelText: added.labelText,
+    // A Question marked by hand without a name is numbered once all are placed.
+    number: added.name?.number ?? '',
+    labelText: added.name?.labelText ?? '',
     regions: [],
     kind: parent?.kind ?? (added.parts?.length ? 'structured' : 'plain'),
     subParts: parent?.subParts ?? markedSubParts(added),
@@ -82,8 +83,8 @@ function markedSubParts(added: AddedQuestion): PlannedSubPart[] {
   return [added.start, ...added.parts].map((at, k) => ({ label: `(${String.fromCharCode(97 + k)})`, page: at.page, top: at.top, regions: [], split: k > 0 }));
 }
 
-// The Question cut to run from `start` to `end`, keeping the Sub-parts whose markers fall inside.
-function cut(q: PlannedQuestion, start: PagePosition, end: PagePosition, frames: PageFrame[]): PlannedQuestion {
+// The Question fitted to run from `start` to `end`, keeping the Sub-parts whose markers fall inside.
+function fitBetween(q: PlannedQuestion, start: PagePosition, end: PagePosition, frames: PageFrame[]): PlannedQuestion {
   const [regions] = regionsBetween([start], end, frames);
   const markers = q.subParts.filter((s) => !isBefore(s, start) && isBefore(s, end));
   // One Sub-part alone is no Sub-part: the Question becomes plain.
@@ -115,19 +116,18 @@ export function moveBoundary(plan: Plan, edits: EditorEdits, id: QuestionId, edg
   return next;
 }
 
-// A new Question's number and label text.
-export interface QuestionName {
-  number: QuestionNumber;
-  labelText: string;
-}
-
 // The edits with Question `id` cut in two at `at`: it ends there and a new Question `newId` takes the rest.
 // The new Question is named `name`, or after the old one. A point outside the Question leaves the edits unchanged.
 export function splitQuestion(plan: Plan, edits: EditorEdits, id: QuestionId, at: PagePosition, newId: QuestionId, name?: QuestionName): EditorEdits {
   const q = plan.questions.find((q) => q.id === id);
   if (!q || !isBefore(startOf(q), at) || !isBefore(at, endOf(q))) return edits;
-  const { number, labelText } = name ?? { number: q.number, labelText: `${q.labelText} (split)` };
-  const added: AddedQuestion = { id: newId, number, labelText, start: { page: at.page, top: at.top }, end: boundaryOf(plan, edits, id, 'end'), from: id };
+  const added: AddedQuestion = {
+    id: newId,
+    name: name ?? { number: q.number, labelText: `${q.labelText} (split)` },
+    start: { page: at.page, top: at.top },
+    end: boundaryOf(plan, edits, id, 'end'),
+    from: id,
+  };
   const next = setBoundary(plan, edits, id, 'end', at);
   return { ...next, added: [...(next.added ?? []), added] };
 }
@@ -137,13 +137,25 @@ export function splitQuestion(plan: Plan, edits: EditorEdits, id: QuestionId, at
 export function promoteCandidate(plan: Plan, edits: EditorEdits, candidate: RejectedCandidate, newId: QuestionId): EditorEdits {
   const at = { page: candidate.page, top: candidate.top };
   const name = { number: candidate.number, labelText: candidate.labelText };
-  const around = plan.questions.find((q) => isBefore(startOf(q), at) && isBefore(at, endOf(q)));
+  const around = questionAround(plan, at);
   if (around) return splitQuestion(plan, edits, around.id, at, newId, name);
-  const last = plan.layout?.bands.length;
-  if (!last) return edits;
+  const end = endFrom(plan, at);
+  if (!end) return edits;
+  return { ...edits, added: [...(edits.added ?? []), { id: newId, name, start: at, end }] };
+}
+
+// The Question whose content runs past `at`, if any; a Question's own start is not inside it.
+export function questionAround(plan: Plan, at: PagePosition): PlannedQuestion | undefined {
+  return plan.questions.find((q) => isBefore(startOf(q), at) && isBefore(at, endOf(q)));
+}
+
+// Where a Question starting at `at` outside any Question ends: the next Question's start, or the end of the paper.
+// Without a layout Margin doesn't know where the paper ends.
+export function endFrom(plan: Plan, at: PagePosition): PagePosition | null {
   const next = plan.questions.find((q) => isBefore(at, startOf(q)));
-  const end = next ? startOf(next) : { page: last, top: plan.layout!.bands[last - 1].bottom };
-  return { ...edits, added: [...(edits.added ?? []), { id: newId, ...name, start: at, end }] };
+  if (next) return startOf(next);
+  const bands = plan.layout?.bands;
+  return bands?.length ? { page: bands.length, top: bands[bands.length - 1].bottom } : null;
 }
 
 // An id for a new Question that no added Question has yet: "e1", "e2"…

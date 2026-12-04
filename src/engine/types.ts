@@ -62,19 +62,23 @@ export interface QuestionEdit {
 }
 
 // A Question the student added in the editor, holding the content from `start` up to `end`.
+// An added Question's number and label text.
+export interface QuestionName {
+  number: QuestionNumber;
+  labelText: string;
+}
+
 export interface AddedQuestion {
   // Chosen by the caller, never of the form detection uses ("d1", "d2"…).
   id: QuestionId;
-  number: QuestionNumber;
-  labelText: string;
+  // Left out only on a Question marked by hand that the student hasn't named: it is numbered in page order.
+  name?: QuestionName;
   start: PagePosition;
   end: PagePosition;
   // The Question it was cut from, if any: it takes that Question's kind and Sub-parts in its range.
   from?: QuestionId;
-  // Marked by the student on a paper where Margin found no Questions; numbered in page order unless `named`.
+  // Marked by the student on a paper where Margin found no Questions, so it can be renamed.
   byHand?: boolean;
-  // Renamed by the student, so it keeps its own number and label text.
-  named?: boolean;
   // Where each Sub-part after the first starts, marked by hand; the first starts with the Question.
   parts?: PagePosition[];
 }

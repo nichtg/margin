@@ -1,7 +1,7 @@
 import type { RuleSet } from '../engine';
 import { encodeShareLink, fromAny, ruleSetFileName, toFile } from '../ruleSets/codec';
 import type { KeyValueStore, LibraryEntry, RuleSetLibrary } from '../ruleSets/library';
-import type { ShareLinkArrival } from '../ruleSets/shareLinkArrival';
+import type { ShareLinkArrival } from './shareLinkArrival';
 import type { SavedFile, Workspace } from './workspace';
 
 // Where the id of the rule set chosen last is kept between visits.

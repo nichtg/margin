@@ -178,6 +178,8 @@
       <div class="part" class:merged={box.merged} style:top={pct(box.top)} style:height={pct(box.bottom - box.top)} aria-hidden="true">
         <span class="tag">{box.label}</span>
       </div>
+    {:else if box.kind === 'left-out'}
+      <div class="left-out" style:top={pct(box.top)} style:height={pct(box.bottom - box.top)}><span>{box.label}</span></div>
     {:else}
       <div class="skipped" style:top={pct(box.top)} title={box.label} aria-hidden="true"></div>
       {#if box.candidate && onpromote}
@@ -414,6 +416,29 @@
   .promote:focus-visible {
     border-style: solid;
     z-index: 3;
+  }
+  /* Muted and hatched: what the worksheet drops after the last question. */
+  .left-out {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px dashed var(--line-strong);
+    background:
+      repeating-linear-gradient(135deg, var(--overlay-hatch-faint) 0 2px, transparent 2px 10px),
+      var(--overlay-muted);
+    pointer-events: none;
+  }
+  /* On the left, clear of the boundary handles on the right. */
+  .left-out span {
+    position: absolute;
+    top: var(--space-1);
+    left: var(--space-1);
+    padding: 0 var(--space-half);
+    font: 500 11px/16px var(--font-ui);
+    color: var(--ink-2);
+    background: var(--surface);
+    border-radius: var(--radius-xs);
+    white-space: nowrap;
   }
   .skipped {
     position: absolute;

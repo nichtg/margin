@@ -4,7 +4,7 @@
   import { markQuestion, markSubPart, renameQuestion } from '../engine/handMarks';
   import { editQuestion } from '../engine/editorEdits';
   import type { PagePosition, QuestionEdit, QuestionId, RejectedCandidate, WorksheetOptions } from '../engine';
-  import { receiveShareLink } from '../ruleSets/shareLinkArrival';
+  import { receiveShareLink } from '../workspace';
   import { optionsFrom } from '../ruleSets/starters';
   import { EngineClient } from '../worker/engineClient';
   import { RuleSetMenu, Workspace } from '../workspace';

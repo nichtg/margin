@@ -41,7 +41,7 @@ async function expectTouchTargets(page: Page) {
 
 const boxOf = async (locator: Locator) => (await locator.boundingBox())!;
 
-test('at a phone viewport: open the settings sheet, change a setting, then download', async ({ page }) => {
+test('journey 6: at a phone viewport: open the settings sheet, change a setting, download, then manage the batch', async ({ page }) => {
   await page.goto('/app');
   await expect(page.getByRole('heading', { name: 'Add PDFs' })).toBeVisible();
   await expectTouchTargets(page);
@@ -87,15 +87,11 @@ test('at a phone viewport: open the settings sheet, change a setting, then downl
   await expect(download).not.toHaveAttribute('aria-disabled', 'true');
   const [file] = await Promise.all([page.waitForEvent('download'), download.click()]);
   expect(await readVisibleText(new Uint8Array(readFileSync(await file.path())))).toHaveLength(2);
-});
 
-test('on a phone the chip menu picks rule sets but leaves New and Edit to a larger screen', async ({ page }) => {
-  await page.goto('/app');
-  await choosePdfs(page, [{ name: 'calculus.pdf', bytes: await twoQuestions() }]);
-  await page.getByRole('button', { name: 'Rule set Question N' }).click();
+  // The chip menu picks rule sets but leaves New and Edit to a larger screen.
+  await chip.click();
   const menu = page.getByRole('menu', { name: 'Rule sets' });
   await expect(menu).toBeVisible();
-
   for (const item of [menu.getByRole('menuitem', { name: /^New/ }), menu.getByRole('menuitem', { name: /^Edit/ })]) {
     await expect(item).toHaveAttribute('aria-disabled', 'true');
     await expect(item).toContainText('Needs a larger screen');
@@ -103,14 +99,26 @@ test('on a phone the chip menu picks rule sets but leaves New and Edit to a larg
   await expect(menu.getByRole('menuitem', { name: 'Import', exact: true })).not.toHaveAttribute('aria-disabled', 'true');
   await expect(menu.getByRole('menuitem', { name: 'Copy share link', exact: true })).not.toHaveAttribute('aria-disabled', 'true');
   await expectNoAxeViolations(page);
-});
 
-test('on a phone the batch folds into a select, and the Undo toast covers no action', async ({ page }) => {
-  await page.goto('/app');
-  await choosePdfs(page, [
-    { name: 'calculus.pdf', bytes: await twoQuestions() },
-    { name: 'Locked final.pdf', bytes: await passwordProtect(await twoQuestions()) },
-    { name: 'Torn tutorial.pdf', bytes: truncate(await twoQuestions()) },
+  // Duplicate says editing needs a larger screen, and Back keeps no copy.
+  await menu.getByRole('menuitem', { name: 'Duplicate', exact: true }).click();
+  const mode = page.getByRole('main', { name: 'Edit “Question N (copy)”' });
+  await expect(mode.getByRole('heading', { name: 'Editing rule sets needs a larger screen' })).toBeVisible();
+  const back = mode.getByRole('button', { name: 'Back' });
+  expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expectNoAxeViolations(page);
+  await back.click();
+  await expect(mode).toHaveCount(0);
+  await expect(chip).toBeVisible();
+  await chip.click();
+  await expect(menu.getByRole('menuitemradio', { name: /copy/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // With more papers the batch folds into a select, and the Undo toast covers no action.
+  const [more] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Add PDFs' }).click()]);
+  await more.setFiles([
+    { name: 'Locked final.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await passwordProtect(await twoQuestions())) },
+    { name: 'Torn tutorial.pdf', mimeType: 'application/pdf', buffer: Buffer.from(truncate(await twoQuestions())) },
   ]);
   const picker = page.getByRole('combobox', { name: 'Paper' });
   await expect(page.getByText('Batch · 3 PDFs')).toBeVisible();
@@ -130,6 +138,7 @@ test('on a phone the batch folds into a select, and the Undo toast covers no act
     const overlaps = a.x < t.x + t.width && t.x < a.x + a.width && a.y < t.y + t.height && t.y < a.y + a.height;
     expect(overlaps).toBe(false);
   }
+  await expectTouchTargets(page);
   await expectNoAxeViolations(page);
   await toast.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('heading', { name: 'This PDF has a password' })).toBeVisible();

@@ -1,5 +1,5 @@
-import { endOf, isBefore, samePosition, startOf, type Edge } from '../../engine/boundaries';
-import type { PagePosition, Plan, PlannedQuestion, QuestionId, RejectedCandidate, RejectedReason } from '../../engine/types';
+import { endOf, framesOf, isBefore, questionAround, samePosition, startOf, type Edge } from '../../engine/boundaries';
+import type { PagePosition, Plan, PlannedQuestion, QuestionId, Region, RejectedCandidate, RejectedReason } from '../../engine/types';
 
 // Something drawn over a Source PDF page in the editor. `top` and `bottom` are fractions of the page height.
 export type EditorBox =
@@ -7,7 +7,11 @@ export type EditorBox =
   // A merged Sub-part shares the Working Space of the one before it.
   | { kind: 'sub-part'; id: QuestionId; top: number; bottom: number; label: string; merged: boolean }
   // A skipped label match; `candidate` is set when the student can make it a question.
-  | { kind: 'rejected'; top: number; bottom: number; label: string; candidate: RejectedCandidate | null };
+  | { kind: 'rejected'; top: number; bottom: number; label: string; candidate: RejectedCandidate | null }
+  // Content after the last question's end, which the worksheet leaves out.
+  | { kind: 'left-out'; top: number; bottom: number; label: string };
+
+export const LEFT_OUT_LABEL = 'Left out of the worksheet';
 
 const REASONS: Record<RejectedReason, string> = {
   'out-of-sequence': 'out of sequence',
@@ -45,7 +49,20 @@ export function editorOverlays(plan: Plan, heights: number[]): EditorBox[][] {
     const candidate = c.reason === 'in-ignore-zone' ? null : c;
     at(c.page)?.push({ kind: 'rejected', top, bottom: top, label: `“${c.lineText}”: ${rejectedReason(c.reason)}`, candidate });
   }
+  for (const r of leftOut(plan)) at(r.page)?.push({ kind: 'left-out', top: frac(r.page, r.top), bottom: frac(r.page, r.bottom), label: LEFT_OUT_LABEL });
   return pages;
+}
+
+// Each page's band below the last question's end that still has printed content on it.
+function leftOut(plan: Plan): Region[] {
+  const last = plan.questions.at(-1);
+  if (!last || !plan.layout) return [];
+  const end = endOf(last);
+  return framesOf(plan.layout).flatMap((frame) => {
+    if (frame.page < end.page) return [];
+    const top = frame.page === end.page ? Math.max(end.top, frame.top) : frame.top;
+    return frame.marks.some((m) => m.top >= top) && top < frame.bottom ? [{ page: frame.page, top, bottom: frame.bottom }] : [];
+  });
 }
 
 const pagesOf = (q: PlannedQuestion) => q.regions.map((r) => r.page);
@@ -130,6 +147,6 @@ export function markPoint(plan: Plan, heights: number[]): PagePosition {
 
 // What a mark at `at` makes: a sub-part inside the selected question marked by hand, else a question.
 export function markTarget(plan: Plan, selected: QuestionId | null, at: PagePosition): 'question' | 'sub-part' {
-  const q = plan.questions.find((q) => q.id === selected);
-  return q?.byHand && isBefore(startOf(q), at) && isBefore(at, endOf(q)) ? 'sub-part' : 'question';
+  const q = questionAround(plan, at);
+  return q?.byHand && q.id === selected ? 'sub-part' : 'question';
 }

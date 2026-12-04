@@ -1,7 +1,6 @@
 <script lang="ts">
-  import type { Progress, Row } from '../../workspace';
+  import { ROW_STATUSES, type Progress, type Row } from '../../workspace';
   import Icon from '../Icon.svelte';
-  import { dotClass } from './status';
 
   interface Props {
     rows: readonly Row[];
@@ -33,7 +32,7 @@
     <ul>
       {#each rows as row, i (row.id)}
         <li>
-          <span class="dot {dotClass(row.status)}" aria-hidden="true"></span>
+          <span class="dot {ROW_STATUSES[row.status].dot}" aria-hidden="true"></span>
           <span class="pname">{row.name}</span>
           {#if finished(row)}
             <!-- A finished paper opens straight away; the others keep working. -->

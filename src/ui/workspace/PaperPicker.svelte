@@ -1,10 +1,9 @@
 <script lang="ts">
   import type { WorksheetOptions } from '../../engine';
-  import { STATUS_WORDS, type CountedStatus, type Row, type RowGroup } from '../../workspace';
+  import { ROW_STATUSES, STATUS_WORDS, type CountedStatus, type Row, type RowGroup } from '../../workspace';
   import Icon from '../Icon.svelte';
   import { settingsSummary } from '../workingSpaceChoices';
   import FileName from './FileName.svelte';
-  import { dotClass, dotLabel } from './status';
 
   interface Props {
     rows: readonly Row[];
@@ -32,13 +31,13 @@
       <span class="label">Batch · {rows.length} PDFs</span>
       <p class="counts">
         {#each shown as s (s)}
-          <span class="c"><span class="dot {s === 'to-check' ? 'warn' : s === 'cant-open' ? 'bad' : ''}" aria-hidden="true"></span>{counts[s]} {STATUS_WORDS[s].count}</span>
+          <span class="c"><span class="dot {ROW_STATUSES[s].dot}" aria-hidden="true"></span>{counts[s]} {STATUS_WORDS[s].count}</span>
         {/each}
       </p>
     </div>
     {#if row && open !== null}
       <label class="pk">
-        <span class="dot {dotClass(row.status)}" aria-hidden="true"></span>
+        <span class="dot {ROW_STATUSES[row.status].dot}" aria-hidden="true"></span>
         <span class="text">
           <span class="name"><FileName name={row.name} /></span>
           <span class="note {row.failure ? row.status : ''}">{row.note}</span>
@@ -49,7 +48,7 @@
           {#each groups as group (group.status)}
             <optgroup label={group.heading}>
               {#each group.rows as i (rows[i].id)}
-                <option value={i} disabled={!canOpen(rows[i])}>{rows[i].name} · {dotLabel(rows[i].status)}</option>
+                <option value={i} disabled={!canOpen(rows[i])}>{rows[i].name} · {ROW_STATUSES[rows[i].status].label}</option>
               {/each}
             </optgroup>
           {/each}

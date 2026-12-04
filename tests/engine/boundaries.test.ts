@@ -193,7 +193,7 @@ describe('splitting a Question in two', () => {
   });
 
   it('mints ids that no edit uses yet', () => {
-    const edits = { added: [{ id: 'e1', number: '1', labelText: 'Q', start: { page: 1, top: 0 }, end: { page: 1, top: 9 } }] };
+    const edits = { added: [{ id: 'e1', name: { number: '1', labelText: 'Q' }, start: { page: 1, top: 0 }, end: { page: 1, top: 9 } }] };
 
     expect(nextQuestionId({})).toBe('e1');
     expect(nextQuestionId(edits)).toBe('e2');

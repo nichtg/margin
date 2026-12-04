@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { encodeShareLink } from '../../src/ruleSets/codec';
-import { forwardFromLanding, receiveShareLink } from '../../src/ruleSets/shareLinkArrival';
+import { forwardFromLanding, receiveShareLink } from '../../src/workspace';
 import { starterRuleSets } from '../../src/ruleSets/starters';
 
 const [starter] = starterRuleSets;
