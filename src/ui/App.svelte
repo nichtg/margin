@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import type { WorksheetOptions } from '../engine';
   import { receiveShareLink } from '../ruleSets/shareLinkArrival';
   import { optionsFrom } from '../ruleSets/starters';
@@ -8,9 +8,9 @@
   import ConfirmDialog from './dialogs/ConfirmDialog.svelte';
   import { download, takeFiles } from './files';
   import { browserLibrary, browserStore } from './ruleSets/browserLibrary';
+  import RuleSetMode from './ruleSets/RuleSetMode.svelte';
   import ImportDialog from './workspace/ImportDialog.svelte';
   import RuleSetChip from './workspace/RuleSetChip.svelte';
-  import RuleSetEditorDialog from './workspace/RuleSetEditorDialog.svelte';
   import BatchList from './workspace/BatchList.svelte';
   import PageCanvas from './workspace/PageCanvas.svelte';
   import PaperPanel from './workspace/PaperPanel.svelte';
@@ -41,6 +41,14 @@
   const setOptions = (options: WorksheetOptions) => workspace.setOptions(options);
 
   let chipOpen = $state(false);
+  let barChipSlot = $state<HTMLElement>();
+
+  // Leaving Rule Set mode applies or drops the edit, then puts focus back on the chip.
+  async function closeRuleSetMode(saved: boolean) {
+    menu.editorClosed(saved);
+    await tick();
+    barChipSlot?.querySelector('button')?.focus();
+  }
 
   // Opening a Share Link offers its rule set, then drops it from the address bar.
   onMount(async () => {
@@ -63,7 +71,9 @@
 </script>
 
 {#snippet barChip()}
-  <RuleSetChip {menu} name={$workspace.ruleSet.name} bind:open={chipOpen} />
+  <span class="chip-slot" bind:this={barChipSlot}>
+    <RuleSetChip {menu} name={$workspace.ruleSet.name} bind:open={chipOpen} />
+  </span>
 {/snippet}
 {#snippet setupChip()}
   <RuleSetChip {menu} name={$workspace.ruleSet.name} kind="big" />
@@ -80,7 +90,8 @@
   </div>
 {/snippet}
 
-<div class="shell">
+<!-- Rule Set mode takes over the window; the workspace stays as it was underneath. -->
+<div class="shell" hidden={!!$menu.editing}>
   <TopBar
     chip={barChip}
     working={$workspace.screen !== 'setup'}
@@ -193,7 +204,9 @@
 {/if}
 
 {#if $menu.editing}
-  <RuleSetEditorDialog {menu} library={browserLibrary} editing={$menu.editing} />
+  {#key $menu.editing.id}
+    <RuleSetMode library={browserLibrary} editing={$menu.editing} onclose={closeRuleSetMode} />
+  {/key}
 {/if}
 
 {#if $workspace.rerun}
@@ -212,6 +225,12 @@
     height: 100dvh;
     display: flex;
     flex-direction: column;
+  }
+  .shell[hidden] {
+    display: none;
+  }
+  .chip-slot {
+    display: contents;
   }
   .work {
     flex: 1;

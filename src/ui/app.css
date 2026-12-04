@@ -441,7 +441,61 @@ details > summary {
   box-shadow: var(--e1);
   transform: translateX(16px);
 }
+.f-input {
+  width: 100%;
+}
+.f-input.code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.f-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 28px;
+  font: 14px/20px var(--font-ui);
+  color: var(--ink);
+  cursor: pointer;
+}
+.f-check input {
+  flex: none;
+  margin-top: 1px;
+}
+/* A row of on/off toggles, such as the sub-part styles. */
+.f-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.f-toggles button {
+  min-width: 40px;
+  min-height: 0;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-xs);
+  background: var(--paper);
+  font: 500 13px/1 var(--font-mono);
+  box-shadow: none;
+}
+.f-toggles button.word {
+  font-family: var(--font-ui);
+}
+.f-toggles button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
 @media (hover: hover) {
+  .f-toggles button:hover:not(:disabled) {
+    background: var(--paper);
+    border-color: var(--control);
+    box-shadow: none;
+    transform: none;
+  }
+  .f-toggles button[aria-pressed='true']:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
   .f-seg button:hover:not(:disabled) {
     border: 0;
     color: var(--ink);

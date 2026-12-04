@@ -23,6 +23,7 @@
   ]);
 
   // The text as typed, so a trailing comma survives until the next word.
+  // svelte-ignore state_referenced_locally
   let wordsText = $state(ruleSet.questionLabel.words.join(', '));
 
   function setWords(text: string) {
@@ -33,9 +34,9 @@
       .filter(Boolean);
   }
 
-  function togglePunctuation(p: string, on: boolean) {
-    const rest = label.trailingPunctuation.filter((q) => q !== p);
-    label.trailingPunctuation = on ? [...rest, p] : rest;
+  function togglePunctuation(p: string) {
+    const on = label.trailingPunctuation.includes(p);
+    label.trailingPunctuation = on ? label.trailingPunctuation.filter((q) => q !== p) : [...label.trailingPunctuation, p];
   }
 
   function setAdvancedPattern(text: string) {
@@ -44,71 +45,71 @@
   }
 </script>
 
-<fieldset>
-  <legend>Question Labels</legend>
+<div class="f-field">
+  <span class="f-label"><label for="label-words">Label words</label> <HoverExample example={labelExamples.discussionN} /></span>
+  <input id="label-words" class="f-input" value={wordsText} placeholder="Question, Q" oninput={(e) => setWords(e.currentTarget.value)} />
+  <span class="f-help">Separate words with commas. Leave empty for bare numbers.</span>
+</div>
+<FieldError message={errorFor(errors, 'questionLabel.words')} />
 
-  <label>
-    Label words <HoverExample example={labelExamples.discussionN} />
-    <input value={wordsText} placeholder="Question, Q" oninput={(e) => setWords(e.currentTarget.value)} />
-    <small>Separate words with commas. Leave empty for bare numbers.</small>
-  </label>
-  <FieldError message={errorFor(errors, 'questionLabel.words')} />
+<div class="f-field">
+  <label class="f-label" for="number-style">Number style</label>
+  <select id="number-style" class="f-input" bind:value={label.numberStyle}>
+    {#each numberStyles as s (s.value)}
+      <option value={s.value}>{s.text}</option>
+    {/each}
+  </select>
+</div>
 
-  <label>
-    Number style <HoverExample example={labelExamples.nDot} />
-    <select bind:value={label.numberStyle}>
-      {#each numberStyles as s (s.value)}
-        <option value={s.value}>{s.text}</option>
-      {/each}
-    </select>
-  </label>
-
-  <div class="group">
-    After the number <HoverExample example={labelExamples.qn} />
+<div class="f-field">
+  <span class="f-label"><span id="after-number">After the number</span> <HoverExample example={labelExamples.qn} /></span>
+  <div class="f-toggles" role="group" aria-labelledby="after-number">
     {#each punctuationOptions as p (p)}
-      <label class="inline">
-        <input
-          type="checkbox"
-          checked={label.trailingPunctuation.includes(p)}
-          onchange={(e) => togglePunctuation(p, e.currentTarget.checked)}
-        />
-        {p === '' ? 'nothing' : `"${p}"`}
-      </label>
+      <button type="button" class:word={p === ''} aria-pressed={label.trailingPunctuation.includes(p)} onclick={() => togglePunctuation(p)}>
+        {p === '' ? 'nothing' : p}
+      </button>
     {/each}
   </div>
+</div>
 
-  <label class="inline">
-    <input type="checkbox" bind:checked={label.allowLetterSuffix} />
-    Allow a letter after the number, like 7A
-    <HoverExample example={labelExamples.textbookNumbered} />
-  </label>
+<label class="f-check">
+  <input type="checkbox" bind:checked={label.allowLetterSuffix} />
+  <span>Allow a letter after the number, like 7A <HoverExample example={labelExamples.textbookNumbered} /></span>
+</label>
+<label class="f-check">
+  <input type="checkbox" bind:checked={label.startOfLineOnly} />
+  Only at the start of a line
+</label>
 
-  <label class="inline">
-    <input type="checkbox" bind:checked={label.startOfLineOnly} />
-    Only at the start of a line
-    <HoverExample example={labelExamples.discussionN} />
-  </label>
-
-  <details open={!!label.advancedPattern}>
-    <summary>Advanced pattern</summary>
-    <label>
-      Regular expression <HoverExample example={labelExamples.textbookNumbered} />
-      <input
-        class="code"
-        value={label.advancedPattern ?? ''}
-        placeholder="e.g. Q(\d+[A-Z]?)\)"
-        oninput={(e) => setAdvancedPattern(e.currentTarget.value)}
-      />
-      <small>
-        Replaces the options above. The Question number is the first group in brackets, or the first digits matched.
-      </small>
-    </label>
-    <FieldError message={errorFor(errors, 'questionLabel.advancedPattern')} />
-  </details>
-</fieldset>
+<details class="advanced" open={!!label.advancedPattern}>
+  <summary>Advanced pattern</summary>
+  <div class="f-field">
+    <label class="f-label" for="advanced-pattern">Regular expression</label>
+    <input
+      id="advanced-pattern"
+      class="f-input code"
+      value={label.advancedPattern ?? ''}
+      placeholder="e.g. Q(\d+[A-Z]?)\)"
+      oninput={(e) => setAdvancedPattern(e.currentTarget.value)}
+    />
+    <span class="f-help">Replaces the options above. The question number is the first group in brackets, or the first digits matched.</span>
+  </div>
+  <FieldError message={errorFor(errors, 'questionLabel.advancedPattern')} />
+</details>
 
 <style>
-  .code {
-    font-family: ui-monospace, monospace;
+  .advanced summary {
+    width: fit-content;
+    font: 500 13px/32px var(--font-ui);
+    color: var(--muted);
+    border-radius: var(--radius-xs);
+  }
+  .advanced[open] summary {
+    margin-bottom: var(--space-1);
+  }
+  @media (hover: hover) {
+    .advanced summary:hover {
+      color: var(--ink);
+    }
   }
 </style>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Plan } from '../../src/engine';
-import { dragBand, manualFromAuto, previewOverlays } from '../../src/ui/ruleSets/preview';
+import { dragBand, manualFromAuto, previewOverlays, readout } from '../../src/ui/ruleSets/preview';
 
 const plan: Plan = {
   status: 'ok',
@@ -42,7 +42,7 @@ describe('Rule Set preview', () => {
         { kind: 'ignore', top: 0, bottom: 0.1 },
         { kind: 'ignore', top: 0.95, bottom: 1 },
         { kind: 'question', top: 0.1, bottom: 0.375, label: 'Question 2 (cont.)' },
-        { kind: 'end', top: 0.375, bottom: 0.375, label: 'End Marker: END OF PAPER' },
+        { kind: 'end', top: 0.375, bottom: 0.375, label: 'End marker: END OF PAPER' },
       ],
     ]);
   });
@@ -60,5 +60,47 @@ describe('Rule Set preview', () => {
     expect(dragBand(zones, 'top', -0.3)).toEqual({ mode: 'manual', top: 0, bottom: 0.1 });
     expect(dragBand(zones, 'top', 0.95)).toEqual({ mode: 'manual', top: 0.8, bottom: 0.1 });
     expect(dragBand(zones, 'bottom', 0.05)).toEqual({ mode: 'manual', top: 0.1, bottom: 0.8 });
+  });
+
+  it('outlines each sub-part of a split question', () => {
+    const split: Plan = {
+      ...plan,
+      ignoreZones: { mode: 'auto', zones: [] },
+      endMarker: null,
+      questions: [
+        {
+          ...plan.questions[0],
+          kind: 'structured',
+          split: true,
+          subParts: [
+            { label: '(a)', page: 1, top: 200, regions: [{ page: 1, top: 100, bottom: 300 }] },
+            { label: '(b)', page: 1, top: 300, regions: [{ page: 1, top: 300, bottom: 500 }] },
+          ],
+        },
+      ],
+    };
+    expect(previewOverlays(split, [800])).toEqual([
+      [
+        { kind: 'question', top: 0.125, bottom: 0.625, label: 'Question 1' },
+        { kind: 'part', top: 0.125, bottom: 0.375, label: '(a)' },
+        { kind: 'part', top: 0.375, bottom: 0.625, label: '(b)' },
+      ],
+    ]);
+  });
+
+  it('reads out what the rules find', () => {
+    const withParts = (...counts: number[]): Plan => ({
+      ...plan,
+      questions: counts.map((n, i) => ({
+        ...plan.questions[0],
+        number: String(i + 1),
+        subParts: Array.from({ length: n }, (_, j) => ({ label: `(${'abc'[j]})`, page: 1, top: 0, regions: [] })),
+      })),
+    });
+    expect(readout(withParts(2, 0, 3, 2, 0))).toBe('Finds 5 questions · 7 sub-parts');
+    expect(readout(withParts(1))).toBe('Finds 1 question · 1 sub-part');
+    expect(readout(withParts(0, 0))).toBe('Finds 2 questions');
+    expect(readout({ ...plan, status: 'no-questions', questions: [] })).toBe('Finds no questions');
+    expect(readout({ ...plan, status: 'unreadable', questions: [] })).toBe('Finds no questions');
   });
 });

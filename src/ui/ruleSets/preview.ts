@@ -5,7 +5,7 @@ type ManualZones = Extract<RuleSet['ignoreZones'], { mode: 'manual' }>;
 
 // Something drawn over a preview page. `top` and `bottom` are fractions of the page height.
 export interface PreviewBox {
-  kind: 'ignore' | 'question' | 'end';
+  kind: 'ignore' | 'question' | 'part' | 'end';
   top: number;
   bottom: number;
   label?: string;
@@ -31,13 +31,27 @@ export function previewOverlays(plan: Plan, heights: number[]): PreviewBox[][] {
       const label = i === 0 ? q.labelText : `${q.labelText} (cont.)`;
       at(r.page)?.push({ kind: 'question', top: frac(r.page, r.top), bottom: frac(r.page, r.bottom), label });
     });
+    if (!q.split) continue;
+    for (const s of q.subParts) {
+      for (const r of s.regions) at(r.page)?.push({ kind: 'part', top: frac(r.page, r.top), bottom: frac(r.page, r.bottom), label: s.label });
+    }
   }
   const end = plan.endMarker;
   if (end && at(end.page)) {
     const top = frac(end.page, end.top);
-    at(end.page).push({ kind: 'end', top, bottom: top, label: `End Marker: ${end.text}` });
+    at(end.page).push({ kind: 'end', top, bottom: top, label: `End marker: ${end.text}` });
   }
   return pages;
+}
+
+const counted = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+// One line saying what the rules find on a paper, such as "Finds 5 questions · 7 sub-parts".
+export function readout(plan: Plan): string {
+  const questions = plan.status === 'ok' ? plan.questions : [];
+  if (questions.length === 0) return 'Finds no questions';
+  const parts = questions.reduce((n, q) => n + q.subParts.length, 0);
+  return `Finds ${counted(questions.length, 'question')}${parts ? ` · ${counted(parts, 'sub-part')}` : ''}`;
 }
 
 // Manual bands to start from when the student takes over: where Auto put its
