@@ -139,9 +139,9 @@ describe('editor edits', () => {
     expect(await worksheetLines(undone.worksheetPdf!)).toEqual(await worksheetLines(first.worksheetPdf!));
   });
 
-  it('gives a Question one Working Space instead of one per Sub-part when the student turns its split off', async () => {
+  it('gives a Question one Working Space instead of one per Sub-part when the student merges its Sub-parts', async () => {
     const split = await worksheetLines((await build({})).worksheetPdf!);
-    const whole = await worksheetLines((await build({ questions: { [await idOf('2')]: { split: false } } })).worksheetPdf!);
+    const whole = await worksheetLines((await build({ questions: { [await idOf('2')]: { subPartSplits: { 1: false } } } })).worksheetPdf!);
     const gap = (lines: { text: string; page: number; y: number }[]) => {
       const a = lines.find((l) => l.text === 'State the theorem.')!;
       const b = lines.find((l) => l.text === 'Prove it.')!;
@@ -152,9 +152,11 @@ describe('editor edits', () => {
     expect(gap(whole)).toEqual({ samePage: true, distance: 20 });
   });
 
-  it('never splits a plain Question, and ignores edits for a Question that is not in the Plan', async () => {
+  it('ignores a boundary the Question does not have, and edits for a Question that is not in the Plan', async () => {
     const before = (await build({})).plan;
-    const { plan } = await build({ questions: { [await idOf('3')]: { split: true }, 'no-such-question': { discarded: true } } });
+    const { plan } = await build({
+      questions: { [await idOf('2')]: { subPartSplits: { 0: false, 2: false } }, [await idOf('3')]: { subPartSplits: { 1: true } }, 'no-such-question': { discarded: true } },
+    });
 
     expect(plan).toEqual(before);
   });
@@ -166,9 +168,9 @@ describe('making editor edits', () => {
     const [one, two] = plan.questions.map((q) => q.id);
     const before: EditorEdits = discard(one);
 
-    const after = editQuestion(plan, before, two, { split: false });
+    const after = editQuestion(plan, before, two, { subPartSplits: { 1: false } });
 
-    expect(after).toEqual({ questions: { [one]: { discarded: true }, [two]: { split: false } } });
+    expect(after).toEqual({ questions: { [one]: { discarded: true }, [two]: { subPartSplits: { 1: false } } } });
     expect(before).toEqual(discard(one));
     expect(hasEdits(after)).toBe(true);
   });
@@ -177,10 +179,70 @@ describe('making editor edits', () => {
     const { plan } = await build({});
     const two = plan.questions[1].id;
 
-    const edits = editQuestion(plan, editQuestion(plan, {}, two, { split: false, discarded: true }), two, { split: true, discarded: false });
+    const edits = editQuestion(
+      plan,
+      editQuestion(plan, {}, two, { subPartSplits: { 1: false }, discarded: true }),
+      two,
+      { subPartSplits: { 1: true }, discarded: false },
+    );
 
     expect(edits).toEqual({ questions: {} });
     expect(hasEdits(edits)).toBe(false);
     expect(hasEdits({})).toBe(false);
+  });
+});
+
+describe('merging and splitting Sub-parts at each boundary', () => {
+  const parts: FixtureLine[] = [
+    { text: 'Question 1', x: 40, y: 100 },
+    { text: 'Answer each part.', x: 40, y: 116 },
+    { text: '(a)', x: 56, y: 140 },
+    { text: 'Define a stack.', x: 80, y: 140 },
+    { text: '(b)', x: 56, y: 160 },
+    { text: 'Define a queue.', x: 80, y: 160 },
+    { text: '(c)', x: 56, y: 180 },
+    { text: 'Compare them.', x: 80, y: 180 },
+  ];
+  const buildParts = async (edits: EditorEdits, structured = true) =>
+    buildWorksheet(await makeSourcePdf({ pages: [{ lines: parts }] }), { ...ruleSet, splitPolicy: { structured, mcq: false } }, options, edits);
+  // Whether two lines sit straight after each other on the Worksheet, with no Working Space between.
+  const together = (lines: { text: string; page: number; y: number }[], first: string, second: string) => {
+    const a = lines.find((l) => l.text === first)!;
+    const b = lines.find((l) => l.text === second)!;
+    return a.page === b.page && b.y - a.y === 20;
+  };
+
+  it('merges one boundary and keeps the others split', async () => {
+    const { plan, worksheetPdf } = await buildParts({ questions: { d1: { subPartSplits: { 1: false } } } });
+    const lines = await worksheetLines(worksheetPdf!);
+
+    expect(plan.questions[0].subParts.map((s) => [s.label, s.split])).toEqual([
+      ['(a)', false],
+      ['(b)', false],
+      ['(c)', true],
+    ]);
+    expect(together(lines, 'Define a stack.', 'Define a queue.')).toBe(true);
+    expect(together(lines, 'Define a queue.', 'Compare them.')).toBe(false);
+  });
+
+  it('splits at one boundary the Split Policy left merged', async () => {
+    const { worksheetPdf } = await buildParts({ questions: { d1: { subPartSplits: { 2: true } } } }, false);
+    const lines = await worksheetLines(worksheetPdf!);
+
+    expect(together(lines, 'Define a stack.', 'Define a queue.')).toBe(true);
+    expect(together(lines, 'Define a queue.', 'Compare them.')).toBe(false);
+  });
+
+  it('puts the worksheet back as Margin found it once every boundary is set back', async () => {
+    const { plan, worksheetPdf } = await buildParts({});
+    let edits = editQuestion(plan, {}, 'd1', { subPartSplits: { 1: false } });
+    edits = editQuestion(plan, edits, 'd1', { subPartSplits: { 2: false } });
+    expect(edits).toEqual({ questions: { d1: { subPartSplits: { 1: false, 2: false } } } });
+
+    edits = editQuestion(plan, edits, 'd1', { subPartSplits: { 1: true, 2: true } });
+    const again = await buildParts(edits, true);
+
+    expect(hasEdits(edits)).toBe(false);
+    expect(await worksheetLines(again.worksheetPdf!)).toEqual(await worksheetLines(worksheetPdf!));
   });
 });

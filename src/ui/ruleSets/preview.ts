@@ -31,7 +31,7 @@ export function previewOverlays(plan: Plan, heights: number[]): PreviewBox[][] {
       const label = i === 0 ? q.labelText : `${q.labelText} (cont.)`;
       at(r.page)?.push({ kind: 'question', top: frac(r.page, r.top), bottom: frac(r.page, r.bottom), label });
     });
-    if (!q.split) continue;
+    if (!q.subParts.some((s) => s.split)) continue;
     for (const s of q.subParts) {
       for (const r of s.regions) at(r.page)?.push({ kind: 'part', top: frac(r.page, r.top), bottom: frac(r.page, r.bottom), label: s.label });
     }

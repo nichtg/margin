@@ -33,7 +33,7 @@
       {plan}
       question={selected}
       busy={row.rebuilding}
-      onsplit={(split) => onedit(selected.id, { split })}
+      onsubparts={(subPartSplits) => onedit(selected.id, { subPartSplits })}
       ondiscard={(discarded) => onedit(selected.id, { discarded })}
       onback={() => onselect(null)}
     />

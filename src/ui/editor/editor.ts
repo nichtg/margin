@@ -3,7 +3,8 @@ import type { Plan, PlannedQuestion, QuestionId, RejectedReason } from '../../en
 // Something drawn over a Source PDF page in the editor. `top` and `bottom` are fractions of the page height.
 export type EditorBox =
   | { kind: 'question'; id: QuestionId; top: number; bottom: number; label: string; first: boolean; discarded: boolean }
-  | { kind: 'sub-part'; id: QuestionId; top: number; bottom: number; label: string }
+  // A merged Sub-part shares the Working Space of the one before it.
+  | { kind: 'sub-part'; id: QuestionId; top: number; bottom: number; label: string; merged: boolean }
   | { kind: 'rejected'; top: number; bottom: number; label: string };
 
 const REASONS: Record<RejectedReason, string> = {
@@ -27,10 +28,10 @@ export function editorOverlays(plan: Plan, heights: number[]): EditorBox[][] {
     for (const [i, r] of q.regions.entries()) {
       const label = `${q.labelText}${i > 0 ? ' (cont.)' : ''}${q.discarded ? ' (not a question)' : ''}`;
       at(r.page)?.push({ kind: 'question', id: q.id, top: frac(r.page, r.top), bottom: frac(r.page, r.bottom), label, first: i === 0, discarded: q.discarded });
-      if (!q.split || q.discarded) continue;
-      for (const s of q.subParts) {
+      if (!q.subParts.some((s) => s.split) || q.discarded) continue;
+      for (const [k, s] of q.subParts.entries()) {
         for (const sr of s.regions.filter((sr) => sr.page === r.page && sr.top >= r.top && sr.bottom <= r.bottom)) {
-          at(sr.page).push({ kind: 'sub-part', id: q.id, top: frac(sr.page, sr.top), bottom: frac(sr.page, sr.bottom), label: s.label });
+          at(sr.page).push({ kind: 'sub-part', id: q.id, top: frac(sr.page, sr.top), bottom: frac(sr.page, sr.bottom), label: s.label, merged: k > 0 && !s.split });
         }
       }
     }
