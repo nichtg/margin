@@ -54,16 +54,16 @@
 
 <style>
   .summary h3 {
-    margin: 0 0 0.25rem;
+    margin: 0 0 var(--space-half);
   }
   .summary p {
-    margin: 0 0 0.5rem;
-    color: #555;
+    margin: 0 0 var(--space-1);
+    color: var(--muted);
   }
   dl {
     display: grid;
     grid-template-columns: max-content 1fr;
-    gap: 0.25rem 1rem;
+    gap: var(--space-half) var(--space-2);
     margin: 0;
   }
   dt {

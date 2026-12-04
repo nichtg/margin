@@ -49,47 +49,51 @@
 
 <style>
   .editor {
-    margin: 0 0 1rem;
-    padding: 1rem;
-    border: 1px solid #ccc;
-    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--raised);
+    box-shadow: var(--e2);
   }
   .editor :global(fieldset) {
-    margin: 0 0 1rem;
-    border: 1px solid #ddd;
-    border-radius: 6px;
+    margin: 0;
   }
   .editor :global(label) {
     display: block;
-    margin: 0.5rem 0;
+    margin: var(--space-1) 0;
   }
   .editor :global(label.inline) {
-    display: inline-block;
-    margin-right: 1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-right: var(--space-2);
   }
-  .editor :global(input:not([type='checkbox'])),
+  .editor :global(input:not([type='checkbox']):not([type='radio'])),
   .editor :global(select) {
     display: block;
-    margin-top: 0.25rem;
-    font: inherit;
+    margin-top: var(--space-half);
   }
-  .editor :global(input:not([type='checkbox'])) {
+  .editor :global(input:not([type='checkbox']):not([type='radio'])) {
     width: 100%;
-    box-sizing: border-box;
   }
   .editor :global(small) {
     display: block;
-    color: #666;
+    color: var(--muted);
   }
   .actions {
     display: flex;
-    gap: 0.5rem;
+    flex-wrap: wrap;
+    gap: var(--space-1);
     align-items: center;
   }
   .hint {
-    color: #666;
+    color: var(--muted);
   }
   .error {
-    color: #b00020;
+    margin: 0;
+    color: var(--danger);
   }
 </style>

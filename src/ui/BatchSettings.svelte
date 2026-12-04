@@ -32,10 +32,21 @@
 
 <style>
   .batch-settings {
-    margin-bottom: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    background: var(--surface);
   }
   label {
-    display: block;
-    margin: 0.25rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-half);
+    font-size: 14px;
+  }
+  label.inline {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-1);
   }
 </style>

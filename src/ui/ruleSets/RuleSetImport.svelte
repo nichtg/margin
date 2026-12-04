@@ -90,39 +90,45 @@
 
 <style>
   .import {
-    margin: 0 0 1rem;
-    padding: 1rem;
-    border: 1px solid #ccc;
-    border-radius: 8px;
+    padding: var(--space-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--raised);
+    box-shadow: var(--e2);
   }
   h2 {
-    margin: 0 0 0.75rem;
-    font-size: 1.1rem;
+    margin: 0 0 var(--space-2);
+    font-size: 20px;
   }
   label {
     display: block;
-    margin-bottom: 0.75rem;
+    margin-bottom: var(--space-2);
+  }
+  input[type='file'] {
+    display: block;
+    margin-top: var(--space-half);
   }
   textarea {
     display: block;
     width: 100%;
-    margin-top: 0.25rem;
-    font: inherit;
+    margin-top: var(--space-half);
   }
   fieldset {
-    margin: 1rem 0 0;
-    border: 1px solid #ddd;
-    border-radius: 6px;
+    margin: var(--space-2) 0 0;
   }
   fieldset label {
-    margin: 0.25rem 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: var(--space-half) 0;
   }
   .actions {
     display: flex;
-    gap: 0.5rem;
-    margin-top: 1rem;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-top: var(--space-2);
   }
   .error {
-    color: #b00020;
+    color: var(--danger);
   }
 </style>
