@@ -7,6 +7,8 @@
   interface Props {
     // The rule set chip, whose menu changes the rule set.
     chip?: Snippet;
+    // Phones only: the button that opens the batch settings, beside Download.
+    settings?: Snippet;
     // False on the set-up card, where the bar shows only the brand.
     working: boolean;
     download: DownloadPlan;
@@ -16,24 +18,25 @@
     ondownload: () => void;
   }
 
-  let { chip, working, download, canAdd, onadd, ondownload }: Props = $props();
+  let { chip, settings, working, download, canAdd, onadd, ondownload }: Props = $props();
 
   let input = $state<HTMLInputElement>();
   const describedBy = $derived(download.disabledReason || download.skipLine ? 'download-why' : undefined);
 </script>
 
-<header class="bar">
+<header class="bar" class:working>
   <a class="brand" href="/"><span class="mark" aria-hidden="true">M</span><span class="word">Margin</span></a>
   {#if working}
     <div class="chip-slot">{@render chip?.()}</div>
     <div class="actions">
-      <button type="button" disabled={!canAdd} onclick={() => input?.click()}>
-        <Icon name="file-plus" size={18} /><span>Add PDFs</span>
+      <button type="button" class="add" disabled={!canAdd} onclick={() => input?.click()}>
+        <Icon name="file-plus" size={18} /><span class="add-text">Add PDFs</span>
       </button>
       <input bind:this={input} type="file" accept="application/pdf,.pdf" multiple hidden onchange={(e) => onadd(takeFiles(e))} />
+      <span class="settings-slot">{@render settings?.()}</span>
       <button
         type="button"
-        class="btn small"
+        class="btn small dl"
         aria-disabled={download.disabledReason ? 'true' : undefined}
         aria-describedby={describedBy}
         onclick={ondownload}
@@ -89,9 +92,68 @@
     gap: var(--space-1);
     margin-left: auto;
   }
+  .settings-slot {
+    display: contents;
+  }
+  /* Phones: two rows. The mark and the whole rule set chip; then Add, Settings and Download. */
   @media (max-width: 40rem) {
+    .bar {
+      position: sticky;
+      top: 0;
+    }
+    .brand {
+      min-width: 44px;
+      height: 44px;
+      padding-right: 0;
+      justify-content: center;
+    }
+    /* The wordmark hides to make room, but still names the link. */
     .word {
-      display: none;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .bar.working {
+      display: grid;
+      grid-template-columns: 44px auto minmax(0, 1fr);
+      gap: var(--space-1);
+      height: auto;
+      padding: var(--space-1) var(--space-2);
+    }
+    .bar.working .actions {
+      display: contents;
+    }
+    .bar.working .brand {
+      grid-area: 1 / 1;
+    }
+    .bar.working .chip-slot {
+      grid-area: 1 / 2 / 2 / 4;
+      align-items: center;
+    }
+    .add {
+      grid-area: 2 / 1;
+      width: 44px;
+      padding: 0;
+      justify-content: center;
+    }
+    .add-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .settings-slot :global(button) {
+      grid-area: 2 / 2;
+    }
+    .dl {
+      grid-area: 2 / 3;
+      height: 44px;
+      justify-content: center;
     }
   }
 </style>

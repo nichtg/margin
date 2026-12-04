@@ -84,6 +84,7 @@
     {:else}
       <span>{row.note}</span>
     {/if}
+    {#if row.status !== 'cant-open'}<span class="phone-only">Open Margin on a tablet or computer to use the editor.</span>{/if}
   </div>
 </section>
 
@@ -185,6 +186,41 @@
   @media (max-width: 75rem) {
     .canvas {
       padding: var(--space-3);
+    }
+  }
+  .phone-only {
+    display: none;
+  }
+  /* Phones get a read-only preview that flows at full height: the page scrolls, not a box inside it. */
+  @media (max-width: 40rem) {
+    .editor {
+      flex: none;
+    }
+    .seg {
+      display: none;
+    }
+    .tools {
+      height: 60px;
+    }
+    .seg button,
+    .dl {
+      min-height: 44px;
+    }
+    .canvas {
+      overflow: visible;
+      padding: var(--space-2);
+    }
+    .status {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-half);
+      height: auto;
+      padding: 12px var(--space-2);
+      white-space: normal;
+    }
+    .phone-only {
+      display: block;
+      color: var(--ink);
     }
   }
 </style>
