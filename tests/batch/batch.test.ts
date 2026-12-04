@@ -37,6 +37,7 @@ describe('runBatch', () => {
       frontMatter: null,
       endMarker: null,
       questions: [],
+      detected: [],
       rejectedCandidates: [],
       warnings: [],
     },

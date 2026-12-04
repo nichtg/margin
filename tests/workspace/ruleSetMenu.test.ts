@@ -20,6 +20,7 @@ const emptyPlan: Plan = {
   frontMatter: null,
   endMarker: null,
   questions: [],
+  detected: [],
   rejectedCandidates: [],
   warnings: [],
 };
@@ -111,7 +112,7 @@ describe('Rule set menu: choosing', () => {
   it('keeps the old choice until a re-run that discards edits is confirmed', async () => {
     const { menu, workspace, current, ws } = menuWith();
     await workspace.add([paper('a.pdf')]);
-    await workspace.applyEdits(0, { discarded: ['1'] });
+    await workspace.applyEdits(0, { questions: { d1: { discarded: true } } });
     const qn = current().starters[1];
 
     menu.choose(qn.id);

@@ -1,5 +1,6 @@
 import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem, type BatchSource, type BatchZip } from '../batch';
-import type { BuildResult, Plan, ReviewOverrides, RuleSet, WorksheetOptions } from '../engine';
+import { hasEdits } from '../engine/editorEdits';
+import type { BuildResult, EditorEdits, Plan, QuestionId, RuleSet, WorksheetOptions } from '../engine';
 import { optionsFrom } from '../ruleSets/starters';
 import { FAILURES, STATUS_WORDS, WORKING_HEADING, type CountedStatus, type Failure } from './words';
 
@@ -7,7 +8,7 @@ import { FAILURES, STATUS_WORDS, WORKING_HEADING, type CountedStatus, type Failu
 export interface BuildRequest {
   ruleSet: RuleSet;
   options: WorksheetOptions;
-  edits: ReviewOverrides;
+  edits: EditorEdits;
   // The Plan from an earlier build, so a rebuild skips detection.
   plan?: Plan;
 }
@@ -41,7 +42,7 @@ export interface Row {
   name: string;
   source: BatchSource;
   item: BatchItem | null;
-  edits: ReviewOverrides;
+  edits: EditorEdits;
   rebuilding: boolean;
   status: RowStatus;
   // Why the paper has no Worksheet, once it is finished; null while it works or when it is ready.
@@ -68,7 +69,7 @@ export type View = 'worksheet' | 'source';
 export interface Selection {
   // Index into rows of the paper on the canvas.
   paper: number | null;
-  question: string | null;
+  question: QuestionId | null;
   view: View;
 }
 
@@ -129,6 +130,12 @@ interface Settings {
   options: WorksheetOptions;
 }
 
+// What a row's worksheet was last built with, so a stale one can be rebuilt.
+interface Built {
+  settings: Settings;
+  edits: EditorEdits;
+}
+
 interface BatchRun {
   abort: AbortController;
   done: number;
@@ -150,8 +157,8 @@ export class Workspace {
   #options: WorksheetOptions;
   // The rule set and settings the current batch is built with; replaced, never changed, on each change.
   #used: Settings | null = null;
-  // The settings each row's worksheet was last built with, so a stale one can be rebuilt.
-  #builtWith = new Map<number, Settings>();
+  // The settings and edits each row's worksheet was last built with.
+  #builtWith = new Map<number, Built>();
   #rebuildLoop = false;
   #run: BatchRun | null = null;
   #opened = false;
@@ -266,7 +273,7 @@ export class Workspace {
       onProgress: ({ current }) => this.#updateRow(rows[current - 1].id, { status: 'working', note: 'Working…' }),
       onItem: (item, index) => {
         run.done++;
-        this.#builtWith.set(rows[index].id, run.building!);
+        this.#builtWith.set(rows[index].id, { settings: run.building!, edits: rows[index].edits });
         this.#updateRow(rows[index].id, finished(item));
       },
     });
@@ -375,17 +382,13 @@ export class Workspace {
     this.#changed();
   }
 
-  // Rebuilds one paper's Worksheet with the student's edits, from its Plan, without detecting again.
-  async applyEdits(paper: number, edits: ReviewOverrides): Promise<void> {
+  // Replaces one paper's edits and rebuilds its Worksheet from its Plan, without detecting again.
+  // Edits made while it rebuilds wait their turn; it is then built once more with the newest ones.
+  async applyEdits(paper: number, edits: EditorEdits): Promise<void> {
     const row = this.#rows[paper];
-    if (!row || !this.#used || row.rebuilding) return;
-    const used = this.#used;
-    const plan = row.item?.plan ?? undefined;
-    this.#updateRow(row.id, { edits, rebuilding: true });
-    const item = await buildItem(row.source, (bytes) => this.#deps.build(bytes, { ...used, edits, plan }));
-    if (!this.#rows.some((r) => r.id === row.id)) return;
-    this.#builtWith.set(row.id, used);
-    this.#updateRow(row.id, { ...finished(item), rebuilding: false });
+    if (!row?.item || row.status === 'cant-open' || !this.#used) return;
+    this.#updateRow(row.id, { edits });
+    await this.#rebuildStale();
   }
 
   // Builds a new copy of a paper's file in its place, such as the unlocked copy of a password-protected PDF.
@@ -399,15 +402,18 @@ export class Workspace {
     this.#updateRow(row.id, { ...fresh, status: 'working', note: 'Working…', rebuilding: true });
     const item = await buildItem(source, (bytes) => this.#deps.build(bytes, { ...used, edits: {} }));
     if (!this.#rows.some((r) => r.id === row.id)) return;
-    this.#builtWith.set(row.id, used);
+    this.#builtWith.set(row.id, { settings: used, edits: fresh.edits });
     this.#updateRow(row.id, { ...finished(item), rebuilding: false });
     void this.#rebuildStale();
   }
 
-  // Rebuilds, one at a time and from their plans, the worksheets built with older settings.
+  // Rebuilds, one at a time and from their plans, the worksheets built with older settings or edits.
   // A change made meanwhile leaves the row stale again, so the loop picks it up once more.
   async #rebuildStale(): Promise<void> {
-    const stale = (r: Row) => included(r) && this.#builtWith.get(r.id) !== this.#used;
+    const stale = (r: Row) => {
+      const built = this.#builtWith.get(r.id);
+      return !!built && !!r.item && (built.edits !== r.edits || (included(r) && built.settings !== this.#used));
+    };
     if (this.#rows.some(stale)) {
       this.#rows = this.#rows.map((r) => (stale(r) ? { ...r, rebuilding: true } : r));
       this.#changed();
@@ -416,11 +422,12 @@ export class Workspace {
     this.#rebuildLoop = true;
     for (let row = this.#rows.find(stale); row; row = this.#rows.find(stale)) {
       const used = this.#used!;
-      const { edits, item } = row;
+      const { id, edits, item } = row;
       const rebuilt = await buildItem(row.source, (bytes) => this.#deps.build(bytes, { ...used, edits, plan: item!.plan ?? undefined }));
-      if (!this.#rows.some((r) => r.id === row!.id)) continue;
-      this.#builtWith.set(row.id, used);
-      this.#updateRow(row.id, { ...finished(rebuilt), rebuilding: used !== this.#used });
+      if (!this.#rows.some((r) => r.id === id)) continue;
+      this.#builtWith.set(id, { settings: used, edits });
+      const change = finished(rebuilt);
+      this.#updateRow(id, { ...change, rebuilding: stale({ ...this.#rows.find((r) => r.id === id)!, ...change }) });
     }
     this.#rebuildLoop = false;
   }
@@ -579,9 +586,6 @@ function included(row: Row): boolean {
   return countedStatus(row.status) === 'ready' && !!row.item?.worksheetPdf;
 }
 
-function hasEdits(edits: ReviewOverrides): boolean {
-  return Object.values(edits).some((list) => list && list.length > 0);
-}
 
 // "Download 28 of 34" when some papers are skipped, else how many worksheets it saves.
 function downloadLabel(included: number, total: number): string {
