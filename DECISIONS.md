@@ -106,7 +106,7 @@ Each round is: a subagent fixes the issues, then a **fresh** reviewer subagent (
   2. The workspace uses three status vocabularies; see Q39.
 
   The rest is minor, and it judges option C too heavy (ship A or B).
-- **Round 9, queued after round 8:** Q41 copy, Q42 phone settings sheet, Q43 Undo + re-run dialog, Q44 panel; screenshots for the user. Then review 5.
+- Round 9 (`a2cc48a`): Q41 copy, Q42 phone Settings sheet, Q43 Undo toast + re-run dialog, Q44 name and page range in the question panel. Shots: scratchpad shots/round9/final. Waiting on the user to confirm Q42/Q44, then review 5.
 - Round 8 (`316afca`): review 4 majors and minors, status model (Q39b), lowercase editor (Q38), privacy wording (Q29b), Q31b "Your paper" preview. Shots: scratchpad shots/round8/final.
 - **Stop rule:** a review with no blockers and no majors counts as signed off, and its remaining minor items go on the build issues. This stops reviewers from finding fresh nitpicks forever.
 - Review texts: `prototype-reviews/review-roundN.md` on this branch. Each file is the review **of** round N. Backup of the uncommitted GLOSSARY.md edit: `prototype-reviews/glossary-for-master.patch`. Apply it on master with `git apply` if the working-tree copy is lost.
