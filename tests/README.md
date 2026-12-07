@@ -70,6 +70,12 @@ Vitest unit and integration tests, in Node. One subfolder per `src` area, plus s
 | `privacy/noLeaks.test.ts` | No network APIs or third-party tags in `src` or entry pages; localStorage only in `browserLibrary.ts`, only two keys. |
 | `privacy/privacyNote.test.ts` | The privacy line says PDFs are never sent; no claims Margin can't back up. |
 
+## eslint-rules
+
+| File | Checks |
+| --- | --- |
+| `eslint-rules/sentenceCase.test.ts` | Sentence-case copy rule: flagged terms, allowed sentence starts, label text and placeholders, in TS and Svelte. |
+
 ## docs
 
 | File | Checks |
@@ -92,6 +98,7 @@ Vitest unit and integration tests, in Node. One subfolder per `src` area, plus s
 | `support/pdfImages.ts` | `countImagesPerPage`. |
 | `support/ruleSets.ts` | `questionNRuleSet`, `defaultOptions`. |
 | `support/css.ts` | Stylesheet scanning, CSS rules with their at-rules, root tokens, contrast. |
+| `support/ruleTester.ts` | ESLint `RuleTester` wired to Vitest; `svelte(code)` for Svelte cases. |
 | `support/readmes.ts` | `readmeProblems`: the folder README check. |
 
 ## Connects

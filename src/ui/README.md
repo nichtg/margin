@@ -25,7 +25,7 @@ Svelte 5 components and styles for the landing page and the tool.
 ## Connects
 
 - State from `../workspace/` (`$workspace`, `$menu`); builds through `../worker/`.
-- Imports engine types, and PDF-free engine files by path; never `../engine` index (bundle size).
+- Imports engine types, and PDF-free engine files by path; never `../engine` index (bundle size; lint enforces it).
 
 ## Why and gotchas
 

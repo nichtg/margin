@@ -26,6 +26,5 @@ Rule Sets: the starters, the student's library, validation, and Share Link / Rul
 - New editor section that can hold invalid input → add its check in `validate.ts`.
 - Advanced pattern compiled with the engine's flags (`u`), less `g`; error text keeps the browser's reason without its prefix.
 - Manual Ignore Zones must leave `MIN_CONTENT_FRACTION` of the page for Questions.
-- Validation messages still capitalise glossary terms ("Give the Rule Set a name."); user-facing copy should be sentence case.
 - File names: characters file systems refuse become `-`; trailing dots dropped.
 - `validate.ts` lists every Working Space amount in a record, so adding one to the type fails to compile until it is validated.
