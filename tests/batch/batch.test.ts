@@ -11,16 +11,16 @@ describe('checkBatchSize', () => {
     expect(checkBatchSize(files(100))).toBeNull();
   });
 
-  it('refuses more than 100 files and asks the student to split the Batch', () => {
-    expect(checkBatchSize(files(101))).toMatch(/101 files.*split/i);
+  it('refuses more than 100 files and asks for smaller batches', () => {
+    expect(checkBatchSize(files(101))).toMatch(/101 files.*smaller batches/i);
   });
 
   it('accepts exactly 500 MB in total', () => {
     expect(checkBatchSize(files(5, 100 * MB))).toBeNull();
   });
 
-  it('refuses more than 500 MB in total and asks the student to split the Batch', () => {
-    expect(checkBatchSize([...files(5, 100 * MB), { name: 'x.pdf', size: 1 }])).toMatch(/500 MB.*split/i);
+  it('refuses more than 500 MB in total and asks for smaller batches', () => {
+    expect(checkBatchSize([...files(5, 100 * MB), { name: 'x.pdf', size: 1 }])).toMatch(/501 MB.*500 MB.*smaller batches/i);
   });
 });
 
@@ -37,6 +37,7 @@ describe('runBatch', () => {
       frontMatter: null,
       endMarker: null,
       questions: [],
+      detected: [],
       rejectedCandidates: [],
       warnings: [],
     },
@@ -70,6 +71,26 @@ describe('runBatch', () => {
     ]);
     expect(items.map((i) => i.name)).toEqual(['a.pdf', 'b.pdf', 'c.pdf']);
     expect(items.map((i) => new TextDecoder().decode(i.worksheetPdf!))).toEqual(['a.pdf', 'b.pdf', 'c.pdf']);
+  });
+
+  it('stops before the next Source PDF once the Batch is cancelled, and reports nothing after that', async () => {
+    const abort = new AbortController();
+    const built: string[] = [];
+    const reported: string[] = [];
+    const build = async (bytes: Uint8Array) => {
+      const name = new TextDecoder().decode(bytes);
+      built.push(name);
+      if (name === 'b.pdf') abort.abort();
+      return okResult(bytes);
+    };
+
+    await runBatch([source('a.pdf'), source('b.pdf'), source('c.pdf')], build, {
+      signal: abort.signal,
+      onItem: (item) => reported.push(item.name),
+    });
+
+    expect(built).toEqual(['a.pdf', 'b.pdf']);
+    expect(reported).toEqual(['a.pdf']);
   });
 
   it('carries on with the rest of the Batch when one file fails to build', async () => {

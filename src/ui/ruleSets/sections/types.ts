@@ -1,11 +1,18 @@
-import type { RuleSet } from '../../../engine';
+import type { Plan, RuleSet } from '../../../engine';
 import type { RuleSetError } from '../../../ruleSets/validate';
 
-// Props every Rule Set editor section receives. A section edits `ruleSet` in
-// place (it is the editor's draft) and shows the `errors` for its fields.
+// The preview's latest run: its Plan (null before the first) and its page heights in points.
+export interface SampleRun {
+  plan: Plan | null;
+  heights: number[];
+}
+
+// Props every Rule Set section receives. A section edits `ruleSet` in place
+// (it is Rule Set mode's draft) and shows the `errors` for its fields.
 export interface SectionProps {
   ruleSet: RuleSet;
   errors: RuleSetError[];
+  sample: SampleRun;
 }
 
 // The message for a field, if it has an error.

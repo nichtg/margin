@@ -33,7 +33,7 @@ describe('Rule Set validation', () => {
     const errors = validateRuleSet(ruleSet((r) => ((r.defaults as { workingSpace: string }).workingSpace = 'double')));
 
     expect(errors.map((p) => p.field)).toEqual(['defaults.workingSpace']);
-    expect(errors[0].message).toMatch(/Working Space/);
+    expect(errors[0].message).toMatch(/working space amount/);
     for (const amount of ['quarter', 'half', 'full', 'page'] as const) {
       expect(validateRuleSet(ruleSet((r) => (r.defaults.workingSpace = amount)))).toEqual([]);
     }
@@ -41,10 +41,10 @@ describe('Rule Set validation', () => {
 
   it('needs a name that no other Rule Set uses', () => {
     expect(validateRuleSet(ruleSet((r) => (r.name = '  ')))).toEqual([
-      { field: 'name', message: 'Give the Rule Set a name.' },
+      { field: 'name', message: 'Give the rule set a name.' },
     ]);
     expect(validateRuleSet(ruleSet((r) => (r.name = 'Question N ')), { takenNames: ['Question N'] })).toEqual([
-      { field: 'name', message: 'Another Rule Set is already called "Question N".' },
+      { field: 'name', message: 'Another rule set is already called "Question N".' },
     ]);
   });
 
@@ -66,14 +66,14 @@ describe('Rule Set validation', () => {
     expect(errors).toEqual([
       {
         field: 'subPartStyles',
-        message: 'Margin does not know the Sub-part styles "A.", "[1]". Pick from (a), a., a), (i), i. or 1. instead.',
+        message: 'Margin does not know the sub-part styles "A.", "[1]". Pick from (a), a., a), (i), i. or 1. instead.',
       },
     ]);
   });
 
   it('needs the typed text of a Manual End Marker', () => {
     expect(validateRuleSet(ruleSet((r) => (r.endMarker = { mode: 'manual', text: ' -- ' })))).toEqual([
-      { field: 'endMarker.text', message: 'Type the words that mark the end of the last Question, such as "END OF PAPER".' },
+      { field: 'endMarker.text', message: 'Type the words that mark the end of the last question, such as "END OF PAPER".' },
     ]);
     expect(validateRuleSet(ruleSet((r) => (r.endMarker = { mode: 'manual', text: 'End of tutorial' })))).toEqual([]);
   });

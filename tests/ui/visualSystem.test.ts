@@ -1,0 +1,116 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { allStylesheets, componentStylesheets, contrast, cssRules, root, rootTokens, withoutComments } from '../support/css';
+
+const tokens = rootTokens();
+
+function colour(name: string): string {
+  const value = tokens.get(name);
+  expect(value, `${name} is a #rrggbb colour token`).toMatch(/^#[0-9a-f]{6}$/i);
+  return value!;
+}
+
+const surfaces = ['--bg', '--surface', '--raised', '--sunken', '--paper'];
+
+function pairs(foregrounds: string[], backgrounds: string[]): [string, string][] {
+  return foregrounds.flatMap((fg) => backgrounds.map((bg): [string, string] => [fg, bg]));
+}
+
+describe('colour tokens meet WCAG 2.2 AA contrast', () => {
+  it.each([
+    ...pairs(['--ink', '--ink-2', '--muted', '--danger', '--warn-ink', '--ok'], surfaces),
+    ['--accent-ink', '--accent'],
+    ['--accent-ink', '--accent-hover'],
+    ['--danger', '--danger-soft'],
+    ['--warn-ink', '--warn-soft'],
+    ['--ink', '--highlight'],
+  ])('text in %s on %s reaches 4.5:1', (fg, bg) => {
+    expect(contrast(colour(fg), colour(bg))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(pairs(['--control', '--accent', '--ok', '--warn', '--danger'], surfaces))(
+    'control boundary or status mark in %s on %s reaches 3:1',
+    (fg, bg) => {
+      expect(contrast(colour(fg), colour(bg))).toBeGreaterThanOrEqual(3);
+    },
+  );
+});
+
+describe('design tokens', () => {
+  it('space everything on an 8px scale', () => {
+    const spacing = [...tokens].filter(([name]) => name.startsWith('--space-'));
+    expect(spacing.length).toBeGreaterThanOrEqual(6);
+    for (const [name, value] of spacing) {
+      const step = name.slice('--space-'.length);
+      expect(value, name).toBe(step === 'half' ? '4px' : `${Number(step) * 8}px`);
+    }
+  });
+
+  it.each([
+    ['radii', /^--radius/],
+    ['elevation', /^--e\d$/],
+    ['motion durations', /^--(fast|base|slow)$/],
+    ['motion easings', /^--ease-/],
+    ['fonts', /^--font-/],
+  ])('include %s', (_kind, pattern) => {
+    expect([...tokens.keys()].filter((name) => pattern.test(name)).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('use only system fonts', () => {
+    for (const font of ['--font-ui', '--font-display']) expect(tokens.get(font)).toMatch(/(sans-)?serif$/);
+    for (const { path, css } of allStylesheets()) {
+      expect(css, path).not.toMatch(/@font-face|@import/);
+    }
+  });
+});
+
+// Hex, rgb()/hsl() and named colour values; transparent and currentColor are allowed.
+const hardCodedColour =
+  /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|:\s*[^;]*\b(white|black|red|green|blue|gr[ae]y|orange|yellow|purple|pink|brown)\b/i;
+
+describe('components', () => {
+  it.each(componentStylesheets().map((s) => [s.path, s]))('%s takes every colour from a token', (_path, sheet) => {
+    const lines = withoutComments(sheet.css).split('\n');
+    expect(lines.filter((line) => hardCodedColour.test(line)).map((l) => l.trim())).toEqual([]);
+  });
+});
+
+describe('interaction styles', () => {
+  const rules = allStylesheets().flatMap(cssRules);
+
+  it('apply hover styles only on devices that can hover', () => {
+    const unguarded = rules.filter(
+      (r) => r.selector.includes(':hover') && !r.atRules.some((a) => /\(hover:\s*hover\)/.test(a)),
+    );
+    expect(unguarded.map((r) => `${r.path}: ${r.selector}`)).toEqual([]);
+  });
+
+  it('give every control a visible focus ring', () => {
+    const global = rules.find((r) => r.path === 'src/ui/app.css' && r.selector === ':focus-visible');
+    expect(global?.body).toMatch(/outline:\s*2px solid var\(--accent\)/);
+    const removed = rules.filter((r) => /outline:\s*(none|0)\b/.test(r.body));
+    expect(removed.map((r) => `${r.path}: ${r.selector}`)).toEqual([]);
+  });
+
+  it('turn off non-essential motion when the student prefers reduced motion', () => {
+    const reduced = rules.filter((r) => r.atRules.some((a) => /prefers-reduced-motion:\s*reduce/.test(a)));
+    const everything = reduced.find((r) => r.selector.startsWith('*'));
+    expect(everything?.body).toMatch(/transition-duration:\s*1ms !important/);
+    expect(everything?.body).toMatch(/animation-iteration-count:\s*1 !important/);
+  });
+});
+
+describe('dependencies', () => {
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const names = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
+
+  it('include Bits UI for headless components', () => {
+    expect(Object.keys(pkg.dependencies)).toContain('bits-ui');
+  });
+
+  it('include no Tailwind, animation library or webfont package', () => {
+    const banned = /tailwind|^motion$|framer-motion|gsap|animejs|^animate|lottie|@fontsource|webfont/;
+    expect(names.filter((n) => banned.test(n))).toEqual([]);
+  });
+});

@@ -1,5 +1,7 @@
 node_modules/
 dist/
+test-results/
+playwright-report/
 *.local
 .DS_Store
 # Never commit real papers. Test fixtures are generated in memory.

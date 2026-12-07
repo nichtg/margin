@@ -1,0 +1,342 @@
+import { describe, expect, it } from 'vitest';
+import type { Plan, RuleSet } from '../../src/engine';
+import { encodeShareLink, fromFile, toFile } from '../../src/ruleSets/codec';
+import { RuleSetLibrary, type KeyValueStore } from '../../src/ruleSets/library';
+import { starterRuleSets } from '../../src/ruleSets/starters';
+import { RuleSetMenu, Workspace, type ImportDialog, type RuleSetMenuState, type SavedFile, type WorkspaceState } from '../../src/workspace';
+
+// Stands in for browser local storage; shared between "visits".
+function memoryStore(): KeyValueStore & { data: Map<string, string> } {
+  const data = new Map<string, string>();
+  return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v) };
+}
+
+const paper = (name: string) => ({ name, size: 10, arrayBuffer: async () => new TextEncoder().encode(name).buffer as ArrayBuffer });
+
+const emptyPlan: Plan = {
+  status: 'ok',
+  pageCount: 1,
+  ignoreZones: { mode: 'auto', zones: [] },
+  frontMatter: null,
+  endMarker: null,
+  questions: [],
+  detected: [],
+  rejectedCandidates: [],
+  warnings: [],
+};
+
+const settle = async () => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+};
+
+// A menu wired to a real workspace whose builds finish at once, the way the app wires them.
+function menuWith(store = memoryStore(), options: { clipboardFails?: boolean } = {}) {
+  const library = new RuleSetLibrary(store);
+  const copied: string[] = [];
+  const saved: SavedFile[] = [];
+  const built: string[] = [];
+  const menu = new RuleSetMenu({
+    library,
+    store,
+    copyText: async (text) => {
+      if (options.clipboardFails) throw new Error('denied');
+      copied.push(text);
+    },
+    save: (file) => saved.push(file),
+    shareBase: 'https://margin.example/app',
+  });
+  const workspace = new Workspace({
+    build: async (bytes, request) => {
+      built.push(`${new TextDecoder().decode(bytes)} with ${request.ruleSet.name}`);
+      return { plan: emptyPlan, worksheetPdf: new Uint8Array([1]) };
+    },
+    save: () => {},
+    ruleSet: menu.state.current!.ruleSet,
+    options: { workingSpace: 'half', workingSpaceStyle: 'blank', keepFrontMatter: true },
+  });
+  menu.connect(workspace);
+  let state!: RuleSetMenuState;
+  menu.subscribe((s) => (state = s));
+  let ws!: WorkspaceState;
+  workspace.subscribe((s) => (ws = s));
+  // The import dialog, failing the test when another dialog (or none) is open.
+  const importing = () => {
+    expect(state.dialog?.kind).toBe('import');
+    return state.dialog as ImportDialog;
+  };
+  return { menu, workspace, library, store, copied, saved, built, importing, current: () => state, ws: () => ws };
+}
+
+const named = (name: string): RuleSet => ({ ...structuredClone(starterRuleSets[0]), name, description: undefined });
+
+describe('Rule set menu: choosing', () => {
+  it('lists the student’s rule sets and the starters, starting on the first starter', () => {
+    const store = memoryStore();
+    new RuleSetLibrary(store).import(named('CS2040 Tutorials'));
+    const { current } = menuWith(store);
+
+    expect(current().own.map((e) => e.ruleSet.name)).toEqual(['CS2040 Tutorials']);
+    expect(current().starters.map((e) => e.ruleSet.name)).toEqual(['Question N', 'QN', 'N.']);
+    expect(current().current?.ruleSet.name).toBe('Question N');
+  });
+
+  it('chooses a rule set for the workspace and remembers it for the next visit', () => {
+    const store = memoryStore();
+    const first = menuWith(store);
+    const qn = first.current().starters[1];
+
+    first.menu.choose(qn.id);
+
+    expect(first.ws().ruleSet.name).toBe('QN');
+    expect(first.current().current?.id).toBe(qn.id);
+    expect(menuWith(store).current().current?.ruleSet.name).toBe('QN');
+  });
+
+  it('falls back to the first starter when the remembered rule set is gone', () => {
+    const store = memoryStore();
+    store.setItem('margin.lastRuleSet', 'deleted-id');
+
+    expect(menuWith(store).current().current?.ruleSet.name).toBe('Question N');
+  });
+
+  it('re-runs the batch when another rule set is chosen', async () => {
+    const { menu, workspace, current, built } = menuWith();
+    await workspace.add([paper('a.pdf')]);
+
+    menu.choose(current().starters[1].id);
+    await settle();
+
+    expect(built).toEqual(['a.pdf with Question N', 'a.pdf with QN']);
+  });
+
+  it('keeps the old choice until a re-run that discards edits is confirmed', async () => {
+    const { menu, workspace, current, ws } = menuWith();
+    await workspace.add([paper('a.pdf')]);
+    await workspace.applyEdits(0, { questions: { d1: { discarded: true } } });
+    const qn = current().starters[1];
+
+    menu.choose(qn.id);
+    expect(ws().rerun?.ruleSet.name).toBe('QN');
+    expect(current().current?.ruleSet.name).toBe('Question N');
+
+    void workspace.confirmRerun();
+    expect(current().current?.id).toBe(qn.id);
+  });
+});
+
+describe('Rule set menu: the import dialog', () => {
+  it('opens a Share Link’s rule set in the import dialog, and Save my copy saves and chooses it', async () => {
+    const { menu, current, ws, library, importing } = menuWith();
+
+    menu.receive({ status: 'shared', ruleSet: named('CS2040 Tutorials') });
+    expect(current().dialog).toMatchObject({ kind: 'import', shared: true, clash: null });
+    expect(importing().incoming?.name).toBe('CS2040 Tutorials');
+
+    menu.saveImport();
+
+    expect(current().dialog).toBeNull();
+    expect(library.findByName('CS2040 Tutorials')?.readOnly).toBe(false);
+    expect(ws().ruleSet.name).toBe('CS2040 Tutorials');
+    expect(current().current?.ruleSet.name).toBe('CS2040 Tutorials');
+  });
+
+  it('Cancel saves nothing', () => {
+    const { menu, current } = menuWith();
+    menu.receive({ status: 'shared', ruleSet: named('CS2040 Tutorials') });
+
+    menu.closeDialog();
+
+    expect(current().dialog).toBeNull();
+    expect(current().own).toEqual([]);
+  });
+
+  it('on a name clash offers Keep both, which saves it under a new name', () => {
+    const store = memoryStore();
+    new RuleSetLibrary(store).import(named('CS2040 Tutorials'));
+    const { menu, current } = menuWith(store);
+    menu.receive({ status: 'shared', ruleSet: named('CS2040 Tutorials') });
+
+    expect(current().dialog).toMatchObject({ clash: { name: 'CS2040 Tutorials', keepBothName: 'CS2040 Tutorials (2)', canReplace: true } });
+    menu.saveImport('keep-both');
+
+    expect(current().own.map((e) => e.ruleSet.name)).toEqual(['CS2040 Tutorials', 'CS2040 Tutorials (2)']);
+    expect(current().current?.ruleSet.name).toBe('CS2040 Tutorials (2)');
+  });
+
+  it('on a name clash offers Replace mine, which overwrites the student’s rule set', () => {
+    const store = memoryStore();
+    new RuleSetLibrary(store).import(named('CS2040 Tutorials'));
+    const { menu, current } = menuWith(store);
+    const shared = { ...named('CS2040 Tutorials'), subPartStyles: ['(i)' as const] };
+    menu.receive({ status: 'shared', ruleSet: shared });
+
+    menu.saveImport('replace');
+
+    expect(current().own).toHaveLength(1);
+    expect(current().own[0].ruleSet.subPartStyles).toEqual(['(i)']);
+    expect(current().current?.id).toBe(current().own[0].id);
+  });
+
+  it('cannot replace a starter, only keep both', () => {
+    const { menu, current } = menuWith();
+    menu.receive({ status: 'shared', ruleSet: named('QN') });
+
+    expect(current().dialog).toMatchObject({ clash: { name: 'QN', keepBothName: 'QN (2)', canReplace: false } });
+  });
+
+  it('explains a broken Share Link without opening the dialog', () => {
+    const { menu, current } = menuWith();
+
+    menu.receive({ status: 'broken', message: 'This Share Link is broken or incomplete.' });
+
+    expect(current().dialog).toBeNull();
+    expect(current().message).toEqual({ tone: 'error', text: 'This Share Link is broken or incomplete.' });
+  });
+
+  it('Import from the menu reads a pasted Share Link or rule set file', async () => {
+    const { menu, current, importing } = menuWith();
+    menu.openImport();
+    expect(current().dialog).toEqual({ kind: 'import', incoming: null, shared: false, clash: null, error: null });
+
+    await menu.readImport('not a rule set');
+    expect(importing().error).toBeTruthy();
+
+    await menu.readImport(await encodeShareLink(named('From a link'), 'https://margin.example/app'));
+    expect(current().dialog).toMatchObject({ kind: 'import', shared: false, error: null });
+    expect(importing().incoming?.name).toBe('From a link');
+
+    await menu.readImport(toFile(named('From a file')));
+    expect(importing().incoming?.name).toBe('From a file');
+  });
+
+  it('keeps the dialog open with the reason when the rule set can’t be saved', () => {
+    const { menu, current, importing } = menuWith();
+    menu.receive({ status: 'shared', ruleSet: { ...named('Broken'), subPartStyles: [] as never, questionLabel: { ...named('x').questionLabel, words: [''] } } });
+
+    menu.saveImport();
+
+    expect(importing().error).toBeTruthy();
+    expect(current().own).toEqual([]);
+  });
+});
+
+describe('Rule set menu: acting on the current rule set', () => {
+  it('Delete asks in a dialog first, and Cancel keeps the rule set', () => {
+    const store = memoryStore();
+    const mine = new RuleSetLibrary(store).import(named('Mine'));
+    const { menu, current } = menuWith(store);
+    menu.choose(mine.id);
+
+    menu.askDelete();
+    expect(current().dialog).toEqual({ kind: 'delete', name: 'Mine' });
+    menu.closeDialog();
+
+    expect(current().own.map((e) => e.ruleSet.name)).toEqual(['Mine']);
+  });
+
+  it('confirming Delete removes the rule set and goes back to the first starter', () => {
+    const store = memoryStore();
+    const mine = new RuleSetLibrary(store).import(named('Mine'));
+    const { menu, current, ws } = menuWith(store);
+    menu.choose(mine.id);
+
+    menu.askDelete();
+    menu.confirmDelete();
+
+    expect(current().dialog).toBeNull();
+    expect(current().own).toEqual([]);
+    expect(ws().ruleSet.name).toBe('Question N');
+    expect(current().current?.ruleSet.name).toBe('Question N');
+  });
+
+  it('cannot delete a starter', () => {
+    const { menu, current } = menuWith();
+
+    menu.askDelete();
+
+    expect(current().dialog).toBeNull();
+    expect(current().starters).toHaveLength(3);
+  });
+
+  it('Duplicate opens a copy in the editor, and chooses it once saved there', () => {
+    const { menu, current, ws } = menuWith();
+
+    menu.duplicate();
+    const [copy] = current().own;
+    expect(copy.ruleSet.name).toBe('Question N (copy)');
+    expect(current().editing).toEqual({ id: copy.id, fresh: true });
+    expect(ws().ruleSet.name).toBe('Question N');
+    menu.editorClosed(true);
+
+    expect(current().current?.id).toBe(copy.id);
+    expect(ws().ruleSet.name).toBe('Question N (copy)');
+  });
+
+  it('New makes a rule set and opens it; cancelling the editor leaves nothing behind', () => {
+    const { menu, current } = menuWith();
+
+    menu.create();
+    expect(current().own.map((e) => e.ruleSet.name)).toEqual(['New rule set']);
+    menu.editorClosed(false);
+
+    expect(current().editing).toBeNull();
+    expect(current().own).toEqual([]);
+    expect(current().current?.ruleSet.name).toBe('Question N');
+  });
+
+  it('saving an edit to the current rule set re-runs the batch with it', async () => {
+    const store = memoryStore();
+    const mine = new RuleSetLibrary(store).import(named('Mine'));
+    const { menu, workspace, current, library, built } = menuWith(store);
+    menu.choose(mine.id);
+    await workspace.add([paper('a.pdf')]);
+
+    menu.edit();
+    expect(current().editing).toEqual({ id: mine.id, fresh: false });
+    library.save(mine.id, named('Mine, edited'));
+    menu.editorClosed(true);
+    await settle();
+
+    expect(current().editing).toBeNull();
+    expect(current().current?.ruleSet.name).toBe('Mine, edited');
+    expect(built).toEqual(['a.pdf with Mine', 'a.pdf with Mine, edited']);
+  });
+
+  it('cannot edit a starter', () => {
+    const { menu, current } = menuWith();
+
+    menu.edit();
+
+    expect(current().editing).toBeNull();
+  });
+
+  it('copies a Share Link to the clipboard and says so', async () => {
+    const { menu, current, copied } = menuWith();
+
+    await menu.copyShareLink();
+
+    expect(copied).toHaveLength(1);
+    expect(copied[0]).toMatch(/^https:\/\/margin\.example\/app#rule-set=1/);
+    expect(current().message).toEqual({ tone: 'ok', text: 'Share link copied. Anyone who opens it gets their own copy of this rule set.' });
+  });
+
+  it('says plainly when the clipboard refuses the Share Link', async () => {
+    const { menu, current } = menuWith(memoryStore(), { clipboardFails: true });
+
+    await menu.copyShareLink();
+
+    expect(current().message?.tone).toBe('error');
+    expect(current().message?.text).toMatch(/Couldn’t copy the share link/);
+  });
+
+  it('saves the current rule set as a rule set file', () => {
+    const { menu, saved } = menuWith();
+
+    menu.saveToFile();
+
+    expect(saved).toHaveLength(1);
+    expect(saved[0].type).toBe('application/json');
+    expect(saved[0].name).toMatch(/\.margin\.json$/);
+    expect(fromFile(new TextDecoder().decode(saved[0].bytes)).name).toBe('Question N');
+  });
+});

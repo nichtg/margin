@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import type { RuleSet } from '../../src/engine';
+import { starterRuleSets } from '../../src/ruleSets/starters';
+import { sectionFor, sectionSummary } from '../../src/ui/ruleSets/summaries';
+
+const questionN = starterRuleSets[0];
+const edited = (change: (r: RuleSet) => void): RuleSet => {
+  const copy = structuredClone(questionN);
+  change(copy);
+  return copy;
+};
+
+describe('Rule set section summaries', () => {
+  it('sum up the Question N starter in one line per closed section', () => {
+    expect(sectionSummary('name', questionN)).toBe('Question N');
+    expect(sectionSummary('labels', questionN)).toBe('Question 3 · start of a line');
+    expect(sectionSummary('parts', questionN)).toBe('(a) a. · split');
+    expect(sectionSummary('defaults', questionN)).toBe('½ page · cover page kept');
+    expect(sectionSummary('zones', questionN)).toBe('Found automatically');
+    expect(sectionSummary('end', questionN)).toBe('Found automatically');
+  });
+
+  it('show an example label in the rule set’s own style', () => {
+    const bare = starterRuleSets[2];
+    expect(sectionSummary('labels', bare)).toBe('3. · start of a line');
+    expect(sectionSummary('labels', edited((r) => ((r.questionLabel.numberStyle = '(1)'), (r.questionLabel.startOfLineOnly = false))))).toBe(
+      'Question (3) · anywhere',
+    );
+    expect(sectionSummary('labels', edited((r) => (r.questionLabel.trailingPunctuation = [':'])))).toBe('Question 3: · start of a line');
+    expect(sectionSummary('labels', edited((r) => (r.questionLabel.numberStyle = 'roman')))).toBe('Question iii · start of a line');
+    expect(sectionSummary('labels', edited((r) => (r.questionLabel.advancedPattern = 'Q(\\d+)')))).toBe('Advanced pattern');
+  });
+
+  it('say how sub-parts are found and whether they get their own working space', () => {
+    expect(sectionSummary('parts', edited((r) => (r.splitPolicy = { structured: false, mcq: false })))).toBe('(a) a. · kept whole');
+    expect(sectionSummary('parts', edited((r) => (r.subPartStyles = [])))).toBe('None');
+  });
+
+  it('give manual zones, a typed end marker and other defaults', () => {
+    const manual = edited((r) => {
+      r.ignoreZones = { mode: 'manual', top: 0.09, bottom: 0.075 };
+      r.endMarker = { mode: 'manual', text: 'End of paper' };
+      r.defaults = { workingSpace: 'page', keepFrontMatter: false };
+    });
+    expect(sectionSummary('zones', manual)).toBe('Top 9% · bottom 7.5%');
+    expect(sectionSummary('end', manual)).toBe('“End of paper”');
+    expect(sectionSummary('defaults', manual)).toBe('Own page · no cover page');
+    expect(sectionSummary('end', edited((r) => (r.endMarker = { mode: 'none' })))).toBe('None');
+    expect(sectionSummary('name', edited((r) => (r.name = '  ')))).toBe('No name yet');
+  });
+
+  it('find the section that holds a field with an error', () => {
+    expect(sectionFor('name')).toBe('name');
+    expect(sectionFor('questionLabel.advancedPattern')).toBe('labels');
+    expect(sectionFor('subPartStyles')).toBe('parts');
+    expect(sectionFor('defaults.workingSpace')).toBe('defaults');
+    expect(sectionFor('ignoreZones')).toBe('zones');
+    expect(sectionFor('endMarker.text')).toBe('end');
+  });
+});

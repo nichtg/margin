@@ -24,6 +24,7 @@ describe('files with issues', () => {
 
     expect(plan.status).toBe('invalid');
     expect(plan.message).toMatch(/password/i);
+    expect(plan.invalidReason).toBe('password');
     expect(worksheetPdf).toBeNull();
   });
 
@@ -41,6 +42,7 @@ describe('files with issues', () => {
 
     expect(plan.status).toBe('invalid');
     expect(plan.message).toMatch(/isn.t a PDF/i);
+    expect(plan.invalidReason).toBe('not-pdf');
     expect(worksheetPdf).toBeNull();
   });
 
@@ -49,6 +51,7 @@ describe('files with issues', () => {
 
     expect(plan.status).toBe('invalid');
     expect(plan.message).toMatch(/damaged/i);
+    expect(plan.invalidReason).toBe('damaged');
     expect(worksheetPdf).toBeNull();
   });
 
@@ -60,6 +63,7 @@ describe('files with issues', () => {
 
     expect(plan.status).toBe('invalid');
     expect(plan.message).toMatch(/damaged/i);
+    expect(plan.invalidReason).toBe('damaged');
     expect(worksheetPdf).toBeNull();
   });
 
@@ -101,7 +105,7 @@ describe('files with issues', () => {
     const { plan, worksheetPdf } = await build(notes);
 
     expect(plan.status).toBe('no-questions');
-    expect(plan.message).toBe('No Questions found — check your Rule Set');
+    expect(plan.message).toBe('No questions found — check your rule set');
     expect(worksheetPdf).toBeNull();
   });
 
@@ -121,7 +125,7 @@ describe('files with issues', () => {
 
       expect(plan.status).toBe('ok');
       expect(plan.warnings).toEqual([
-        { kind: 'two-column', pages: [2], message: 'This file may be laid out in two columns (page 2), so its Worksheet may be wrong.' },
+        { kind: 'two-column', pages: [2], message: 'This file may be laid out in two columns (page 2), so its worksheet may be wrong.' },
       ]);
       expect(worksheetPdf).not.toBeNull();
     });

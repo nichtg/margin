@@ -9,14 +9,20 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint ."
+    "test:e2e": "playwright test",
+    "lint": "eslint .",
+    "landing:paper": "vitest run tests/ui/landingPaper.test.ts --update",
+    "sample:paper": "vitest run tests/ui/samplePaper.test.ts --update"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",
+    "bits-ui": "^2.22.0",
     "jszip": "^3.10.2",
     "pdfjs-dist": "^6.5.438"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@tsconfig/svelte": "^5.0.9",
     "@types/node": "^26.6.11",

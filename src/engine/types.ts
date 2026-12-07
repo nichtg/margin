@@ -1,5 +1,9 @@
 // Public types of the Engine seam, shared with the worker and UI.
 
+import type { InvalidReason } from './fileMessages';
+
+export type { InvalidReason };
+
 export type NumberStyle = '1' | '1.' | '1)' | '(1)' | 'roman';
 export type WorkingSpaceAmount = 'page' | 'quarter' | 'half' | 'full';
 export type WorkingSpaceStyle = 'blank' | 'lined' | 'grid';
@@ -35,10 +39,56 @@ export interface WorksheetOptions {
 // A Question number: an integer with an optional letter suffix ("7", "7A").
 export type QuestionNumber = string;
 
-// The student's Review decisions, keyed by Question number.
-export interface ReviewOverrides {
-  splitFlips?: QuestionNumber[];
-  discarded?: QuestionNumber[];
+// Names one Question for as long as its Plan lasts, whatever its number or place.
+// Detection numbers its Questions "d1", "d2"… in order; an edit that adds a Question brings its own id.
+export type QuestionId = string;
+
+// A point in the Source PDF: a 1-based page and a distance from its top, in points.
+export interface PagePosition {
+  page: number;
+  top: number;
+}
+
+// What the student changed about one Question in the editor; a field left out keeps what Margin found.
+export interface QuestionEdit {
+  // Whether Working Space goes at each boundary between Sub-parts, in place of the Split Policy's choice.
+  // Keyed by the index of the Sub-part after the boundary (1 is between the first and second); a boundary left out keeps it.
+  subPartSplits?: Record<number, boolean>;
+  // Not a Question after all: its content joins the Question before it, or the Front Matter.
+  discarded?: boolean;
+  // Where the Question starts or ends instead; either may be on another page.
+  start?: PagePosition;
+  end?: PagePosition;
+}
+
+// A Question the student added in the editor, holding the content from `start` up to `end`.
+// An added Question's number and label text.
+export interface QuestionName {
+  number: QuestionNumber;
+  labelText: string;
+}
+
+export interface AddedQuestion {
+  // Chosen by the caller, never of the form detection uses ("d1", "d2"…).
+  id: QuestionId;
+  // Left out only on a Question marked by hand that the student hasn't named: it is numbered in page order.
+  name?: QuestionName;
+  start: PagePosition;
+  end: PagePosition;
+  // The Question it was cut from, if any: it takes that Question's kind and Sub-parts in its range.
+  from?: QuestionId;
+  // Marked by the student on a paper where Margin found no Questions, so it can be renamed.
+  byHand?: boolean;
+  // Where each Sub-part after the first starts, marked by hand; the first starts with the Question.
+  parts?: PagePosition[];
+}
+
+// The student's changes in the editor, made against the Plan, never against the Source PDF.
+// Every build applies them afresh to the detected Questions, so dropping an edit undoes it.
+export interface EditorEdits {
+  questions?: Record<QuestionId, QuestionEdit>;
+  // Questions the student added, such as the second half of a split, in the order they were added.
+  added?: AddedQuestion[];
 }
 
 export type PlanStatus = 'ok' | 'unreadable' | 'no-questions' | 'invalid';
@@ -61,12 +111,15 @@ export interface PlannedSubPart {
   // Where the marker's line sits: 1-based page and its top, in points.
   page: number;
   top: number;
-  // Content when split; the first Sub-part also holds the stem, the last runs to the Question's end.
+  // The Sub-part's content; the first also holds the stem, the last runs to the Question's end.
   regions: Region[];
+  // Whether Working Space comes before this Sub-part, so it starts a piece of its own; always false for the first.
+  split: boolean;
 }
 
 // A Question Margin found, and where its content sits in the Source PDF.
 export interface PlannedQuestion {
+  id: QuestionId;
   number: QuestionNumber;
   // The label as it appears in the Source PDF, e.g. "Question 3".
   labelText: string;
@@ -75,10 +128,10 @@ export interface PlannedQuestion {
   kind: QuestionKind;
   // Empty for a plain Question.
   subParts: PlannedSubPart[];
-  // Whether each Sub-part gets its own Working Space; always false for a plain Question.
-  split: boolean;
-  // Discarded in Review: its content joins the Question before it, or the Front Matter.
+  // Discarded in the editor: its content joins the Question before it, or the Front Matter.
   discarded: boolean;
+  // Marked by the student by hand, so it can be renamed.
+  byHand?: boolean;
 }
 
 export type RejectedReason = 'out-of-sequence' | 'not-at-line-start' | 'in-ignore-zone';
@@ -136,12 +189,14 @@ export interface PlanWarning {
   message: string;
 }
 
-// What laying out a Worksheet needs from the Source PDF, kept so Review can rebuild without reading it again.
+// What laying out a Worksheet needs from the Source PDF, kept so the editor can rebuild without reading it again.
 export interface PlanLayout {
   // Worksheet page size in points: the size of the Source PDF's first page.
   pageSize: [number, number];
   // Printed extents on each Source PDF page (index = page - 1), so tall Regions split between lines.
   printed: { top: number; bottom: number }[][];
+  // Each page's content band, between its Ignore Zones (index = page - 1), so moved boundaries can cut it again.
+  bands: { top: number; bottom: number }[];
 }
 
 // Plain, serialisable description of what Margin found and decided.
@@ -149,16 +204,20 @@ export interface Plan {
   status: PlanStatus;
   // Human-readable reason when status is not "ok".
   message?: string;
+  // Why the file can't be opened, when status is "invalid".
+  invalidReason?: InvalidReason;
   pageCount: number;
   ignoreZones: IgnoreZones;
   // Null when the first Question starts at the top of the document.
   frontMatter: FrontMatter | null;
   endMarker: EndMarkerMatch | null;
-  // Accepted Questions, in order.
+  // The Questions in order, after the student's edits.
   questions: PlannedQuestion[];
+  // The Questions as detection found them, before any edit; a rebuild applies the edits to these.
+  detected: PlannedQuestion[];
   rejectedCandidates: RejectedCandidate[];
   warnings: PlanWarning[];
-  // Set when status is "ok".
+  // Set for every paper Margin could open, so Questions can be cut again or marked by hand.
   layout?: PlanLayout;
 }
 
