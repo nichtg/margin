@@ -13,17 +13,26 @@ const labelSummary = ({ questionLabel: label }: RuleSet) => {
   return `${example} · ${label.startOfLineOnly ? 'start of a line' : 'anywhere'}`;
 };
 
-const partsSummary = ({ subPartStyles, splitPolicy: { structured, mcq } }: RuleSet) => {
-  if (subPartStyles.length === 0) return 'None';
-  const split = structured ? 'split' : mcq ? 'split for multiple choice' : 'kept whole';
-  return `${subPartStyles.join(' ')} · ${split}`;
-};
+type Words = { summary: string; detail: string };
 
-const endSummary = ({ endMarker: end }: RuleSet) => {
-  if (end.mode === 'auto') return 'Found automatically';
-  if (end.mode === 'none') return 'None';
-  return end.text.trim() ? `“${end.text.trim()}”` : 'No text yet';
-};
+const splitWords = ({ structured, mcq }: RuleSet['splitPolicy']): Words => ({
+  summary: structured ? 'split' : mcq ? 'split for multiple choice' : 'kept whole',
+  detail: [structured && 'structured questions', mcq && 'multiple-choice questions'].filter(Boolean).join(' and ') || 'never',
+});
+
+const ignoreZonesWords = (zones: RuleSet['ignoreZones']): Words =>
+  zones.mode === 'auto'
+    ? { summary: 'Found automatically', detail: 'automatic' }
+    : { summary: `Top ${percent(zones.top)} · bottom ${percent(zones.bottom)}`, detail: `top ${percent(zones.top)}, bottom ${percent(zones.bottom)} of each page` };
+
+function endMarkerWords(end: RuleSet['endMarker']): Words {
+  if (end.mode === 'auto') return { summary: 'Found automatically', detail: 'automatic' };
+  if (end.mode === 'none') return { summary: 'None', detail: 'none' };
+  return { summary: end.text.trim() ? `“${end.text.trim()}”` : 'No text yet', detail: `"${end.text}"` };
+}
+
+const partsSummary = ({ subPartStyles, splitPolicy }: RuleSet) =>
+  subPartStyles.length === 0 ? 'None' : `${subPartStyles.join(' ')} · ${splitWords(splitPolicy).summary}`;
 
 const SUMMARIES: Record<SectionKey, (ruleSet: RuleSet) => string> = {
   name: (ruleSet) => ruleSet.name.trim() || 'No name yet',
@@ -33,22 +42,16 @@ const SUMMARIES: Record<SectionKey, (ruleSet: RuleSet) => string> = {
     const amount = workingSpaceAmounts.find((a) => a.value === defaults.workingSpace)?.text ?? '';
     return `${amount} · ${defaults.keepFrontMatter ? 'cover page kept' : 'no cover page'}`;
   },
-  zones: ({ ignoreZones: zones }) => (zones.mode === 'auto' ? 'Found automatically' : `Top ${percent(zones.top)} · bottom ${percent(zones.bottom)}`),
-  end: endSummary,
+  zones: ({ ignoreZones }) => ignoreZonesWords(ignoreZones).summary,
+  end: ({ endMarker }) => endMarkerWords(endMarker).summary,
 };
 
 export const sectionSummary = (key: SectionKey, ruleSet: RuleSet): string => SUMMARIES[key](ruleSet);
 
 const quotedList = (items: string[]) => (items.length ? items.map((i) => (i ? `"${i}"` : '(nothing)')).join(', ') : 'none');
 
-const endMarkerDetail = ({ endMarker: end }: RuleSet) => (end.mode === 'auto' ? 'automatic' : end.mode === 'none' ? 'none' : `"${end.text}"`);
-
-const splitDetail = ({ splitPolicy }: RuleSet) =>
-  [splitPolicy.structured && 'structured questions', splitPolicy.mcq && 'multiple-choice questions'].filter(Boolean).join(' and ') || 'never';
-
 export function ruleSetDetails(ruleSet: RuleSet): [string, string][] {
   const label = ruleSet.questionLabel;
-  const zones = ruleSet.ignoreZones;
   return [
     ['Label words', quotedList(label.words)],
     ['Number style', label.numberStyle === 'roman' ? 'Roman numerals' : `"${label.numberStyle}"`],
@@ -57,9 +60,9 @@ export function ruleSetDetails(ruleSet: RuleSet): [string, string][] {
     ['Label position', label.startOfLineOnly ? 'start of a line only' : 'anywhere in a line'],
     ...(label.advancedPattern?.trim() ? [['Advanced pattern', label.advancedPattern] as [string, string]] : []),
     ['Sub-part styles', quotedList(ruleSet.subPartStyles)],
-    ['Ignore zones', zones.mode === 'auto' ? 'automatic' : `top ${percent(zones.top)}, bottom ${percent(zones.bottom)} of each page`],
-    ['End marker', endMarkerDetail(ruleSet)],
-    ['Split into sub-parts', splitDetail(ruleSet)],
+    ['Ignore zones', ignoreZonesWords(ruleSet.ignoreZones).detail],
+    ['End marker', endMarkerWords(ruleSet.endMarker).detail],
+    ['Split into sub-parts', splitWords(ruleSet.splitPolicy).detail],
     ['Working space', ruleSet.defaults.workingSpace],
     ['Front matter', ruleSet.defaults.keepFrontMatter ? 'kept' : 'left out'],
   ];
