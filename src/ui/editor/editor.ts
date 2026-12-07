@@ -107,12 +107,13 @@ export const zoomStep = (zoom: number, direction: 1 | -1) => Math.min(MAX_ZOOM, 
 
 export type Tool = 'select' | 'move' | 'split' | 'mark';
 
-const TYPING_OR_MENU = 'input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"], [role="menu"]';
+const DIALOG = '[role="dialog"], [role="alertdialog"]';
+const TYPING_OR_MENU = `input, textarea, select, [contenteditable], ${DIALOG}, [role="menu"]`;
 
 export function isShortcut(e: KeyboardEvent): boolean {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return false;
   const target = e.target instanceof Element ? e.target : null;
-  return !target?.closest(TYPING_OR_MENU) && !document.querySelector('[role="dialog"], [role="alertdialog"]');
+  return !target?.closest(TYPING_OR_MENU) && !document.querySelector(DIALOG);
 }
 
 export const TOOLS: readonly { tool: Tool; icon: 'pointer' | 'move-v' | 'scissors'; label: string; key: string }[] = [
