@@ -73,7 +73,7 @@
   <main>
     <section class="hero" id="top" aria-labelledby="hero-title">
       <div class="copy">
-        <p class="label rise" style:--i="0">For past-year papers and tutorial sheets</p>
+        <p class="label rise" style:--i="0">For past-year papers and tutorials</p>
         <h1 id="hero-title" class="rise" style:--i="1">Room to think, under <span class="hl">every&nbsp;question.</span></h1>
         <p class="lede rise" style:--i="2">Margin turns past-year papers and tutorials into worksheets with working space under each question.</p>
         <div class="cta rise" style:--i="3">
