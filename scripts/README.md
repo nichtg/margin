@@ -16,7 +16,8 @@ Generators for committed assets. Run by hand when the source changes; never at b
 
 ## Why and gotchas
 
-- Bundle budget guards against pdf-lib or pdf.js reaching the main bundle (~145 kB → 1.2 MB). Raise `BUDGET_KB` only on purpose. `chunkSizeWarningLimit` in `vite.config.ts` sits just above the pdf.js chunk.
+- Bundle budget guards against pdf-lib or pdf.js reaching the main bundle. Raise `BUDGET_KB` only on purpose. `chunkSizeWarningLimit` in `vite.config.ts` sits just above the pdf.js chunk.
+- It measures the entry chunk plus its modulepreloads, in raw bytes, because the entry alone misses the trap: Vite puts shared code in a preloaded chunk. Today: entry 266 kB + preload 189.5 kB = 455.5 kB (about 142 kB gzipped, the spec's "about 145 kB"). With the engine index imported into workspace code: entry 265 kB (unchanged) + preload 1,277.5 kB = 1,542.6 kB (the spec's "1.2 MB" is that preload chunk). The 520 kB budget sits between the two.
 - Synthetic papers only: real papers are copyrighted.
 - `samplePaper.ts` fixes PDF metadata dates, so the same script always writes the same bytes.
 - Sample paper is inlined as base64, not fetched: `fetch` is banned in `src`.
