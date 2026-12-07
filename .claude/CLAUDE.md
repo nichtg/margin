@@ -2,6 +2,8 @@
 
 Margin is a static web app that turns past-year papers and tutorial sheets into Worksheets with Working Space under each Question. All PDF processing happens in the browser (see `docs/adr/0001-process-pdfs-in-the-browser.md`). Domain terms are defined in `docs/GLOSSARY.md`.
 
+Each source and test folder's `README.md` says what lives there and why: read it before changing the folder, and keep it in step (`tests/docs/folderReadmes.test.ts` checks the file lists).
+
 ## Agent skills
 
 ### Issue tracker

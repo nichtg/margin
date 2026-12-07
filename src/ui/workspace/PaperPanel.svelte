@@ -34,7 +34,7 @@
     <QuestionPanel
       {plan}
       question={selected}
-      busy={row.rebuilding}
+      rebuilding={row.rebuilding}
       onsubparts={(subPartSplits) => onedit(selected.id, { subPartSplits })}
       ondiscard={(discarded) => onedit(selected.id, { discarded })}
       onback={() => onselect(null)}

@@ -18,7 +18,7 @@ interface Found extends SubPartMarker {
   // Left edge, or null for a marker on the Question Label's line.
   x: number | null;
   // Position among the Question's lines.
-  order: number;
+  lineIndex: number;
 }
 
 // Lower-case Roman numerals up to 89; the lookahead stops it matching an empty string.
@@ -74,12 +74,12 @@ export function findSubParts(
 function matchStyle(spec: StyleSpec, label: LabelCandidate, lines: TextLine[]): StyleMatch | null {
   const labelAt = lines.indexOf(label.line);
   const found: Found[] = [];
-  lines.forEach((line, order) => {
-    if (order < labelAt) return;
-    const sameLine = order === labelAt;
+  lines.forEach((line, lineIndex) => {
+    if (lineIndex < labelAt) return;
+    const sameLine = lineIndex === labelAt;
     const text = sameLine ? line.text.slice(label.index + label.labelText.length).trimStart() : line.text;
     const m = spec.pattern.exec(text);
-    if (m) found.push({ label: m[0], line, value: spec.value(m[1]), x: sameLine ? null : line.x, order });
+    if (m) found.push({ label: m[0], line, value: spec.value(m[1]), x: sameLine ? null : line.x, lineIndex });
   });
 
   const lineStarts = found.filter((f) => f.x !== null).map((f) => f.x!);
@@ -97,14 +97,14 @@ function matchStyle(spec: StyleSpec, label: LabelCandidate, lines: TextLine[]): 
 // Prefers the style furthest left, then the one whose first marker comes first.
 function isFurtherOut(match: StyleMatch, best: StyleMatch): boolean {
   if (match.x < best.x - LEVEL_TOLERANCE) return true;
-  return Math.abs(match.x - best.x) <= LEVEL_TOLERANCE && match.markers[0].order < best.markers[0].order;
+  return Math.abs(match.x - best.x) <= LEVEL_TOLERANCE && match.markers[0].lineIndex < best.markers[0].lineIndex;
 }
 
 // A Question is multiple-choice when every Sub-part has its own option list.
 function isMultipleChoice(markers: Found[], lines: TextLine[]): boolean {
   return markers.every((m, i) => {
-    const end = markers[i + 1]?.order ?? lines.length;
-    const texts = lines.slice(m.order, end).map((l) => l.text);
+    const end = markers[i + 1]?.lineIndex ?? lines.length;
+    const texts = lines.slice(m.lineIndex, end).map((l) => l.text);
     texts[0] = texts[0].slice(texts[0].indexOf(m.label) + m.label.length).trim();
     return hasOptionList(texts);
   });

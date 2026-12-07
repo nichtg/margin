@@ -8,7 +8,7 @@
     plan: Plan;
     question: PlannedQuestion;
     // True while the worksheet rebuilds; changes wait for it.
-    busy: boolean;
+    rebuilding: boolean;
     // Splits or merges the Sub-parts at the given boundaries, by the index of the Sub-part after each.
     onsubparts: (splits: Record<number, boolean>) => void;
     ondiscard: (discarded: boolean) => void;
@@ -18,7 +18,7 @@
     onrename?: (name: string) => void;
   }
 
-  let { plan, question, busy, onsubparts, ondiscard, onback, onrename }: Props = $props();
+  let { plan, question, rebuilding, onsubparts, ondiscard, onback, onrename }: Props = $props();
 
   const uid = $props.id();
   const warnings = $derived(questionWarnings(plan, question));
@@ -39,7 +39,7 @@
         value={question.labelText}
         aria-label="Question name"
         spellcheck="false"
-        disabled={busy}
+        disabled={rebuilding}
         onchange={(e) => onrename?.(e.currentTarget.value)}
         onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       />
@@ -62,19 +62,19 @@
 {#if question.discarded}
   <div class="group">
     <p class="hint">Not a question: its content joins the question before it.</p>
-    <button type="button" disabled={busy} onclick={() => ondiscard(false)}>Make it a question again</button>
+    <button type="button" disabled={rebuilding} onclick={() => ondiscard(false)}>Make it a question again</button>
   </div>
 {:else}
   <div class="group">
     {#if question.subParts.length}
-      <Switch.Root class="row" aria-labelledby="{uid}-split" checked={allSplit} disabled={busy} onCheckedChange={splitAll}>
+      <Switch.Root class="row" aria-labelledby="{uid}-split" checked={allSplit} disabled={rebuilding} onCheckedChange={splitAll}>
         <span id="{uid}-split">Split at sub-parts</span>
         <span class="f-switch" class:on={allSplit} aria-hidden="true"></span>
       </Switch.Root>
       {#if boundaries.length > 1}
         <div class="boundaries" role="group" aria-labelledby="{uid}-split">
           {#each boundaries as b (b.k)}
-            <Switch.Root class="row" aria-labelledby="{uid}-at-{b.k}" checked={b.split} disabled={busy} onCheckedChange={(split) => onsubparts({ [b.k]: split })}>
+            <Switch.Root class="row" aria-labelledby="{uid}-at-{b.k}" checked={b.split} disabled={rebuilding} onCheckedChange={(split) => onsubparts({ [b.k]: split })}>
               <span id="{uid}-at-{b.k}">Split at {b.label}</span>
               <span class="f-switch" class:on={b.split} aria-hidden="true"></span>
             </Switch.Root>
@@ -88,7 +88,7 @@
     {/if}
   </div>
   <div class="discard">
-    <button type="button" class="tertiary" disabled={busy} onclick={() => ondiscard(true)}><Icon name="trash" size={16} />Not a question</button>
+    <button type="button" class="tertiary" disabled={rebuilding} onclick={() => ondiscard(true)}><Icon name="trash" size={16} />Not a question</button>
   </div>
 {/if}
 

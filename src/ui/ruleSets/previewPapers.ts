@@ -15,7 +15,7 @@ export interface PaperGroup {
 }
 
 // A batch longer than this gets its picker grouped by course.
-const LONG_BATCH = 8;
+const MAX_UNGROUPED_PAPERS = 8;
 const OTHER_PAPERS = 'Other papers';
 // A course code at the start of a file name: "CS2040", "MA1521", "CS2040S".
 const COURSE_CODE = /^[A-Z]{2,4}\d{4}[A-Z]?(?![A-Z0-9])/i;
@@ -34,7 +34,7 @@ export function startPaper(papers: readonly PreviewPaper[], selectedId: number |
 
 // The picker's groups by course code, or null for a short batch that is listed as it is.
 export function paperGroups(papers: readonly PreviewPaper[]): PaperGroup[] | null {
-  if (papers.length <= LONG_BATCH) return null;
+  if (papers.length <= MAX_UNGROUPED_PAPERS) return null;
   const byCourse = new Map<string, PreviewPaper[]>();
   for (const paper of papers) {
     const course = COURSE_CODE.exec(paper.name)?.[0].toUpperCase() ?? OTHER_PAPERS;

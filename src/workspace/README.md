@@ -1,0 +1,31 @@
+# workspace
+
+Tool state, between files dropped and Worksheets downloaded. Plain TypeScript stores: no DOM, no Svelte state. Components render `state` and call operations.
+
+| File | Purpose |
+| --- | --- |
+| `index.ts` | Public exports. |
+| `workspace.ts` | `Workspace`: Batch rows, statuses, groups, selection, settings rebuilds, editor edits, re-run, remove/Undo, download. |
+| `ruleSetMenu.ts` | `RuleSetMenu`: the chip menu's library actions, import and delete dialogs, Rule Set mode entry and exit, last-used id. |
+| `shareLinkArrival.ts` | Forwards Share Links from the landing page; decodes one on arrival and clears it from the address bar. |
+| `words.ts` | Every status and failure word: counts, headings, dots, failure cards and their actions. |
+
+## Connects
+
+- Uses `../batch/` to run builds; build and save functions injected by `../ui/App.svelte` (worker client, download).
+- `ruleSetMenu.connect(workspace)` hands picked Rule Sets to `workspace.pickRuleSet`.
+- Engine imports: types and PDF-free files only (`editorEdits`, `boundaries`, `handMarks`, `fileMessages`).
+
+## Why and gotchas
+
+- Store contract (`subscribe` + `state`): components use `$workspace`. State is an immutable snapshot, rebuilt on each change.
+- `#batchSettings` is replaced, never mutated, on each change. `#builtWith` records the settings and edits object each row was built with; a row is stale when either differs (reference compare). Anything that builds a row must record it, or the stale loop builds it again.
+- One sequential rebuild loop. Edits or settings changed mid-rebuild leave the row stale, so it builds once more with the newest.
+- Re-run with another Rule Set gives every row a **new id**, so in-flight rebuilds can't land on re-run rows. Drops all edits; asks first when there are any.
+- `setOptions` before any drop only sets the first Batch's settings; after, every Worksheet rebuilds.
+- Undo timer lives in the model (`UNDO_MS`); tests fake `setTimeout`, `clearTimeout`, `Date`.
+- Failure reason from typed `InvalidReason`, never by comparing messages.
+- A Worksheet made from hand-marks means Ready, even when detection found nothing.
+- Menu tracks which library entry a Rule Set came from by object identity (`WeakMap`), so the current entry only moves once a re-run really applies.
+- Share Link cleared from the address bar after reading, so a reload doesn't offer it again.
+- Remembering the last-used Rule Set is a nicety: storage that refuses is ignored.

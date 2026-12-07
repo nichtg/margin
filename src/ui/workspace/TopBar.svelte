@@ -10,7 +10,7 @@
     // Phones only: the button that opens the batch settings, beside Download.
     settings?: Snippet;
     // False on the set-up card, where the bar shows only the brand.
-    working: boolean;
+    batchStarted: boolean;
     download: DownloadPlan;
     // Whether papers can be added right now.
     canAdd: boolean;
@@ -18,15 +18,15 @@
     ondownload: () => void;
   }
 
-  let { chip, settings, working, download, canAdd, onadd, ondownload }: Props = $props();
+  let { chip, settings, batchStarted, download, canAdd, onadd, ondownload }: Props = $props();
 
   let input = $state<HTMLInputElement>();
   const describedBy = $derived(download.disabledReason || download.skipLine ? 'download-why' : undefined);
 </script>
 
-<header class="bar" class:working>
+<header class="bar" class:working={batchStarted}>
   <a class="brand" href="/"><span class="mark" aria-hidden="true">M</span><span class="word">Margin</span></a>
-  {#if working}
+  {#if batchStarted}
     <div class="chip-slot">{@render chip?.()}</div>
     <div class="actions">
       <button type="button" class="add" disabled={!canAdd} onclick={() => input?.click()}>

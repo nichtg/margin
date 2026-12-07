@@ -2,9 +2,9 @@ import type { Mark } from './pageContent';
 import type { IgnoreZone, IgnoreZones, RuleSet } from './types';
 
 // Auto detection only looks this far (as a fraction of page height) from the top and bottom edges.
-const EDGE_BAND = 0.15;
+const EDGE_SEARCH_FRACTION = 0.15;
 // How far apart (points) the same header or footer may sit on different pages.
-const SAME_PLACE = 4;
+const SAME_PLACE_TOLERANCE = 4;
 // Extra room (points) a zone leaves around the repeated content it covers.
 const ZONE_PAD = 2;
 
@@ -44,7 +44,7 @@ function autoZone(edge: Edge, marks: Mark[][], heights: number[], excluded: (m: 
   const near = (m: Mark) => (edge === 'top' ? m.top : heights[m.page - 1] - m.bottom);
   const far = (m: Mark) => (edge === 'top' ? m.bottom : heights[m.page - 1] - m.top);
 
-  const inBand = marks.map((page, i) => page.filter((m) => far(m) <= EDGE_BAND * heights[i] && !excluded(m)));
+  const inBand = marks.map((page, i) => page.filter((m) => far(m) <= EDGE_SEARCH_FRACTION * heights[i] && !excluded(m)));
   // More than half the pages, and at least two.
   const mostPages = Math.max(2, Math.floor(heights.length / 2) + 1);
 
@@ -67,7 +67,7 @@ function autoZone(edge: Edge, marks: Mark[][], heights: number[], excluded: (m: 
 const normalise = (text: string) => text.toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, ' ').trim();
 
 function samePlace(a: Mark, b: Mark, near: (m: Mark) => number, far: (m: Mark) => number): boolean {
-  const close = (x: number, y: number) => Math.abs(x - y) <= SAME_PLACE;
+  const close = (x: number, y: number) => Math.abs(x - y) <= SAME_PLACE_TOLERANCE;
   if (a.line && b.line) return normalise(a.line.text) === normalise(b.line.text) && close(far(a), far(b));
   if (a.graphic && b.graphic) {
     return a.graphic === b.graphic && close(near(a), near(b)) && close(far(a), far(b)) && close(a.left, b.left) && close(a.right, b.right);

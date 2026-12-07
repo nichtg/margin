@@ -92,7 +92,7 @@ describe('the top bar and batch list', () => {
   it('reads "Download N of M", with a visible line saying what Download skips', async () => {
     const state = await workspaceWith({ 'a.pdf': 'ok', 'b.pdf': 'ok', 'c.pdf': 'none' });
     const bar = render(TopBar, {
-      props: { working: true, download: state.download, canAdd: true, onadd: noop, ondownload: noop },
+      props: { batchStarted: true, download: state.download, canAdd: true, onadd: noop, ondownload: noop },
     }).body;
     const list = render(BatchList, {
       props: {
