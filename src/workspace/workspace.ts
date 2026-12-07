@@ -336,12 +336,12 @@ export class Workspace {
     if (!row || !this.#batchSettings || row.rebuilding) return;
     this.#refusal = checkBatchSize([...this.#rows.filter((r) => r !== row).map((r) => r.source), source]);
     if (this.#refusal) return this.#changed();
-    const used = this.#batchSettings;
+    const settings = this.#batchSettings;
     const fresh = { name: source.name, source, item: null, edits: {}, failure: null };
     this.#updateRow(row.id, { ...fresh, status: 'working', note: 'Working…', rebuilding: true });
-    const item = await buildItem(source, (bytes) => this.#deps.build(bytes, { ...used, edits: {} }));
+    const item = await buildItem(source, (bytes) => this.#deps.build(bytes, { ...settings, edits: {} }));
     if (!this.#rows.some((r) => r.id === row.id)) return;
-    this.#builtWith.set(row.id, { settings: used, edits: fresh.edits });
+    this.#builtWith.set(row.id, { settings, edits: fresh.edits });
     this.#updateRow(row.id, { ...finished(item), rebuilding: false });
     void this.#rebuildStale();
   }
@@ -358,11 +358,11 @@ export class Workspace {
     if (this.#rebuildLoop) return;
     this.#rebuildLoop = true;
     for (let row = this.#rows.find(stale); row; row = this.#rows.find(stale)) {
-      const used = this.#batchSettings!;
+      const settings = this.#batchSettings!;
       const { id, edits, item } = row;
-      const rebuilt = await buildItem(row.source, (bytes) => this.#deps.build(bytes, { ...used, edits, previousPlan: item!.plan ?? undefined }));
+      const rebuilt = await buildItem(row.source, (bytes) => this.#deps.build(bytes, { ...settings, edits, previousPlan: item!.plan ?? undefined }));
       if (!this.#rows.some((r) => r.id === id)) continue;
-      this.#builtWith.set(id, { settings: used, edits });
+      this.#builtWith.set(id, { settings, edits });
       const change = finished(rebuilt);
       this.#updateRow(id, { ...change, rebuilding: stale({ ...this.#rows.find((r) => r.id === id)!, ...change }) });
     }
