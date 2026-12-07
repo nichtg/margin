@@ -81,7 +81,6 @@
       grid-column: 1 / -1;
     }
   }
-  /* A narrow panel can't fit four labelled segments in a row, so they make two rows of two. */
   @container (max-width: 320px) {
     .batch :global(.amounts) {
       grid-auto-flow: row;

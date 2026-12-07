@@ -3,22 +3,16 @@
   import type { PDFDocumentProxy } from '../../pdf/pdfjs';
 
   interface Props {
-    // The PDF to draw; the component is keyed on it, so a new PDF remounts it.
     pdf: Uint8Array;
     name: string;
-    // Whether the pages are a Worksheet or the paper's Source PDF.
     kind?: 'worksheet' | 'source';
-    // Page width in percent of the normal width.
     zoom?: number;
-    // Drawn over each page, given its 1-based number and every page's height in points.
     overlay?: Snippet<[page: number, heights: number[]]>;
-    // Told how many pages there are, once they are read.
     onpages?: (count: number) => void;
   }
 
   let { pdf, name, kind = 'worksheet', zoom = 100, overlay, onpages }: Props = $props();
 
-  // Pixels per point the pages are drawn at; CSS scales them to fit.
   const RENDER_SCALE = 1.5;
 
   let doc = $state.raw<PDFDocumentProxy | null>(null);
@@ -27,12 +21,10 @@
   let error = $state('');
   let closed = false;
 
-  // pdf.js is loaded on the main thread only once a page is shown.
   onMount(async () => {
     try {
       const [pdfjs, worker] = await Promise.all([import('../../pdf/pdfjs'), import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')]);
       pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-      // pdf.js takes ownership of the bytes it is given, so it gets a copy.
       const loaded = await pdfjs.getDocument({ data: pdf.slice() }).promise;
       const pageSizes = [];
       for (let n = 1; n <= loaded.numPages; n++) {
@@ -72,7 +64,6 @@
 {:else}
   <div class="pages" style:--zoom={zoom / 100} aria-label="{kind === 'worksheet' ? 'Worksheet' : 'Source PDF'} pages" role="group">
     {#each sizes as size, i (i)}
-      <!-- With an overlay, the page holds controls, so it is a group rather than an image. -->
       <div
         class="page"
         data-page={i + 1}

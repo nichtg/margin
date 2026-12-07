@@ -4,9 +4,6 @@ import { readVisibleText } from '../tests/support/visibleText';
 import { questionNRuleSet } from '../tests/support/ruleSets';
 import type { LandingPaper, PaperBlock } from '../src/ui/landing/paper';
 
-// Builds the landing page's synthetic paper, runs Margin on it, and records where each piece sits
-// on the paper and on the worksheet. `npm run landing:paper` writes the result to src/ui/landing/paper.json.
-
 const SIZE = 11;
 const line = (text: string, y: number, x = 96, bold = false): FixtureLine => ({
   text,
@@ -45,7 +42,6 @@ const lines: FixtureLine[] = [
 const ruleSet: RuleSet = { ...questionNRuleSet, splitPolicy: { structured: true, mcq: false } };
 const options = { workingSpace: 'quarter', workingSpaceStyle: 'blank', keepFrontMatter: true } as const;
 
-// Roughly where a line's glyphs start above its baseline.
 const ASCENT = 0.8;
 
 export async function makeLandingPaper(): Promise<LandingPaper> {
@@ -65,7 +61,6 @@ export async function makeLandingPaper(): Promise<LandingPaper> {
 
   const placed = pieces.map(({ label, region }) => {
     const own = lines.filter((l) => l.y - (l.size ?? SIZE) * ASCENT >= region.top - 1 && l.y <= region.bottom + 1);
-    // The block's longest line is unique on the paper, so it finds the block on the worksheet.
     const longest = own.reduce((a, b) => (b.text.length > a.text.length ? b : a));
     const page = worksheet.find((p) => p.items.some((i) => i.text === longest.text));
     const item = page?.items.find((i) => i.text === longest.text);
@@ -86,7 +81,6 @@ export async function makeLandingPaper(): Promise<LandingPaper> {
     };
   });
 
-  // Working space fills the gap down to the next block on the same worksheet page.
   const gaps = placed.map((b, i) => {
     const next = placed[i + 1];
     return next && next.worksheet.page === b.worksheet.page ? next.worksheet.top - b.bottom : null;

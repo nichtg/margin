@@ -7,7 +7,6 @@
 
   let { ruleSet = $bindable(), errors }: SectionProps = $props();
 
-  // Keep any style a shared or older Rule Set lists, so the student can see and turn it off.
   const styleOptions = $derived([
     ...SUB_PART_STYLES,
     ...ruleSet.subPartStyles.filter((s) => !(SUB_PART_STYLES as readonly string[]).includes(s)),

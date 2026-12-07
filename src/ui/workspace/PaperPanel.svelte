@@ -8,18 +8,14 @@
 
   interface Props {
     row: Row;
-    // The batch settings, how many worksheets they apply to, and how many are rebuilding.
     options: WorksheetOptions;
     worksheets: number;
     rebuilding: number;
     onoptions: (options: WorksheetOptions) => void;
-    // Why Download is off, or what it skips; shown here when the batch list is folded away.
     downloadNote: string | null;
-    // The selected question, by id; the panel shows it in place of the paper.
     question: QuestionId | null;
     onselect: (question: QuestionId | null) => void;
     onedit: (question: QuestionId, change: QuestionEdit) => void;
-    // Renames a question marked by hand.
     onrename?: (question: QuestionId, name: string) => void;
   }
 
@@ -123,7 +119,6 @@
     font-size: 13px;
     line-height: 20px;
   }
-  /* A solid box, since dashes mean working space. */
   .hint-select {
     display: flex;
     gap: var(--space-1);

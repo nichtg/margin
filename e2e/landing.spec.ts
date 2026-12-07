@@ -13,7 +13,6 @@ for (const [name, width, height] of widths) {
     await page.goto('/');
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Room to think, under every question.');
-    // Nothing on the page is wider than the screen.
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
     await settleLanding(page);

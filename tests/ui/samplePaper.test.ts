@@ -4,8 +4,6 @@ import { starterRuleSets, optionsFrom } from '../../src/ruleSets/starters';
 import { samplePaperBytes } from '../../src/ui/ruleSets/samplePaper';
 import { makeSamplePaper, samplePaperModule } from '../../scripts/samplePaper';
 
-// Rule Set mode previews rules on this built-in paper.
-// Run `npm run sample:paper` to write the generated module again after changing the script.
 describe('the built-in sample paper', async () => {
   const generated = await makeSamplePaper();
   const questionN = starterRuleSets[0];

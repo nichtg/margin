@@ -12,11 +12,9 @@
 
   let { title, body, confirm, danger = false, onconfirm, oncancel }: Props = $props();
   let cancelButton = $state<HTMLButtonElement | null>(null);
-  // The confirm button also closes the dialog, which must not count as cancelling.
   let confirmed = false;
 </script>
 
-<!-- Open while it is rendered; Escape and Cancel both cancel. Cancel takes focus first, so Enter never discards work. -->
 <AlertDialog.Root open={true} onOpenChange={(open) => !open && !confirmed && oncancel()}>
   <AlertDialog.Portal>
     <AlertDialog.Overlay class="scrim" />

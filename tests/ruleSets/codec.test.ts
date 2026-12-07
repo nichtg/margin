@@ -14,7 +14,6 @@ import { starterRuleSets } from '../../src/ruleSets/starters';
 
 const BASE = 'https://margin.example/';
 
-// Every optional field set, every list long, and text that needs escaping.
 const maximal: RuleSet = {
   formatVersion: 1,
   name: 'CS2040 Tutorials — AY24/25 "Week" #3 & <more> 数学 ✓',
@@ -58,8 +57,6 @@ describe('Share Links', () => {
 });
 
 describe('format version 1, as stored by students', () => {
-  // Frozen samples: as the Rule Set format evolves, these must keep decoding
-  // (migrated forward) to the same Rule Set.
   const v1RuleSet: RuleSet = {
     formatVersion: 1,
     name: 'CS2040 Tutorials',
@@ -109,7 +106,6 @@ describe('format version 1, as stored by students', () => {
 });
 
 describe('bad input', () => {
-  // Run `decode` and return the readable error it gives.
   async function errorFrom(decode: () => unknown): Promise<RuleSetDecodeError> {
     try {
       await decode();

@@ -7,18 +7,17 @@ import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
 const LETTER: [number, number] = [612, 792];
 
-// Three Questions on one US Letter page; label tops are 12pt above each baseline.
 const threeQuestions = () =>
   makeSourcePdf({
     pageSize: LETTER,
     pages: [
       {
         lines: [
-          { text: 'Question 1', x: 72, y: 100, size: 12 }, // band 88..126.75 (38.75 tall)
+          { text: 'Question 1', x: 72, y: 100, size: 12 },
           { text: 'Body one', x: 90, y: 120 },
-          { text: 'Question 2', x: 72, y: 300, size: 12 }, // band 288..326.75 (38.75 tall)
+          { text: 'Question 2', x: 72, y: 300, size: 12 },
           { text: 'Body two', x: 90, y: 320 },
-          { text: 'Question 3', x: 72, y: 500, size: 12 }, // band 488..706.75 (218.75 tall)
+          { text: 'Question 3', x: 72, y: 500, size: 12 },
           { text: 'Body three', x: 90, y: 520 },
           { text: 'Last line of three', x: 90, y: 700 },
         ],
@@ -35,8 +34,6 @@ async function layout(workingSpace: WorkingSpaceAmount) {
 
 describe('Working Space amount', () => {
   it('¼ page: a Question shares a page with the one before when both fit with their Working Space', async () => {
-    // Page 1: Question 1 at 36..74.75, Working Space 198 to 272.75; Question 2 at 272.75..311.5, Working Space to 509.5.
-    // Question 3 (218.75 + 198) does not fit in the 246.5 left, so it starts page 2.
     expect(await layout('quarter')).toEqual([
       [['Question 1', 48], ['Body one', 68], ['Question 2', 284.75], ['Body two', 304.75]],
       [['Question 3', 48], ['Body three', 68], ['Last line of three', 248]],
@@ -71,7 +68,6 @@ describe('Working Space amount', () => {
   });
 });
 
-// Blank space kept at the top, bottom and sides of each Worksheet page.
 const MARGIN = 36;
 
 async function strokes(workingSpaceStyle: WorkingSpaceStyle, workingSpace: WorkingSpaceAmount = 'half') {
@@ -80,7 +76,6 @@ async function strokes(workingSpaceStyle: WorkingSpaceStyle, workingSpace: Worki
   return (await readPdfGraphics(worksheetPdf!)).map((p) => p.graphics.filter((g) => g.kind === 'path'));
 }
 
-// Half-page Working Space on threeQuestions: 396pt below each Question, one Question per page.
 const halfPageSpaces = [38.75, 38.75, 218.75].map((h) => ({ left: MARGIN, right: 612 - MARGIN, top: MARGIN + h, bottom: MARGIN + h + 396 }));
 
 const inside = (g: { left: number; right: number; top: number; bottom: number }, r: typeof g) =>

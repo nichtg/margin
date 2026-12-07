@@ -1,4 +1,3 @@
-// Checks that the lint config fails code that is hard to read or dead, in source files and Svelte components.
 import { ESLint } from 'eslint';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -11,7 +10,6 @@ async function rulesBroken(code: string, file = 'src/engine/example.ts'): Promis
   return result.messages.map((m) => m.ruleId ?? m.message);
 }
 
-// A function `count` lines long.
 const longFunction = (count: number) => `export function long(): number {\n  let n = 0;\n${'  n++;\n'.repeat(count - 4)}  return n;\n}\n`;
 
 describe('readable and concise code', () => {

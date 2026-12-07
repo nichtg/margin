@@ -7,10 +7,8 @@
     rows: readonly Row[];
     groups: readonly RowGroup[];
     counts: Record<CountedStatus, number>;
-    // Set while the rest of the batch still works.
     progress: Progress | null;
     open: number | null;
-    // Why Download is off, or what it skips.
     downloadNote: string | null;
     onopen: (paper: number) => void;
     oncancel: () => void;
@@ -43,7 +41,6 @@
     {/if}
   </div>
   {#each groups as group (group.status)}
-    <!-- Headings only when the batch has more than one kind of paper. -->
     {#if groups.length > 1}<h3 class="label group-label">{group.heading}</h3>{/if}
     <ul>
       {#each group.rows as i (rows[i].id)}
@@ -161,7 +158,6 @@
       transform: none;
     }
   }
-  /* The open paper: a raised row with a graphite bar. */
   li button.on {
     background: var(--raised);
     box-shadow:
@@ -198,7 +194,6 @@
   .reason.to-check {
     color: var(--warn-ink);
   }
-  /* The next step, named the same as the main button on the paper's card. */
   .fix {
     grid-column: 2;
     justify-self: start;

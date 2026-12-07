@@ -1,9 +1,6 @@
 import type { BuildResult, EditorEdits, Plan, RuleSet, WorksheetOptions } from '../engine';
 import type { PdfTextPage } from '../pdf/readPdfText';
 
-// Messages between the UI thread and the engine worker. Source PDF bytes are
-// transferred (not copied) and only ever held in memory.
-
 export type EngineRequest =
   | {
       id: number;
@@ -12,7 +9,6 @@ export type EngineRequest =
       ruleSet: RuleSet;
       options: WorksheetOptions;
       edits: EditorEdits;
-      // An earlier Plan for this Source PDF: only re-render, don't detect again.
       plan?: Plan;
     }
   | { id: number; kind: 'readText'; pdf: Uint8Array };

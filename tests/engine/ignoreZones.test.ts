@@ -7,7 +7,6 @@ import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 const PAGE_HEIGHT = 841.89;
 const build = (source: Uint8Array) => buildWorksheet(source, { ruleSet: questionNRuleSet, options: defaultOptions, edits: {} });
 
-// Three pages of Questions, one crossing each page break.
 const threePages: FixturePage[] = [
   {
     lines: [
@@ -36,7 +35,6 @@ const threePages: FixturePage[] = [
 const withRepeat = (header: FixtureRepeat | undefined, footer: FixtureRepeat | undefined) =>
   makeSourcePdf({ pages: threePages, header, footer });
 
-// Every Region of every Question stays clear of [from, to] on each page.
 function expectQuestionsClearOf(plan: Plan, from: number, to: number) {
   for (const q of plan.questions) {
     for (const r of q.regions) expect(r.bottom <= from || r.top >= to, `Q${q.number} p${r.page} ${r.top}..${r.bottom}`).toBe(true);

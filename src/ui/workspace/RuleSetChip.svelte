@@ -6,9 +6,7 @@
 
   interface Props {
     menu: RuleSetMenu;
-    // The rule set the batch uses, which may already be deleted from the menu.
     name: string;
-    // `bar` sits in the top bar with a "Rule set" label; `big` heads the set-up card.
     kind?: 'bar' | 'big';
     open?: boolean;
   }
@@ -17,7 +15,6 @@
 
   const current = $derived($menu.current);
   const mine = $derived(!!current && !current.readOnly);
-  // Phones can pick, import and share rule sets, but making or editing one needs a larger screen.
   const phone = new MediaQuery('max-width: 40rem');
 </script>
 
@@ -120,7 +117,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* Phones give the chip a row of its own, and keep its label for screen readers only, so the name shows whole. */
   @media (max-width: 40rem) {
     :global(.chip.bar) {
       height: 44px;

@@ -18,7 +18,6 @@ const notOpened = (reason: InvalidReason): NotOpened => ({
   message: { 'not-pdf': NOT_PDF_MESSAGE, damaged: DAMAGED_MESSAGE, password: PASSWORD_MESSAGE }[reason],
 });
 
-// Opens a Source PDF for reading text (pdf.js) and copying pages (pdf-lib), or says why it can't.
 export async function openSource(bytes: Uint8Array): Promise<OpenedSource> {
   const copying = await openForCopying(bytes);
   if (!copying.ok) return copying;
@@ -34,19 +33,15 @@ export async function openSource(bytes: Uint8Array): Promise<OpenedSource> {
   return { ok: true, doc, pages };
 }
 
-// Open a Source PDF for copying its pages only (pdf-lib), decrypting it if it has only an owner password.
 export async function openForCopying(bytes: Uint8Array): Promise<{ ok: true; doc: PDFDocument } | NotOpened> {
   if (!hasPdfHeader(bytes)) return notOpened('not-pdf');
   let doc: PDFDocument;
   try {
-    // Loaded first without decrypting, so encrypted files can be told apart from damaged ones.
     doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
   } catch {
     return notOpened('damaged');
   }
   if (!doc.isEncrypted) return { ok: true, doc };
-  // An owner password only restricts editing: the file opens with the empty
-  // user password, and is decrypted so its pages copy correctly.
   try {
     return { ok: true, doc: await PDFDocument.load(bytes, { password: '' }) };
   } catch {
@@ -54,7 +49,6 @@ export async function openForCopying(bytes: Uint8Array): Promise<{ ok: true; doc
   }
 }
 
-// PDF readers accept the "%PDF-" header anywhere in the first kilobyte.
 function hasPdfHeader(bytes: Uint8Array): boolean {
   const head = new TextDecoder('latin1').decode(bytes.subarray(0, 1024));
   return head.includes('%PDF-');

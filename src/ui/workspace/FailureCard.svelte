@@ -5,12 +5,9 @@
   import SourcePages from './SourcePages.svelte';
 
   interface Props {
-    // A finished paper Margin couldn't make a Worksheet from.
     row: Row;
     ruleSetName: string;
-    // How many papers in the batch are ready to download.
     readyCount: number;
-    // What each next step does; a step with no handler is left out.
     on: Partial<Record<FailureAction, () => void>>;
   }
 
@@ -18,7 +15,6 @@
 
   const failure = $derived(row.failure ?? 'unknown');
   const words = $derived(FAILURES[failure]);
-  // Papers Margin can read show their pages beside the card, ready to be marked by hand.
   const readable = $derived(words.status === 'to-check');
   const pageCount = $derived(row.item?.plan?.pageCount ?? 0);
   const actions = $derived([words.primary, ...words.others].filter((a) => on[a.action]));
@@ -69,7 +65,6 @@
 </div>
 
 <style>
-  /* The card beside the paper's pages; above them when the canvas is narrow. */
   .fail {
     display: grid;
     grid-template-columns: minmax(0, 32rem) minmax(0, 22rem);
@@ -163,7 +158,6 @@
     font-size: 15px;
     line-height: 1.6;
   }
-  /* Every card stacks its steps at one width, main step first. */
   .actions {
     display: grid;
     grid-template-columns: minmax(0, 18rem);

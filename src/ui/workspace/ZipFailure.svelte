@@ -2,7 +2,6 @@
   import Icon from '../Icon.svelte';
 
   interface Props {
-    // How many worksheets the ZIP was to hold.
     worksheets: number;
     onretry: () => void;
     onseparately: () => void;
@@ -12,7 +11,6 @@
   let { worksheets, onretry, onseparately, ondismiss }: Props = $props();
 </script>
 
-<!-- Docked in the flow above the status bar, so it covers nothing. -->
 <div class="zipbar" role="alert">
   <span class="icon"><Icon name="alert" size={18} /></span>
   <div class="text">

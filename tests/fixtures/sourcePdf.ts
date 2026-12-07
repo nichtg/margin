@@ -1,17 +1,12 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from '@cantoo/pdf-lib';
 
-// Builds synthetic Source PDFs in memory, since real papers are copyrighted.
-// Coordinates are points from the top-left; text `y` is the baseline, image `y` the top edge.
-
 export type FixtureFont = `${StandardFonts}`;
 
 export interface FixtureLine {
   text: string;
   x: number;
   y: number;
-  // Default: Helvetica.
   font?: FixtureFont;
-  // Default: 11.
   size?: number;
 }
 
@@ -20,16 +15,13 @@ export interface FixtureImage {
   y: number;
   width: number;
   height: number;
-  // PNG bytes. Default: a small solid grey PNG.
   png?: Uint8Array;
 }
 
-// A horizontal rule (a stroked vector path) at distance `y` from the top.
 export interface FixtureRule {
   x1: number;
   x2: number;
   y: number;
-  // Default: 1.
   thickness?: number;
 }
 
@@ -37,11 +29,9 @@ export interface FixturePage {
   lines?: FixtureLine[];
   images?: FixtureImage[];
   rules?: FixtureRule[];
-  // This page's size; default: the document's `pageSize`.
   size?: [number, number];
 }
 
-// Repeated on every page. `{page}` and `{pages}` are replaced per page.
 export interface FixtureRepeat {
   lines?: FixtureLine[];
   images?: FixtureImage[];
@@ -52,13 +42,11 @@ export interface SourcePdfSpec {
   pages: FixturePage[];
   header?: FixtureRepeat;
   footer?: FixtureRepeat;
-  // Default: A4 portrait [595.28, 841.89].
   pageSize?: [number, number];
 }
 
 export const A4: [number, number] = [595.28, 841.89];
 
-// 1x1 opaque grey PNG.
 const GREY_PNG = Uint8Array.from(
   atob(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGO4BwAAygDJhXadqQAAAABJRU5ErkJggg==',

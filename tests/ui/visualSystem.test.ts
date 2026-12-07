@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { allStylesheets, componentStylesheets, contrast, cssRules, root, rootTokens, withoutComments } from '../support/css';
+import { allStylesheets, componentStylesheets, contrast, cssRules, root, rootTokens } from '../support/css';
 
 const tokens = rootTokens();
 
@@ -65,13 +65,18 @@ describe('design tokens', () => {
   });
 });
 
-// Hex, rgb()/hsl() and named colour values; transparent and currentColor are allowed.
 const hardCodedColour =
   /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|:\s*[^;]*\b(white|black|red|green|blue|gr[ae]y|orange|yellow|purple|pink|brown)\b/i;
 
+describe('stylesheets', () => {
+  it.each(allStylesheets().map((s) => [s.path, s]))('%s has no comments', (_path, sheet) => {
+    expect(sheet.css.match(/\/\*[\s\S]*?\*\//g) ?? []).toEqual([]);
+  });
+});
+
 describe('components', () => {
   it.each(componentStylesheets().map((s) => [s.path, s]))('%s takes every colour from a token', (_path, sheet) => {
-    const lines = withoutComments(sheet.css).split('\n');
+    const lines = sheet.css.split('\n');
     expect(lines.filter((line) => hardCodedColour.test(line)).map((l) => l.trim())).toEqual([]);
   });
 });

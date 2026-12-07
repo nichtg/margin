@@ -1,6 +1,5 @@
 import { OPS, VerbosityLevel, getDocument, type PageViewport } from './pdfjs';
 
-// The bounding box of something painted on a page, in top-left page coordinates (points).
 export interface PdfGraphic {
   kind: 'image' | 'path';
   left: number;
@@ -27,7 +26,6 @@ const IMAGE_OPS = new Set<number>([
   OPS.paintImageMaskXObjectGroup,
 ]);
 
-// Multiplies two PDF matrices: `m` is applied first, then `n`.
 const compose = (n: Matrix, m: ArrayLike<number>): Matrix => [
   n[0] * m[0] + n[2] * m[1],
   n[1] * m[0] + n[3] * m[1],
@@ -39,10 +37,7 @@ const compose = (n: Matrix, m: ArrayLike<number>): Matrix => [
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-// Read where images and vector paths (rules, boxes, drawings) are painted on
-// each page. Clipping paths are not painted and are left out.
 export async function readPdfGraphics(bytes: Uint8Array): Promise<PdfGraphicsPage[]> {
-  // Standard fonts are not needed to find graphics; skip the warning about them.
   const task = getDocument({ data: bytes.slice(), verbosity: VerbosityLevel.ERRORS });
   const doc = await task.promise;
   try {
@@ -60,12 +55,9 @@ export async function readPdfGraphics(bytes: Uint8Array): Promise<PdfGraphicsPag
   }
 }
 
-// A box in PDF user space: [minX, minY, maxX, maxY].
 type Box = ArrayLike<number>;
-// An image fills the unit square, which the CTM scales into place.
 const UNIT_SQUARE: Box = [0, 0, 1, 1];
 
-// Follows a page's operators, tracking the current transformation matrix (CTM) and collecting what is painted.
 class GraphicsTracker {
   readonly graphics: PdfGraphic[] = [];
   readonly #viewport: PageViewport;
@@ -85,18 +77,15 @@ class GraphicsTracker {
     else if (fn === OPS.constructPath) this.#addPath(args as [number, unknown, Box | null]);
   }
 
-  // A form's own matrix applies until its matching end.
   #beginForm(matrix: ArrayLike<number> | null) {
     this.#stack.push(this.#ctm);
     if (matrix) this.#ctm = compose(this.#ctm, matrix);
   }
 
-  // minMax is the path's box; a path ended with endPath is only a clip.
   #addPath([op, , minMax]: [number, unknown, Box | null]) {
     if (op !== OPS.endPath && minMax) this.#add('path', minMax);
   }
 
-  // Maps a box's four corners through the CTM, then into top-left viewport coordinates.
   #add(kind: PdfGraphic['kind'], box: Box) {
     const [x0, y0, x1, y1] = [box[0], box[1], box[2], box[3]];
     const ctm = this.#ctm;

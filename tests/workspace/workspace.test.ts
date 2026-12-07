@@ -32,7 +32,6 @@ const okPlan = (count = 2): Plan => {
   };
 };
 
-// A fake build function whose builds finish only when the test says so, oldest first per paper.
 function gatedBuild() {
   const waiting = new Map<string, { resolve: (r: BuildResult) => void; reject: (e: Error) => void }[]>();
   const requests: { name: string; request: BuildRequest }[] = [];

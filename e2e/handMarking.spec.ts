@@ -26,7 +26,6 @@ test('journey 5: mark questions by hand on a scanned paper, then it moves to Rea
   await expect(line).toBeVisible();
   await expectNoAxeViolations(page);
 
-  // A click on the page marks the first question there; the keyboard marks the second further down.
   const sheet = (await page.locator('[data-page="1"]').boundingBox())!;
   await page.mouse.click(sheet.x + sheet.width / 2, sheet.y + sheet.height * 0.1);
   await expect(batch.getByRole('status')).toHaveText(/2 ready/);
@@ -39,7 +38,6 @@ test('journey 5: mark questions by hand on a scanned paper, then it moves to Rea
   await expect(batch.getByRole('heading', { level: 3 })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Download 2 worksheets' })).toBeEnabled();
 
-  // A question marked by hand can be renamed in the panel.
   await page.keyboard.press('v');
   await page.getByRole('button', { name: 'Question 2', exact: true }).click();
   const panel = page.getByRole('complementary', { name: 'Selected question' });

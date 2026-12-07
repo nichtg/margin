@@ -1,6 +1,5 @@
 import type { PlannedQuestion, Region } from './types';
 
-// The pieces of a Question that each get Working Space after them: one per run of merged Sub-parts.
 export function workingSpacePieces(q: PlannedQuestion): Region[][] {
   const pieces: Region[][] = [];
   for (const s of q.subParts) {
@@ -10,7 +9,6 @@ export function workingSpacePieces(q: PlannedQuestion): Region[][] {
   return pieces.length > 1 ? pieces : [q.regions];
 }
 
-// Appends the next Sub-part's regions; on the same page it continues the band before it, taking in the gap between them.
 function joinRegions(regions: Region[], more: Region[]): Region[] {
   const joined = [...regions];
   for (const r of more) {

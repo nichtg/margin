@@ -1,4 +1,3 @@
-// Recreated mock-ups for the editor's hover help. See docs/label-examples/README.md.
 import discussionN from '../../../docs/label-examples/discussion-n.png';
 import mcqStyle from '../../../docs/label-examples/mcq-style.png';
 import nDot from '../../../docs/label-examples/n-dot.png';
@@ -10,7 +9,6 @@ import textbookNumbered from '../../../docs/label-examples/textbook-numbered.png
 
 export interface LabelExample {
   src: string;
-  // What the mock-up shows, for alt text and the caption.
   caption: string;
 }
 

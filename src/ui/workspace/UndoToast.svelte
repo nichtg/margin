@@ -6,7 +6,6 @@
     name: string;
     onundo: () => void;
     ondismiss: () => void;
-    // Hovering or focusing the toast stops its clock, so it never leaves under the pointer.
     onpause: () => void;
     onresume: () => void;
   }
@@ -14,7 +13,6 @@
   let { name, onundo, ondismiss, onpause, onresume }: Props = $props();
 </script>
 
-<!-- A polite status, not an alert: the removal is what the student just asked for. -->
 <div class="toast" role="status" onpointerenter={onpause} onpointerleave={onresume} onfocusin={onpause} onfocusout={onresume}>
   <span class="msg">Removed <span class="name"><FileName {name} /></span>.</span>
   <button type="button" class="undo" onclick={onundo}>Undo</button>

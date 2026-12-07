@@ -11,26 +11,18 @@
   import type { SampleRun } from './sections/types';
 
   interface Props {
-    // The paper to run the rules on; null shows no pages and no readout.
     paper: PreviewPaper | null;
-    // Rule Set mode's draft; dragging a manual band edits it.
     ruleSet: RuleSet;
     errors: RuleSetError[];
-    // Called with each new run of the preview.
     onrun?: (run: SampleRun) => void;
-    // The left of the stage bar: which paper the preview is on.
     source: Snippet;
-    // Shown under the stage bar, above the pages.
     children?: Snippet;
   }
 
   let { paper, ruleSet = $bindable(), errors, onrun, source, children }: Props = $props();
 
-  // Pixels per point the pages are drawn at; CSS scales them to fit.
   const RENDER_SCALE = 1.5;
-  // Wait this long after the last change before running the rules again.
   const DEBOUNCE_MS = 250;
-  // Keyboard step for a band edge, as a fraction of page height.
   const KEY_STEP = 0.005;
 
   let bytes = $state.raw<Uint8Array | null>(null);
@@ -47,7 +39,6 @@
   const status = $derived(!paper ? '' : errors.length ? 'Fix the rule set to update the preview' : plan ? readout(plan) : 'Reading the paper…');
   const nothingFound = $derived(!errors.length && plan !== null && (plan.status !== 'ok' || plan.questions.length === 0));
 
-  // pdf.js is loaded on the main thread only once Rule Set mode opens.
   let pdfjsLoad: Promise<typeof import('../../pdf/pdfjs')> | null = null;
   function loadPdfjs() {
     pdfjsLoad ??= Promise.all([import('../../pdf/pdfjs'), import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')]).then(([pdfjs, worker]) => {
@@ -57,10 +48,8 @@
     return pdfjsLoad;
   }
 
-  // The file shown; it stays the same object while the batch around it changes.
   const file = $derived(paper?.source ?? null);
 
-  // Reads the paper shown, and its pages, whenever it changes.
   $effect(() => {
     const shown = file;
     let stale = false;
@@ -97,7 +86,6 @@
     };
   });
 
-  // Runs the rules again whenever the draft or the paper changes. A broken draft is not run.
   $effect(() => {
     const snapshot = $state.snapshot(ruleSet) as RuleSet;
     const source = bytes;
@@ -181,7 +169,6 @@
 
 {#if paper}
   {#key doc}
-    <!-- Focusable, so the pages can be scrolled from the keyboard. -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div class="pages" role="region" aria-label="Pages of {paper.name}" tabindex="0">
       {#each sizes as size, i (i)}
@@ -192,7 +179,6 @@
           {#each overlays[i] ?? [] as box, b (b)}
             {#if !(manual && box.kind === 'ignore')}
               <div class="box {box.kind}" style:top={pct(box.top)} style:height={pct(box.bottom - box.top)} aria-hidden="true">
-                <!-- Sub-parts show only their outline, so their tags never cover the question's own label. -->
                 {#if box.label && box.kind !== 'part'}<span class="tag">{box.label}</span>{/if}
               </div>
             {/if}
@@ -230,7 +216,6 @@
 {/if}
 
 <style>
-  /* Same 52px band as the first section heading on the left, so both rules line up. */
   .stagebar {
     display: flex;
     align-items: center;
@@ -292,7 +277,6 @@
     box-sizing: border-box;
     pointer-events: none;
   }
-  /* A thin graphite outline and no fill: yellow is kept for the selected question in the editor. */
   .question {
     border: 1px solid var(--accent);
     border-radius: var(--radius-xs);
@@ -332,7 +316,6 @@
   .end .tag {
     background: var(--ink-2);
   }
-  /* The whole width of the edge can be grabbed; the pill in the middle shows where. */
   .handle {
     position: absolute;
     left: 0;

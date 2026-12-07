@@ -3,9 +3,7 @@
   import type { Snippet } from 'svelte';
 
   interface Props {
-    // The button's name, also shown in its tooltip.
     label: string;
-    // The shortcut key, shown in the tooltip and announced.
     keys?: string;
     pressed?: boolean;
     disabled?: boolean;

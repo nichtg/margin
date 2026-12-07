@@ -5,7 +5,6 @@ import { readVisibleText } from '../support/visibleText';
 import { readPdfText } from '../../src/pdf/readPdfText';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
-// A cover page, a formula sheet, then instructions above Question 1 on page 3.
 const examPaper = () =>
   makeSourcePdf({
     pages: [
@@ -38,7 +37,6 @@ describe('Front Matter', () => {
   it('is kept unchanged at the start of the Worksheet by default', async () => {
     const { worksheetPdf } = await buildWorksheet(await examPaper(), { ruleSet: questionNRuleSet, options: defaultOptions, edits: {} });
 
-    // Whole Front Matter pages are copied as they are, so all their text is there, in place.
     const all = await readPdfText(worksheetPdf!);
     expect(all.slice(0, 2).map((p) => p.items.map((i) => [i.text, i.y]))).toEqual([
       [['Final Examination', 300], ['Time allowed: 2 hours', 340]],

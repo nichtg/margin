@@ -27,7 +27,6 @@ describe('a Question crossing a page break', () => {
       { page: 2, top: 85, bottom: 106.75 },
     ]);
     const [first] = await readVisibleText(worksheetPdf!);
-    // Placed back to back: "Part two" sits right below "Part one", at the gap the trimmed Regions leave.
     expect(first.items.map((i) => [i.text, i.y])).toEqual([
       ['Question 1', 47],
       ['Part one', 67],

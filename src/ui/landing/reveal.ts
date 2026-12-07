@@ -1,5 +1,3 @@
-// Fades an element in the first time it scrolls into view; `index` staggers siblings.
-// The hidden state is added here, so the page still shows everything if scripts don't run.
 export function reveal(node: HTMLElement, index = 0) {
   if (typeof IntersectionObserver !== 'function') return;
   node.classList.add('reveal');

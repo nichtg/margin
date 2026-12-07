@@ -5,7 +5,6 @@ import { starterRuleSets } from '../../src/ruleSets/starters';
 
 const [starter] = starterRuleSets;
 
-// A page address that records what the model writes back to the address bar.
 function addressAt(href: string) {
   const replaced: string[] = [];
   return { href, replaced, replace: (url: string) => void replaced.push(url) };

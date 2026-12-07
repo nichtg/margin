@@ -7,14 +7,10 @@
   interface Props {
     plan: Plan;
     question: PlannedQuestion;
-    // True while the worksheet rebuilds; changes wait for it.
     rebuilding: boolean;
-    // Splits or merges the Sub-parts at the given boundaries, by the index of the Sub-part after each.
     onsubparts: (splits: Record<number, boolean>) => void;
     ondiscard: (discarded: boolean) => void;
-    // Clears the selection, back to the batch settings.
     onback: () => void;
-    // Renames a question marked by hand; an empty name numbers it in page order again.
     onrename?: (name: string) => void;
   }
 
@@ -22,7 +18,6 @@
 
   const uid = $props.id();
   const warnings = $derived(questionWarnings(plan, question));
-  // Every Sub-part after the first starts at a boundary the student can split or merge.
   const boundaries = $derived(question.subParts.map((s, k) => ({ ...s, k })).slice(1));
   const allSplit = $derived(boundaries.every((b) => b.split));
   const splitAll = (split: boolean) => onsubparts(Object.fromEntries(boundaries.map((b) => [b.k, split])));
@@ -33,7 +28,6 @@
     <Icon name="arrow-left" size={18} />
   </button>
   {#if question.byHand}
-    <!-- Reads as the title until hovered or focused, when it shows it is a field; the hidden copy sizes it to the name. -->
     <h2 class="name qname" data-value={question.labelText}>
       <input
         value={question.labelText}
@@ -245,7 +239,6 @@
       transform: none;
     }
   }
-  /* The boundary switches sit under the whole-question one, indented a step. */
   .boundaries {
     display: flex;
     flex-direction: column;
@@ -274,7 +267,6 @@
     text-align: center;
     box-sizing: border-box;
   }
-  /* A quiet tertiary action: plain text until hovered, then the danger colour. */
   .discard {
     padding: var(--space-2) var(--space-1);
   }

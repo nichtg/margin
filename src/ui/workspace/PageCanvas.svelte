@@ -16,20 +16,15 @@
   interface Props {
     row: Row;
     view: View;
-    // The selected question, by id.
     question: QuestionId | null;
-    // The rule set the batch was built with, and how many of its papers are ready: for the failure card.
     ruleSetName: string;
     readyCount: number;
     onview: (view: View) => void;
     onselect: (question: QuestionId | null) => void;
     ondownload: () => void;
-    // The failure card's next steps; one left out is not offered.
     onfailure: Partial<Record<FailureAction, () => void>>;
-    // The Move and Split tools' edits; a move returns false when it is refused.
     onmove?: (id: QuestionId, edge: Edge, to: PagePosition) => boolean;
     onsplit?: (id: QuestionId, at: PagePosition) => void;
-    // The Mark questions tool's edits, on papers where Margin found no questions.
     onmark?: (at: PagePosition) => void;
     onmarkpart?: (id: QuestionId, at: PagePosition) => void;
     onpromote?: (candidate: RejectedCandidate) => void;
@@ -39,36 +34,27 @@
 
   const plan = $derived(row.item?.plan ?? null);
   const worksheet = $derived(row.item?.worksheetPdf ?? null);
-  // Every paper Margin could open has a layout, so its questions can be edited or marked by hand.
   const canEdit = $derived(!!plan?.layout && row.status !== 'cant-open');
-  // Where Margin found no questions, the student marks them by hand.
   const markable = $derived(canEdit && plan?.status !== 'ok');
   const tools = $derived(markable ? [...TOOLS, MARK_TOOL] : TOOLS);
-  // A paper to check has readable pages, where its questions get marked by hand.
   const toCheck = $derived(row.status === 'to-check');
   const failed = $derived(row.status === 'to-check' || row.status === 'cant-open');
   const selected = $derived(plan?.questions.find((q) => q.id === question) ?? null);
   const editing = $derived(view === 'source' && canEdit);
-  // "Mark questions" on the failure card starts marking on the Source PDF.
   const actions = $derived(markable ? { ...onfailure, mark: () => pick('mark') } : onfailure);
 
-  // Mark questions is only a tool where Margin found no questions.
   $effect(() => {
     if (!markable && tool === 'mark') tool = 'select';
   });
 
   let tool = $state<Tool>('select');
   let zoom = $state(100);
-  // The page across the middle of the canvas, and how many pages it shows.
   let pageInView = $state(1);
   let pagesShown = $state(0);
   let canvas = $state<HTMLElement>();
   let toolbar = $state<HTMLElement | null>(null);
-  // Phones get a read-only preview: the toolbar holds only the download button.
   const phone = new MediaQuery('max-width: 40rem');
 
-  // Bits UI moves the toolbar's one tab stop only on arrow keys; when that button is disabled or gone,
-  // the first button that can take focus becomes the tab stop, so Tab still reaches the toolbar.
   $effect(() => {
     void [worksheet, canEdit, toCheck, markable, failed, zoom, row.rebuilding, phone.current];
     void tick().then(keepTabStop);
@@ -81,7 +67,6 @@
     for (const b of buttons) b.tabIndex = b === usable[0] ? 0 : -1;
   }
 
-  // Picking a tool shows the Source PDF, where questions are edited.
   function pick(next: Tool) {
     tool = next;
     if (view !== 'source') onview('source');
@@ -103,7 +88,6 @@
     track();
   }
 
-  // Editor shortcuts, ignored while typing, in a dialog or menu, or with a modifier key.
   function onkey(e: KeyboardEvent) {
     if (!canEdit || !isShortcut(e)) return;
     const key = e.key.toLowerCase();
@@ -116,7 +100,6 @@
     e.preventDefault();
   }
 
-  // A click on the canvas outside every question and its handles clears the selection.
   function clear(e: MouseEvent) {
     if (question !== null && e.target instanceof Element && !e.target.closest('.q, [data-keep-selection]')) onselect(null);
   }
@@ -190,7 +173,6 @@
     </Toolbar.Root>
   </Tooltip.Provider>
 
-  <!-- Focusable, so the pages can be scrolled from the keyboard; Escape also clears the selection. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
   <div class="canvas" tabindex="0" role="region" aria-label="Pages" bind:this={canvas} onscroll={track} onclick={clear}>
     {#if view === 'source' && plan && canEdit}
@@ -267,7 +249,6 @@
     color: var(--accent-ink);
     box-shadow: var(--e1);
   }
-  /* Inset, so the ring stays inside its own segment. */
   .seg button:focus-visible {
     outline-offset: -2px;
   }
@@ -329,7 +310,6 @@
     overflow: auto;
     padding: var(--space-4);
   }
-  /* Greyed rather than faded, so nothing drops below text contrast while it rebuilds. */
   .dim {
     filter: grayscale(1) brightness(0.92);
     transition: filter var(--base);
@@ -361,7 +341,6 @@
   .phone-only {
     display: none;
   }
-  /* Phones get a read-only preview that flows at full height: the page scrolls, not a box inside it. */
   @media (max-width: 40rem) {
     .editor {
       flex: none;
