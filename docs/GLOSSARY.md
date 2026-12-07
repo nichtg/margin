@@ -4,6 +4,8 @@ Margin turns past-year papers and tutorial sheets into **Worksheets** for studen
 
 ## Language
 
+Domain terms are capitalised in code and docs (**Worksheet**, **Rule Set**) and written in sentence case in user-facing copy ("Download the worksheet", "Pick a rule set"). Literal **Question Label** text such as "Question 3" keeps its capital. `npm run lint` checks this.
+
 ### Inputs and outputs
 
 **Source PDF**:
