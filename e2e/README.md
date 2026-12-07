@@ -11,7 +11,7 @@ Browser journeys (Playwright, Chromium) against the built site served by `vite p
 | `handMarking.spec.ts` | 5: drops a scan beside a readable paper, marks two Questions by hand (click, then keyboard), renames one, downloads both. | Scan moves from To check to Ready, Question buttons appear and rename, ZIP holds both Worksheets; axe. |
 | `phone.spec.ts` | 6: at 375×740 with touch: opens the settings sheet, changes a setting, downloads, then manages a larger batch. | Two-row top bar, 44px touch targets, sheet focus return, read-only preview at full height, chip menu leaves New/Edit to larger screens, Undo toast covers no action; axe. |
 | `landing.spec.ts` | Reads the landing page on phone, tablet and desktop; switches the before/after; uses every call to action. | axe at 375/820/1440, no horizontal overflow, calls to action open `/app`, reduced motion runs no animations, section links stay on the page. |
-| `support.ts` | Shared helpers. | `dropFiles` (real drag-and-drop events), `expectNoAxeViolations` (WCAG 2.2 AA), `settleLanding` (stop loops and reveals before axe). |
+| `support.ts` | Shared helpers. | `dropFiles` (real drag-and-drop events), `expectNoAxeViolations` (waits out finite transitions, then WCAG 2.2 AA), `settleLanding` (stop loops, reveal sections). |
 
 ## Connects
 
@@ -23,7 +23,7 @@ Browser journeys (Playwright, Chromium) against the built site served by `vite p
 
 - Each worktree sets `E2E_PORT`; `reuseExistingServer` is off, so a run never tests another worktree's build.
 - Real papers are copyrighted: every PDF is synthetic.
-- axe flags contrast mid-animation: `settleLanding` before checking the landing page.
+- axe flags contrast mid-transition (a toggle fading to pressed failed CI): `expectNoAxeViolations` waits out finite animations first. Landing also needs `settleLanding` to stop its loop and reveal sections.
 - Bits tooltips have no `role=tooltip`: find them by `[data-tooltip-content]`.
 - Card buttons and menu items share words with other names: use `exact: true`.
 - File names show non-breaking hyphens: match "AY22-23" with `.` in regexes.
