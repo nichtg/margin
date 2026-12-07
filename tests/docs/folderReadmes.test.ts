@@ -53,12 +53,12 @@ describe('the README check', () => {
     expect(readmeProblems(root)).toEqual(['src/README.md lists gone.ts, which does not exist']);
   });
 
-  it('lets the tests README list the files of its subfolders', () => {
+  it('needs a README in each test subfolder too', () => {
     const root = project({
-      'tests/README.md': table('engine/boundaries.test.ts'),
+      'tests/README.md': '# tests',
       'tests/engine/boundaries.test.ts': '',
     });
-    expect(readmeProblems(root)).toEqual([]);
+    expect(readmeProblems(root)).toEqual(['tests/engine has no README.md']);
   });
 
   it('skips generated files', () => {
