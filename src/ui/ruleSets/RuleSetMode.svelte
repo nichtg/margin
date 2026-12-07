@@ -40,16 +40,16 @@
   let on = $state<'sample' | 'yours'>(start ? 'yours' : 'sample');
   let pickedId = $state(start?.id ?? null);
   // Before any drop, a PDF chosen only for the preview; it never joins the batch.
-  let chosen = $state.raw<PreviewPaper | null>(null);
+  let previewOnlyPaper = $state.raw<PreviewPaper | null>(null);
   let chooser = $state<HTMLInputElement>();
 
-  const yours = $derived(papers.length ? (papers.find((p) => p.id === pickedId) ?? papers[0]) : chosen);
+  const yours = $derived(papers.length ? (papers.find((p) => p.id === pickedId) ?? papers[0]) : previewOnlyPaper);
   const shown = $derived(on === 'sample' ? samplePaper : yours);
   const groups = $derived(paperGroups(papers));
 
   function choose(event: Event) {
     const [file] = takeFiles(event);
-    if (file) chosen = { id: null, name: file.name, source: file };
+    if (file) previewOnlyPaper = { id: null, name: file.name, source: file };
   }
 
   onMount(() => heading?.focus());

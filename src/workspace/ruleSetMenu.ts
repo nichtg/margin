@@ -77,7 +77,7 @@ export class RuleSetMenu {
   #listeners = new Set<Listener>();
   #currentId: string;
   // Which library entry each rule set handed to the workspace came from.
-  #handedOut = new WeakMap<RuleSet, string>();
+  #libraryIdOf = new WeakMap<RuleSet, string>();
   #workspace: Workspace | null = null;
   #dialog: MenuDialog | null = null;
   #message: MenuMessage | null = null;
@@ -105,9 +105,9 @@ export class RuleSetMenu {
   // Follows the workspace, so the menu shows the rule set its batch really uses.
   connect(workspace: Workspace): void {
     this.#workspace = workspace;
-    if (this.#state.current) this.#handedOut.set(workspace.state.ruleSet, this.#currentId);
+    if (this.#state.current) this.#libraryIdOf.set(workspace.state.ruleSet, this.#currentId);
     workspace.subscribe((state) => {
-      const id = this.#handedOut.get(state.ruleSet);
+      const id = this.#libraryIdOf.get(state.ruleSet);
       if (id === undefined || id === this.#currentId) return;
       this.#currentId = id;
       this.#remember(id);
@@ -257,7 +257,7 @@ export class RuleSetMenu {
   }
 
   #hand(entry: LibraryEntry): void {
-    this.#handedOut.set(entry.ruleSet, entry.id);
+    this.#libraryIdOf.set(entry.ruleSet, entry.id);
     void this.#workspace?.pickRuleSet(entry.ruleSet);
   }
 

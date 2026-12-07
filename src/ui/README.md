@@ -1,0 +1,47 @@
+# ui
+
+Svelte 5 components and styles for the landing page and the tool.
+
+| File | Purpose |
+| --- | --- |
+| `App.svelte` | The tool: builds the Workspace and rule set menu, wires worker and downloads, lays out top bar, batch list, canvas, panel; Rule Set mode over it. |
+| `app.css` | Design tokens and global classes (buttons, form controls, dots, dialogs, sheets, tooltips, reveal). |
+| `BatchSettings.svelte` | Working Space amount, style, keep-cover-page switch. Used in the set-up card, side panel and phone sheet. |
+| `Icon.svelte` | Inline stroke icon set; `IconName` type. Decorative: label the control holding one. |
+| `PrivacyNote.svelte` | The privacy line where files are handed over. |
+| `files.ts` | `download` (save bytes as a file), `takeFiles` (file input change). |
+| `workingSpaceChoices.ts` | Working Space amounts and styles as the student sees them; one-line settings summary. |
+
+## Folders
+
+| Folder | Holds |
+| --- | --- |
+| `workspace/` | Tool screens: top bar, set-up, progress, batch list, canvas, panels, cards, toasts. |
+| `editor/` | Editor on the Source PDF: overlays, handles, tools, question panel. |
+| `ruleSets/` | Rule Set mode: fields, preview, sample paper, library storage. |
+| `dialogs/` | Shared confirm dialog and phone bottom sheet. |
+| `landing/` | Landing page and its synthetic paper. |
+
+## Connects
+
+- State from `../workspace/` (`$workspace`, `$menu`); builds through `../worker/`.
+- Imports engine types, and PDF-free engine files by path; never `../engine` index (bundle size).
+
+## Why and gotchas
+
+- Tokens only: components never hard-code colours (`tests/ui/visualSystem.test.ts` fails). New colour → token in `app.css`.
+- `:hover` only inside `@media (hover: hover)`; tapped controls on phones don't stay highlighted.
+- Never `outline: none`; no `@font-face` or `@import`: system fonts only.
+- Plain `<button>` is the soft secondary button; `.btn` is primary.
+- Phone = `@media (max-width: 40rem)`. JS `MediaQuery` only where CSS can't do it. Every phone-visible control ≥ 44px (e2e sweep fails otherwise).
+- Touch screens hide tooltips: anything a tooltip says must also be visible text.
+- Bits UI portals dialogs, menus, tooltips: their classes are global in `app.css`. Don't name a component class `.sheet` etc.; the global rule still applies.
+- axe flags contrast even on `aria-hidden` text: dim with `--muted`, never `opacity`.
+- Display serifs default to old-style figures; the `font` shorthand resets `font-variant`, so it is set everywhere.
+- Edits live only in this page: `beforeunload` asks when there are any.
+- A `.svelte` file imported from `.ts` needs a `<script lang="ts">` block, or svelte-check fails with "implicitly has an 'any' type".
+- Files are LF; Python's default text mode on Windows writes CRLF.
+- `takeFiles` clears the input, so choosing the same file again fires another change.
+- Privacy line is true only while PDFs are processed in the browser; change it if that ever changes.
+- `--muted` passes 4.5:1 on every surface, `--sunken` included. Unlabelled control edges (off switch) use `--control`, 3:1. Off switch is a light track, never reading as disabled.
+- App shell: one row that fills the window, so the canvas scrolls inside it and the page never does (phones excepted).
