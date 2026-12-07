@@ -23,7 +23,6 @@
   ]);
 
   // The text as typed, so a trailing comma survives until the next word.
-  // svelte-ignore state_referenced_locally
   let wordsText = $state(ruleSet.questionLabel.words.join(', '));
 
   function setWords(text: string) {

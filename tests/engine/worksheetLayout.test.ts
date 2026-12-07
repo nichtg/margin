@@ -34,7 +34,7 @@ const threeQuestions = () =>
 
 describe('the Worksheet', () => {
   it('copies each Question at its original scale, followed by half a page of Working Space, starting a new page when a Question does not fit', async () => {
-    const { worksheetPdf } = await buildWorksheet(await threeQuestions(), questionNRuleSet, options, {});
+    const { worksheetPdf } = await buildWorksheet(await threeQuestions(), { ruleSet: questionNRuleSet, options, edits: {} });
 
     const pages = await readVisibleText(worksheetPdf!);
 
@@ -48,7 +48,7 @@ describe('the Worksheet', () => {
   });
 
   it('keeps Working Space blank below every Question', async () => {
-    const { plan, worksheetPdf } = await buildWorksheet(await threeQuestions(), questionNRuleSet, options, {});
+    const { plan, worksheetPdf } = await buildWorksheet(await threeQuestions(), { ruleSet: questionNRuleSet, options, edits: {} });
 
     const pages = await readVisibleText(worksheetPdf!);
 
@@ -75,7 +75,7 @@ describe('the Worksheet', () => {
       ],
     });
 
-    const { worksheetPdf } = await buildWorksheet(source, questionNRuleSet, options, {});
+    const { worksheetPdf } = await buildWorksheet(source, { ruleSet: questionNRuleSet, options, edits: {} });
     const pages = await readVisibleText(worksheetPdf!);
 
     expect(pages.map((p) => p.items.map((i) => [i.text, i.y]))).toEqual([
@@ -100,7 +100,7 @@ describe('the Worksheet', () => {
       ],
     });
 
-    const { worksheetPdf } = await buildWorksheet(source, questionNRuleSet, options, {});
+    const { worksheetPdf } = await buildWorksheet(source, { ruleSet: questionNRuleSet, options, edits: {} });
     const pages = await readVisibleText(worksheetPdf!);
     const items = pages.flatMap((p) => p.items.map((i) => ({ ...i, pageWidth: p.width })));
     const at = (text: string) => items.find((i) => i.text === text)!;
@@ -113,7 +113,7 @@ describe('the Worksheet', () => {
   });
 
   it('is vector content, not images', async () => {
-    const { worksheetPdf } = await buildWorksheet(await threeQuestions(), questionNRuleSet, options, {});
+    const { worksheetPdf } = await buildWorksheet(await threeQuestions(), { ruleSet: questionNRuleSet, options, edits: {} });
 
     expect(await countImagesPerPage(worksheetPdf!)).toEqual([0, 0, 0]);
   });

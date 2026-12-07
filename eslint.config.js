@@ -1,11 +1,34 @@
-// Lints comments only: `//` style, at most two lines, and no pointers to outside documents.
+// Lints comment style, readable and concise code, and dead code.
 import tseslint from 'typescript-eslint';
 import svelte from 'eslint-plugin-svelte';
 import svelteParser from 'svelte-eslint-parser';
 import comments from './eslint-rules/comments.js';
 
+// Readable and concise: recommended rule sets, size limits calibrated against the code, and no dead code.
+const readable = [
+  ...tseslint.configs.recommended,
+  ...svelte.configs['flat/recommended'],
+  {
+    files: ['**/*.{js,ts,svelte}'],
+    rules: {
+      complexity: ['error', 12],
+      'max-depth': ['error', 3],
+      'max-params': ['error', 4],
+      'no-unreachable': 'error',
+      '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
+    },
+  },
+  {
+    files: ['src/**/*.{js,ts,svelte}', 'scripts/**/*.{js,ts}', 'eslint-rules/**/*.js'],
+    rules: {
+      'max-lines-per-function': ['error', { max: 50, skipBlankLines: true, skipComments: true }],
+    },
+  },
+];
+
 export default [
   { ignores: ['dist/', 'node_modules/', '.claude/'] },
+  ...readable,
   {
     files: ['**/*.{js,ts}'],
     languageOptions: { parser: tseslint.parser },

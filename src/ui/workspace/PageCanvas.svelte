@@ -6,7 +6,7 @@
   import type { PagePosition, QuestionId, RejectedCandidate } from '../../engine/types';
   import type { FailureAction, Row, View } from '../../workspace';
   import EditorCanvas from '../editor/EditorCanvas.svelte';
-  import { MARK_TOOL, MAX_ZOOM, MIN_ZOOM, statusLine, TOOLS, zoomStep, type Tool } from '../editor/editor';
+  import { isShortcut, MARK_TOOL, MAX_ZOOM, MIN_ZOOM, statusLine, TOOLS, zoomStep, type Tool } from '../editor/editor';
   import ToolButton from '../editor/ToolButton.svelte';
   import Icon from '../Icon.svelte';
   import FailureCard from './FailureCard.svelte';
@@ -105,10 +105,7 @@
 
   // Editor shortcuts, ignored while typing, in a dialog or menu, or with a modifier key.
   function onkey(e: KeyboardEvent) {
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !canEdit) return;
-    const target = e.target instanceof Element ? e.target : null;
-    if (target?.closest('input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"], [role="menu"]')) return;
-    if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+    if (!canEdit || !isShortcut(e)) return;
     const key = e.key.toLowerCase();
     const hit = tools.find((t) => t.key.toLowerCase() === key);
     if (hit) pick(hit.tool);

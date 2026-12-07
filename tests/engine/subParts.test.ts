@@ -17,7 +17,7 @@ const nDot = (subPartStyles: string[]) =>
 const qn = (subPartStyles: string[]) => ruleSet({ subPartStyles }, { words: ['Q'], trailingPunctuation: [':'] });
 
 const plan = async (lines: FixtureLine[], rules: RuleSet, edits: EditorEdits = {}) =>
-  (await buildWorksheet(await makeSourcePdf({ pages: [{ lines }] }), rules, options, edits)).plan;
+  (await buildWorksheet(await makeSourcePdf({ pages: [{ lines }] }), { ruleSet: rules, options, edits })).plan;
 const labels = (q: { subParts: { label: string }[] }) => q.subParts.map((s) => s.label);
 
 describe('Sub-parts', () => {
@@ -227,7 +227,7 @@ describe('Sub-parts', () => {
     });
 
     it('gets Working Space after each Sub-part block on the Worksheet', async () => {
-      const { worksheetPdf } = await buildWorksheet(await makeSourcePdf({ pages: [{ lines: source }] }), nDot(['a.']), options, {});
+      const { worksheetPdf } = await buildWorksheet(await makeSourcePdf({ pages: [{ lines: source }] }), { ruleSet: nDot(['a.']), options, edits: {} });
       const pages = await readVisibleText(worksheetPdf!);
       const items = pages.flatMap((p) => p.items.map((i) => ({ ...i, page: p.pageNumber })));
       const at = (text: string) => items.find((i) => i.text === text)!;

@@ -1,4 +1,4 @@
-import { getDocument } from './pdfjs';
+import { getDocument, type PDFPageProxy } from './pdfjs';
 
 // One text item as pdf.js reports it, in top-left page coordinates (points).
 export interface PdfTextItem {
@@ -30,28 +30,29 @@ export async function readPdfText(bytes: Uint8Array): Promise<PdfTextPage[]> {
   const doc = await task.promise;
   try {
     const pages: PdfTextPage[] = [];
-    for (let n = 1; n <= doc.numPages; n++) {
-      const page = await doc.getPage(n);
-      const { width, height } = page.getViewport({ scale: 1 });
-      const content = await page.getTextContent();
-      const items: PdfTextItem[] = [];
-      for (const item of content.items) {
-        if (!('str' in item) || item.str === '') continue;
-        // (e, f) is the baseline origin, y up from the bottom; the length of (c, d) is the font size.
-        const [, , c, d, e, f] = item.transform as number[];
-        items.push({
-          text: item.str,
-          x: round(e),
-          y: round(height - f),
-          width: round(item.width),
-          size: round(Math.hypot(c, d)),
-          fontId: item.fontName,
-        });
-      }
-      pages.push({ pageNumber: n, width: round(width), height: round(height), items });
-    }
+    for (let n = 1; n <= doc.numPages; n++) pages.push(await readPage(await doc.getPage(n)));
     return pages;
   } finally {
     await task.destroy();
   }
+}
+
+async function readPage(page: PDFPageProxy): Promise<PdfTextPage> {
+  const { width, height } = page.getViewport({ scale: 1 });
+  const content = await page.getTextContent();
+  const items: PdfTextItem[] = [];
+  for (const item of content.items) {
+    if (!('str' in item) || item.str === '') continue;
+    // (e, f) is the baseline origin, y up from the bottom; the length of (c, d) is the font size.
+    const [, , c, d, e, f] = item.transform as number[];
+    items.push({
+      text: item.str,
+      x: round(e),
+      y: round(height - f),
+      width: round(item.width),
+      size: round(Math.hypot(c, d)),
+      fontId: item.fontName,
+    });
+  }
+  return { pageNumber: page.pageNumber, width: round(width), height: round(height), items };
 }

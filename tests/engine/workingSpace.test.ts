@@ -28,7 +28,7 @@ const threeQuestions = () =>
 
 async function layout(workingSpace: WorkingSpaceAmount) {
   const options = { ...defaultOptions, keepFrontMatter: false, workingSpace };
-  const { worksheetPdf } = await buildWorksheet(await threeQuestions(), questionNRuleSet, options, {});
+  const { worksheetPdf } = await buildWorksheet(await threeQuestions(), { ruleSet: questionNRuleSet, options, edits: {} });
   const pages = await readVisibleText(worksheetPdf!);
   return pages.map((p) => p.items.map((i) => [i.text, Math.round(i.y * 100) / 100]));
 }
@@ -76,7 +76,7 @@ const MARGIN = 36;
 
 async function strokes(workingSpaceStyle: WorkingSpaceStyle, workingSpace: WorkingSpaceAmount = 'half') {
   const options = { ...defaultOptions, keepFrontMatter: false, workingSpace, workingSpaceStyle };
-  const { worksheetPdf } = await buildWorksheet(await threeQuestions(), questionNRuleSet, options, {});
+  const { worksheetPdf } = await buildWorksheet(await threeQuestions(), { ruleSet: questionNRuleSet, options, edits: {} });
   return (await readPdfGraphics(worksheetPdf!)).map((p) => p.graphics.filter((g) => g.kind === 'path'));
 }
 

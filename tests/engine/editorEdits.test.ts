@@ -22,7 +22,7 @@ const source: FixtureLine[] = [
 
 const sourcePdf = () => makeSourcePdf({ pages: [{ lines: source }] });
 
-const build = async (edits: EditorEdits, previousPlan?: Plan) => buildWorksheet(await sourcePdf(), ruleSet, options, edits, previousPlan);
+const build = async (edits: EditorEdits, previousPlan?: Plan) => buildWorksheet(await sourcePdf(), { ruleSet, options, edits, plan: previousPlan });
 
 // The id Margin gave the Question with this number, found from a build without edits.
 async function idOf(number: string): Promise<string> {
@@ -101,12 +101,11 @@ describe('editor edits', () => {
   });
 
   it('keeps a discarded first Question as Front Matter when Front Matter is kept, with no Working Space after it', async () => {
-    const { worksheetPdf } = await buildWorksheet(
-      await makeSourcePdf({ pages: [{ lines: [{ text: 'Answer all Questions.', x: 40, y: 60 }, ...source] }] }),
+    const { worksheetPdf } = await buildWorksheet(await makeSourcePdf({ pages: [{ lines: [{ text: 'Answer all Questions.', x: 40, y: 60 }, ...source] }] }), {
       ruleSet,
-      { ...options, keepFrontMatter: true },
-      discard(await idOf('1')),
-    );
+      options: { ...options, keepFrontMatter: true },
+      edits: discard(await idOf('1')),
+    });
     const lines = await worksheetLines(worksheetPdf!);
     const at = (text: string) => lines.find((l) => l.text === text)!;
 
@@ -118,12 +117,12 @@ describe('editor edits', () => {
 
   it('rebuilds from an existing Plan without detecting Questions again', async () => {
     const bytes = await sourcePdf();
-    const first = await buildWorksheet(bytes, ruleSet, options, {});
+    const first = await buildWorksheet(bytes, { ruleSet, options, edits: {} });
     const edits = discard(first.plan.questions[1].id);
     // Detection with this Rule Set would find no Questions at all.
     const changed = { ...ruleSet, questionLabel: { ...ruleSet.questionLabel, words: ['Exercise'] } };
 
-    const again = await buildWorksheet(bytes, changed, options, edits, first.plan);
+    const again = await buildWorksheet(bytes, { ruleSet: changed, options, edits, plan: first.plan });
 
     expect(again.plan).toEqual((await build(edits)).plan);
     expect(await worksheetLines(again.worksheetPdf!)).toEqual(await worksheetLines((await build(edits)).worksheetPdf!));
@@ -204,7 +203,7 @@ describe('merging and splitting Sub-parts at each boundary', () => {
     { text: 'Compare them.', x: 80, y: 180 },
   ];
   const buildParts = async (edits: EditorEdits, structured = true) =>
-    buildWorksheet(await makeSourcePdf({ pages: [{ lines: parts }] }), { ...ruleSet, splitPolicy: { structured, mcq: false } }, options, edits);
+    buildWorksheet(await makeSourcePdf({ pages: [{ lines: parts }] }), { ruleSet: { ...ruleSet, splitPolicy: { structured, mcq: false } }, options, edits });
   // Whether two lines sit straight after each other on the Worksheet, with no Working Space between.
   const together = (lines: { text: string; page: number; y: number }[], first: string, second: string) => {
     const a = lines.find((l) => l.text === first)!;

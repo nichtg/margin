@@ -32,7 +32,7 @@ const sourcePdf = () =>
     ],
   });
 
-const build = async (edits: EditorEdits, previousPlan?: Plan) => buildWorksheet(await sourcePdf(), ruleSet, options, edits, previousPlan);
+const build = async (edits: EditorEdits, previousPlan?: Plan) => buildWorksheet(await sourcePdf(), { ruleSet, options, edits, plan: previousPlan });
 
 // The Worksheet's text, one list per Worksheet page.
 const pagesOf = async (pdf: Uint8Array | null) => (await readVisibleText(pdf!)).map((p) => p.items.map((i) => i.text));
@@ -84,7 +84,7 @@ describe('moving where a Question starts or ends', () => {
 
   it('puts what comes before a moved first start in the Front Matter', async () => {
     const edits: EditorEdits = { questions: { d1: { start: { page: 1, top: 200 } } } };
-    const { plan, worksheetPdf } = await buildWorksheet(await sourcePdf(), ruleSet, { ...options, keepFrontMatter: true }, edits);
+    const { plan, worksheetPdf } = await buildWorksheet(await sourcePdf(), { ruleSet, options: { ...options, keepFrontMatter: true }, edits });
 
     expect(plan.frontMatter?.regions.map((r) => r.page)).toEqual([1]);
     expect((await pagesOf(worksheetPdf)).slice(0, 2)).toEqual([['Question 1', 'Find the derivative.'], ['Then find its roots.']]);
@@ -107,31 +107,31 @@ describe('moving where a Question starts or ends', () => {
 describe('moving a boundary between two Questions', () => {
   it('moves the end of one and the start of the next together', async () => {
     const { plan } = await build({});
-    const edits = moveBoundary(plan, {}, 'd1', 'end', { page: 1, top: 200 });
+    const edits = moveBoundary(plan, {}, { id: 'd1', edge: 'end', to: { page: 1, top: 200 } });
 
     expect(edits.questions).toEqual({ d1: { end: { page: 1, top: 200 } }, d2: { start: { page: 1, top: 200 } } });
-    expect(moveBoundary(plan, {}, 'd2', 'start', { page: 1, top: 200 })).toEqual(edits);
+    expect(moveBoundary(plan, {}, { id: 'd2', edge: 'start', to: { page: 1, top: 200 } })).toEqual(edits);
   });
 
   it('moves only the first start or the last end, which no other Question shares', async () => {
     const { plan } = await build({});
 
-    expect(moveBoundary(plan, {}, 'd1', 'start', { page: 1, top: 200 }).questions).toEqual({ d1: { start: { page: 1, top: 200 } } });
-    expect(moveBoundary(plan, {}, 'd3', 'end', { page: 2, top: 500 }).questions).toEqual({ d3: { end: { page: 2, top: 500 } } });
+    expect(moveBoundary(plan, {}, { id: 'd1', edge: 'start', to: { page: 1, top: 200 } }).questions).toEqual({ d1: { start: { page: 1, top: 200 } } });
+    expect(moveBoundary(plan, {}, { id: 'd3', edge: 'end', to: { page: 2, top: 500 } }).questions).toEqual({ d3: { end: { page: 2, top: 500 } } });
   });
 
   it('refuses a move that would leave a Question with nothing in it', async () => {
     const { plan } = await build({});
 
     // Question 2 starts on page 1 and Question 3 on page 2, so this would swallow Question 2 whole.
-    expect(moveBoundary(plan, {}, 'd1', 'end', { page: 2, top: 450 })).toEqual({});
+    expect(moveBoundary(plan, {}, { id: 'd1', edge: 'end', to: { page: 2, top: 450 } })).toEqual({});
   });
 
   it('has no edits left once a boundary is moved back where Margin found it', async () => {
     const { plan } = await build({});
-    const moved = moveBoundary(plan, {}, 'd1', 'end', { page: 1, top: 200 });
+    const moved = moveBoundary(plan, {}, { id: 'd1', edge: 'end', to: { page: 1, top: 200 } });
     const movedPlan = (await build(moved, plan)).plan;
-    const back = moveBoundary(movedPlan, moved, 'd2', 'start', plan.questions[1].regions[0]);
+    const back = moveBoundary(movedPlan, moved, { id: 'd2', edge: 'start', to: plan.questions[1].regions[0] });
 
     expect(hasEdits(back)).toBe(false);
   });
@@ -153,7 +153,7 @@ describe('splitting a Question in two', () => {
   it('cuts the Question at the point and adds a new Question with its own id', async () => {
     const { plan } = await build({});
     const id = nextQuestionId({});
-    const edits = splitQuestion(plan, {}, 'd2', { page: 2, top: 50 }, id);
+    const edits = splitQuestion(plan, {}, { id: 'd2', at: { page: 2, top: 50 }, newId: id });
     const { plan: split, worksheetPdf } = await build(edits, plan);
 
     expect(split.questions.map((q) => q.id)).toEqual(['d1', 'd2', id, 'd3']);
@@ -170,7 +170,7 @@ describe('splitting a Question in two', () => {
 
   it('shares the Sub-parts out between the two halves', async () => {
     const { plan } = await build({});
-    const { plan: split, worksheetPdf } = await build(splitQuestion(plan, {}, 'd3', { page: 2, top: 500 }, 'e1'), plan);
+    const { plan: split, worksheetPdf } = await build(splitQuestion(plan, {}, { id: 'd3', at: { page: 2, top: 500 }, newId: 'e1' }), plan);
 
     expect(split.questions.slice(2).map((q) => [q.id, q.kind, q.subParts.length])).toEqual([
       ['d3', 'plain', 0],
@@ -181,9 +181,9 @@ describe('splitting a Question in two', () => {
 
   it('keeps the new Question through rebuilds, and lets it be moved and discarded like any other', async () => {
     const { plan } = await build({});
-    const split = splitQuestion(plan, {}, 'd2', { page: 2, top: 50 }, 'e1');
+    const split = splitQuestion(plan, {}, { id: 'd2', at: { page: 2, top: 50 }, newId: 'e1' });
     const once = (await build(split, plan)).plan;
-    const moved = moveBoundary(once, split, 'e1', 'start', { page: 1, top: 510 });
+    const moved = moveBoundary(once, split, { id: 'e1', edge: 'start', to: { page: 1, top: 510 } });
     const movedPlan = await build(moved, once);
     const discarded = await build({ ...moved, questions: { ...moved.questions, e1: { discarded: true } } }, movedPlan.plan);
 
@@ -202,7 +202,7 @@ describe('splitting a Question in two', () => {
   it('ignores a split outside the Question', async () => {
     const { plan } = await build({});
 
-    expect(splitQuestion(plan, {}, 'd1', { page: 2, top: 50 }, 'e1')).toEqual({});
+    expect(splitQuestion(plan, {}, { id: 'd1', at: { page: 2, top: 50 }, newId: 'e1' })).toEqual({});
   });
 });
 

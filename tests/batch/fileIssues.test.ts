@@ -24,7 +24,7 @@ describe('a Batch with files that have issues', () => {
         source('locked.pdf', await passwordProtect(paper)),
         source('paper.pdf', paper),
       ],
-      (bytes) => buildWorksheet(bytes, questionNRuleSet, defaultOptions, {}),
+      (bytes) => buildWorksheet(bytes, { ruleSet: questionNRuleSet, options: defaultOptions, edits: {} }),
     );
 
     expect(items.map((i) => [i.name, i.plan?.status, i.worksheetPdf !== null])).toEqual([

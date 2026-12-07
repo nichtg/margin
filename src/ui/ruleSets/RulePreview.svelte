@@ -106,7 +106,7 @@
     const timer = setTimeout(async () => {
       try {
         engine ??= new EngineClient();
-        const result = await engine.build(source.slice(), snapshot, optionsFrom(snapshot));
+        const result = await engine.build(source.slice(), { ruleSet: snapshot, options: optionsFrom(snapshot), edits: {} });
         if (run !== runId) return;
         plan = result.plan;
       } catch (e) {

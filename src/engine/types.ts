@@ -221,6 +221,15 @@ export interface Plan {
   layout?: PlanLayout;
 }
 
+// What one Worksheet build needs besides the Source PDF's bytes.
+export interface BuildRequest {
+  ruleSet: RuleSet;
+  options: WorksheetOptions;
+  edits: EditorEdits;
+  // The Plan from an earlier build, so a rebuild skips detection.
+  plan?: Plan;
+}
+
 export interface BuildResult {
   plan: Plan;
   // The Worksheet, or null when no Worksheet could be built.

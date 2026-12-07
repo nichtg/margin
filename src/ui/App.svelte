@@ -37,7 +37,7 @@
   });
   const firstRuleSet = menu.state.current!.ruleSet;
   const workspace = new Workspace({
-    build: (bytes, r) => engine.build(bytes, r.ruleSet, r.options, r.edits, r.plan),
+    build: (bytes, request) => engine.build(bytes, request),
     save,
     ruleSet: firstRuleSet,
     options: optionsFrom(firstRuleSet),
@@ -84,7 +84,7 @@
   function move(question: QuestionId, edge: Edge, to: PagePosition): boolean {
     const plan = row?.item?.plan;
     if (!row || !plan || open === null) return false;
-    const edits = moveBoundary(plan, row.edits, question, edge, to);
+    const edits = moveBoundary(plan, row.edits, { id: question, edge, to });
     if (edits === row.edits) return false;
     void workspace.applyEdits(open, edits);
     return true;
@@ -94,7 +94,7 @@
   function split(question: QuestionId, at: PagePosition) {
     const plan = row?.item?.plan;
     if (!row || !plan || open === null) return;
-    void workspace.applyEdits(open, splitQuestion(plan, row.edits, question, at, nextQuestionId(row.edits)));
+    void workspace.applyEdits(open, splitQuestion(plan, row.edits, { id: question, at, newId: nextQuestionId(row.edits) }));
   }
 
   // Marks a question by hand on the open paper, from a point to the next question; it gets an id of its own.

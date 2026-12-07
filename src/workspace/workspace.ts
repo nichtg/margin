@@ -1,17 +1,10 @@
 import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem, type BatchSource, type BatchZip } from '../batch';
 import { hasEdits } from '../engine/editorEdits';
-import type { BuildResult, EditorEdits, Plan, QuestionId, RuleSet, WorksheetOptions } from '../engine';
+import type { BuildRequest, BuildResult, EditorEdits, QuestionId, RuleSet, WorksheetOptions } from '../engine';
 import { optionsFrom } from '../ruleSets/starters';
 import { FAILURES, ROW_STATUSES, STATUS_WORDS, WAITING, WORKING_HEADING, type CountedStatus, type Failure, type RowStatus } from './words';
 
-// What one Worksheet build needs besides the Source PDF's bytes.
-export interface BuildRequest {
-  ruleSet: RuleSet;
-  options: WorksheetOptions;
-  edits: EditorEdits;
-  // The Plan from an earlier build, so a rebuild skips detection.
-  plan?: Plan;
-}
+export type { BuildRequest };
 
 // Builds one Worksheet. May take ownership of (transfer) the bytes it is given.
 export type BuildWorksheet = (sourcePdf: Uint8Array, request: BuildRequest) => Promise<BuildResult>;

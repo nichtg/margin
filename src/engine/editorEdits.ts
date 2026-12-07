@@ -27,7 +27,7 @@ export function editQuestion(plan: Plan, edits: EditorEdits, id: QuestionId, cha
   else edit.discarded = change.discarded;
   for (const edge of ['start', 'end'] as const) {
     const to = change[edge];
-    if (to) edit = withEdge(plan, edit, id, edge, to);
+    if (to) edit = withEdge(plan, edit, { id, edge, to });
   }
   if (change.subPartSplits) {
     const splits = changedSubPartSplits(found, { ...edit.subPartSplits, ...change.subPartSplits });

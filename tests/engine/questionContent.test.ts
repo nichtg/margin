@@ -6,7 +6,7 @@ import { readVisibleText } from '../support/visibleText';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
 const options = { ...defaultOptions, keepFrontMatter: false };
-const build = (source: Uint8Array) => buildWorksheet(source, questionNRuleSet, options, {});
+const build = (source: Uint8Array) => buildWorksheet(source, { ruleSet: questionNRuleSet, options, edits: {} });
 const texts = (pages: { items: { text: string }[] }[]) => pages.map((p) => p.items.map((i) => i.text));
 
 describe('a Question crossing a page break', () => {

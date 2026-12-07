@@ -5,7 +5,7 @@ import { makeSourcePdf } from '../fixtures/sourcePdf';
 import { ownerPasswordOnly, passwordProtect, truncate } from '../fixtures/fileIssues';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
-const build = (bytes: Uint8Array) => buildWorksheet(bytes, questionNRuleSet, defaultOptions, {});
+const build = (bytes: Uint8Array) => buildWorksheet(bytes, { ruleSet: questionNRuleSet, options: defaultOptions, edits: {} });
 const readable = () =>
   makeSourcePdf({
     pages: [

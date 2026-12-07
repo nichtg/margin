@@ -45,53 +45,69 @@ function letterValue(letter: string) {
 // Markers of one level line up within this many points.
 const LEVEL_TOLERANCE = 3;
 
+type StyleSpec = (typeof STYLES)[keyof typeof STYLES];
+
+// One style's markers that number on from each other at their leftmost indent `x`.
+interface StyleMatch {
+  markers: Found[];
+  x: number;
+}
+
 // Finds a Question's Sub-parts and kind from its lines, picking the outermost style with two or more markers.
 export function findSubParts(
   label: LabelCandidate,
   lines: TextLine[],
   styles: readonly string[],
 ): { kind: QuestionKind; markers: SubPartMarker[] } {
-  const labelAt = lines.indexOf(label.line);
-  let best: { markers: Found[]; x: number } | null = null;
-
+  let best: StyleMatch | null = null;
   for (const style of styles) {
     const spec = STYLES[style as keyof typeof STYLES];
-    if (!spec) continue;
-    const found: Found[] = [];
-    lines.forEach((line, order) => {
-      if (order < labelAt) return;
-      const sameLine = order === labelAt;
-      const text = sameLine ? line.text.slice(label.index + label.labelText.length).trimStart() : line.text;
-      const m = spec.pattern.exec(text);
-      if (m) found.push({ label: m[0], line, value: spec.value(m[1]), x: sameLine ? null : line.x, order });
-    });
-
-    const lineStarts = found.filter((f) => f.x !== null).map((f) => f.x!);
-    if (lineStarts.length === 0) continue;
-    const x = Math.min(...lineStarts);
-    const markers: Found[] = [];
-    // Keeps markers at the leftmost indent that number on from the previous one.
-    for (const f of found) {
-      if (f.x !== null && f.x - x > LEVEL_TOLERANCE) continue;
-      if (markers.length === 0 || f.value === markers.at(-1)!.value + 1) markers.push(f);
-    }
-    if (markers.length < 2) continue;
-    // Prefers the style furthest left, then the one whose first marker comes first.
-    if (!best || x < best.x - LEVEL_TOLERANCE || (Math.abs(x - best.x) <= LEVEL_TOLERANCE && markers[0].order < best.markers[0].order)) {
-      best = { markers, x };
-    }
+    const match = spec ? matchStyle(spec, label, lines) : null;
+    if (match && (!best || isFurtherOut(match, best))) best = match;
   }
-
   if (!best) return { kind: 'plain', markers: [] };
   const markers = best.markers;
-  // A Question is multiple-choice when every Sub-part has its own option list.
-  const withOptions = markers.every((m, i) => {
+  return { kind: isMultipleChoice(markers, lines) ? 'mcq' : 'structured', markers: markers.map(({ label, line }) => ({ label, line })) };
+}
+
+// The style's markers from the Question Label on, or null when fewer than two number on from each other.
+function matchStyle(spec: StyleSpec, label: LabelCandidate, lines: TextLine[]): StyleMatch | null {
+  const labelAt = lines.indexOf(label.line);
+  const found: Found[] = [];
+  lines.forEach((line, order) => {
+    if (order < labelAt) return;
+    const sameLine = order === labelAt;
+    const text = sameLine ? line.text.slice(label.index + label.labelText.length).trimStart() : line.text;
+    const m = spec.pattern.exec(text);
+    if (m) found.push({ label: m[0], line, value: spec.value(m[1]), x: sameLine ? null : line.x, order });
+  });
+
+  const lineStarts = found.filter((f) => f.x !== null).map((f) => f.x!);
+  if (lineStarts.length === 0) return null;
+  const x = Math.min(...lineStarts);
+  const markers: Found[] = [];
+  // Keeps markers at the leftmost indent that number on from the previous one.
+  for (const f of found) {
+    if (f.x !== null && f.x - x > LEVEL_TOLERANCE) continue;
+    if (markers.length === 0 || f.value === markers.at(-1)!.value + 1) markers.push(f);
+  }
+  return markers.length < 2 ? null : { markers, x };
+}
+
+// Prefers the style furthest left, then the one whose first marker comes first.
+function isFurtherOut(match: StyleMatch, best: StyleMatch): boolean {
+  if (match.x < best.x - LEVEL_TOLERANCE) return true;
+  return Math.abs(match.x - best.x) <= LEVEL_TOLERANCE && match.markers[0].order < best.markers[0].order;
+}
+
+// A Question is multiple-choice when every Sub-part has its own option list.
+function isMultipleChoice(markers: Found[], lines: TextLine[]): boolean {
+  return markers.every((m, i) => {
     const end = markers[i + 1]?.order ?? lines.length;
     const texts = lines.slice(m.order, end).map((l) => l.text);
     texts[0] = texts[0].slice(texts[0].indexOf(m.label) + m.label.length).trim();
     return hasOptionList(texts);
   });
-  return { kind: withOptions ? 'mcq' : 'structured', markers: markers.map(({ label, line }) => ({ label, line })) };
 }
 
 const OPTION_A = /^(?:\(A\)|A[.)])(?=\s|$)/;

@@ -3,7 +3,7 @@ import { buildWorksheet } from '../../src/engine';
 import { makeSourcePdf } from '../fixtures/sourcePdf';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
-const build = (source: Uint8Array) => buildWorksheet(source, questionNRuleSet, defaultOptions, {});
+const build = (source: Uint8Array) => buildWorksheet(source, { ruleSet: questionNRuleSet, options: defaultOptions, edits: {} });
 
 describe('finding "Question N" Questions', () => {
   it('lists each Question in order with its number and label text', async () => {
