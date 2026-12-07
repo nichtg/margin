@@ -381,7 +381,7 @@ describe('Workspace: adding a new copy of a file that can’t open', () => {
     expect(current().download.label).toBe('Download 2 worksheets');
     const request = gate.requests.at(-1)!.request;
     expect(request).toMatchObject({ edits: {}, options: { workingSpace: 'half' } });
-    expect(request.plan).toBeUndefined();
+    expect(request.previousPlan).toBeUndefined();
   });
 
   it('says so when the new copy can’t open either', async () => {
@@ -577,7 +577,7 @@ describe('Workspace: adding papers and edits', () => {
 
     const request = gate.requests[1].request;
     expect(request.edits).toEqual({ questions: { d2: { discarded: true } } });
-    expect(request.plan?.questions).toHaveLength(2);
+    expect(request.previousPlan?.questions).toHaveLength(2);
     expect(current().rows[0]).toMatchObject({ rebuilding: false, note: '1 question' });
     expect(current().hasEdits).toBe(true);
   });
@@ -735,7 +735,7 @@ describe('Workspace: re-run with another rule set', () => {
 
     const last = gate.requests.at(-1)!.request;
     expect(last).toMatchObject({ ruleSet: otherRuleSet, edits: {} });
-    expect(last.plan).toBeUndefined();
+    expect(last.previousPlan).toBeUndefined();
     expect(current().rows[0].status).toBe('ready');
   });
 
@@ -822,7 +822,7 @@ describe('Workspace: batch settings', () => {
     expect(current().rebuilding).toBe(0);
     expect(current().download.disabledReason).toBeNull();
     const rebuilds = gate.requests.slice(2);
-    expect(rebuilds.map((r) => [r.name, r.request.options.workingSpace, r.request.plan?.questions.length])).toEqual([
+    expect(rebuilds.map((r) => [r.name, r.request.options.workingSpace, r.request.previousPlan?.questions.length])).toEqual([
       ['a.pdf', 'page', 2],
       ['b.pdf', 'page', 2],
     ]);
@@ -858,7 +858,7 @@ describe('Workspace: batch settings', () => {
     await running;
     await gate.finish('b.pdf');
 
-    const built = gate.requests.map((r) => [r.name, r.request.options.workingSpace, !!r.request.plan]);
+    const built = gate.requests.map((r) => [r.name, r.request.options.workingSpace, !!r.request.previousPlan]);
     expect(built).toEqual([
       ['a.pdf', 'half', false],
       ['b.pdf', 'half', false],
@@ -959,7 +959,7 @@ describe('Workspace: questions marked by hand', () => {
     await gate.finish('scan.pdf', { plan: marked('unreadable', 2), worksheetPdf: new Uint8Array([3]) });
     await rebuild;
 
-    expect(gate.requests[2].request).toMatchObject({ edits: mark, plan: { status: 'unreadable' } });
+    expect(gate.requests[2].request).toMatchObject({ edits: mark, previousPlan: { status: 'unreadable' } });
     expect(current().rows[0]).toMatchObject({ status: 'ready', failure: null, note: '2 questions · marked by hand' });
     expect(current().counts).toEqual({ ready: 2, 'to-check': 0, 'cant-open': 0 });
     expect(current().groups.map((g) => g.heading)).toEqual(['Ready']);

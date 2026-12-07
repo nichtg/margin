@@ -18,7 +18,7 @@ import type { PdfTextPage } from '../pdf/readPdfText';
 import type { BuildRequest, BuildResult, EditorEdits, Plan, PlanLayout, PlannedQuestion, RejectedCandidate, RejectedReason, RuleSet, WorksheetOptions } from './types';
 
 export async function buildWorksheet(sourcePdf: Uint8Array, request: BuildRequest): Promise<BuildResult> {
-  const { ruleSet, options, edits, plan: previousPlan } = request;
+  const { ruleSet, options, edits, previousPlan } = request;
   if (previousPlan?.layout && previousPlan.status !== 'invalid') {
     const opened = await openForCopying(sourcePdf);
     if (!opened.ok) return notOpenedResult(opened);

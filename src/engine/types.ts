@@ -160,7 +160,7 @@ export interface BuildRequest {
   ruleSet: RuleSet;
   options: WorksheetOptions;
   edits: EditorEdits;
-  plan?: Plan;
+  previousPlan?: Plan;
 }
 
 export interface BuildResult {

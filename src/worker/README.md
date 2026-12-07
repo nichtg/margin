@@ -20,4 +20,3 @@ Runs the engine in a Web Worker, off the UI thread.
 - Source PDF bytes are **transferred**, not copied: the caller loses them. Re-read the file for each build. Worksheet bytes come back transferred too.
 - Bytes live only in memory; nothing is stored.
 - Messages go through structured clone: never put Svelte `$state` proxies into a request (DataCloneError, shown as "Margin can't open this file"). Copy positions; use `$state.raw`.
-- `plan` in a build request = re-render from that Plan, skip detection.

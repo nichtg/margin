@@ -21,7 +21,7 @@ const source: FixtureLine[] = [
 
 const sourcePdf = () => makeSourcePdf({ pages: [{ lines: source }] });
 
-const build = async (edits: EditorEdits, previousPlan?: Plan) => buildWorksheet(await sourcePdf(), { ruleSet, options, edits, plan: previousPlan });
+const build = async (edits: EditorEdits, previousPlan?: Plan) => buildWorksheet(await sourcePdf(), { ruleSet, options, edits, previousPlan });
 
 async function idOf(number: string): Promise<string> {
   return (await build({})).plan.questions.find((q) => q.number === number)!.id;
@@ -117,7 +117,7 @@ describe('editor edits', () => {
     const edits = discard(first.plan.questions[1].id);
     const changed = { ...ruleSet, questionLabel: { ...ruleSet.questionLabel, words: ['Exercise'] } };
 
-    const again = await buildWorksheet(bytes, { ruleSet: changed, options, edits, plan: first.plan });
+    const again = await buildWorksheet(bytes, { ruleSet: changed, options, edits, previousPlan: first.plan });
 
     expect(again.plan).toEqual((await build(edits)).plan);
     expect(await worksheetLines(again.worksheetPdf!)).toEqual(await worksheetLines((await build(edits)).worksheetPdf!));

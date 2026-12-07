@@ -362,7 +362,7 @@ export class Workspace {
     for (let row = this.#rows.find(stale); row; row = this.#rows.find(stale)) {
       const used = this.#batchSettings!;
       const { id, edits, item } = row;
-      const rebuilt = await buildItem(row.source, (bytes) => this.#deps.build(bytes, { ...used, edits, plan: item!.plan ?? undefined }));
+      const rebuilt = await buildItem(row.source, (bytes) => this.#deps.build(bytes, { ...used, edits, previousPlan: item!.plan ?? undefined }));
       if (!this.#rows.some((r) => r.id === id)) continue;
       this.#builtWith.set(id, { settings: used, edits });
       const change = finished(rebuilt);
