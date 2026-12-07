@@ -5,14 +5,10 @@
   import { takeFiles } from '../files';
 
   interface Props {
-    // The rule set chip, whose menu changes the rule set.
     chip?: Snippet;
-    // Phones only: the button that opens the batch settings, beside Download.
     settings?: Snippet;
-    // False on the set-up card, where the bar shows only the brand.
     batchStarted: boolean;
     download: DownloadPlan;
-    // Whether papers can be added right now.
     canAdd: boolean;
     onadd: (files: File[]) => void;
     ondownload: () => void;
@@ -95,7 +91,6 @@
   .settings-slot {
     display: contents;
   }
-  /* Phones: two rows. The mark and the whole rule set chip; then Add, Settings and Download. */
   @media (max-width: 40rem) {
     .bar {
       position: sticky;
@@ -107,7 +102,6 @@
       padding-right: 0;
       justify-content: center;
     }
-    /* The wordmark hides to make room, but still names the link. */
     .word {
       position: absolute;
       width: 1px;

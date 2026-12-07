@@ -1,5 +1,4 @@
 <script lang="ts" module>
-  // Inline stroke icons, drawn on a 24px grid. Decorative: label the control that holds one.
   export type IconName =
     | 'space'
     | 'device'

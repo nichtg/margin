@@ -18,7 +18,6 @@ const calculus = () =>
     ],
   });
 
-// Downloads the one worksheet and returns its file name and the text on each of its pages.
 async function downloadWorksheet(page: Page): Promise<{ name: string; pages: string[][] }> {
   const button = page.getByRole('button', { name: 'Download worksheet', exact: true });
   await expect(button).toBeEnabled();
@@ -33,13 +32,11 @@ test('journey 1: drop one paper and download its worksheet, then change the work
   await expect(page.getByText('Your PDFs are never sent to us.')).toBeVisible();
   await expectNoAxeViolations(page);
 
-  // Working space chosen before the drop applies to the first batch.
   await page.getByRole('radio', { name: 'Own page' }).click();
   await expect(page.getByRole('radio', { name: 'Own page' })).toHaveAttribute('aria-checked', 'true');
 
   await dropFiles(page, [{ name: 'calculus.pdf', bytes: await calculus() }]);
 
-  // A batch of one folds the batch list away, and the worksheet's page fills the canvas.
   await expect(page.getByRole('img', { name: /^Page 1 of / })).toBeVisible();
   await expect(page.getByRole('complementary', { name: 'Batch' })).toHaveCount(0);
   const settings = page.getByRole('region', { name: 'Batch settings' });
@@ -54,7 +51,6 @@ test('journey 1: drop one paper and download its worksheet, then change the work
     ['Question 2', 'Integrate sin x.'],
   ]);
 
-  // Changing a setting in the right panel rebuilds the worksheet.
   await settings.getByRole('radio', { name: '¼ page' }).click();
   await expect(settings.getByRole('status')).toHaveText('Applies to this worksheet. Changing a setting rebuilds it.');
   const quarterPage = await downloadWorksheet(page);

@@ -6,7 +6,6 @@
   import { editorOverlays, markPoint, markTarget, nudge, positionText, questionEdges, splitPoint, type EdgeHandle, type Tool } from './editor';
 
   interface Props {
-    // The Source PDF; read again here only to draw its pages.
     source: BatchSource;
     plan: Plan;
     selected: QuestionId | null;
@@ -14,14 +13,10 @@
     zoom: number;
     onpages?: (count: number) => void;
     tool?: Tool;
-    // Moves where the selected question starts or ends; false when the move is refused.
     onmove?: (id: QuestionId, edge: Edge, to: PagePosition) => boolean;
-    // Cuts the selected question in two at a point.
     onsplit?: (id: QuestionId, at: PagePosition) => void;
-    // Marks a question by hand starting at a point, or a sub-part inside a question marked by hand.
     onmark?: (at: PagePosition) => void;
     onmarkpart?: (id: QuestionId, at: PagePosition) => void;
-    // Makes a label match Margin skipped a question.
     onpromote?: (candidate: RejectedCandidate) => void;
   }
 
@@ -30,20 +25,16 @@
   const question = $derived(plan.questions.find((q) => q.id === selected) ?? null);
   const handles = $derived(tool === 'move' && question ? questionEdges(question) : []);
 
-  // Where a handle is while it is dragged or nudged, until the rebuilt plan puts it there.
   let movingEdge = $state.raw<{ edge: Edge; at: PagePosition } | null>(null);
-  // Where the split line is, once it has moved from the middle of the question.
   let cutAt = $state.raw<PagePosition | null>(null);
   const splitLine = $derived(tool === 'split' && question ? (cutAt ?? splitPoint(question)) : null);
 
-  // A new plan, question or tool starts the handles afresh.
   $effect(() => {
     void [plan, selected, tool];
     movingEdge = null;
     cutAt = null;
   });
 
-  // Where the mark line is, once it has moved; kept through rebuilds so marks can follow each other down the paper.
   let markAt = $state.raw<PagePosition | null>(null);
   const markLine = (heights: number[]) => markAt ?? markPoint(plan, heights);
   const markName = (at: PagePosition) => (markTarget(plan, selected, at) === 'sub-part' ? 'sub-part' : 'question');
@@ -68,17 +59,14 @@
 
   const shownAt = (h: EdgeHandle) => (movingEdge?.edge === h.edge ? movingEdge.at : h.at);
 
-  // Points per arrow key press: about a line of text, or a tenth of a page with Shift.
   const step = (e: KeyboardEvent) => (({ ArrowUp: -1, ArrowDown: 1 })[e.key] ?? 0) * (e.shiftKey ? 80 : 8);
 
-  // The position under the pointer: on the page it is over, or the nearest page edge in the gap between pages.
   function positionUnder(event: MouseEvent, heights: number[]): PagePosition {
     const pages = (event.currentTarget as HTMLElement).closest('.pages')?.querySelectorAll<HTMLElement>('[data-page]') ?? [];
     let found: PagePosition = { page: 1, top: 0 };
     for (const [i, el] of [...pages].entries()) {
       const box = el.getBoundingClientRect();
       if (event.clientY < box.top) break;
-      // Screen pixels down the page, scaled to points by the page's height in points.
       found = { page: i + 1, top: (Math.min(event.clientY - box.top, box.height) / box.height) * heights[i] };
     }
     return found;
@@ -126,20 +114,17 @@
     cutAt = nudge(at, by, heights);
   }
 
-  // With the Split tool, the line follows the pointer over the selected question; with Mark questions, over the whole paper.
   function followPointer(event: PointerEvent, id: QuestionId | null, heights: number[]) {
     if (tool === 'split' && id !== null && id === selected) cutAt = positionUnder(event, heights);
     if (tool === 'mark') markAt = positionUnder(event, heights);
   }
 
-  // A click with Mark questions marks there; with Split, on the selected question, cuts it; any other click selects.
   function pick(event: MouseEvent, id: QuestionId, heights: number[]) {
     if (tool === 'mark' && event.detail > 0) mark(positionUnder(event, heights));
     else if (tool === 'split' && id === selected && event.detail > 0) onsplit?.(id, positionUnder(event, heights));
     else onselect(id);
   }
 
-  // A position as a percentage of the way through the paper, for a slider's value.
   const percentThrough = (at: PagePosition, heights: number[]) => Math.round(((at.page - 1 + at.top / heights[at.page - 1]) / heights.length) * 100);
 
   const pct = (fraction: number) => `${fraction * 100}%`;
@@ -147,7 +132,6 @@
 
 {#snippet regions(page: number, heights: number[])}
   {#if tool === 'mark'}
-    <!-- The whole page takes a mark; the slider below is the keyboard's way in. -->
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div
       class="pad"
@@ -158,7 +142,6 @@
   {/if}
   {#each editorOverlays(plan, heights)[page - 1] ?? [] as box, b (b)}
     {#if box.kind === 'question'}
-      <!-- A question's later pages are reached through its first, so only the first is in the tab order. -->
       <button
         type="button"
         class="q"
@@ -305,7 +288,6 @@
       background: color-mix(in srgb, var(--highlight) 35%, transparent);
     }
   }
-  /* Yellow marks only the selected question. */
   .q.sel {
     border: 2px solid var(--accent);
     background: color-mix(in srgb, var(--highlight) 35%, transparent);
@@ -340,7 +322,6 @@
     border-top: 1px solid var(--ok);
     pointer-events: none;
   }
-  /* A merged Sub-part shares the Working Space before it, so its line is dashed. */
   .part.merged {
     border-top-style: dashed;
   }
@@ -349,7 +330,6 @@
     right: 0;
     background: var(--ok);
   }
-  /* The selected question's start, end or split line: a 2px rule across a 24px band that is easy to grab. */
   .line {
     position: absolute;
     left: 0;
@@ -382,13 +362,11 @@
     white-space: nowrap;
     box-shadow: var(--e1);
   }
-  /* Under the questions, so the whole page takes a mark. */
   .pad {
     position: absolute;
     inset: 0;
     cursor: crosshair;
   }
-  /* A quiet dashed pill on a skipped label's line, above the question regions, that turns solid on hover or focus. */
   .promote {
     position: absolute;
     right: 8px;
@@ -417,7 +395,6 @@
     border-style: solid;
     z-index: 3;
   }
-  /* Muted and hatched: what the worksheet drops after the last question. */
   .left-out {
     position: absolute;
     left: 0;
@@ -428,7 +405,6 @@
       var(--overlay-muted);
     pointer-events: none;
   }
-  /* On the left, clear of the boundary handles on the right. */
   .left-out span {
     position: absolute;
     top: var(--space-1);

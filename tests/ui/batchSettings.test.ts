@@ -7,7 +7,6 @@ import type { WorksheetOptions } from '../../src/engine';
 const visibleText = (html: string) =>
   html.replace(/<!--.*?-->/gs, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
-// Visible text of each checked radio, and whether each switch is on.
 function chosen(html: string) {
   const radios = [...html.matchAll(/<button[^>]*role="radio"[^>]*>(.*?)<\/button>/gs)];
   const checked = radios.filter((m) => /aria-checked="true"/.test(m[0])).map((m) => visibleText(m[1]));

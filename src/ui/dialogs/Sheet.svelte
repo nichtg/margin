@@ -5,14 +5,12 @@
   interface Props {
     title: string;
     open?: boolean;
-    // The button that opens the sheet; focus goes back to it when the sheet closes.
     trigger: Snippet<[Record<string, unknown>]>;
     children: Snippet;
   }
 
   let { title, open = $bindable(false), trigger, children }: Props = $props();
 
-  // Dragging the handle down moves the sheet with the finger; past a third of its height, letting go closes it.
   let sheet = $state<HTMLElement | null>(null);
   let startY = 0;
   let dy = $state(0);
@@ -41,7 +39,6 @@
   <Dialog.Portal>
     <Dialog.Overlay class="scrim sheet-scrim" />
     <Dialog.Content class="sheet" bind:ref={sheet} style={dy ? `transform: translateY(${dy}px)` : undefined} data-dragging={dragging || undefined}>
-      <!-- The handle drags the sheet; Done, Escape and the scrim close it without dragging. -->
       <div class="sheet-handle" aria-hidden="true" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
         <span></span>
       </div>

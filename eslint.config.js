@@ -1,11 +1,9 @@
-// Lints comment style, readable and concise code, and dead code.
 import tseslint from 'typescript-eslint';
 import svelte from 'eslint-plugin-svelte';
 import svelteParser from 'svelte-eslint-parser';
-import comments from './eslint-rules/comments.js';
+import noComments from './eslint-rules/noComments.ts';
 import sentenceCase from './eslint-rules/sentenceCase.ts';
 
-// Readable and concise: recommended rule sets, size limits calibrated against the code, and no dead code.
 const readable = [
   ...tseslint.configs.recommended,
   ...svelte.configs['flat/recommended'],
@@ -41,11 +39,8 @@ export default [
   },
   {
     files: ['**/*.{js,ts,svelte}'],
-    plugins: { local: { rules: { comments } } },
-    rules: {
-      'multiline-comment-style': ['error', 'separate-lines', { checkJSDoc: true }],
-      'local/comments': 'error',
-    },
+    plugins: { local: { rules: { 'no-comments': noComments } } },
+    rules: { 'local/no-comments': 'error' },
   },
   {
     files: ['src/**/*.{ts,svelte}'],

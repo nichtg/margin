@@ -5,7 +5,6 @@
   interface Props {
     rows: readonly Row[];
     progress: Progress;
-    // Why Download is off while the batch works.
     downloadReason: string | null;
     onopen: (paper: number) => void;
     oncancel: () => void;
@@ -35,7 +34,6 @@
           <span class="dot {ROW_STATUSES[row.status].dot}" aria-hidden="true"></span>
           <span class="pname">{row.name}</span>
           {#if finished(row)}
-            <!-- A finished paper opens straight away; the others keep working. -->
             <button type="button" class="open" onclick={() => onopen(i)} aria-label="Open {row.name}">
               <span class="note">{row.note}</span>
               <span class="open-word">Open<Icon name="chevron-right" size={14} /></span>
@@ -86,7 +84,6 @@
     overflow: hidden;
     margin-bottom: var(--space-2);
   }
-  /* Scales from the left, so the fill always equals done / total. */
   .fill {
     height: 100%;
     background: var(--accent);

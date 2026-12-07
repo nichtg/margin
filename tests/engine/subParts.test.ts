@@ -38,10 +38,8 @@ describe('Sub-parts', () => {
 
     const [q1, q2] = p.questions;
     expect(q1.kind).toBe('structured');
-    // Working Space goes at the one boundary, before b.
     expect(q1.subParts.map((s) => s.split)).toEqual([false, true]);
     expect(labels(q1)).toEqual(['a.', 'b.']);
-    // The stem goes with the first Sub-part.
     expect(q1.subParts[0].regions).toEqual([{ page: 1, top: 89, bottom: 126.75 }]);
     expect(q1.subParts[1]).toMatchObject({ page: 1, top: 129, regions: [{ page: 1, top: 129, bottom: 146.75 }] });
     expect(q2).toMatchObject({ kind: 'plain', subParts: [] });
@@ -72,7 +70,6 @@ describe('Sub-parts', () => {
       ['1', 'structured', ['1.', '2.']],
       ['2', 'structured', ['1.', '2.', '3.']],
     ]);
-    // The same-line Sub-part starts its block at the Question's own top.
     expect(p.questions[1].subParts[0]).toMatchObject({ page: 1, top: 209, regions: [{ page: 1, top: 209, bottom: 226.75 }] });
   });
 
@@ -163,7 +160,6 @@ describe('Sub-parts', () => {
       { text: '(b)', x: 56, y: 400 },
       { text: 'Define a queue.', x: 90, y: 400 },
     ];
-    // Each Question's kind and whether it is split at its Sub-parts.
     const kinds = (p: Plan) => p.questions.map((q) => [q.kind, q.subParts.some((s) => s.split)]);
 
     it('tells MCQ-style, plain and structured Questions apart, never splitting at options', async () => {
@@ -233,7 +229,6 @@ describe('Sub-parts', () => {
       const at = (text: string) => items.find((i) => i.text === text)!;
 
       expect(items.map((i) => i.text)).toEqual(source.map((l) => l.text));
-      // Half a page of Working Space follows each block, so no two blocks share a page here.
       expect([at('a.'), at('b.'), at('A B F'), at('2.')].map((i) => i.page)).toEqual([1, 2, 2, 3]);
       expect(at('b.').y).toBe(at('A B F').y - 30);
     });

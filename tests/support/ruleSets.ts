@@ -1,6 +1,5 @@
 import type { RuleSet, WorksheetOptions } from '../../src/engine';
 
-// A "Question N" Rule Set for tests (mirrors the planned built-in starter).
 export const questionNRuleSet: RuleSet = {
   formatVersion: 1,
   name: 'Question N',

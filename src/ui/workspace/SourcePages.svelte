@@ -12,7 +12,6 @@
 
   let { source, zoom, overlay, onpages }: Props = $props();
 
-  // Read once per source; a new source remounts this component.
   // svelte-ignore state_referenced_locally
   const bytes = source.arrayBuffer().then((buffer) => new Uint8Array(buffer));
 </script>

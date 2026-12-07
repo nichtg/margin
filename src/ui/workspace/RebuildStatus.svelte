@@ -2,7 +2,6 @@
   import Icon from '../Icon.svelte';
 
   interface Props {
-    // Worksheets the batch settings apply to, and how many of them are rebuilding now.
     worksheets: number;
     rebuilding: number;
   }
@@ -26,7 +25,6 @@
 </p>
 
 <style>
-  /* Two lines tall whatever it says, so the controls below never move when a rebuild starts or ends. */
   .status {
     height: 40px;
     margin: 0;

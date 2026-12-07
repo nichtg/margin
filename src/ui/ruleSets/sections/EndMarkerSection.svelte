@@ -5,7 +5,6 @@
 
   let { ruleSet = $bindable(), errors }: SectionProps = $props();
 
-  // Typed text survives trying other modes while editing.
   let text = $state(ruleSet.endMarker.mode === 'manual' ? ruleSet.endMarker.text : '');
 
   function setMode(mode: string) {

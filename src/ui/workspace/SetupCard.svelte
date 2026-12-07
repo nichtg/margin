@@ -8,11 +8,9 @@
 
   interface Props {
     ruleSet: RuleSet;
-    // The rule set chip, whose menu changes the rule set.
     chip?: Snippet;
     options: WorksheetOptions;
     onoptions: (options: WorksheetOptions) => void;
-    // A plain message refusing the last files dropped, or null.
     refusal: string | null;
     onfiles: (files: File[]) => void;
   }

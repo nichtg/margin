@@ -20,6 +20,6 @@ Single-context: `docs/GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
 
 ### Coding standards
 
-The code reviewer checks `docs/CODING_STANDARDS.md`. `npm run lint` checks comment style.
+The code reviewer checks `docs/CODING_STANDARDS.md`.
 
 

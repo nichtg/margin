@@ -4,11 +4,9 @@ import { readVisibleText } from '../support/visibleText';
 import { makeSourcePdf } from '../fixtures/sourcePdf';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
-// Every Question and split Sub-part on its own Worksheet page, so each page's text is one of them.
 const options = { ...defaultOptions, workingSpace: 'page' as const, keepFrontMatter: false };
 const ruleSet = { ...questionNRuleSet, subPartStyles: ['(a)'], splitPolicy: { structured: true, mcq: false } };
 
-// Two pages; Question 2 runs over the page break. Text y is the baseline, so a line's top is about 10pt above it.
 const sourcePdf = () =>
   makeSourcePdf({
     pages: [
@@ -34,7 +32,6 @@ const sourcePdf = () =>
 
 const build = async (edits: EditorEdits, previousPlan?: Plan) => buildWorksheet(await sourcePdf(), { ruleSet, options, edits, plan: previousPlan });
 
-// The Worksheet's text, one list per Worksheet page.
 const pagesOf = async (pdf: Uint8Array | null) => (await readVisibleText(pdf!)).map((p) => p.items.map((i) => i.text));
 
 describe('moving where a Question starts or ends', () => {
@@ -123,7 +120,6 @@ describe('moving a boundary between two Questions', () => {
   it('refuses a move that would leave a Question with nothing in it', async () => {
     const { plan } = await build({});
 
-    // Question 2 starts on page 1 and Question 3 on page 2, so this would swallow Question 2 whole.
     expect(moveBoundary(plan, {}, { id: 'd1', edge: 'end', to: { page: 2, top: 450 } })).toEqual({});
   });
 

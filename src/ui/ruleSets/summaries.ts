@@ -1,7 +1,6 @@
 import type { NumberStyle, RuleSet } from '../../engine';
 import { workingSpaceAmounts } from '../workingSpaceChoices';
 
-// The sections of Rule Set mode, top to bottom.
 export type SectionKey = 'name' | 'labels' | 'parts' | 'defaults' | 'zones' | 'end';
 
 const exampleNumber: Record<NumberStyle, string> = { '1': '3', '1.': '3.', '1)': '3)', '(1)': '(3)', roman: 'iii' };
@@ -38,7 +37,6 @@ const SUMMARIES: Record<SectionKey, (ruleSet: RuleSet) => string> = {
   end: endSummary,
 };
 
-// One line that sums up a section while it is closed.
 export const sectionSummary = (key: SectionKey, ruleSet: RuleSet): string => SUMMARIES[key](ruleSet);
 
 const quotedList = (items: string[]) => (items.length ? items.map((i) => (i ? `"${i}"` : '(nothing)')).join(', ') : 'none');
@@ -48,7 +46,6 @@ const endMarkerDetail = ({ endMarker: end }: RuleSet) => (end.mode === 'auto' ? 
 const splitDetail = ({ splitPolicy }: RuleSet) =>
   [splitPolicy.structured && 'structured questions', splitPolicy.mcq && 'multiple-choice questions'].filter(Boolean).join(' and ') || 'never';
 
-// Every rule of a Rule Set, as term and value, for reading it in full.
 export function ruleSetDetails(ruleSet: RuleSet): [string, string][] {
   const label = ruleSet.questionLabel;
   const zones = ruleSet.ignoreZones;
@@ -77,7 +74,6 @@ const sectionOfField: Record<string, SectionKey> = {
   endMarker: 'end',
 };
 
-// The section that holds a field, given its dotted path such as "questionLabel.words".
 export function sectionFor(field: string): SectionKey {
   return sectionOfField[field.split('.')[0]] ?? 'name';
 }

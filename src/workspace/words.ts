@@ -1,28 +1,19 @@
-// Every word the batch list and failure cards use for a paper's status, so a wording change is one edit.
-
-// The outcomes a finished paper is counted under in the batch header.
 export type CountedStatus = 'ready' | 'to-check' | 'cant-open';
 
-// The words for each counted status, after a number ("3 to check") and as a heading.
 export const STATUS_WORDS: Record<CountedStatus, { count: string; heading: string }> = {
   ready: { count: 'ready', heading: 'Ready' },
   'to-check': { count: 'to check', heading: 'To check' },
   'cant-open': { count: 'can’t open', heading: 'Can’t open' },
 };
 
-// The heading for papers the batch hasn't finished yet.
 export const WORKING_HEADING = 'Working';
 
-// The word for a paper still queued in its batch.
 export const WAITING = 'Waiting';
 
-// Where a paper is in its batch: still queued, being built, or one of the four outcomes.
 export type RowStatus = 'waiting' | 'working' | 'ready' | 'ready-with-warnings' | 'to-check' | 'cant-open';
 
-// The colour class of a status dot: amber needs the student, red only for files Margin can't open.
 export type DotClass = '' | 'wait' | 'busy' | 'warn' | 'bad';
 
-// For each status: what the batch header counts it as, its dot's colour, and what the dot means to screen readers.
 export const ROW_STATUSES: Record<RowStatus, { counted: CountedStatus | null; dot: DotClass; label: string }> = {
   waiting: { counted: null, dot: 'wait', label: WAITING },
   working: { counted: null, dot: 'busy', label: WORKING_HEADING },
@@ -32,19 +23,14 @@ export const ROW_STATUSES: Record<RowStatus, { counted: CountedStatus | null; do
   'cant-open': { counted: 'cant-open', dot: 'bad', label: STATUS_WORDS['cant-open'].heading },
 };
 
-// Why Margin couldn't make a Worksheet from a paper.
 export type Failure = 'unreadable' | 'no-questions' | 'password' | 'damaged' | 'not-pdf' | 'unknown';
 
-// What a failure card's buttons do: mark questions by hand, add a new copy of the file,
-// pick another rule set, or take the paper off the list.
 export type FailureAction = 'mark' | 'replace' | 'other-rule-set' | 'remove';
 
 export interface FailureWords {
   status: 'to-check' | 'cant-open';
-  // The short reason and next step on the paper's row in the batch list.
   reason: string;
   fix: string;
-  // The failure card on the canvas.
   title: string;
   body: (ruleSetName: string) => string;
   primary: { action: FailureAction; label: string };

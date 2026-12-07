@@ -4,7 +4,6 @@
   let { example }: { example: LabelExample } = $props();
 </script>
 
-<!-- Shows a mock-up while hovered or focused (keyboard users tab to the "?"). -->
 <span class="help">
   <button type="button" class="icon" aria-label="Show example">?</button>
   <span class="popup" role="tooltip">

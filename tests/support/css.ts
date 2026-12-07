@@ -10,7 +10,6 @@ export interface Stylesheet {
 
 export interface CssRule {
   path: string;
-  // Enclosing at-rule preludes, outermost first, e.g. ['@media (hover: hover)'].
   atRules: string[];
   selector: string;
   body: string;
@@ -28,13 +27,11 @@ function relativePath(path: string): string {
   return relative(root, path).split(sep).join('/');
 }
 
-// The global stylesheet that holds the design tokens.
 export function globalStylesheet(): Stylesheet {
   const path = join(root, 'src', 'ui', 'app.css');
   return { path: relativePath(path), css: readFileSync(path, 'utf8') };
 }
 
-// The <style> block of every Svelte component under src.
 export function componentStylesheets(): Stylesheet[] {
   return filesUnder(join(root, 'src'), /\.svelte$/).flatMap((path) => {
     const source = readFileSync(path, 'utf8');
@@ -47,16 +44,11 @@ export function allStylesheets(): Stylesheet[] {
   return [globalStylesheet(), ...componentStylesheets()];
 }
 
-export function withoutComments(css: string): string {
-  return css.replace(/\/\*[\s\S]*?\*\//g, '');
-}
-
-// Splits a stylesheet into style rules, remembering the at-rules each one sits inside.
 export function cssRules({ path, css }: Stylesheet): CssRule[] {
   const rules: CssRule[] = [];
   const stack: string[] = [];
   let text = '';
-  for (const ch of withoutComments(css)) {
+  for (const ch of css) {
     if (ch === '{') {
       stack.push(text.trim());
       text = '';
@@ -75,7 +67,6 @@ export function cssRules({ path, css }: Stylesheet): CssRule[] {
   return rules;
 }
 
-// Custom properties declared on :root in the global stylesheet.
 export function rootTokens(): Map<string, string> {
   const tokens = new Map<string, string>();
   for (const rule of cssRules(globalStylesheet())) {
@@ -90,7 +81,6 @@ function channel(c: number): number {
   return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
 }
 
-// Relative luminance of a #rrggbb colour, per WCAG 2.2.
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);

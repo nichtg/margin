@@ -9,7 +9,6 @@ GlobalWorkerOptions.workerSrc = pdfjsWorkerUrl;
 
 declare const self: DedicatedWorkerGlobalScope;
 
-// Requests are handled one at a time, so only one Source PDF is processed at once.
 let queue = Promise.resolve();
 
 self.onmessage = (event: MessageEvent<EngineRequest>) => {

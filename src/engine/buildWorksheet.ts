@@ -17,10 +17,8 @@ import type { PDFDocument } from '@cantoo/pdf-lib';
 import type { PdfTextPage } from '../pdf/readPdfText';
 import type { BuildRequest, BuildResult, EditorEdits, Plan, PlanLayout, PlannedQuestion, RejectedCandidate, RejectedReason, RuleSet, WorksheetOptions } from './types';
 
-// Turns a Source PDF into a Plan and Worksheet, reusing the request's earlier Plan instead of detecting again.
 export async function buildWorksheet(sourcePdf: Uint8Array, request: BuildRequest): Promise<BuildResult> {
   const { ruleSet, options, edits, plan: previousPlan } = request;
-  // A paper Margin found no Questions in has a layout too, so Questions marked by hand go straight to layout.
   if (previousPlan?.layout && previousPlan.status !== 'invalid') {
     const opened = await openForCopying(sourcePdf);
     if (!opened.ok) return notOpenedResult(opened);
@@ -41,15 +39,12 @@ const notOpenedResult = (opened: NotOpened): BuildResult => ({
   worksheetPdf: null,
 });
 
-// A scan has no text to detect Questions in; its whole pages are there to mark them on by hand.
 function unreadablePlan(pages: PdfTextPage[], marks: Mark[][]): Plan {
   const bands = pages.map(({ height }) => ({ top: 0, bottom: height }));
   return { ...emptyPlan('unreadable', pages.length, UNREADABLE_MESSAGE), layout: layoutOf(pages, marks, bands) };
 }
 
-// The Plan for a readable paper: its Ignore Zones, End Marker and the Questions found between them.
 function detectPlan(pages: PdfTextPage[], lines: TextLine[], marks: Mark[][], ruleSet: RuleSet): Plan {
-  // Ignore Zones: Question Labels never count as a repeated header or footer.
   const candidates = findLabelCandidates(lines, ruleSet);
   const labelLines = new Set(candidates.filter((c) => c.atLineStart).map((c) => c.line));
   const heights = pages.map((p) => p.height);
@@ -87,7 +82,6 @@ function detectPlan(pages: PdfTextPage[], lines: TextLine[], marks: Mark[][], ru
 
 type RejectedLabel = { candidate: LabelCandidate; reason: RejectedReason };
 
-// The Question Labels accepted in sequence up to the End Marker, which is looked for after the first Question.
 function acceptLabels(usable: LabelCandidate[], contentLines: TextLine[], ruleSet: RuleSet) {
   const first = acceptInSequence(usable, ruleSet).accepted[0];
   const endLine = first ? findEndMarker(contentLines, lineStart(first.line), ruleSet.endMarker) : null;
@@ -95,14 +89,12 @@ function acceptLabels(usable: LabelCandidate[], contentLines: TextLine[], ruleSe
   return { ...acceptInSequence(beforeEnd, ruleSet), endLine };
 }
 
-// Where the Questions' content lies: the lines and frames inside the content bands, and where the last Question ends.
 interface QuestionArea {
   contentLines: TextLine[];
   frames: PageFrame[];
   end: PagePosition;
 }
 
-// The Questions starting at the accepted labels, each with its Sub-parts.
 function detectQuestions(accepted: LabelCandidate[], { contentLines, frames, end }: QuestionArea, ruleSet: RuleSet): PlannedQuestion[] {
   const starts = accepted.map((c, i) => questionStart(c.line, contentLines, accepted[i - 1]?.line ?? null));
   const regions = regionsBetween(starts, end, frames);
@@ -133,7 +125,6 @@ const rejectedCandidate = ({ candidate: c, reason }: RejectedLabel): RejectedCan
   reason,
 });
 
-// What laying out needs from the Source PDF: page size, printed extents and each page's content band.
 function layoutOf(pages: { width: number; height: number }[], marks: Mark[][], bands: { top: number; bottom: number }[]): PlanLayout {
   return {
     pageSize: [pages[0].width, pages[0].height],
@@ -142,7 +133,6 @@ function layoutOf(pages: { width: number; height: number }[], marks: Mark[][], b
   };
 }
 
-// The Plan with the edits applied to its detected Questions, and its Worksheet, or none when it has no Questions.
 async function withEdits(source: PDFDocument, found: Plan, edits: EditorEdits, options: WorksheetOptions): Promise<BuildResult> {
   const layout = found.layout!;
   const questions = applyEditorEdits(found.detected, edits, layout);
@@ -150,16 +140,13 @@ async function withEdits(source: PDFDocument, found: Plan, edits: EditorEdits, o
   return { plan, worksheetPdf: questions.length ? await layOut(source, plan, options) : null };
 }
 
-// Lay out the Worksheet for an "ok" Plan.
 function layOut(source: PDFDocument, plan: Plan, options: WorksheetOptions): Promise<Uint8Array> {
   const keptFrontMatter = options.keepFrontMatter ? plan.frontMatter : null;
-  // Front Matter above the first Question; discarded Questions before any kept one join it.
   const frontBlock: Block = { regions: keptFrontMatter?.regions ?? [], workingSpace: false };
   const blocks: Block[] = options.keepFrontMatter ? [frontBlock] : [];
   let previous = frontBlock;
   for (const q of plan.questions) {
     if (q.discarded) {
-      // Not a Question after all: its content runs on from what comes before it.
       previous.regions = [...previous.regions, ...q.regions];
       continue;
     }

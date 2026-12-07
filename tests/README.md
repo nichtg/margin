@@ -59,7 +59,7 @@ Vitest unit and integration tests, in Node. One subfolder per `src` area, plus s
 | `ui/phone.test.ts` | Phone paper picker, preview line, drop button, set-up card. |
 | `ui/previewPapers.test.ts` | Which papers the preview can show, start paper, picker groups. |
 | `ui/landing.test.ts` | Landing page wording; banned claims. |
-| `ui/visualSystem.test.ts` | Token contrast (WCAG 2.2 AA), no hard-coded colours, hover only in `@media (hover: hover)`, no `outline: none`. |
+| `ui/visualSystem.test.ts` | Token contrast (WCAG 2.2 AA), no CSS comments, no hard-coded colours, hover only in `@media (hover: hover)`, no `outline: none`. |
 | `ui/landingPaper.test.ts` | `src/ui/landing/paper.json` matches the script's output (`npm run landing:paper` updates it). |
 | `ui/samplePaper.test.ts` | Sample paper module matches the script; what the starters find on it (`npm run sample:paper` updates it). |
 
@@ -74,6 +74,7 @@ Vitest unit and integration tests, in Node. One subfolder per `src` area, plus s
 
 | File | Checks |
 | --- | --- |
+| `eslint-rules/noComments.test.ts` | Comment ban: comments and Svelte HTML comments reported and removed, tool directives kept. |
 | `eslint-rules/sentenceCase.test.ts` | Sentence-case copy rule: flagged terms, allowed sentence starts, label text and placeholders, in TS and Svelte. |
 
 ## lint

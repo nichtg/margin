@@ -90,7 +90,6 @@ describe('the editor’s page view', () => {
 
   it('marks the content after the last question as left out of the worksheet', () => {
     const bands = [{ top: 50, bottom: 950 }, { top: 40, bottom: 760 }, { top: 50, bottom: 950 }];
-    // Printed lines on pages 1 and 2 below where Question 1 ends; page 3 is blank.
     const printed = [[{ top: 100, bottom: 590 }, { top: 700, bottom: 720 }], [{ top: 100, bottom: 120 }], []];
     const layout = { pageSize: [600, 1000] as [number, number], printed, bands };
     const plan = planWith([question('1', { regions: [{ page: 1, top: 100, bottom: 600 }] })], { layout });
@@ -99,7 +98,6 @@ describe('the editor’s page view', () => {
 
     const label = 'Left out of the worksheet';
     expect(leftOut).toEqual([[{ kind: 'left-out', top: 0.6, bottom: 0.95, label }], [{ kind: 'left-out', top: 0.05, bottom: 0.95, label }], []]);
-    // Blank space after the last question is not content, so nothing is marked.
     const blankAfter = { ...layout, printed: [[{ top: 100, bottom: 590 }], [], []] };
     expect(editorOverlays({ ...plan, layout: blankAfter }, [1000, 800, 1000]).flat().filter((box) => box.kind === 'left-out')).toEqual([]);
   });
@@ -202,7 +200,6 @@ describe('marking questions by hand on the page', () => {
 });
 
 describe('the selected question’s panel', () => {
-  // Each switch's name, through its aria-labelledby, and whether it is on.
   const switches = (html: string) =>
     [...html.matchAll(/<button[^>]*role="switch"[^>]*>/g)].map(([tag]) => {
       const name = new RegExp(`id="${/aria-labelledby="([^"]+)"/.exec(tag)![1]}"[^>]*>([^<]*)<`).exec(html)![1];

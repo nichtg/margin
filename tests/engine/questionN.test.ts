@@ -144,8 +144,6 @@ describe('Question regions', () => {
     const { plan } = await build(source);
 
     const regions = plan.questions.map((q) => q.regions);
-    // Label tops sit one font size above the baseline; a Region ends a little
-    // below its last line's descenders (a quarter of the font size).
     expect(regions).toEqual([
       [{ page: 1, top: 88, bottom: 126.75 }],
       [

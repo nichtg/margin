@@ -14,7 +14,6 @@ export interface EditorSection {
   component: Component<SectionProps, Record<string, never>, 'ruleSet'>;
 }
 
-// Rule Set mode's sections, top to bottom.
 export const editorSections: EditorSection[] = [
   { key: 'name', title: 'Name', component: NameSection },
   { key: 'labels', title: 'Question labels', component: QuestionLabelSection },

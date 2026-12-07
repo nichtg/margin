@@ -49,14 +49,12 @@
   let chipOpen = $state(false);
   let barChipSlot = $state<HTMLElement>();
 
-  // Leaving Rule Set mode applies or drops the edit, then puts focus back on the chip.
   async function closeRuleSetMode(saved: boolean) {
     menu.editorClosed(saved);
     await tick();
     barChipSlot?.querySelector('button')?.focus();
   }
 
-  // Opening a Share Link offers its rule set, then drops it from the address bar.
   onMount(async () => {
     menu.receive(await receiveShareLink({ href: location.href, replace: (url) => history.replaceState(history.state, '', url) }));
   });
@@ -66,21 +64,18 @@
   const downloadNote = $derived($workspace.download.disabledReason ?? $workspace.download.skipLine);
   const single = $derived($workspace.rows.length === 1);
 
-  // "Add the unlocked copy" and "Add a new copy" pick a file that takes the open paper's place.
   let replaceInput = $state<HTMLInputElement>();
   function replaceOpenPaper(event: Event) {
     const [file] = takeFiles(event);
     if (file && open !== null) void workspace.replace(open, file);
   }
 
-  // Changes one question of the open paper; its worksheet rebuilds with the edits.
   function edit(question: QuestionId, change: QuestionEdit) {
     const plan = row?.item?.plan;
     if (!row || !plan || open === null) return;
     void workspace.applyEdits(open, editQuestion(plan, row.edits, question, change));
   }
 
-  // Moves where a question of the open paper starts or ends; false when the move would leave a question empty.
   function move(question: QuestionId, edge: Edge, to: PagePosition): boolean {
     const plan = row?.item?.plan;
     if (!row || !plan || open === null) return false;
@@ -90,21 +85,18 @@
     return true;
   }
 
-  // Cuts a question of the open paper in two; the second half is a new question with an id of its own.
   function split(question: QuestionId, at: PagePosition) {
     const plan = row?.item?.plan;
     if (!row || !plan || open === null) return;
     void workspace.applyEdits(open, splitQuestion(plan, row.edits, { id: question, at, newId: nextQuestionId(row.edits) }));
   }
 
-  // Marks a question by hand on the open paper, from a point to the next question; it gets an id of its own.
   function mark(at: PagePosition) {
     const plan = row?.item?.plan;
     if (!row || !plan || open === null) return;
     void workspace.applyEdits(open, markQuestion(plan, row.edits, at, nextQuestionId(row.edits)));
   }
 
-  // Marks where a sub-part starts in a question marked by hand.
   function markPart(question: QuestionId, at: PagePosition) {
     const plan = row?.item?.plan;
     if (!row || !plan || open === null) return;
@@ -118,7 +110,6 @@
     if (edits !== row.edits) void workspace.applyEdits(open, edits);
   }
 
-  // Makes a skipped label match on the open paper a question, and selects it.
   function promote(candidate: RejectedCandidate) {
     const plan = row?.item?.plan;
     if (!row || !plan || open === null) return;
@@ -129,7 +120,6 @@
     workspace.selectQuestion(id);
   }
 
-  // Edits live only in this page, so leaving or reloading it asks first.
   function warnBeforeLeaving(event: BeforeUnloadEvent) {
     if (!workspace.state.hasEdits) return;
     event.preventDefault();
@@ -164,7 +154,6 @@
   </div>
 {/snippet}
 
-<!-- Rule Set mode takes over the window; the workspace stays as it was underneath. -->
 <div class="shell" hidden={!!$menu.editing}>
   <TopBar
     chip={barChip}
@@ -246,7 +235,6 @@
               'other-rule-set': () => (chipOpen = true),
             }}
           />
-          <!-- Docked in the flow, so neither one covers an action: under the canvas, or above it on phones. -->
           {#if $workspace.download.failed}
             <ZipFailure
               worksheets={$workspace.download.included}
@@ -335,11 +323,9 @@
     flex: 1;
     display: grid;
     grid-template-columns: 264px minmax(0, 1fr) 280px;
-    /* One row that fills the shell, so the canvas scrolls inside it and the page itself never scrolls. */
     grid-template-rows: minmax(0, 1fr);
     min-height: 0;
   }
-  /* A batch of one folds the list away, so its pages fill the canvas. */
   .work.single {
     grid-template-columns: minmax(0, 1fr) 280px;
   }
@@ -392,7 +378,6 @@
     justify-content: center;
     padding: 0 var(--space-2) var(--space-2);
   }
-  /* On the set-up card, after the last paper is removed, the toast floats at the bottom. */
   .float {
     position: fixed;
     left: 0;
@@ -408,7 +393,6 @@
       grid-template-columns: minmax(0, 1fr) 256px;
     }
   }
-  /* Narrow screens stack the columns. */
   @media (max-width: 52rem) {
     .work,
     .work.single {
@@ -417,8 +401,6 @@
       overflow: auto;
     }
   }
-  /* Phones: the page itself scrolls, so the read-only preview flows at full height. The batch list
-     folds into the paper picker, and the settings move to a sheet. */
   @media (max-width: 40rem) {
     .shell {
       height: auto;

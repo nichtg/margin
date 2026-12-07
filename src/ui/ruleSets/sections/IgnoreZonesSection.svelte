@@ -8,7 +8,6 @@
 
   const zones = $derived(ruleSet.ignoreZones);
 
-  // Manual bands start where Auto put its zones on the preview.
   function setMode(mode: string) {
     if (mode === ruleSet.ignoreZones.mode) return;
     const auto = sample.plan?.ignoreZones.mode === 'auto' ? sample.plan : null;

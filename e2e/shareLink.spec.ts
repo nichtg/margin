@@ -4,7 +4,6 @@ import { starterRuleSets } from '../src/ruleSets/starters';
 import { makeSourcePdf } from '../tests/fixtures/sourcePdf';
 import { expectNoAxeViolations } from './support';
 
-// A one-page paper with the given number of "Question N" labels.
 const paperWith = (questions: number) =>
   makeSourcePdf({
     pages: [{ lines: Array.from({ length: questions }, (_, i) => ({ text: `Question ${i + 1} Find x.`, x: 72, y: 100 + i * 150 })) }],
@@ -39,7 +38,6 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expect(page.getByRole('button', { name: 'Rule set: CS2040 Tutorials' })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  // Rule set mode previews the rules on the sample paper and updates as they change.
   await page.getByRole('button', { name: 'Rule set: CS2040 Tutorials' }).click();
   await expect(page.getByRole('menu', { name: 'Rule sets' })).toBeVisible();
   await expectNoAxeViolations(page);
@@ -60,7 +58,6 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expect(readout(page)).toHaveText('Finds 5 questions');
   await expectNoAxeViolations(page);
 
-  // Before any drop, Your paper previews a chosen PDF without adding it to the batch.
   const source = mode.getByRole('group', { name: 'Preview on' });
   await expect(source.getByRole('button', { name: 'Sample paper' })).toHaveAttribute('aria-pressed', 'true');
   await source.getByRole('button', { name: 'Your paper' }).click();
@@ -90,7 +87,6 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expect(page.getByRole('button', { name: 'Choose files' })).toBeVisible();
   await expect(page.getByRole('complementary', { name: 'Batch' })).toHaveCount(0);
 
-  // Delete asks first, with Cancel focused, then goes back to the first starter.
   await fromChip(page, 'Rule set: CS2040 Tutorials (copy)', 'Delete');
   const confirm = page.getByRole('alertdialog', { name: 'Delete “CS2040 Tutorials (copy)”?' });
   await expect(confirm).toBeVisible();
@@ -100,12 +96,10 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expect(confirm).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Rule set: Question N' })).toBeVisible();
 
-  // The imported rule set is picked from the menu.
   await page.getByRole('button', { name: 'Rule set: Question N' }).click();
   await page.getByRole('menuitemradio', { name: 'CS2040 Tutorials' }).click();
   await expect(page.getByRole('button', { name: 'Rule set: CS2040 Tutorials' })).toBeVisible();
 
-  // Ignore zones are drawn on the preview, and Cancel leaves a new rule set unsaved.
   await fromChip(page, 'Rule set: CS2040 Tutorials', 'New');
   const fresh = page.getByRole('main', { name: 'Edit “New rule set”' });
   await expect(readout(page)).toHaveText('Finds 5 questions · 7 sub-parts');
@@ -122,7 +116,6 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expect(topBand).toHaveValue(String(before + 1));
   await expect(edge).toHaveAttribute('aria-valuenow', String(before + 1));
 
-  // Dragging the edge moves the band to the pointer.
   const box = (await fresh.getByRole('img', { name: 'Sample paper, page 1 of 2' }).boundingBox())!;
   const grip = (await edge.boundingBox())!;
   await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);

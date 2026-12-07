@@ -42,6 +42,7 @@ The tool's screens around the Workspace model: set-up, progress, batch list, pag
 - Bits toolbar moves its one tab stop only on arrow keys; when that button is disabled or gone, the first focusable button becomes the tab stop.
 - Shortcuts ignored while typing, in a dialog or menu, or with a modifier.
 - Rebuilding greys rather than fades: nothing drops below text contrast.
+- Panel boxes are solid: dashes mean Working Space.
 - `FileName` uses non-breaking hyphens ("AY23‑24" stays whole); e2e regexes match them with `.`.
 - Batch-list row buttons' names include the fix text: e2e card buttons need `exact: true`.
 - Chip on phones: New and Edit disabled ("Needs a larger screen"); pick, import, share still work.

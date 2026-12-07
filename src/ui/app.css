@@ -1,31 +1,23 @@
-/* Design tokens and global classes. Components use these tokens and never hard-code colours. */
-
 :root {
-  /* Surfaces: warm, never pure white, to cut glare. */
   --bg: #f3efe6;
   --surface: #faf7f1;
   --raised: #fdfbf7;
   --sunken: #ebe6da;
   --paper: #fffdf9;
 
-  /* Ink levels. --muted passes 4.5:1 on every surface, including --sunken. */
   --ink: #23201b;
   --ink-2: #4a443a;
   --muted: #615b50;
   --line: #e0d9ca;
   --line-strong: #c4bba8;
-  /* Boundary of a control with no label of its own, such as an off switch: 3:1 on surfaces. */
   --control: #8c8373;
 
-  /* Graphite accent. --accent-ink is the label colour on an --accent fill. */
   --accent: #2a2620;
   --accent-hover: #110f0c;
   --accent-ink: #faf7f1;
   --accent-soft: #f3e8b8;
-  /* Highlighter yellow, kept for the selected question on the page. */
   --highlight: #f5d76e;
 
-  /* Status: green is fine, amber needs the student, red means the file can't be opened. */
   --ok: #38714b;
   --warn: #9a6a08;
   --warn-ink: #7a5206;
@@ -33,20 +25,16 @@
   --danger: #a3361f;
   --danger-soft: #f6e3dc;
 
-  /* Overlays drawn over a rendered page in previews. */
   --overlay-question: color-mix(in srgb, var(--accent) 8%, transparent);
   --overlay-muted: color-mix(in srgb, var(--ink) 6%, transparent);
   --overlay-hatch: color-mix(in srgb, var(--ink) 18%, transparent);
   --overlay-hatch-faint: color-mix(in srgb, var(--ink) 8%, transparent);
-  /* Dims the page behind a dialog. */
   --scrim: color-mix(in srgb, var(--ink) 36%, transparent);
 
-  /* System fonts only: a serif for display type, the platform UI face for text. */
   --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Iowan Old Style', 'Charter', 'Cambria', Georgia, serif;
   --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
-  /* Spacing on an 8px scale, with a half step for tight gaps. */
   --space-half: 4px;
   --space-1: 8px;
   --space-2: 16px;
@@ -56,20 +44,17 @@
   --space-6: 48px;
   --space-8: 64px;
 
-  /* Radii: four steps, used consistently. */
   --radius-lg: 20px;
   --radius: 14px;
   --radius-sm: 10px;
   --radius-xs: 6px;
 
-  /* Elevation: layered, warm-tinted shadows. */
   --shadow-tint: rgb(60 45 20 / 0.06);
   --e1: 0 1px 1px rgb(60 45 20 / 0.05), 0 2px 6px rgb(60 45 20 / 0.06);
   --e2: 0 1px 2px rgb(60 45 20 / 0.06), 0 8px 24px -6px rgb(60 45 20 / 0.14);
   --e3: 0 2px 4px rgb(60 45 20 / 0.06), 0 24px 48px -12px rgb(60 45 20 / 0.25);
   --inset: inset 0 1px 2px rgb(60 45 20 / 0.12);
 
-  /* Motion: durations and easings. */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   --fast: 140ms;
@@ -95,7 +80,6 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Display serifs default to old-style figures; the font shorthand resets font-variant, so set it everywhere. */
 body,
 body * {
   font-variant-numeric: lining-nums;
@@ -132,7 +116,6 @@ a {
   outline-offset: 2px;
 }
 
-/* Buttons. Plain <button>s get the soft secondary look; .btn is the primary. */
 button,
 .btn {
   position: relative;
@@ -201,7 +184,6 @@ button[aria-disabled='true'],
   box-shadow: none;
 }
 
-/* Hover only where a pointer can hover, so a tapped control on a phone doesn't stay highlighted. */
 @media (hover: hover) {
   button:hover:not(:disabled) {
     background: var(--paper);
@@ -231,7 +213,6 @@ button[aria-disabled='true'],
   }
 }
 
-/* Status dots, one set for the whole app. */
 .dot {
   flex: none;
   display: inline-block;
@@ -262,7 +243,6 @@ button[aria-disabled='true'],
   }
 }
 
-/* Small uppercase section label. */
 .label {
   font: 600 11px/16px var(--font-ui);
   text-transform: uppercase;
@@ -279,7 +259,6 @@ button[aria-disabled='true'],
   white-space: nowrap;
 }
 
-/* Scroll reveal, driven by the reveal action. */
 .reveal {
   opacity: 0;
   transform: translateY(12px);
@@ -293,7 +272,6 @@ button[aria-disabled='true'],
   transform: none;
 }
 
-/* Form controls: native inputs and selects look the same everywhere. */
 input[type='text'],
 input[type='number'],
 input:not([type]),
@@ -318,7 +296,6 @@ textarea {
 select {
   appearance: none;
   padding-right: 36px;
-  /* The chevron's stroke is --muted. */
   background: var(--paper)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23615b50' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
     no-repeat right 12px center;
@@ -356,7 +333,6 @@ details > summary {
   cursor: pointer;
 }
 
-/* Form controls shared by batch settings and, later, the rule set fields. */
 .f-field {
   display: flex;
   flex-direction: column;
@@ -371,7 +347,6 @@ details > summary {
   font: 12px/17px var(--font-ui);
   color: var(--muted);
 }
-/* Segmented control: a row of radios (or toggles) on one sunken track. */
 .f-seg {
   display: grid;
   grid-auto-flow: column;
@@ -402,11 +377,9 @@ details > summary {
   box-shadow: var(--e1);
 }
 .f-seg button:focus-visible {
-  /* Inset, so the ring stays inside its segment; the light inner ring shows on a selected segment too. */
   outline-offset: -2px;
   box-shadow: inset 0 0 0 4px var(--raised);
 }
-/* Off is a light track with a --control border (3:1) and thumb, so it never reads as disabled. */
 .f-switch {
   flex: none;
   width: 36px;
@@ -461,7 +434,6 @@ details > summary {
   flex: none;
   margin-top: 1px;
 }
-/* A row of on/off toggles, such as the sub-part styles. */
 .f-toggles {
   display: flex;
   flex-wrap: wrap;
@@ -510,7 +482,6 @@ details > summary {
   }
 }
 
-/* Phones: every control is at least a 44px touch target. */
 @media (max-width: 40rem) {
   .f-seg button {
     height: 44px;
@@ -525,7 +496,6 @@ details > summary {
   }
 }
 
-/* Touch screens never show tooltips: there is no hover to dismiss them, so anything they say must be visible text. */
 @media (hover: none) {
   [data-tooltip-content],
   [role='tooltip'] {
@@ -554,7 +524,6 @@ details > summary {
   }
 }
 
-/* Dialogs (Bits UI renders them in a portal, so their classes are global). */
 .scrim {
   position: fixed;
   inset: 0;
@@ -610,7 +579,6 @@ details > summary {
   }
 }
 
-/* Tooltip (Bits UI portals it to the body): a name and its shortcut key. */
 .tip {
   z-index: 2000;
   display: flex;

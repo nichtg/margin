@@ -1,6 +1,5 @@
 import type { RuleSet, WorksheetOptions } from '../engine';
 
-// Freeze a value and everything inside it.
 function deepFreeze<T>(value: T): T {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
     for (const v of Object.values(value)) deepFreeze(v);
@@ -20,8 +19,6 @@ const common = {
 
 const starter = (ruleSet: RuleSet): RuleSet => deepFreeze(structuredClone(ruleSet));
 
-// The three built-in starter Rule Sets. They are read-only (deeply frozen):
-// copy one, e.g. with structuredClone, to adapt it.
 export const starterRuleSets: readonly RuleSet[] = Object.freeze([
   starter({
     ...common,

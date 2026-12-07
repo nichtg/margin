@@ -6,10 +6,8 @@ import { FAILURES, ROW_STATUSES, STATUS_WORDS, WAITING, WORKING_HEADING, type Co
 
 export type { BuildRequest };
 
-// Builds one Worksheet. May take ownership of (transfer) the bytes it is given.
 export type BuildWorksheet = (sourcePdf: Uint8Array, request: BuildRequest) => Promise<BuildResult>;
 
-// A file for the student to save on their device.
 export interface SavedFile {
   name: string;
   type: string;
@@ -21,13 +19,11 @@ export interface WorkspaceDeps {
   save: (file: SavedFile) => void;
   ruleSet: RuleSet;
   options: WorksheetOptions;
-  // Packs Worksheets into one ZIP; replaceable so tests can make it fail.
   zip?: (items: readonly BatchItem[], date: Date) => Promise<BatchZip>;
   now?: () => Date;
 }
 
 export interface Row {
-  // Stays the same while the row is in the batch, whatever its position.
   id: number;
   name: string;
   source: BatchSource;
@@ -35,17 +31,13 @@ export interface Row {
   edits: EditorEdits;
   rebuilding: boolean;
   status: RowStatus;
-  // Why the paper has no Worksheet, once it is finished; null while it works or when it is ready.
   failure: Failure | null;
-  // One short line about the paper: what was found, or what went wrong.
   note: string;
 }
 
-// Papers listed together under one heading in the batch list.
 export interface RowGroup {
   status: CountedStatus | 'working';
   heading: string;
-  // Indexes into rows, in batch order.
   rows: number[];
 }
 
@@ -57,70 +49,52 @@ export interface Progress {
 export type View = 'worksheet' | 'source';
 
 export interface Selection {
-  // Index into rows of the paper on the canvas.
   paper: number | null;
   question: QuestionId | null;
   view: View;
 }
 
 export interface DownloadPlan {
-  // Worksheets the Download button saves, out of every paper in the batch.
   included: number;
   total: number;
   label: string;
-  // Visible line saying which papers Download leaves out, or null when it leaves none out.
   skipLine: string | null;
-  // One paper downloads as its PDF, more as a ZIP.
   format: 'pdf' | 'zip';
-  // Why Download is off right now, or null when it can be used.
   disabledReason: string | null;
-  // Set when making the ZIP failed; Download again retries it.
   failed: boolean;
 }
 
-// A re-run waiting for the student to confirm, because it would discard their edits.
 export interface PendingRerun {
   ruleSet: RuleSet;
-  // How many papers run again.
   papers: number;
 }
 
 export interface WorkspaceState {
-  // The set-up card before any drop, the progress card while a batch works, then the workspace.
   screen: 'setup' | 'progress' | 'workspace';
   ruleSet: RuleSet;
   options: WorksheetOptions;
   rows: readonly Row[];
-  // Null when no batch is working.
   progress: Progress | null;
   counts: Record<CountedStatus, number>;
-  // The batch list's order: papers to check, files that can't open, ready papers, then any still working.
   groups: RowGroup[];
   selection: Selection;
   download: DownloadPlan;
-  // A plain message refusing the last files added, or null.
   refusal: string | null;
-  // True when any paper has edits made in the editor.
   hasEdits: boolean;
-  // The paper just removed from the batch, while Undo can still bring it back.
   removed: { name: string } | null;
-  // How many worksheets are being rebuilt after a settings change or edits.
   rebuilding: number;
   rerun: PendingRerun | null;
 }
 
 type Listener = (state: WorkspaceState) => void;
 
-// How long Undo is offered after a paper is removed from the batch.
 export const UNDO_MS = 6000;
 
-// The rule set and settings a batch is built with.
 interface Settings {
   ruleSet: RuleSet;
   options: WorksheetOptions;
 }
 
-// What a row's worksheet was last built with, so a stale one can be rebuilt.
 interface Built {
   settings: Settings;
   edits: EditorEdits;
@@ -130,14 +104,11 @@ interface BatchRun {
   abort: AbortController;
   done: number;
   total: number;
-  // The settings of the paper now being built.
   building: Settings | null;
 }
 
 const NOTHING_SELECTED: Selection = { paper: null, question: null, view: 'worksheet' };
 
-// Everything the tool does between files dropped and worksheets downloaded. It holds no DOM and no
-// Svelte state: components render `state` and call its operations. It follows the store contract.
 export class Workspace {
   #deps: WorkspaceDeps;
   #listeners = new Set<Listener>();
@@ -145,9 +116,7 @@ export class Workspace {
   #nextId = 1;
   #ruleSet: RuleSet;
   #options: WorksheetOptions;
-  // The rule set and settings the current batch is built with; replaced, never changed, on each change.
   #batchSettings: Settings | null = null;
-  // The settings and edits each row's worksheet was last built with.
   #builtWith = new Map<number, Built>();
   #rebuildLoop = false;
   #run: BatchRun | null = null;
@@ -177,13 +146,11 @@ export class Workspace {
     return () => this.#listeners.delete(listener);
   }
 
-  // Chooses the rule set and settings the next batch is built with.
   setRuleSet(ruleSet: RuleSet): void {
     this.#ruleSet = ruleSet;
     this.#changed();
   }
 
-  // Changes the working space settings; once papers are in, every worksheet rebuilds with them.
   setOptions(options: WorksheetOptions): void {
     if (sameOptions(options, this.#options)) return;
     this.#options = { ...options };
@@ -194,8 +161,6 @@ export class Workspace {
     this.#changed();
   }
 
-  // Switches to another rule set and its default settings, keeping the working space style.
-  // A batch re-runs with it, after the student confirms when that would discard their edits.
   async pickRuleSet(ruleSet: RuleSet): Promise<void> {
     if (this.#rows.length && this.#state.hasEdits) {
       this.#rerun = { ruleSet, papers: this.#rows.length };
@@ -213,7 +178,6 @@ export class Workspace {
     this.#changed();
   }
 
-  // Adds papers to the batch and builds them, one at a time. Refuses files over the batch limits.
   async add(files: readonly BatchSource[]): Promise<void> {
     if (files.length === 0 || this.#run) return;
     this.#refusal = checkBatchSize([...this.#rows.map((r) => r.source), ...files]);
@@ -229,7 +193,6 @@ export class Workspace {
     await this.#runRows(added, first);
   }
 
-  // Builds the whole batch again from scratch with another rule set, dropping every edit.
   async #rerunWith(ruleSet: RuleSet): Promise<void> {
     this.#rerun = null;
     this.#ruleSet = ruleSet;
@@ -242,12 +205,10 @@ export class Workspace {
     this.#selection = NOTHING_SELECTED;
     this.#batchSettings = { ruleSet, options: { ...this.#options } };
     this.#builtWith.clear();
-    // New ids, so a rebuild still in flight can't land on the re-run rows.
     this.#rows = this.#rows.map((r) => this.#newRow(r.source));
     await this.#runRows(this.#rows, paper);
   }
 
-  // Detects and builds the given rows in order, then opens `first` unless a paper is already open.
   async #runRows(rows: readonly Row[], first: number): Promise<void> {
     const run: BatchRun = { abort: new AbortController(), done: 0, total: rows.length, building: null };
     this.#run = run;
@@ -274,7 +235,6 @@ export class Workspace {
     void this.#rebuildStale();
   }
 
-  // Stops the batch that is working and goes back to the set-up card.
   cancel(): void {
     if (!this.#run) return;
     this.#run.abort.abort();
@@ -288,7 +248,6 @@ export class Workspace {
     this.#changed();
   }
 
-  // Shows a paper on the canvas; works for a finished paper while the rest of the batch still works.
   open(paper: number): void {
     const row = this.#rows[paper];
     if (!row || row.status === 'waiting' || row.status === 'working') return;
@@ -296,12 +255,10 @@ export class Workspace {
     this.#changed();
   }
 
-  // Takes a finished paper off the list, leaving the file on the device, and offers Undo for a few seconds.
   remove(paper: number): void {
     const row = this.#rows[paper];
     if (!row || row.status === 'waiting' || row.status === 'working') return;
     this.#forgetRemoved();
-    // The paper to open instead, when the removed one is open: the next one down the list, else the one above.
     const wasOpen = this.#selection.paper === paper;
     const listed = groupRows(this.#rows).flatMap((group) => group.rows);
     const at = listed.indexOf(paper);
@@ -320,7 +277,6 @@ export class Workspace {
     this.#changed();
   }
 
-  // Puts the paper removed last back where it was, and opens it.
   undo(): void {
     const removed = this.#removed;
     if (!removed) return;
@@ -332,7 +288,6 @@ export class Workspace {
     void this.#rebuildStale();
   }
 
-  // Stops the Undo clock while the student hovers or focuses it.
   pauseUndo(): void {
     const removed = this.#removed;
     if (!removed?.timer) return;
@@ -345,7 +300,6 @@ export class Workspace {
     if (this.#removed && !this.#removed.timer) this.#startUndoClock();
   }
 
-  // Ends the offer of Undo now.
   dismissUndo(): void {
     this.#forgetRemoved();
     this.#changed();
@@ -372,8 +326,6 @@ export class Workspace {
     this.#changed();
   }
 
-  // Replaces one paper's edits and rebuilds its Worksheet from its Plan, without detecting again.
-  // Edits made while it rebuilds wait their turn; it is then built once more with the newest ones.
   async applyEdits(paper: number, edits: EditorEdits): Promise<void> {
     const row = this.#rows[paper];
     if (!row?.item || row.status === 'cant-open' || !this.#batchSettings) return;
@@ -381,7 +333,6 @@ export class Workspace {
     await this.#rebuildStale();
   }
 
-  // Builds a new copy of a paper's file in its place, such as the unlocked copy of a password-protected PDF.
   async replace(paper: number, source: BatchSource): Promise<void> {
     const row = this.#rows[paper];
     if (!row || !this.#batchSettings || row.rebuilding) return;
@@ -397,8 +348,6 @@ export class Workspace {
     void this.#rebuildStale();
   }
 
-  // Rebuilds, one at a time and from their plans, the worksheets built with older settings or edits.
-  // A change made meanwhile leaves the row stale again, so the loop picks it up once more.
   async #rebuildStale(): Promise<void> {
     const stale = (r: Row) => {
       const built = this.#builtWith.get(r.id);
@@ -422,7 +371,6 @@ export class Workspace {
     this.#rebuildLoop = false;
   }
 
-  // Saves every included Worksheet: one paper as its PDF, more as a ZIP.
   async download(): Promise<void> {
     if (this.#state.download.disabledReason) return;
     const items = this.#rows.filter(included).map((r) => r.item!);
@@ -441,13 +389,11 @@ export class Workspace {
     }
   }
 
-  // Saves one paper's Worksheet on its own.
   downloadOne(paper: number): void {
     const row = this.#rows[paper];
     if (row && included(row) && !row.rebuilding) this.#savePdf(row.item!);
   }
 
-  // Saves every included Worksheet as its own PDF, for when the ZIP couldn't be made.
   downloadSeparately(): void {
     if (this.#state.download.disabledReason) return;
     for (const row of this.#rows.filter(included)) this.#savePdf(row.item!);
@@ -549,7 +495,6 @@ function failureOf(item: BatchItem): Failure | null {
   const plan = item.plan;
   if (item.error || !plan) return 'unknown';
   if (plan.status === 'invalid') return plan.invalidReason ?? 'unknown';
-  // Questions marked by hand make a Worksheet even where Margin found none.
   if (item.worksheetPdf) return null;
   if (plan.status === 'unreadable') return 'unreadable';
   if (plan.status === 'no-questions') return 'no-questions';
@@ -573,14 +518,11 @@ function included(row: Row): boolean {
   return ROW_STATUSES[row.status].counted === 'ready' && !!row.item?.worksheetPdf;
 }
 
-
-// "Download 28 of 34" when some papers are skipped, else how many worksheets it saves.
 function downloadLabel(included: number, total: number): string {
   if (included < total) return `Download ${included} of ${total}`;
   return included === 1 ? 'Download worksheet' : `Download ${included} worksheets`;
 }
 
-// "Download skips 1 paper until its questions are marked, and 2 files Margin can’t open."
 function skipLine(counts: Record<CountedStatus, number>): string | null {
   const check = counts['to-check'];
   const broken = counts['cant-open'];

@@ -35,7 +35,6 @@
           <Icon name="chevron-down" size={16} />
         </button>
       </h2>
-      <!-- Closed sections stay mounted, so text typed in them survives closing. -->
       <div class="sbody" id="section-{section.key}" role="group" aria-label={section.title} hidden={!open}>
         <Section bind:ruleSet {errors} {sample} />
       </div>

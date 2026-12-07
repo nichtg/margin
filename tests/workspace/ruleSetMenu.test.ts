@@ -5,7 +5,6 @@ import { RuleSetLibrary, type KeyValueStore } from '../../src/ruleSets/library';
 import { starterRuleSets } from '../../src/ruleSets/starters';
 import { RuleSetMenu, Workspace, type ImportDialog, type RuleSetMenuState, type SavedFile, type WorkspaceState } from '../../src/workspace';
 
-// Stands in for browser local storage; shared between "visits".
 function memoryStore(): KeyValueStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
   return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v) };
@@ -29,7 +28,6 @@ const settle = async () => {
   for (let i = 0; i < 20; i++) await Promise.resolve();
 };
 
-// A menu wired to a real workspace whose builds finish at once, the way the app wires them.
 function menuWith(store = memoryStore(), options: { clipboardFails?: boolean } = {}) {
   const library = new RuleSetLibrary(store);
   const copied: string[] = [];
@@ -59,7 +57,6 @@ function menuWith(store = memoryStore(), options: { clipboardFails?: boolean } =
   menu.subscribe((s) => (state = s));
   let ws!: WorkspaceState;
   workspace.subscribe((s) => (ws = s));
-  // The import dialog, failing the test when another dialog (or none) is open.
   const importing = () => {
     expect(state.dialog?.kind).toBe('import');
     return state.dialog as ImportDialog;
