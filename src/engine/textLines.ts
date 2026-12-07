@@ -9,9 +9,10 @@ export interface TextLine {
   bottom: number;
 }
 
-const SAME_LINE_TOLERANCE = 0.3;
-const WORD_GAP = 0.15;
-const DESCENDER = 0.25;
+const MIN_SAME_LINE_POINTS = 2;
+const SAME_LINE_FONT_FRACTION = 0.3;
+const WORD_GAP_FONT_FRACTION = 0.15;
+const DESCENDER_FONT_FRACTION = 0.25;
 
 export function groupTextLines(pages: PdfTextPage[]): TextLine[] {
   return pages.flatMap((page) => {
@@ -24,11 +25,14 @@ function baselineGroups(items: PdfTextItem[]): PdfTextItem[][] {
   const groups: PdfTextItem[][] = [];
   for (const item of items) {
     const group = groups.at(-1);
-    const tolerance = Math.max(2, item.size * SAME_LINE_TOLERANCE);
-    if (group && Math.abs(group[0].y - item.y) <= tolerance) group.push(item);
+    if (group && onSameLine(group[0], item)) group.push(item);
     else groups.push([item]);
   }
   return groups;
+}
+
+export function onSameLine(lineStart: PdfTextItem, item: PdfTextItem): boolean {
+  return Math.abs(lineStart.y - item.y) <= Math.max(MIN_SAME_LINE_POINTS, item.size * SAME_LINE_FONT_FRACTION);
 }
 
 function lineOf(page: number, group: PdfTextItem[]): TextLine {
@@ -39,7 +43,7 @@ function lineOf(page: number, group: PdfTextItem[]): TextLine {
     x: group[0].x,
     baseline: Math.max(...group.map((i) => i.y)),
     top: Math.min(...group.map((i) => i.y - i.size)),
-    bottom: Math.max(...group.map((i) => i.y + i.size * DESCENDER)),
+    bottom: Math.max(...group.map((i) => i.y + i.size * DESCENDER_FONT_FRACTION)),
   };
 }
 
@@ -47,7 +51,7 @@ function joinedText(group: PdfTextItem[]): string {
   let text = '';
   let end = -Infinity;
   for (const item of group) {
-    if (text && item.x - end > item.size * WORD_GAP && !text.endsWith(' ') && !item.text.startsWith(' ')) text += ' ';
+    if (text && item.x - end > item.size * WORD_GAP_FONT_FRACTION && !text.endsWith(' ') && !item.text.startsWith(' ')) text += ' ';
     text += item.text;
     end = item.x + item.width;
   }

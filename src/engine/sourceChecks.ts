@@ -1,4 +1,5 @@
 import type { PdfTextPage } from '../pdf/readPdfText';
+import { onSameLine } from './textLines';
 import type { PlanWarning } from './types';
 
 export const UNREADABLE_MESSAGE =
@@ -16,8 +17,11 @@ export function isUnreadable(pages: PdfTextPage[]): boolean {
 }
 
 const MIN_COLUMN_LINES = 5;
-const MARGIN_TOLERANCE = 3;
-const GUTTER_FONT_SIZES = 1.5;
+const MARGIN_TOLERANCE_POINTS = 3;
+const MAX_SEGMENT_GAP_FONT_SIZES = 1.5;
+const MIN_SEGMENT_PAGE_FRACTION = 0.2;
+const MIDDLE_START_PAGE_FRACTION = 0.3;
+const MIDDLE_END_PAGE_FRACTION = 0.7;
 
 interface Segment {
   x: number;
@@ -30,11 +34,11 @@ export function twoColumnPages(pages: PdfTextPage[]): number[] {
 }
 
 function isTwoColumn(page: PdfTextPage): boolean {
-  const minWidth = page.width * 0.2;
+  const minWidth = page.width * MIN_SEGMENT_PAGE_FRACTION;
   const segments = lineSegments(page).filter((s) => s.end - s.x >= minWidth);
-  const middle = segments.filter((s) => s.x >= page.width * 0.3 && s.x <= page.width * 0.7);
+  const middle = segments.filter((s) => s.x >= page.width * MIDDLE_START_PAGE_FRACTION && s.x <= page.width * MIDDLE_END_PAGE_FRACTION);
   for (const anchor of middle) {
-    const right = middle.filter((s) => Math.abs(s.x - anchor.x) <= MARGIN_TOLERANCE);
+    const right = middle.filter((s) => Math.abs(s.x - anchor.x) <= MARGIN_TOLERANCE_POINTS);
     if (right.length < MIN_COLUMN_LINES) continue;
     const top = Math.min(...right.map((s) => s.y));
     const bottom = Math.max(...right.map((s) => s.y));
@@ -49,7 +53,7 @@ function lineSegments(page: PdfTextPage): Segment[] {
   const rows: (typeof items)[] = [];
   for (const item of items) {
     const row = rows.at(-1);
-    if (row && Math.abs(row[0].y - item.y) <= Math.max(2, item.size * 0.3)) row.push(item);
+    if (row && onSameLine(row[0], item)) row.push(item);
     else rows.push([item]);
   }
   const segments: Segment[] = [];
@@ -57,7 +61,7 @@ function lineSegments(page: PdfTextPage): Segment[] {
     row.sort((a, b) => a.x - b.x);
     let current: Segment | null = null;
     for (const item of row) {
-      if (current && item.x - current.end <= item.size * GUTTER_FONT_SIZES) {
+      if (current && item.x - current.end <= item.size * MAX_SEGMENT_GAP_FONT_SIZES) {
         current.end = Math.max(current.end, item.x + item.width);
       } else {
         current = { x: item.x, end: item.x + item.width, y: item.y };
