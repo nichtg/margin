@@ -169,7 +169,7 @@
   <TopBar
     chip={barChip}
     settings={settingsSheet}
-    working={$workspace.screen !== 'setup'}
+    batchStarted={$workspace.screen !== 'setup'}
     download={$workspace.download}
     canAdd={!$workspace.progress}
     onadd={(files) => workspace.add(files)}

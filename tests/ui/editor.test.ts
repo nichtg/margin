@@ -209,7 +209,7 @@ describe('the selected question’s panel', () => {
       return [name, /aria-checked="(\w+)"/.exec(tag)![1]];
     });
   const panel = (q: PlannedQuestion, plan = planWith([q])) =>
-    render(QuestionPanel, { props: { plan, question: q, busy: false, onsubparts: () => {}, ondiscard: () => {}, onback: () => {} } }).body;
+    render(QuestionPanel, { props: { plan, question: q, rebuilding: false, onsubparts: () => {}, ondiscard: () => {}, onback: () => {} } }).body;
 
   it('shows the question’s name, its pages, the tool hint and a quiet “Not a question”', () => {
     const text = visibleText(panel(question('4', { regions: [{ page: 2, top: 0, bottom: 800 }, { page: 3, top: 0, bottom: 100 }] })));
@@ -223,7 +223,7 @@ describe('the selected question’s panel', () => {
   it('lets the student rename a question marked by hand, and says so', () => {
     const marked = question('2', { id: 'e2', byHand: true });
     const html = render(QuestionPanel, {
-      props: { plan: planWith([marked], { status: 'unreadable' }), question: marked, busy: false, onsubparts: () => {}, ondiscard: () => {}, onback: () => {}, onrename: () => {} },
+      props: { plan: planWith([marked], { status: 'unreadable' }), question: marked, rebuilding: false, onsubparts: () => {}, ondiscard: () => {}, onback: () => {}, onrename: () => {} },
     }).body;
 
     expect(html).toMatch(/<input[^>]*aria-label="Question name"[^>]*value="Question 2"|<input[^>]*value="Question 2"[^>]*aria-label="Question name"/);

@@ -31,7 +31,7 @@
   const handles = $derived(tool === 'move' && question ? questionEdges(question) : []);
 
   // Where a handle is while it is dragged or nudged, until the rebuilt plan puts it there.
-  let held = $state.raw<{ edge: Edge; at: PagePosition } | null>(null);
+  let movingEdge = $state.raw<{ edge: Edge; at: PagePosition } | null>(null);
   // Where the split line is, once it has moved from the middle of the question.
   let cutAt = $state.raw<PagePosition | null>(null);
   const splitLine = $derived(tool === 'split' && question ? (cutAt ?? splitPoint(question)) : null);
@@ -39,7 +39,7 @@
   // A new plan, question or tool starts the handles afresh.
   $effect(() => {
     void [plan, selected, tool];
-    held = null;
+    movingEdge = null;
     cutAt = null;
   });
 
@@ -66,7 +66,7 @@
     markAt = nudge(at, by, heights);
   }
 
-  const shownAt = (h: EdgeHandle) => (held?.edge === h.edge ? held.at : h.at);
+  const shownAt = (h: EdgeHandle) => (movingEdge?.edge === h.edge ? movingEdge.at : h.at);
 
   // Points per arrow key press: about a line of text, or a tenth of a page with Shift.
   const step = (e: KeyboardEvent) => (({ ArrowUp: -1, ArrowDown: 1 })[e.key] ?? 0) * (e.shiftKey ? 80 : 8);
@@ -93,16 +93,16 @@
   }
 
   function moveDrag(event: PointerEvent, heights: number[]) {
-    if (dragging) held = { edge: dragging, at: positionUnder(event, heights) };
+    if (dragging) movingEdge = { edge: dragging, at: positionUnder(event, heights) };
   }
 
   function endDrag(edge: Edge) {
     dragging = null;
-    if (held?.edge === edge) commit(edge, held.at);
+    if (movingEdge?.edge === edge) commit(edge, movingEdge.at);
   }
 
   function commit(edge: Edge, at: PagePosition) {
-    if (!question || !onmove?.(question.id, edge, at)) held = null;
+    if (!question || !onmove?.(question.id, edge, at)) movingEdge = null;
   }
 
   function nudgeHandle(event: KeyboardEvent, h: EdgeHandle, heights: number[]) {
@@ -110,7 +110,7 @@
     if (!by) return;
     event.preventDefault();
     const at = nudge(shownAt(h), by, heights);
-    held = { edge: h.edge, at };
+    movingEdge = { edge: h.edge, at };
     commit(h.edge, at);
   }
 
@@ -140,7 +140,7 @@
   }
 
   // A position as a percentage of the way through the paper, for a slider's value.
-  const through = (at: PagePosition, heights: number[]) => Math.round(((at.page - 1 + at.top / heights[at.page - 1]) / heights.length) * 100);
+  const percentThrough = (at: PagePosition, heights: number[]) => Math.round(((at.page - 1 + at.top / heights[at.page - 1]) / heights.length) * 100);
 
   const pct = (fraction: number) => `${fraction * 100}%`;
 </script>
@@ -211,12 +211,12 @@
         aria-orientation="vertical"
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={through(at, heights)}
+        aria-valuenow={percentThrough(at, heights)}
         aria-valuetext={positionText(at, heights)}
         onpointerdown={(e) => startDrag(e, h.edge)}
         onpointermove={(e) => moveDrag(e, heights)}
         onpointerup={() => endDrag(h.edge)}
-        onpointercancel={() => ((dragging = null), (held = null))}
+        onpointercancel={() => ((dragging = null), (movingEdge = null))}
         onkeydown={(e) => nudgeHandle(e, h, heights)}
       >
         <span class="grip" aria-hidden="true">{h.label}</span>
@@ -236,7 +236,7 @@
       aria-orientation="vertical"
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuenow={through(at, heights)}
+      aria-valuenow={percentThrough(at, heights)}
       aria-valuetext={positionText(at, heights)}
       onkeydown={(e) => splitKeys(e, at, heights)}
       onpointermove={(e) => followPointer(e, question.id, heights)}
@@ -259,7 +259,7 @@
         aria-orientation="vertical"
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={through(at, heights)}
+        aria-valuenow={percentThrough(at, heights)}
         aria-valuetext={positionText(at, heights)}
         onkeydown={(e) => markKeys(e, at, heights)}
         onpointermove={(e) => followPointer(e, null, heights)}

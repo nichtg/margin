@@ -21,6 +21,7 @@ export function isUnreadable(pages: PdfTextPage[]): boolean {
 const MIN_COLUMN_LINES = 5;
 // Left edges this close (points) count as one margin.
 const MARGIN_TOLERANCE = 3;
+const GUTTER_FONT_SIZES = 1.5;
 
 interface Segment {
   x: number;
@@ -66,7 +67,7 @@ function lineSegments(page: PdfTextPage): Segment[] {
     let current: Segment | null = null;
     for (const item of row) {
       // A gap wider than 1.5 font sizes is treated as a gutter.
-      if (current && item.x - current.end <= item.size * 1.5) {
+      if (current && item.x - current.end <= item.size * GUTTER_FONT_SIZES) {
         current.end = Math.max(current.end, item.x + item.width);
       } else {
         current = { x: item.x, end: item.x + item.width, y: item.y };

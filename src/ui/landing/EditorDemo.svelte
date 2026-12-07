@@ -6,7 +6,7 @@
   // to take in its last lines, then sub-parts (a) and (b) merge. It plays only while on screen.
   const [partA, partB, next] = paper.blocks.filter((b) => /^Question [12]\b/.test(b.label ?? ''));
   // The paper's left margin, cropped away so the text reads larger.
-  const LEFT = 40;
+  const CROPPED_MARGIN = 40;
   const WIDTH = 330;
   // Margin's wrong end for question 1 sits just above the second line of (b); the lines below it are stray.
   const strayTop = partB.lines.find((l) => l.top > partB.lines[0].top + 1)!.top;
@@ -28,7 +28,7 @@
         class="line"
         class:bold={line.bold}
         class:stray={line.top >= strayFrom}
-        style:--x={line.x - LEFT}
+        style:--x={line.x - CROPPED_MARGIN}
         style:--y={line.top}
         style:--size={line.size}>{line.text}</span
       >

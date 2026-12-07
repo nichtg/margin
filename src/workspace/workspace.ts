@@ -153,7 +153,7 @@ export class Workspace {
   #ruleSet: RuleSet;
   #options: WorksheetOptions;
   // The rule set and settings the current batch is built with; replaced, never changed, on each change.
-  #used: Settings | null = null;
+  #batchSettings: Settings | null = null;
   // The settings and edits each row's worksheet was last built with.
   #builtWith = new Map<number, Built>();
   #rebuildLoop = false;
@@ -194,8 +194,8 @@ export class Workspace {
   setOptions(options: WorksheetOptions): void {
     if (sameOptions(options, this.#options)) return;
     this.#options = { ...options };
-    if (this.#used) {
-      this.#used = { ...this.#used, options: { ...options } };
+    if (this.#batchSettings) {
+      this.#batchSettings = { ...this.#batchSettings, options: { ...options } };
       void this.#rebuildStale();
     }
     this.#changed();
@@ -228,7 +228,7 @@ export class Workspace {
 
     if (this.#rows.length === 0) {
       this.#forgetRemoved();
-      this.#used = { ruleSet: this.#ruleSet, options: { ...this.#options } };
+      this.#batchSettings = { ruleSet: this.#ruleSet, options: { ...this.#options } };
     }
     const first = this.#rows.length;
     const added = files.map((source) => this.#newRow(source));
@@ -247,7 +247,7 @@ export class Workspace {
     const paper = this.#selection.paper ?? 0;
     this.#opened = false;
     this.#selection = NOTHING_SELECTED;
-    this.#used = { ruleSet, options: { ...this.#options } };
+    this.#batchSettings = { ruleSet, options: { ...this.#options } };
     this.#builtWith.clear();
     // New ids, so a rebuild still in flight can't land on the re-run rows.
     this.#rows = this.#rows.map((r) => this.#newRow(r.source));
@@ -262,7 +262,7 @@ export class Workspace {
     this.#changed();
 
     const build = (bytes: Uint8Array) => {
-      run.building = this.#used!;
+      run.building = this.#batchSettings!;
       return this.#deps.build(bytes, { ...run.building, edits: {} });
     };
     await runBatch(rows.map((r) => r.source), build, {
@@ -288,7 +288,7 @@ export class Workspace {
     this.#run = null;
     this.#forgetRemoved();
     this.#rows = [];
-    this.#used = null;
+    this.#batchSettings = null;
     this.#builtWith.clear();
     this.#opened = false;
     this.#selection = NOTHING_SELECTED;
@@ -383,7 +383,7 @@ export class Workspace {
   // Edits made while it rebuilds wait their turn; it is then built once more with the newest ones.
   async applyEdits(paper: number, edits: EditorEdits): Promise<void> {
     const row = this.#rows[paper];
-    if (!row?.item || row.status === 'cant-open' || !this.#used) return;
+    if (!row?.item || row.status === 'cant-open' || !this.#batchSettings) return;
     this.#updateRow(row.id, { edits });
     await this.#rebuildStale();
   }
@@ -391,10 +391,10 @@ export class Workspace {
   // Builds a new copy of a paper's file in its place, such as the unlocked copy of a password-protected PDF.
   async replace(paper: number, source: BatchSource): Promise<void> {
     const row = this.#rows[paper];
-    if (!row || !this.#used || row.rebuilding) return;
+    if (!row || !this.#batchSettings || row.rebuilding) return;
     this.#refusal = checkBatchSize([...this.#rows.filter((r) => r !== row).map((r) => r.source), source]);
     if (this.#refusal) return this.#changed();
-    const used = this.#used;
+    const used = this.#batchSettings;
     const fresh = { name: source.name, source, item: null, edits: {}, failure: null };
     this.#updateRow(row.id, { ...fresh, status: 'working', note: 'Working…', rebuilding: true });
     const item = await buildItem(source, (bytes) => this.#deps.build(bytes, { ...used, edits: {} }));
@@ -409,7 +409,7 @@ export class Workspace {
   async #rebuildStale(): Promise<void> {
     const stale = (r: Row) => {
       const built = this.#builtWith.get(r.id);
-      return !!built && !!r.item && (built.edits !== r.edits || (included(r) && built.settings !== this.#used));
+      return !!built && !!r.item && (built.edits !== r.edits || (included(r) && built.settings !== this.#batchSettings));
     };
     if (this.#rows.some(stale)) {
       this.#rows = this.#rows.map((r) => (stale(r) ? { ...r, rebuilding: true } : r));
@@ -418,7 +418,7 @@ export class Workspace {
     if (this.#rebuildLoop) return;
     this.#rebuildLoop = true;
     for (let row = this.#rows.find(stale); row; row = this.#rows.find(stale)) {
-      const used = this.#used!;
+      const used = this.#batchSettings!;
       const { id, edits, item } = row;
       const rebuilt = await buildItem(row.source, (bytes) => this.#deps.build(bytes, { ...used, edits, plan: item!.plan ?? undefined }));
       if (!this.#rows.some((r) => r.id === id)) continue;

@@ -97,9 +97,9 @@ export async function renderWorksheet(source: PDFDocument, content: WorksheetCon
 }
 
 // Gap between ruled lines, in points (about 8 mm).
-const LINE_SPACING = 24;
+const RULED_LINE_GAP = 24;
 // Grid square size, in points (5 mm).
-const GRID_SPACING = (5 / 25.4) * 72;
+const GRID_SQUARE = (5 / 25.4) * 72;
 const RULING = { thickness: 0.5, color: rgb(0.75, 0.75, 0.75) };
 
 // Draws ruled lines or a grid between `top` and `bottom` (points from the page top) and the side margins.
@@ -113,16 +113,16 @@ function drawWorkingSpace(page: PDFPage, style: WorkingSpaceStyle = 'blank', top
     page.drawLine({ start: { x: x1, y: height - y1 }, end: { x: x2, y: height - y2 }, ...RULING });
 
   if (style === 'lined') {
-    for (let i = 1; top + i * LINE_SPACING < bottom; i++) line(left, top + i * LINE_SPACING, right, top + i * LINE_SPACING);
+    for (let i = 1; top + i * RULED_LINE_GAP < bottom; i++) line(left, top + i * RULED_LINE_GAP, right, top + i * RULED_LINE_GAP);
     return;
   }
   // Grid: whole squares from the top-left corner.
-  const rows = Math.floor((bottom - top) / GRID_SPACING);
-  const columns = Math.floor((right - left) / GRID_SPACING);
-  const gridRight = left + columns * GRID_SPACING;
-  const gridBottom = top + rows * GRID_SPACING;
-  for (let i = 0; i <= rows; i++) line(left, top + i * GRID_SPACING, gridRight, top + i * GRID_SPACING);
-  for (let i = 0; i <= columns; i++) line(left + i * GRID_SPACING, top, left + i * GRID_SPACING, gridBottom);
+  const rows = Math.floor((bottom - top) / GRID_SQUARE);
+  const columns = Math.floor((right - left) / GRID_SQUARE);
+  const gridRight = left + columns * GRID_SQUARE;
+  const gridBottom = top + rows * GRID_SQUARE;
+  for (let i = 0; i <= rows; i++) line(left, top + i * GRID_SQUARE, gridRight, top + i * GRID_SQUARE);
+  for (let i = 0; i <= columns; i++) line(left + i * GRID_SQUARE, top, left + i * GRID_SQUARE, gridBottom);
 }
 
 // The lowest point at or above `limit` that runs through no printed line or
