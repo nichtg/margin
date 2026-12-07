@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoAxeViolations, settleLanding } from './support';
+import { expectNoAxeViolations, finishTransitions, settleLanding } from './support';
 
 const widths = [
   ['phone', 375, 740],
@@ -55,6 +55,7 @@ test.describe('with reduced motion', () => {
     await page.waitForTimeout(5000);
     await expect(page.getByRole('button', { name: 'Worksheet' })).toHaveAttribute('aria-pressed', 'true');
     await page.locator('#editor').scrollIntoViewIfNeeded();
+    await finishTransitions(page);
     const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
     expect(running).toBe(0);
   });
