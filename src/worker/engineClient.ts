@@ -19,8 +19,7 @@ export class EngineClient {
   }
 
   async build(sourcePdf: Uint8Array, request: BuildRequest): Promise<BuildResult> {
-    const { ruleSet, options, edits, plan } = request;
-    const res = await this.send({ kind: 'build', sourcePdf, ruleSet, options, edits, plan }, [sourcePdf.buffer as ArrayBuffer]);
+    const res = await this.send({ ...request, kind: 'build', sourcePdf }, [sourcePdf.buffer as ArrayBuffer]);
     if (res.kind !== 'build') throw new Error('Unexpected engine response');
     return res.result;
   }

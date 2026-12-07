@@ -30,7 +30,7 @@ const sourcePdf = () =>
     ],
   });
 
-const build = async (edits: EditorEdits, previousPlan?: Plan) => buildWorksheet(await sourcePdf(), { ruleSet, options, edits, plan: previousPlan });
+const build = async (edits: EditorEdits, previousPlan?: Plan) => buildWorksheet(await sourcePdf(), { ruleSet, options, edits, previousPlan });
 
 const pagesOf = async (pdf: Uint8Array | null) => (await readVisibleText(pdf!)).map((p) => p.items.map((i) => i.text));
 

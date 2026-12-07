@@ -2,7 +2,16 @@ import type { Rule } from 'eslint';
 import type { AST } from 'svelte-eslint-parser';
 
 const PLACEHOLDER = '\u{FFFC}';
-const TERM = /\b(?:Rule [Ss]ets?|Questions?|Worksheets?|Working [Ss]paces?|Sub-parts?|Source PDFs?)\b(?!\s+(?:\d|N\b|\{|\u{FFFC}))/gu;
+export const COPY_TERMS = ['Rule Set', 'Question', 'Worksheet', 'Working Space', 'Sub-part', 'Source PDF'];
+const NOT_LABEL_TEXT = /(?!\s+(?:\d|N\b|\{|\u{FFFC}))/u;
+
+function termPattern(term: string): string {
+  const [first, ...rest] = term.split(' ');
+  const anyCaseStarts = rest.map((word) => `[${word[0].toUpperCase()}${word[0].toLowerCase()}]${word.slice(1)}`);
+  return `${[first, ...anyCaseStarts].join(' ')}s?`;
+}
+
+const TERM = new RegExp(String.raw`\b(?:${COPY_TERMS.map(termPattern).join('|')})\b${NOT_LABEL_TEXT.source}`, 'gu');
 const SENTENCE_START = /(?:^|[.!?]\s+)$/;
 const MODULE_SOURCE_PARENTS = new Set(['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration', 'ImportExpression']);
 

@@ -20,51 +20,50 @@ export const rejectedReason = (reason: RejectedReason) => REASONS[reason];
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
 type PlacedBox = { page: number; box: EditorBox };
-type ToFraction = (page: number, points: number) => number;
+type PageFraction = (page: number, points: number) => number;
 
 export function editorOverlays(plan: Plan, heights: number[]): EditorBox[][] {
-  const frac: ToFraction = (page, points) => round(points / heights[page - 1]);
+  const fractionOfPage: PageFraction = (page, points) => round(points / heights[page - 1]);
   const pages: EditorBox[][] = heights.map(() => []);
   const placed = [
-    ...plan.questions.flatMap((q) => questionBoxes(q, frac)),
-    ...rejectedBoxes(plan, frac),
-    ...leftOut(plan).map((r): PlacedBox => ({ page: r.page, box: { kind: 'left-out', top: frac(r.page, r.top), bottom: frac(r.page, r.bottom), label: LEFT_OUT_LABEL } })),
+    ...plan.questions.flatMap((question) => questionBoxes(question, fractionOfPage)),
+    ...rejectedBoxes(plan, fractionOfPage),
+    ...leftOut(plan).map((region): PlacedBox => ({ page: region.page, box: { kind: 'left-out', top: fractionOfPage(region.page, region.top), bottom: fractionOfPage(region.page, region.bottom), label: LEFT_OUT_LABEL } })),
   ];
   for (const { page, box } of placed) pages[page - 1]?.push(box);
   return pages;
 }
 
-function questionBoxes(q: PlannedQuestion, frac: ToFraction): PlacedBox[] {
-  const showSubParts = q.subParts.some((s) => s.split) && !q.discarded;
-  return q.regions.flatMap((r, i) => {
-    const label = `${q.labelText}${i > 0 ? ' (cont.)' : ''}${q.discarded ? ' (not a question)' : ''}`;
-    const region: PlacedBox = {
-      page: r.page,
-      box: { kind: 'question', id: q.id, top: frac(r.page, r.top), bottom: frac(r.page, r.bottom), label, first: i === 0, discarded: q.discarded },
+function questionBoxes(question: PlannedQuestion, fractionOfPage: PageFraction): PlacedBox[] {
+  const showSubParts = question.subParts.some((subPart) => subPart.split) && !question.discarded;
+  return question.regions.flatMap((region, regionIndex) => {
+    const label = `${question.labelText}${regionIndex > 0 ? ' (cont.)' : ''}${question.discarded ? ' (not a question)' : ''}`;
+    const questionBox: PlacedBox = {
+      page: region.page,
+      box: { kind: 'question', id: question.id, top: fractionOfPage(region.page, region.top), bottom: fractionOfPage(region.page, region.bottom), label, first: regionIndex === 0, discarded: question.discarded },
     };
-    return showSubParts ? [region, ...subPartBoxes(q, r, frac)] : [region];
+    return showSubParts ? [questionBox, ...subPartBoxes(question, region, fractionOfPage)] : [questionBox];
   });
 }
 
-function subPartBoxes(q: PlannedQuestion, r: Region, frac: ToFraction): PlacedBox[] {
-  return q.subParts.flatMap((s, k) =>
-    s.regions
-      .filter((sr) => sr.page === r.page && sr.top >= r.top && sr.bottom <= r.bottom)
-      .map((sr): PlacedBox => ({
-        page: sr.page,
-        box: { kind: 'sub-part', id: q.id, top: frac(sr.page, sr.top), bottom: frac(sr.page, sr.bottom), label: s.label, merged: k > 0 && !s.split },
-      })),
+function subPartBoxes(question: PlannedQuestion, questionRegion: Region, fractionOfPage: PageFraction): PlacedBox[] {
+  const inside = (region: Region) => region.page === questionRegion.page && region.top >= questionRegion.top && region.bottom <= questionRegion.bottom;
+  return question.subParts.flatMap((subPart, subPartIndex) =>
+    subPart.regions.filter(inside).map((region): PlacedBox => ({
+      page: region.page,
+      box: { kind: 'sub-part', id: question.id, top: fractionOfPage(region.page, region.top), bottom: fractionOfPage(region.page, region.bottom), label: subPart.label, merged: subPartIndex > 0 && !subPart.split },
+    })),
   );
 }
 
-function rejectedBoxes(plan: Plan, frac: ToFraction): PlacedBox[] {
+function rejectedBoxes(plan: Plan, fractionOfPage: PageFraction): PlacedBox[] {
   const starts = plan.questions.map(startOf);
   return plan.rejectedCandidates
-    .filter((c) => !starts.some((s) => samePosition(s, c)))
-    .map((c) => {
-      const top = frac(c.page, c.top);
-      const candidate = c.reason === 'in-ignore-zone' ? null : c;
-      return { page: c.page, box: { kind: 'rejected', top, bottom: top, label: `“${c.lineText}”: ${rejectedReason(c.reason)}`, candidate } };
+    .filter((rejected) => !starts.some((start) => samePosition(start, rejected)))
+    .map((rejected) => {
+      const top = fractionOfPage(rejected.page, rejected.top);
+      const candidate = rejected.reason === 'in-ignore-zone' ? null : rejected;
+      return { page: rejected.page, box: { kind: 'rejected', top, bottom: top, label: `“${rejected.lineText}”: ${rejectedReason(rejected.reason)}`, candidate } };
     });
 }
 
@@ -107,12 +106,13 @@ export const zoomStep = (zoom: number, direction: 1 | -1) => Math.min(MAX_ZOOM, 
 
 export type Tool = 'select' | 'move' | 'split' | 'mark';
 
-const TYPING_OR_MENU = 'input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"], [role="menu"]';
+const DIALOG = '[role="dialog"], [role="alertdialog"]';
+const TYPING_OR_MENU = `input, textarea, select, [contenteditable], ${DIALOG}, [role="menu"]`;
 
 export function isShortcut(e: KeyboardEvent): boolean {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return false;
   const target = e.target instanceof Element ? e.target : null;
-  return !target?.closest(TYPING_OR_MENU) && !document.querySelector('[role="dialog"], [role="alertdialog"]');
+  return !target?.closest(TYPING_OR_MENU) && !document.querySelector(DIALOG);
 }
 
 export const TOOLS: readonly { tool: Tool; icon: 'pointer' | 'move-v' | 'scissors'; label: string; key: string }[] = [

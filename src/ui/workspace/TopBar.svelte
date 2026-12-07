@@ -20,7 +20,7 @@
   const describedBy = $derived(download.disabledReason || download.skipLine ? 'download-why' : undefined);
 </script>
 
-<header class="bar" class:working={batchStarted}>
+<header class="bar" class:started={batchStarted}>
   <a class="brand" href="/"><span class="mark" aria-hidden="true">M</span><span class="word">Margin</span></a>
   {#if batchStarted}
     <div class="chip-slot">{@render chip?.()}</div>
@@ -110,20 +110,20 @@
       clip-path: inset(50%);
       white-space: nowrap;
     }
-    .bar.working {
+    .bar.started {
       display: grid;
       grid-template-columns: 44px auto minmax(0, 1fr);
       gap: var(--space-1);
       height: auto;
       padding: var(--space-1) var(--space-2);
     }
-    .bar.working .actions {
+    .bar.started .actions {
       display: contents;
     }
-    .bar.working .brand {
+    .bar.started .brand {
       grid-area: 1 / 1;
     }
-    .bar.working .chip-slot {
+    .bar.started .chip-slot {
       grid-area: 1 / 2 / 2 / 4;
       align-items: center;
     }

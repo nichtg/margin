@@ -15,7 +15,7 @@ const pagesOf = async (pdf: Uint8Array | null) => (await readVisibleText(pdf!)).
 const pageCount = async (pdf: Uint8Array | null) => (await PDFDocument.load(pdf!)).getPageCount();
 
 const build = async (source: () => Promise<Uint8Array>, edits: EditorEdits, previousPlan?: Plan) =>
-  buildWorksheet(await source(), { ruleSet: questionNRuleSet, options, edits, plan: previousPlan });
+  buildWorksheet(await source(), { ruleSet: questionNRuleSet, options, edits, previousPlan });
 
 describe('marking Questions by hand on a scanned paper', () => {
   it('builds a Worksheet from the hand-marked Questions alone, through the previous-plan path', async () => {

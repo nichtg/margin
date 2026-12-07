@@ -6,7 +6,6 @@ export { Workspace } from './workspace';
 export { FAILURES, ROW_STATUSES, STATUS_WORDS, WAITING, WORKING_HEADING } from './words';
 export type { CountedStatus, DotClass, Failure, FailureAction, FailureWords, RowStatus } from './words';
 export type {
-  BuildRequest,
   BuildWorksheet,
   DownloadPlan,
   PendingRerun,

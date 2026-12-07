@@ -1,13 +1,11 @@
 import type { TextLine } from './textLines';
-import type { FrontMatter, PagePosition, Region } from './types';
+import type { Band, FrontMatter, PagePosition, Region } from './types';
 
 export type { PagePosition };
 
-export interface PageFrame {
+export interface PageFrame extends Band {
   page: number;
-  top: number;
-  bottom: number;
-  marks: { top: number; bottom: number }[];
+  marks: Band[];
 }
 
 const TRIM_PAD = 4;

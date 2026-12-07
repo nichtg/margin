@@ -1,5 +1,5 @@
 import type { Mark } from './pageContent';
-import type { IgnoreZone, IgnoreZones, RuleSet } from './types';
+import type { Band, IgnoreZone, IgnoreZones, RuleSet } from './types';
 
 const EDGE_SEARCH_FRACTION = 0.15;
 const SAME_PLACE_TOLERANCE = 4;
@@ -66,7 +66,7 @@ function samePlace(a: Mark, b: Mark, near: (m: Mark) => number, far: (m: Mark) =
   return false;
 }
 
-export function contentBand(zones: IgnoreZones, page: number, height: number): { top: number; bottom: number } {
+export function contentBand(zones: IgnoreZones, page: number, height: number): Band {
   let top = 0;
   let bottom = height;
   for (const zone of zones.zones) {

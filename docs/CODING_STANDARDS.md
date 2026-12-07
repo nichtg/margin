@@ -14,7 +14,6 @@ The code reviewer checks these. They are judgement calls only: anything a tool c
 - **Reuse before writing.** Before adding a helper, search the codebase for one that already does the job (`startOf`, `isBefore`, `insideBand`, `percent`…), and use it, moving it somewhere shared if needed, instead of writing a second copy.
 - **No speculative generality.** Build for the cases the product has today: no options nobody passes, no extension points with one implementation, no parameters kept for later.
 - **One source of truth per fact.** A type, constant, message or rule is defined once and imported where it is needed. When two places must agree (a worker message and its client, a tool and the key that picks it), derive one from the other.
-- **Delete what nothing uses.** Exports, helpers, fixtures and docs that nothing reaches any more go in the same change that stopped using them.
 
 ## Performant
 
