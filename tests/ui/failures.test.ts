@@ -129,7 +129,6 @@ describe('Remove and the ZIP message', () => {
   it('says which paper was removed and offers Undo', () => {
     const text = visibleText(render(UndoToast, { props: { name: 'Practice set.pdf', onundo: noop, ondismiss: noop, onpause: noop, onresume: noop } }).body);
 
-    // Tags read as spaces here, so a space may come before the full stop.
     expect(text).toMatch(/^Removed Practice set\.pdf ?\. Undo/);
   });
 

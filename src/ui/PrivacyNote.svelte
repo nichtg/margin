@@ -1,7 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
 
-  // The privacy promise where files are handed over; true only while PDFs are processed in the browser.
 </script>
 
 <p class="privacy"><Icon name="lock" size={14} />Your PDFs are never sent to us.</p>

@@ -1,0 +1,12 @@
+# ruleSets
+
+Rule Set tests: Share Links, the library, starters, validation, and the Rule Set mode helpers.
+
+| File | Checks |
+| --- | --- |
+| `codec.test.ts` | Share Links round trip; frozen format-1 samples still decode; bad input messages; import of anything. |
+| `library.test.ts` | Library CRUD, starters read-only, importing with name clashes. |
+| `starters.test.ts` | The three starters, read-only; a copy can change. |
+| `validate.test.ts` | Every validation message and field. |
+| `preview.test.ts` | Preview overlays, readout, manual bands (`src/ui/ruleSets/preview.ts`). |
+| `summaries.test.ts` | Closed-section summaries, Rule Set details rows, and field → section (`src/ui/ruleSets/summaries.ts`). |

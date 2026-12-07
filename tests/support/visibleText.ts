@@ -4,7 +4,6 @@ import { readPdfText, type PdfTextPage } from '../../src/pdf/readPdfText';
 type Matrix = [number, number, number, number, number, number];
 interface Rect { left: number; right: number; top: number; bottom: number }
 
-// Multiplies two PDF matrices: the second is applied first, then the first.
 const compose = ([a1, b1, c1, d1, e1, f1]: Matrix, [a2, b2, c2, d2, e2, f2]: Matrix): Matrix => [
   a1 * a2 + c1 * b2,
   b1 * a2 + d1 * b2,
@@ -15,18 +14,14 @@ const compose = ([a1, b1, c1, d1, e1, f1]: Matrix, [a2, b2, c2, d2, e2, f2]: Mat
 ];
 const apply = ([a, b, c, d, e, f]: Matrix, x: number, y: number) => [a * x + c * y + e, b * x + d * y + f];
 
-// Text visible on each Worksheet page: pdf.js also reports text clipped by a form XObject's BBox,
-// so this keeps only items inside the clip of the top-level form that drew them.
 export async function readVisibleText(bytes: Uint8Array): Promise<PdfTextPage[]> {
   const pages = await readPdfText(bytes);
   const task = getDocument({ data: bytes.slice() });
   const doc = await task.promise;
   try {
     for (const page of pages) {
-      // pdf.js adds whitespace-only items between runs on one line; no run drew them.
       page.items = page.items.filter((item) => item.text.trim() !== '');
       const runs = textRuns(await (await doc.getPage(page.pageNumber)).getOperatorList(), page.height);
-      // pdf.js leaves out some runs (such as those placed off the page), so match items to runs by text.
       let next = 0;
       const clips = page.items.map((item) => {
         while (next < runs.length && runs[next].text.trim() !== item.text.trim()) next++;
@@ -46,7 +41,6 @@ export async function readVisibleText(bytes: Uint8Array): Promise<PdfTextPage[]>
 
 const TEXT_OPS = new Set<number>([OPS.showText, OPS.showSpacedText, OPS.nextLineShowText, OPS.nextLineSetSpacingShowText]);
 
-// Each text-showing operator on a page, with the clip of the top-level form that holds it (if any).
 function textRuns(ops: { fnArray: number[]; argsArray: unknown[] }, pageHeight: number): { text: string; clip: Rect | null }[] {
   const runs: { text: string; clip: Rect | null }[] = [];
   let clip: Rect | null = null;

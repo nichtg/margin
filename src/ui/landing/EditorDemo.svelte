@@ -2,13 +2,9 @@
   import Icon from '../Icon.svelte';
   import { paper, type PaperBlock } from './paper';
 
-  // A looping picture of the editor on the synthetic paper: the end of question 1 is dragged down
-  // to take in its last lines, then sub-parts (a) and (b) merge. It plays only while on screen.
   const [partA, partB, next] = paper.blocks.filter((b) => /^Question [12]\b/.test(b.label ?? ''));
-  // The paper's left margin, cropped away so the text reads larger.
-  const LEFT = 40;
+  const CROPPED_MARGIN = 40;
   const WIDTH = 330;
-  // Margin's wrong end for question 1 sits just above the second line of (b); the lines below it are stray.
   const strayTop = partB.lines.find((l) => l.top > partB.lines[0].top + 1)!.top;
   const cut = partB.source.bottom - partB.source.top - strayTop + 3;
 
@@ -28,7 +24,7 @@
         class="line"
         class:bold={line.bold}
         class:stray={line.top >= strayFrom}
-        style:--x={line.x - LEFT}
+        style:--x={line.x - CROPPED_MARGIN}
         style:--y={line.top}
         style:--size={line.size}>{line.text}</span
       >
@@ -56,7 +52,6 @@
 </div>
 
 <style>
-  /* One 9s loop: drag the end (10–32%), merge the sub-parts (46–58%), hold, then ease back (88–100%). */
   .demo {
     --loop: 9s;
     display: grid;
@@ -117,7 +112,6 @@
     border: 1px dashed color-mix(in srgb, var(--accent) 40%, transparent);
     border-radius: 4px;
   }
-  /* The last lines of (b) belong to question 1 but sit outside it until the end is dragged down. */
   .stray {
     color: var(--muted);
   }
@@ -251,7 +245,6 @@
     }
   }
 
-  /* Reduced motion: no loop, just the edited state. */
   @media (prefers-reduced-motion: reduce) {
     .demo .frame {
       bottom: 0;

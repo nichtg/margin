@@ -5,9 +5,8 @@ import { makeSourcePdf, type FixturePage, type FixtureRepeat } from '../fixtures
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
 const PAGE_HEIGHT = 841.89;
-const build = (source: Uint8Array) => buildWorksheet(source, questionNRuleSet, defaultOptions, {});
+const build = (source: Uint8Array) => buildWorksheet(source, { ruleSet: questionNRuleSet, options: defaultOptions, edits: {} });
 
-// Three pages of Questions, one crossing each page break.
 const threePages: FixturePage[] = [
   {
     lines: [
@@ -36,7 +35,6 @@ const threePages: FixturePage[] = [
 const withRepeat = (header: FixtureRepeat | undefined, footer: FixtureRepeat | undefined) =>
   makeSourcePdf({ pages: threePages, header, footer });
 
-// Every Region of every Question stays clear of [from, to] on each page.
 function expectQuestionsClearOf(plan: Plan, from: number, to: number) {
   for (const q of plan.questions) {
     for (const r of q.regions) expect(r.bottom <= from || r.top >= to, `Q${q.number} p${r.page} ${r.top}..${r.bottom}`).toBe(true);
@@ -158,7 +156,7 @@ describe('Ignore Zones (Auto)', () => {
       { lines: [{ text: 'Page {page} of {pages}', x: 72, y: 810, size: 9 }] },
     );
 
-    const { worksheetPdf } = await buildWorksheet(source, questionNRuleSet, { ...defaultOptions, keepFrontMatter: false }, {});
+    const { worksheetPdf } = await buildWorksheet(source, { ruleSet: questionNRuleSet, options: { ...defaultOptions, keepFrontMatter: false }, edits: {} });
     const text = (await readVisibleText(worksheetPdf!)).flatMap((p) => p.items.map((i) => i.text));
 
     expect(text).toEqual([
@@ -181,7 +179,7 @@ describe('Ignore Zones (Manual)', () => {
     const source = await withRepeat(undefined, { lines: [{ text: 'Page {page} of {pages}', x: 72, y: 810, size: 9 }] });
     const ruleSet = { ...questionNRuleSet, ignoreZones: { mode: 'manual' as const, top: 0.2, bottom: 0 } };
 
-    const { plan } = await buildWorksheet(source, ruleSet, defaultOptions, {});
+    const { plan } = await buildWorksheet(source, { ruleSet, options: defaultOptions, edits: {} });
 
     expect(plan.ignoreZones).toEqual({ mode: 'manual', zones: [{ edge: 'top', depth: expect.closeTo(168.38, 1), pages: [1, 2, 3] }] });
     expect(plan.questions.map((q) => q.number)).toEqual(['2', '3', '4']);
@@ -198,7 +196,7 @@ describe('Ignore Zones (Manual)', () => {
     });
     const ruleSet = { ...questionNRuleSet, ignoreZones: { mode: 'manual' as const, top: 0.2, bottom: 0 } };
 
-    const { plan } = await buildWorksheet(source, ruleSet, defaultOptions, {});
+    const { plan } = await buildWorksheet(source, { ruleSet, options: defaultOptions, edits: {} });
 
     expect(plan.ignoreZones.zones).toEqual([
       { edge: 'top', depth: expect.closeTo(168.38, 1), pages: [1] },
@@ -211,7 +209,7 @@ describe('Ignore Zones (Manual)', () => {
     const source = await withRepeat(undefined, { lines: [{ text: 'Page {page} of {pages}', x: 72, y: 810, size: 9 }] });
     const ruleSet = { ...questionNRuleSet, ignoreZones: { mode: 'manual' as const, top: 0, bottom: 0 } };
 
-    const { plan } = await buildWorksheet(source, ruleSet, defaultOptions, {});
+    const { plan } = await buildWorksheet(source, { ruleSet, options: defaultOptions, edits: {} });
 
     expect(plan.ignoreZones).toEqual({ mode: 'manual', zones: [] });
     const lastRegion = plan.questions[3].regions.at(-1)!;
@@ -222,7 +220,7 @@ describe('Ignore Zones (Manual)', () => {
     const source = await withRepeat(undefined, undefined);
     const ruleSet = { ...questionNRuleSet, ignoreZones: { mode: 'manual' as const, top: 0, bottom: 0.25 } };
 
-    const { plan } = await buildWorksheet(source, ruleSet, defaultOptions, {});
+    const { plan } = await buildWorksheet(source, { ruleSet, options: defaultOptions, edits: {} });
 
     expect(plan.ignoreZones.zones).toEqual([{ edge: 'bottom', depth: expect.closeTo(210.47, 1), pages: [1, 2, 3] }]);
     expectQuestionsClearOf(plan, 631.42, PAGE_HEIGHT);

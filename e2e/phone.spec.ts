@@ -28,7 +28,6 @@ async function choosePdfs(page: Page, files: { name: string; bytes: Uint8Array }
   await chooser.setFiles(files.map((f) => ({ name: f.name, mimeType: 'application/pdf', buffer: Buffer.from(f.bytes) })));
 }
 
-// Every visible button, link and select on the page is a 44px touch target at least.
 async function expectTouchTargets(page: Page) {
   const small = await page.locator('button:visible, a:visible, select:visible, [role="radio"]:visible, [role="switch"]:visible').evaluateAll((els) =>
     els
@@ -51,14 +50,12 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   const download = page.getByRole('button', { name: 'Download worksheet', exact: true });
   await expect(download).toBeVisible();
 
-  // Two rows: the rule set chip, whole, on the first; Settings beside Download on the second.
   const chip = page.getByRole('button', { name: 'Rule set Question N' });
   const settings = page.getByRole('button', { name: 'Settings' });
   expect((await boxOf(settings)).y).toBeGreaterThan((await boxOf(chip)).y + 20);
   expect(Math.abs((await boxOf(settings)).y - (await boxOf(download)).y)).toBeLessThan(2);
   expect(await chip.locator('.chip-name').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 
-  // The preview flows at full height, and says where the editor is.
   await expect(page.getByText('Open Margin on a tablet or computer to use the editor.')).toBeVisible();
   await expect(page.getByRole('img', { name: /^Page 1 of / })).toBeVisible();
   expect(await page.getByRole('region', { name: 'Pages' }).evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
@@ -66,7 +63,6 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   await expectTouchTargets(page);
   await expectNoAxeViolations(page);
 
-  // Escape closes the sheet and gives focus back to Settings.
   await settings.click();
   const sheet = page.getByRole('dialog', { name: 'Batch settings' });
   await expect(sheet).toBeVisible();
@@ -88,7 +84,6 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   const [file] = await Promise.all([page.waitForEvent('download'), download.click()]);
   expect(await readVisibleText(new Uint8Array(readFileSync(await file.path())))).toHaveLength(2);
 
-  // The chip menu picks rule sets but leaves New and Edit to a larger screen.
   await chip.click();
   const menu = page.getByRole('menu', { name: 'Rule sets' });
   await expect(menu).toBeVisible();
@@ -100,7 +95,6 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   await expect(menu.getByRole('menuitem', { name: 'Copy share link', exact: true })).not.toHaveAttribute('aria-disabled', 'true');
   await expectNoAxeViolations(page);
 
-  // Duplicate says editing needs a larger screen, and Back keeps no copy.
   await menu.getByRole('menuitem', { name: 'Duplicate', exact: true }).click();
   const mode = page.getByRole('main', { name: 'Edit “Question N (copy)”' });
   await expect(mode.getByRole('heading', { name: 'Editing rule sets needs a larger screen' })).toBeVisible();
@@ -114,7 +108,6 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   await expect(menu.getByRole('menuitemradio', { name: /copy/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
 
-  // With more papers the batch folds into a select, and the Undo toast covers no action.
   const [more] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Add PDFs' }).click()]);
   await more.setFiles([
     { name: 'Locked final.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await passwordProtect(await twoQuestions())) },
@@ -131,7 +124,6 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   await expect(toast).toContainText('Removed Locked final.pdf.');
   await expect(page.getByRole('heading', { name: 'This PDF is damaged' })).toBeVisible();
 
-  // The next card's actions stay clear of the toast.
   const t = await boxOf(toast);
   for (const action of await page.getByRole('region', { name: 'Pages' }).getByRole('button').all()) {
     const a = await boxOf(action);

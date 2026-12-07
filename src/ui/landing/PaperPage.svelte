@@ -1,12 +1,9 @@
 <script lang="ts">
   import { paper } from './paper';
 
-  // The first page of the synthetic paper, or of the worksheet Margin built from it, trimmed below the content.
-  // Switching mode slides each block to its new place and grows the working space in.
   let { mode }: { mode: 'source' | 'worksheet' } = $props();
 
   const [width, height] = paper.pageSize;
-  // A block's distance from the top of worksheet page 1; later pages fall below the visible page.
   const worksheetTop = (b: (typeof paper.blocks)[number]) => (b.worksheet.page - 1) * height + b.worksheet.top;
   const BOTTOM_MARGIN = 36;
   const trimmed = Math.min(
@@ -39,7 +36,6 @@
 
 <style>
   .page {
-    /* One PDF point, in CSS pixels at the page's current width. */
     --pt: calc(100cqw / var(--w));
     position: relative;
     aspect-ratio: var(--w) / var(--h);

@@ -1,20 +1,16 @@
 import type { PdfGraphicsPage } from '../pdf/readPdfGraphics';
 import type { TextLine } from './textLines';
 
-// Something printed on a Source PDF page: a text line, an image, or a vector path.
 export interface Mark {
   page: number;
   top: number;
   bottom: number;
   left: number;
   right: number;
-  // Set for text lines.
   line?: TextLine;
-  // Set for images and paths.
   graphic?: 'image' | 'path';
 }
 
-// Everything printed on each page, indexed by page number - 1.
 export function pageMarks(pageCount: number, lines: TextLine[], graphics: PdfGraphicsPage[]): Mark[][] {
   const marks: Mark[][] = Array.from({ length: pageCount }, () => []);
   for (const line of lines) {

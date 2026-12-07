@@ -1,5 +1,3 @@
-// Checks that no student data leaves the device or outlives processing.
-// Cloudflare Pages injects its analytics at the edge, so no analytics code belongs in the repo.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -14,7 +12,6 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-// Every page Vite builds: the landing page and the tool.
 const entryPages = readdirSync(root)
   .filter((name) => name.endsWith('.html'))
   .map((name) => join(root, name));
@@ -53,7 +50,6 @@ describe('nothing leaves the device', () => {
 });
 
 describe('nothing about a Source PDF is kept', () => {
-  // localStorage may hold only the student's Rule Sets and the last-used Rule Set id.
   it('keeps only Rule Sets and the last-used Rule Set id in localStorage', () => {
     const keys = files.flatMap((f) => [...f.code.matchAll(/['"`](margin\.[\w.]+)['"`]/g)].map((m) => m[1]));
     expect(new Set(keys)).toEqual(new Set(['margin.ruleSets', 'margin.lastRuleSet']));

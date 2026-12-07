@@ -5,7 +5,6 @@
 
   interface Props {
     options: WorksheetOptions;
-    // Worksheets the settings apply to, and how many of them are rebuilding now.
     worksheets: number;
     rebuilding: number;
     onchange: (options: WorksheetOptions) => void;

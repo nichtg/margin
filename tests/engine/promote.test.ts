@@ -4,11 +4,9 @@ import { readVisibleText } from '../support/visibleText';
 import { makeSourcePdf } from '../fixtures/sourcePdf';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
-// Every Question and split Sub-part on its own Worksheet page, so each page's text is one of them.
 const options = { ...defaultOptions, workingSpace: 'page' as const, keepFrontMatter: false };
 const ruleSet = { ...questionNRuleSet, subPartStyles: ['(a)'], splitPolicy: { structured: true, mcq: false } };
 
-// "Question 7" is out of sequence and the note's "Question 5" is not at the start of its line, so Margin skips both.
 const sourcePdf = () =>
   makeSourcePdf({
     pages: [
@@ -27,12 +25,10 @@ const sourcePdf = () =>
     ],
   });
 
-const build = async (edits: EditorEdits, previousPlan?: Plan) => buildWorksheet(await sourcePdf(), ruleSet, options, edits, previousPlan);
+const build = async (edits: EditorEdits, previousPlan?: Plan) => buildWorksheet(await sourcePdf(), { ruleSet, options, edits, previousPlan });
 
-// The Worksheet's text, one list per Worksheet page.
 const pagesOf = async (pdf: Uint8Array | null) => (await readVisibleText(pdf!)).map((p) => p.items.map((i) => i.text));
 
-// The edits with the skipped "Question N" made a question.
 const promote = (plan: Plan, edits: EditorEdits, number: string) =>
   promoteCandidate(plan, edits, plan.rejectedCandidates.find((c) => c.number === number)!, nextQuestionId(edits));
 

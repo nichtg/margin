@@ -17,7 +17,6 @@ const paper = () =>
     ],
   });
 const scanPage = { images: [{ x: 0, y: 0, width: 595, height: 842 }] };
-// Labelled "Q1", "Q2", which the Question N rule set doesn't match.
 const qLabels = () =>
   makeSourcePdf({
     pages: [
@@ -50,7 +49,6 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
   await expect(page.getByRole('button', { name: 'Download 2 of 6' })).toBeVisible();
   await expect(batch.getByText('Download skips 2 papers until their questions are marked, and 2 files Margin can’t open.')).toBeVisible();
 
-  // A paper to check shows its card beside its readable pages.
   await batch.getByRole('button', { name: /Scanned midterm\.pdf/ }).click();
   await expect(page.getByRole('heading', { name: 'This paper is a scan' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Pages of Scanned midterm.pdf' }).getByRole('img', { name: 'Page 2 of 2' })).toBeVisible();
@@ -69,7 +67,6 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
   await expect(batch.getByRole('status')).toHaveText(/2 ready\s*2 to check\s*2 can’t open/);
   await expect(page.getByRole('heading', { name: 'This PDF has a password' })).toBeVisible();
 
-  // Editing a rule set from a paper Margin can't read previews the first readable one.
   const readout = page.getByRole('status').filter({ hasText: /^Finds/ });
   await page.getByRole('button', { name: /^Rule set\s*Question N$/ }).click();
   await page.getByRole('menuitem', { name: 'Duplicate', exact: true }).click();
@@ -91,7 +88,6 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
   const zip = await JSZip.loadAsync(readFileSync(await download.path()));
   expect(Object.keys(zip.files).sort()).toEqual(['CS2040 AY22-23 Sem 2.pdf', 'CS2040 AY23-24 Sem 1.pdf', 'Unlocked final.pdf']);
 
-  // A paper with no questions found: a new rule set, previewed on that paper, re-runs the batch once done.
   await batch.getByRole('button', { name: /Tutorial 4\.pdf/ }).click();
   await page.getByRole('button', { name: 'Try another rule set' }).click();
   await page.getByRole('menuitem', { name: 'New', exact: true }).click();
@@ -99,7 +95,6 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
   await expect(mode.getByRole('group', { name: 'Preview on' }).getByRole('button', { name: 'Your paper' })).toHaveAttribute('aria-pressed', 'true');
   await expect(mode.getByRole('img', { name: 'Tutorial 4.pdf, page 1 of 1' })).toBeVisible();
   await expect(readout).toHaveText('Finds no questions');
-  // The picker lists only papers Margin can read.
   const picker = mode.getByRole('combobox', { name: 'Paper to preview' });
   await expect(picker.getByRole('option')).toHaveText(['CS2040 AY23-24 Sem 1.pdf', 'Unlocked final.pdf', 'Tutorial 4.pdf', 'CS2040 AY22-23 Sem 2.pdf']);
   await expectNoAxeViolations(page);

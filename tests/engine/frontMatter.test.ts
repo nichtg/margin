@@ -5,7 +5,6 @@ import { readVisibleText } from '../support/visibleText';
 import { readPdfText } from '../../src/pdf/readPdfText';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
-// A cover page, a formula sheet, then instructions above Question 1 on page 3.
 const examPaper = () =>
   makeSourcePdf({
     pages: [
@@ -27,7 +26,7 @@ const texts = (pages: { items: { text: string }[] }[]) => pages.map((p) => p.ite
 
 describe('Front Matter', () => {
   it('is everything before the first Question Label: whole pages, then content above the label on its page', async () => {
-    const { plan } = await buildWorksheet(await examPaper(), questionNRuleSet, defaultOptions, {});
+    const { plan } = await buildWorksheet(await examPaper(), { ruleSet: questionNRuleSet, options: defaultOptions, edits: {} });
 
     expect(plan.frontMatter).toEqual({
       pages: [1, 2],
@@ -36,9 +35,8 @@ describe('Front Matter', () => {
   });
 
   it('is kept unchanged at the start of the Worksheet by default', async () => {
-    const { worksheetPdf } = await buildWorksheet(await examPaper(), questionNRuleSet, defaultOptions, {});
+    const { worksheetPdf } = await buildWorksheet(await examPaper(), { ruleSet: questionNRuleSet, options: defaultOptions, edits: {} });
 
-    // Whole Front Matter pages are copied as they are, so all their text is there, in place.
     const all = await readPdfText(worksheetPdf!);
     expect(all.slice(0, 2).map((p) => p.items.map((i) => [i.text, i.y]))).toEqual([
       [['Final Examination', 300], ['Time allowed: 2 hours', 340]],
@@ -51,7 +49,7 @@ describe('Front Matter', () => {
   });
 
   it('can be left out for a Batch', async () => {
-    const { plan, worksheetPdf } = await buildWorksheet(await examPaper(), questionNRuleSet, { ...defaultOptions, keepFrontMatter: false }, {});
+    const { plan, worksheetPdf } = await buildWorksheet(await examPaper(), { ruleSet: questionNRuleSet, options: { ...defaultOptions, keepFrontMatter: false }, edits: {} });
 
     expect(plan.frontMatter?.pages).toEqual([1, 2]);
     expect(texts(await readVisibleText(worksheetPdf!))).toEqual([
@@ -63,7 +61,7 @@ describe('Front Matter', () => {
   it('is absent when the first Question starts the document', async () => {
     const source = await makeSourcePdf({ pages: [{ lines: [{ text: 'Question 1', x: 72, y: 100 }] }] });
 
-    const { plan } = await buildWorksheet(source, questionNRuleSet, defaultOptions, {});
+    const { plan } = await buildWorksheet(source, { ruleSet: questionNRuleSet, options: defaultOptions, edits: {} });
 
     expect(plan.frontMatter).toBeNull();
   });
@@ -77,7 +75,7 @@ describe('Front Matter', () => {
       ],
     });
 
-    const { plan } = await buildWorksheet(source, questionNRuleSet, defaultOptions, {});
+    const { plan } = await buildWorksheet(source, { ruleSet: questionNRuleSet, options: defaultOptions, edits: {} });
 
     expect(plan.frontMatter).toBeNull();
   });

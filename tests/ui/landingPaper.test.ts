@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeLandingPaper } from '../../scripts/landingPaper';
 
-// The landing page draws its before/after and editor loops from this synthetic paper.
-// Run `npm run landing:paper` to write the generated file again after changing the script.
 describe('the landing page paper', async () => {
   const paper = await makeLandingPaper();
 

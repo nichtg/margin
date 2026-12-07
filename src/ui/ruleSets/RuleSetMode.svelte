@@ -15,17 +15,13 @@
   interface Props {
     library: RuleSetLibrary;
     editing: Editing;
-    // Rule Set mode closed: `saved` is true once the draft is saved to the library.
     onclose: (saved: boolean) => void;
-    // The batch's papers the preview can show; empty before any drop.
     papers?: PreviewPaper[];
-    // The batch row open in the workspace, if any.
     selected?: number | null;
   }
 
   let { library, editing, onclose, papers = [], selected = null }: Props = $props();
 
-  // Rule Set mode is created per edit, so reading `editing` once is fine.
   // svelte-ignore state_referenced_locally
   const entry = library.get(editing.id)!;
   let draft = $state(structuredClone(entry.ruleSet));
@@ -34,22 +30,20 @@
   let sample = $state.raw<SampleRun>({ plan: null, heights: [] });
   let heading = $state<HTMLElement>();
 
-  // Opened over a batch, the preview starts on the open paper, or the first one it can show.
   // svelte-ignore state_referenced_locally
   const start = startPaper(papers, selected);
   let on = $state<'sample' | 'yours'>(start ? 'yours' : 'sample');
   let pickedId = $state(start?.id ?? null);
-  // Before any drop, a PDF chosen only for the preview; it never joins the batch.
-  let chosen = $state.raw<PreviewPaper | null>(null);
+  let previewOnlyPaper = $state.raw<PreviewPaper | null>(null);
   let chooser = $state<HTMLInputElement>();
 
-  const yours = $derived(papers.length ? (papers.find((p) => p.id === pickedId) ?? papers[0]) : chosen);
+  const yours = $derived(papers.length ? (papers.find((p) => p.id === pickedId) ?? papers[0]) : previewOnlyPaper);
   const shown = $derived(on === 'sample' ? samplePaper : yours);
   const groups = $derived(paperGroups(papers));
 
   function choose(event: Event) {
     const [file] = takeFiles(event);
-    if (file) chosen = { id: null, name: file.name, source: file };
+    if (file) previewOnlyPaper = { id: null, name: file.name, source: file };
   }
 
   onMount(() => heading?.focus());
@@ -255,7 +249,6 @@
   .link:focus-visible {
     text-decoration-color: currentColor;
   }
-  /* A native select laid invisibly over the face, so the system list and the keyboard work as usual. */
   .ppick {
     position: relative;
     display: flex;

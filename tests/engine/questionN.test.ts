@@ -3,7 +3,7 @@ import { buildWorksheet } from '../../src/engine';
 import { makeSourcePdf } from '../fixtures/sourcePdf';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
-const build = (source: Uint8Array) => buildWorksheet(source, questionNRuleSet, defaultOptions, {});
+const build = (source: Uint8Array) => buildWorksheet(source, { ruleSet: questionNRuleSet, options: defaultOptions, edits: {} });
 
 describe('finding "Question N" Questions', () => {
   it('lists each Question in order with its number and label text', async () => {
@@ -144,8 +144,6 @@ describe('Question regions', () => {
     const { plan } = await build(source);
 
     const regions = plan.questions.map((q) => q.regions);
-    // Label tops sit one font size above the baseline; a Region ends a little
-    // below its last line's descenders (a quarter of the font size).
     expect(regions).toEqual([
       [{ page: 1, top: 88, bottom: 126.75 }],
       [

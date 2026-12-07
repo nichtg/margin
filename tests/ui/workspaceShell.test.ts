@@ -25,7 +25,6 @@ const plan = (status: Plan['status']): Plan => ({
 
 const paper = (name: string) => ({ name, size: 1, arrayBuffer: async () => new TextEncoder().encode(name).buffer as ArrayBuffer });
 
-// A workspace whose papers build as listed: "ok" makes a worksheet, "none" finds no questions, "hold" never finishes.
 async function workspaceWith(outcomes: Record<string, 'ok' | 'none' | 'hold'>) {
   const workspace = new Workspace({
     build: (bytes) => {
@@ -92,7 +91,7 @@ describe('the top bar and batch list', () => {
   it('reads "Download N of M", with a visible line saying what Download skips', async () => {
     const state = await workspaceWith({ 'a.pdf': 'ok', 'b.pdf': 'ok', 'c.pdf': 'none' });
     const bar = render(TopBar, {
-      props: { working: true, download: state.download, canAdd: true, onadd: noop, ondownload: noop },
+      props: { batchStarted: true, download: state.download, canAdd: true, onadd: noop, ondownload: noop },
     }).body;
     const list = render(BatchList, {
       props: {
@@ -119,7 +118,6 @@ describe('the top bar and batch list', () => {
       props: { rows: state.rows as Row[], groups: state.groups, counts: state.counts, progress: null, open: 0, downloadNote: null, onopen: noop, oncancel: noop },
     }).body;
 
-    // The dot's colour class and label, without Svelte's scoping class.
     const dots = [...list.matchAll(/class="dot ([^"]*)" role="img" aria-label="([^"]*)"/g)].map((m) => [m[1].replace(/svelte-\w+/, '').trim(), m[2]]);
     expect(dots).toEqual([
       ['warn', 'To check'],

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RuleSet } from '../../src/engine';
 import { starterRuleSets } from '../../src/ruleSets/starters';
-import { sectionFor, sectionSummary } from '../../src/ui/ruleSets/summaries';
+import { ruleSetDetails, sectionFor, sectionSummary } from '../../src/ui/ruleSets/summaries';
 
 const questionN = starterRuleSets[0];
 const edited = (change: (r: RuleSet) => void): RuleSet => {
@@ -56,5 +56,32 @@ describe('Rule set section summaries', () => {
     expect(sectionFor('defaults.workingSpace')).toBe('defaults');
     expect(sectionFor('ignoreZones')).toBe('zones');
     expect(sectionFor('endMarker.text')).toBe('end');
+  });
+});
+
+describe('Rule set details', () => {
+  const detail = (ruleSet: RuleSet, row: string) => new Map(ruleSetDetails(ruleSet)).get(row);
+
+  it('spell out ignore zones, end marker and splitting', () => {
+    expect([detail(questionN, 'Ignore zones'), detail(questionN, 'End marker'), detail(questionN, 'Split into sub-parts')]).toEqual([
+      'automatic',
+      'automatic',
+      'structured questions',
+    ]);
+    const manual = edited((r) => {
+      r.ignoreZones = { mode: 'manual', top: 0.1, bottom: 0.05 };
+      r.endMarker = { mode: 'manual', text: 'END OF PAPER' };
+      r.splitPolicy = { structured: true, mcq: true };
+    });
+    expect([detail(manual, 'Ignore zones'), detail(manual, 'End marker'), detail(manual, 'Split into sub-parts')]).toEqual([
+      'top 10%, bottom 5% of each page',
+      '"END OF PAPER"',
+      'structured questions and multiple-choice questions',
+    ]);
+    const none = edited((r) => {
+      r.endMarker = { mode: 'none' };
+      r.splitPolicy = { structured: false, mcq: false };
+    });
+    expect([detail(none, 'End marker'), detail(none, 'Split into sub-parts')]).toEqual(['none', 'never']);
   });
 });

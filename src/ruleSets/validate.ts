@@ -1,16 +1,12 @@
 import type { RuleSet, WorkingSpaceAmount } from '../engine';
 import { SUB_PART_STYLES } from '../engine/subParts';
 
-// Something wrong with a Rule Set, tied to the field the student should fix.
 export interface RuleSetError {
-  // Dotted path of the field, e.g. "questionLabel.advancedPattern".
   field: string;
-  // A readable sentence for the student.
   message: string;
 }
 
 export interface ValidateContext {
-  // Names of the other Rule Sets in the library.
   takenNames?: readonly string[];
 }
 
@@ -31,9 +27,8 @@ const checkAdvancedPattern: Check = (ruleSet) => {
   const field = 'questionLabel.advancedPattern';
   let pattern: RegExp;
   try {
-    pattern = new RegExp(source, 'u'); // the engine's flags, less "g"
+    pattern = new RegExp(source, 'u');
   } catch (e) {
-    // Keeps the browser's reason, dropping its "Invalid regular expression: /…/u:" prefix.
     const reason = (e as Error).message.split(': ').pop()!;
     return [{ field, message: `The advanced pattern isn't valid: ${reason}.` }];
   }
@@ -75,7 +70,6 @@ const checkSubPartStyles: Check = (ruleSet) => {
   ];
 };
 
-// Manual Ignore Zones must leave at least this fraction of the page for Questions.
 export const MIN_CONTENT_FRACTION = 0.1;
 
 const checkIgnoreZones: Check = (ruleSet) => {
@@ -94,17 +88,13 @@ const checkEndMarker: Check = (ruleSet) => {
   return [{ field: 'endMarker.text', message: 'Type the words that mark the end of the last question, such as "END OF PAPER".' }];
 };
 
-// Every amount, so adding one to WorkingSpaceAmount fails to compile until listed here.
 const workingSpaceAmounts: Record<WorkingSpaceAmount, true> = { page: true, quarter: true, half: true, full: true };
 
-// The editor offers only valid amounts, but Share Links and Rule Set Files are untrusted.
 const checkDefaults: Check = (ruleSet) => {
   if (Object.hasOwn(workingSpaceAmounts, ruleSet.defaults.workingSpace)) return [];
   return [{ field: 'defaults.workingSpace', message: 'Choose a default working space amount: ¼ page, ½ page, 1 page or own page.' }];
 };
 
-// Every check a Rule Set must pass before it is saved. Add a check here when
-// the editor gains a section that can hold invalid input.
 const checks: Check[] = [
   checkName,
   checkLabelForm,
@@ -115,7 +105,6 @@ const checks: Check[] = [
   checkDefaults,
 ];
 
-// List what is wrong with a Rule Set; an empty list means it is valid.
 export function validateRuleSet(ruleSet: RuleSet, context: ValidateContext = {}): RuleSetError[] {
   return checks.flatMap((check) => check(ruleSet, context));
 }

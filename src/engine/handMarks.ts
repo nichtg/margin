@@ -1,16 +1,13 @@
 import { endFrom, endOf, isBefore, questionAround, samePosition, splitQuestion, startOf } from './boundaries';
 import type { AddedQuestion, EditorEdits, PagePosition, Plan, PlannedQuestion, QuestionId } from './types';
 
-// The edits with a Question marked by hand from `at` to the next Question's start, or to the end of the paper.
-// A mark inside a Question cuts it there. A mark where a Question already starts changes nothing.
 export function markQuestion(plan: Plan, edits: EditorEdits, at: PagePosition, newId: QuestionId): EditorEdits {
   if (!plan.layout || plan.questions.some((q) => samePosition(startOf(q), at))) return edits;
   const mark: AddedQuestion = { id: newId, start: { page: at.page, top: at.top }, end: { page: at.page, top: at.top }, byHand: true };
   const inside = questionAround(plan, at);
   if (inside) {
-    // Sub-parts marked below the new mark move to the new Question.
     const below = edits.added?.find((a) => a.id === inside.id)?.parts?.filter((p) => isBefore(at, p)) ?? [];
-    const split = splitQuestion(plan, edits, inside.id, at, newId);
+    const split = splitQuestion(plan, edits, { id: inside.id, at, newId });
     const added = (split.added ?? []).map((a) => {
       if (a.id === newId) return below.length ? { ...mark, end: a.end, parts: below } : { ...mark, end: a.end };
       return a.id === inside.id && a.parts ? withParts(a, a.parts.filter((p) => isBefore(p, at))) : a;
@@ -22,7 +19,6 @@ export function markQuestion(plan: Plan, edits: EditorEdits, at: PagePosition, n
   return { ...edits, added: [...(edits.added ?? []), { ...mark, end }] };
 }
 
-// The Questions with those marked by hand numbered in page order, unless the student named them.
 export function numberMarked(questions: PlannedQuestion[], edits: EditorEdits): PlannedQuestion[] {
   const marked = new Map((edits.added ?? []).filter((a) => a.byHand).map((a) => [a.id, a]));
   let n = 0;
@@ -34,13 +30,10 @@ export function numberMarked(questions: PlannedQuestion[], edits: EditorEdits): 
   });
 }
 
-// The edits with a Question marked by hand renamed; an empty name numbers it in page order again.
-// Only Questions marked by hand can be renamed: for any other the same edits object comes back.
 export function renameQuestion(edits: EditorEdits, id: QuestionId, name: string): EditorEdits {
   const marked = edits.added?.find((a) => a.id === id && a.byHand);
   if (!marked) return edits;
   const labelText = name.trim();
-  // The number in the name, such as "7A" in "Q7a", else the whole name.
   const found = /(\d+)([a-z])?(?![a-z])/i.exec(labelText);
   const number = found ? found[1] + (found[2] ?? '').toUpperCase() : labelText;
   const { name: _, ...rest } = marked;
@@ -48,8 +41,6 @@ export function renameQuestion(edits: EditorEdits, id: QuestionId, name: string)
   return { ...edits, added: edits.added!.map((a) => (a.id === id ? renamed : a)) };
 }
 
-// The edits with a Sub-part marked by hand at `at`, inside a Question marked by hand.
-// A point outside that Question, or in any other Question, leaves the edits unchanged.
 export function markSubPart(plan: Plan, edits: EditorEdits, id: QuestionId, at: PagePosition): EditorEdits {
   const q = plan.questions.find((q) => q.id === id);
   const marked = edits.added?.find((a) => a.id === id && a.byHand);
@@ -59,7 +50,6 @@ export function markSubPart(plan: Plan, edits: EditorEdits, id: QuestionId, at: 
   return { ...edits, added: edits.added!.map((a) => (a.id === id ? { ...a, parts } : a)) };
 }
 
-// A Question marked by hand with its Sub-part marks replaced; with none left it has no `parts` at all.
 function withParts(marked: AddedQuestion, parts: PagePosition[]): AddedQuestion {
   const { parts: _, ...rest } = marked;
   return parts.length ? { ...rest, parts } : rest;

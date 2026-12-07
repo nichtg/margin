@@ -23,7 +23,6 @@
   }
 </script>
 
-<!-- The whole zone takes a click or a drop; the button inside is the keyboard and screen reader way in. -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div
   class="drop"
@@ -49,14 +48,12 @@
     onchange={(e) => onfiles(takeFiles(e))}
   />
 </div>
-<!-- Phones can't drag files in, so they get one big button instead of the drop area. -->
 <div class="phone">
   <button type="button" class="btn phone-choose" onclick={() => input.click()}><Icon name="file-plus" size={20} />Choose PDFs</button>
   <p class="phone-hint">Up to 100 at once, from Files or your downloads</p>
 </div>
 
 <style>
-  /* The dashed border uses --control, 3:1 on the surface; drag-over turns it solid. */
   .drop {
     display: grid;
     grid-template-columns: auto auto auto auto;

@@ -5,10 +5,8 @@
   import PaperPage from './PaperPage.svelte';
   import { reveal } from './reveal';
 
-  // Every call to action opens the tool; the landing page never takes files itself.
   const TOOL = '/app';
 
-  // The before/after flips every few seconds until the visitor picks a side; reduced motion shows the worksheet, still.
   let mode = $state<'source' | 'worksheet'>('source');
   let looping = $state(true);
   onMount(() => {
@@ -73,7 +71,7 @@
   <main>
     <section class="hero" id="top" aria-labelledby="hero-title">
       <div class="copy">
-        <p class="label rise" style:--i="0">For past-year papers and tutorial sheets</p>
+        <p class="label rise" style:--i="0">For past-year papers and tutorials</p>
         <h1 id="hero-title" class="rise" style:--i="1">Room to think, under <span class="hl">every&nbsp;question.</span></h1>
         <p class="lede rise" style:--i="2">Margin turns past-year papers and tutorials into worksheets with working space under each question.</p>
         <div class="cta rise" style:--i="3">
@@ -229,7 +227,6 @@
     display: grid;
     grid-template-columns: 1.1fr 1fr;
     gap: 64px;
-    /* Top-aligned, so the copy starts near the fold rather than floating halfway down beside the tall preview. */
     align-items: start;
     padding: 56px 0 72px;
   }
@@ -254,7 +251,6 @@
     letter-spacing: -0.02em;
     margin: 16px 0 24px;
   }
-  /* The one deliberate use of yellow outside a selected question: the highlighter stroke is the brand signature. */
   .hl {
     font-style: italic;
     padding: 0 2px;
@@ -293,7 +289,6 @@
     color: var(--ok);
   }
 
-  /* The toggle sits below the page, clear of the stacked sheets, never over the worksheet. */
   .stage {
     position: relative;
     width: min(360px, 100%);

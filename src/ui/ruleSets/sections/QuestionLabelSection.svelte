@@ -16,14 +16,11 @@
     { value: 'roman', text: 'iii or III' },
   ];
   const punctuationChoices = ['', ':', '.', ')', '-'];
-  // Keep any punctuation a shared or older Rule Set uses, even if not offered by default.
   const punctuationOptions = $derived([
     ...punctuationChoices,
     ...label.trailingPunctuation.filter((p) => !punctuationChoices.includes(p)),
   ]);
 
-  // The text as typed, so a trailing comma survives until the next word.
-  // svelte-ignore state_referenced_locally
   let wordsText = $state(ruleSet.questionLabel.words.join(', '));
 
   function setWords(text: string) {

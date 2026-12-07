@@ -10,9 +10,7 @@
     groups: readonly RowGroup[];
     counts: Record<CountedStatus, number>;
     open: number | null;
-    // The batch settings, summed up under the picker.
     options: WorksheetOptions;
-    // Why Download is off, or what it skips.
     downloadNote: string | null;
     onopen: (paper: number) => void;
   }
@@ -24,7 +22,6 @@
   const canOpen = (r: Row) => r.status !== 'waiting' && r.status !== 'working';
 </script>
 
-<!-- Phones only: the batch list folds into one native select, so the chosen paper sits right under it. -->
 <div class="picker">
   {#if rows.length > 1}
     <div class="head">
@@ -72,7 +69,6 @@
       display: block;
     }
   }
-  /* The label and the counts share a row when they fit; otherwise the counts drop to their own line. */
   .head {
     display: flex;
     flex-wrap: wrap;
@@ -94,7 +90,6 @@
     align-items: center;
     gap: 6px;
   }
-  /* A native select over a styled row, so the system sheet does the picking. */
   .pk {
     position: relative;
     display: flex;

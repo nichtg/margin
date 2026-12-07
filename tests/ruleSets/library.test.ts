@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RuleSetInvalidError, RuleSetLibrary, type KeyValueStore } from '../../src/ruleSets/library';
 
-// Stands in for browser local storage; shared between "visits".
 function memoryStore(): KeyValueStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
   return {

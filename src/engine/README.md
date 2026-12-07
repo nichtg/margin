@@ -1,0 +1,56 @@
+# engine
+
+Source PDF + Rule Set + editor edits → Plan (what Margin found) + Worksheet PDF. Pure: no DOM, runs in the worker and in Node tests.
+
+| File | Purpose |
+| --- | --- |
+| `index.ts` | Public seam: `buildWorksheet`, edit helpers, types. Pulls in pdf-lib and pdf.js. |
+| `types.ts` | Seam types: Rule Set shape (format 1), WorksheetOptions, BuildRequest, Plan, PlannedQuestion, EditorEdits, Band (a top and bottom on a page), Region, PlanLayout. |
+| `buildWorksheet.ts` | The pipeline: open → read text and graphics → Ignore Zones → labels → End Marker → Questions → Sub-parts → edits → layout → render. Reuses a previous Plan to skip detection. |
+| `openSource.ts` | Opens a Source PDF with pdf.js (text) and pdf-lib (copying), or says why it can't (not PDF, damaged, password). |
+| `fileMessages.ts` | Messages and `InvalidReason` for files Margin can't open. PDF-free. |
+| `textLines.ts` | Groups pdf.js text items into lines in reading order; `onSameLine`, shared with the two-column check. |
+| `pageContent.ts` | `Mark`: everything printed on a page (text line, image, path), per page. |
+| `sourceChecks.ts` | Unreadable PDF check, no-questions message, two-column warning. |
+| `ignoreZones.ts` | Auto-detects repeated headers and footers; turns zones into each page's content band. |
+| `questionLabels.ts` | Question Label regex from a Rule Set; finds candidates; accepts them in sequence. |
+| `endMarker.ts` | Finds the End Marker line (Auto phrases or Manual text). |
+| `questionRanges.ts` | Cuts content bands into Regions between Question starts; Front Matter; heading-above-label start. |
+| `subParts.ts` | Finds Sub-part markers and the Question kind (plain, structured, mcq). |
+| `questionKinds.ts` | Name and Split Policy setting per Question kind. |
+| `editorEdits.ts` | Applies EditorEdits to detected Questions; `editQuestion`, `hasEdits`. PDF-free. |
+| `boundaries.ts` | Moved starts/ends and added Questions: `placeQuestions`, `moveBoundary`, `splitQuestion`, `promoteCandidate`, `nextQuestionId`. PDF-free. |
+| `handMarks.ts` | Hand-marking: `markQuestion`, `markSubPart`, `renameQuestion`, numbering in page order. PDF-free. |
+| `workingSpacePieces.ts` | Splits a Question into pieces that each get Working Space (one per run of merged Sub-parts). |
+| `renderWorksheet.ts` | Lays blocks onto Worksheet pages with pdf-lib; draws lined or grid Working Space. |
+
+## Connects
+
+- Uses `../pdf/` for text items and graphics.
+- Called by `../worker/engine.worker.ts`; tests call `buildWorksheet` directly.
+- UI and workspace import types, and PDF-free helpers by file.
+
+## Why and gotchas
+
+- **Bundle:** UI and workspace code must import `editorEdits`, `boundaries`, `handMarks`, `fileMessages` by file, never `index.ts` or `openSource.ts`. Those drag pdf-lib + pdf.js into the main bundle (~145 kB → 1.2 MB). Lint (`no-restricted-imports`) and the CI bundle budget enforce it.
+- **Edits by id** (ADR 0003): detection ids are `d1, d2…` in order, stable for the same paper and Rule Set. Added Questions bring their own id (`e1, e2…` from `nextQuestionId`), minted by the caller so the engine stays pure.
+- Every build applies edits afresh to `plan.detected`; edits never stack, and removing one undoes it. Unknown ids ignored.
+- Edit helpers return the **same edits object** when they refuse (empty Question, point outside). Callers compare by reference.
+- A boundary set back where detection had it is dropped, so edits stay minimal. A detected end = next detected start.
+- `subPartSplits` keyed by index of the Sub-part **after** the boundary (1 = between first and second). Indices refer to Sub-parts after any re-cut.
+- An added Question takes kind and Sub-parts from its parent **as detected**, not as cut by the same edits; otherwise the second half of a split loses its Sub-parts.
+- Every openable paper's Plan has `layout` (unreadable: whole pages are bands), so hand-marked Questions rebuild without detection. `status` keeps what detection found (`unreadable`, `no-questions`) even once hand-marks make a Worksheet.
+- Moved ends are trimmed to content: a handle dropped in blank space snaps back to the last line.
+- Ignore Zones: Question Labels never count as repeated header or footer. Auto leaves a zone off a page where it would cut unrepeated content.
+- Label tops sit about one font size above the baseline; descenders a quarter of it below. Glyph boxes are estimates.
+- Encrypted vs damaged: loaded first without decrypting to tell them apart. Owner-password-only files open with the empty user password and are decrypted, or copied pages come out as garbage.
+- `%PDF-` header may sit anywhere in the first kilobyte, as readers accept.
+- pdf-lib measures y up from the page bottom; everything here is top-down points, flipped at the pdf-lib edge.
+- Labels accepted in sequence: the first may be any number; after N comes N+1 or NA, after NA comes NB or N+1. A label stands apart: nothing word-like before it, only a space or line end after.
+- A short heading directly above a label starts the Question if it doesn't end like a sentence and sits closer to the label than to the line above.
+- End Marker, Auto: compared without decoration (`= - — * _`), spacing or case; other punctuation stays, so "end;" or "Answers:" isn't one. Manual: words only. Looked for after the first Question; labels after it dropped.
+- Auto Ignore Zones: repeated on more than half the pages and at least two; only the top and bottom `EDGE_SEARCH_FRACTION` of a page searched; digits normalised so page numbers match.
+- Unreadable PDF: under `MIN_CHARS_PER_PAGE` visible characters per page on average. Two-column check uses long lines only, so "[5 marks]" on the right isn't a column.
+- Sub-parts: outermost style (furthest left) with two or more markers wins. One Sub-part alone makes the Question plain. mcq = every Sub-part has its own option list; options are never split points. The first Sub-part holds the stem.
+- Layout: a block that doesn't fit with its Working Space starts a new page; a Region taller than a page is cut at a gap between lines. Crops wider than the Worksheet scale down. "1 page" Working Space = a whole blank page less margins.
+- Discarded Question: its content runs on from the Question before, or joins Front Matter.

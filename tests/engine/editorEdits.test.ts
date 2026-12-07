@@ -7,7 +7,6 @@ import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 const options = { ...defaultOptions, keepFrontMatter: false };
 const ruleSet = { ...questionNRuleSet, subPartStyles: ['(a)'], splitPolicy: { structured: true, mcq: false } };
 
-// "Question 2" at line start is really a cross-reference inside Question 1.
 const source: FixtureLine[] = [
   { text: 'Question 1', x: 40, y: 100 },
   { text: 'Prove the result below, then use it as in', x: 40, y: 116 },
@@ -22,9 +21,8 @@ const source: FixtureLine[] = [
 
 const sourcePdf = () => makeSourcePdf({ pages: [{ lines: source }] });
 
-const build = async (edits: EditorEdits, previousPlan?: Plan) => buildWorksheet(await sourcePdf(), ruleSet, options, edits, previousPlan);
+const build = async (edits: EditorEdits, previousPlan?: Plan) => buildWorksheet(await sourcePdf(), { ruleSet, options, edits, previousPlan });
 
-// The id Margin gave the Question with this number, found from a build without edits.
 async function idOf(number: string): Promise<string> {
   return (await build({})).plan.questions.find((q) => q.number === number)!.id;
 }
@@ -88,7 +86,6 @@ describe('editor edits', () => {
     const at = (text: string) => lines.find((l) => l.text === text)!;
 
     expect(lines.map((l) => l.text)).toEqual(source.map((l) => l.text));
-    // Question 1 runs straight on into what was "Question 2", as in the Source PDF.
     expect(at('Question 2 of the previous tutorial.').page).toBe(at('Question 1').page);
     expect(at('Question 2 of the previous tutorial.').y - at('Prove the result below, then use it as in').y).toBeCloseTo(16, 0);
   });
@@ -101,29 +98,26 @@ describe('editor edits', () => {
   });
 
   it('keeps a discarded first Question as Front Matter when Front Matter is kept, with no Working Space after it', async () => {
-    const { worksheetPdf } = await buildWorksheet(
-      await makeSourcePdf({ pages: [{ lines: [{ text: 'Answer all Questions.', x: 40, y: 60 }, ...source] }] }),
+    const { worksheetPdf } = await buildWorksheet(await makeSourcePdf({ pages: [{ lines: [{ text: 'Answer all Questions.', x: 40, y: 60 }, ...source] }] }), {
       ruleSet,
-      { ...options, keepFrontMatter: true },
-      discard(await idOf('1')),
-    );
+      options: { ...options, keepFrontMatter: true },
+      edits: discard(await idOf('1')),
+    });
     const lines = await worksheetLines(worksheetPdf!);
     const at = (text: string) => lines.find((l) => l.text === text)!;
 
     expect(lines.map((l) => l.text)).toEqual(['Answer all Questions.', ...source.map((l) => l.text)]);
-    // Front Matter runs straight on into what was Question 1, with no Working Space between.
     expect(at('Question 1').page).toBe(at('Answer all Questions.').page);
     expect(at('Question 1').y - at('Answer all Questions.').y).toBeLessThan(40);
   });
 
   it('rebuilds from an existing Plan without detecting Questions again', async () => {
     const bytes = await sourcePdf();
-    const first = await buildWorksheet(bytes, ruleSet, options, {});
+    const first = await buildWorksheet(bytes, { ruleSet, options, edits: {} });
     const edits = discard(first.plan.questions[1].id);
-    // Detection with this Rule Set would find no Questions at all.
     const changed = { ...ruleSet, questionLabel: { ...ruleSet.questionLabel, words: ['Exercise'] } };
 
-    const again = await buildWorksheet(bytes, changed, options, edits, first.plan);
+    const again = await buildWorksheet(bytes, { ruleSet: changed, options, edits, previousPlan: first.plan });
 
     expect(again.plan).toEqual((await build(edits)).plan);
     expect(await worksheetLines(again.worksheetPdf!)).toEqual(await worksheetLines((await build(edits)).worksheetPdf!));
@@ -204,8 +198,7 @@ describe('merging and splitting Sub-parts at each boundary', () => {
     { text: 'Compare them.', x: 80, y: 180 },
   ];
   const buildParts = async (edits: EditorEdits, structured = true) =>
-    buildWorksheet(await makeSourcePdf({ pages: [{ lines: parts }] }), { ...ruleSet, splitPolicy: { structured, mcq: false } }, options, edits);
-  // Whether two lines sit straight after each other on the Worksheet, with no Working Space between.
+    buildWorksheet(await makeSourcePdf({ pages: [{ lines: parts }] }), { ruleSet: { ...ruleSet, splitPolicy: { structured, mcq: false } }, options, edits });
   const together = (lines: { text: string; page: number; y: number }[], first: string, second: string) => {
     const a = lines.find((l) => l.text === first)!;
     const b = lines.find((l) => l.text === second)!;

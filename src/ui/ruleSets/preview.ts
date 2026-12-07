@@ -3,7 +3,6 @@ import { MIN_CONTENT_FRACTION } from '../../ruleSets/validate';
 
 type ManualZones = Extract<RuleSet['ignoreZones'], { mode: 'manual' }>;
 
-// Something drawn over a preview page. `top` and `bottom` are fractions of the page height.
 export interface PreviewBox {
   kind: 'ignore' | 'question' | 'part' | 'end';
   top: number;
@@ -13,7 +12,6 @@ export interface PreviewBox {
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
-// Boxes to draw over each sample Source PDF page, as fractions of the page height.
 export function previewOverlays(plan: Plan, heights: number[]): PreviewBox[][] {
   const pages: PreviewBox[][] = heights.map(() => []);
   const at = (page: number) => pages[page - 1];
@@ -46,7 +44,6 @@ export function previewOverlays(plan: Plan, heights: number[]): PreviewBox[][] {
 
 const counted = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-// One line saying what the rules find on a paper, such as "Finds 5 questions · 7 sub-parts".
 export function readout(plan: Plan): string {
   const questions = plan.status === 'ok' ? plan.questions : [];
   if (questions.length === 0) return 'Finds no questions';
@@ -54,8 +51,6 @@ export function readout(plan: Plan): string {
   return `Finds ${counted(questions.length, 'question')}${parts ? ` · ${counted(parts, 'sub-part')}` : ''}`;
 }
 
-// Manual bands to start from when the student takes over: where Auto put its
-// zones on the sample, or no bands without one.
 export function manualFromAuto(plan: Plan | null, heights: number[]): ManualZones {
   const deepest = (edge: 'top' | 'bottom') =>
     Math.max(
@@ -67,8 +62,6 @@ export function manualFromAuto(plan: Plan | null, heights: number[]): ManualZone
   return { mode: 'manual', top: deepest('top'), bottom: deepest('bottom') };
 }
 
-// Move one band's inner edge to the pointer, at `y` (fraction of page height
-// from the top), keeping room for Questions between the bands.
 export function dragBand(zones: ManualZones, edge: 'top' | 'bottom', y: number): ManualZones {
   const room = 1 - MIN_CONTENT_FRACTION;
   const clamp = (n: number, max: number) => round(Math.min(Math.max(n, 0), max));

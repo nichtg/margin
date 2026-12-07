@@ -4,7 +4,6 @@ import Landing from '../../src/ui/landing/Landing.svelte';
 
 const html = render(Landing).body;
 
-// Visible text with typographic quotes, apostrophes and hyphens folded to plain ones.
 const text = html
   .replace(/<!--.*?-->/gs, '')
   .replace(/<(script|style)\b.*?<\/\1>/gs, ' ')
@@ -55,7 +54,6 @@ describe('the landing page', () => {
     expect(text).toContain(`${question} ${answer}`);
   });
 
-  // Margin claims only what it can back up: nothing about where files go beyond the agreed words, and no timing.
   it.each(['never leave your device', 'no upload', 'serverless', 'seconds?', 'minutes?', 'instant(ly)?', 'fast', 'quick(ly)?', 'speedy'])(
     'never says "%s"',
     (phrase) => {

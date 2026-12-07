@@ -6,7 +6,7 @@ import { readVisibleText } from '../support/visibleText';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
 const options = { ...defaultOptions, keepFrontMatter: false };
-const build = (source: Uint8Array) => buildWorksheet(source, questionNRuleSet, options, {});
+const build = (source: Uint8Array) => buildWorksheet(source, { ruleSet: questionNRuleSet, options, edits: {} });
 const texts = (pages: { items: { text: string }[] }[]) => pages.map((p) => p.items.map((i) => i.text));
 
 describe('a Question crossing a page break', () => {
@@ -27,7 +27,6 @@ describe('a Question crossing a page break', () => {
       { page: 2, top: 85, bottom: 106.75 },
     ]);
     const [first] = await readVisibleText(worksheetPdf!);
-    // Placed back to back: "Part two" sits right below "Part one", at the gap the trimmed Regions leave.
     expect(first.items.map((i) => [i.text, i.y])).toEqual([
       ['Question 1', 47],
       ['Part one', 67],

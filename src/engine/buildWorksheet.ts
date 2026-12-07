@@ -1,9 +1,9 @@
 import { readPdfGraphics } from '../pdf/readPdfGraphics';
 import { findEndMarker } from './endMarker';
 import { contentBand, findIgnoreZones } from './ignoreZones';
-import { openForCopying, openSource } from './openSource';
+import { openForCopying, openSource, type NotOpened } from './openSource';
 import { applyEditorEdits } from './editorEdits';
-import { frontMatterFor } from './boundaries';
+import { frontMatterFor, insideBand } from './boundaries';
 import { workingSpacePieces } from './workingSpacePieces';
 import { pageMarks, type Mark } from './pageContent';
 import { isUnreadable, layoutWarnings, NO_QUESTIONS_MESSAGE, UNREADABLE_MESSAGE } from './sourceChecks';
@@ -14,111 +14,134 @@ import { renderWorksheet, type Block } from './renderWorksheet';
 import { findSubParts } from './subParts';
 import { groupTextLines, type TextLine } from './textLines';
 import type { PDFDocument } from '@cantoo/pdf-lib';
-import type { BuildResult, EditorEdits, Plan, PlanLayout, PlannedQuestion, RejectedReason, RuleSet, WorksheetOptions } from './types';
+import type { PdfTextPage } from '../pdf/readPdfText';
+import type { Band, BuildRequest, BuildResult, EditorEdits, EndMarkerMatch, Plan, PlanLayout, PlannedQuestion, RejectedCandidate, RejectedReason, RuleSet, WorksheetOptions } from './types';
 
-// Turns a Source PDF into a Plan and Worksheet, reusing `previousPlan` instead of detecting again.
-export async function buildWorksheet(
-  sourcePdf: Uint8Array,
-  ruleSet: RuleSet,
-  options: WorksheetOptions,
-  edits: EditorEdits,
-  previousPlan?: Plan,
-): Promise<BuildResult> {
-  // A paper Margin found no Questions in has a layout too, so Questions marked by hand go straight to layout.
+export async function buildWorksheet(sourcePdf: Uint8Array, request: BuildRequest): Promise<BuildResult> {
+  const { ruleSet, options, edits, previousPlan } = request;
   if (previousPlan?.layout && previousPlan.status !== 'invalid') {
     const opened = await openForCopying(sourcePdf);
-    if (!opened.ok) return { plan: { ...emptyPlan('invalid', 0, opened.message), invalidReason: opened.reason }, worksheetPdf: null };
+    if (!opened.ok) return notOpenedResult(opened);
     return withEdits(opened.doc, previousPlan, edits, options);
   }
 
   const opened = await openSource(sourcePdf);
-  if (!opened.ok) return { plan: { ...emptyPlan('invalid', 0, opened.message), invalidReason: opened.reason }, worksheetPdf: null };
+  if (!opened.ok) return notOpenedResult(opened);
   const { doc: source, pages } = opened;
   const lines = groupTextLines(pages);
   const marks = pageMarks(pages.length, lines, await readPdfGraphics(sourcePdf));
-  const heights = pages.map((p) => p.height);
+  const plan = isUnreadable(pages) ? unreadablePlan(pages, marks) : detectPlan(pages, lines, marks, ruleSet);
+  return withEdits(source, plan, edits, options);
+}
 
-  // A scan has no text to detect Questions in; its whole pages are there to mark them on by hand.
-  if (isUnreadable(pages)) {
-    const bands = heights.map((height) => ({ top: 0, bottom: height }));
-    const plan = { ...emptyPlan('unreadable', pages.length, UNREADABLE_MESSAGE), layout: layoutOf(pages, marks, bands) };
-    return withEdits(source, plan, edits, options);
-  }
+const notOpenedResult = (opened: NotOpened): BuildResult => ({
+  plan: { ...emptyPlan('invalid', 0, opened.message), invalidReason: opened.reason },
+  worksheetPdf: null,
+});
 
-  // Ignore Zones: Question Labels never count as a repeated header or footer.
+function unreadablePlan(pages: PdfTextPage[], marks: Mark[][]): Plan {
+  const bands = pages.map(({ height }) => ({ top: 0, bottom: height }));
+  return { ...emptyPlan('unreadable', pages.length, UNREADABLE_MESSAGE), layout: layoutOf(pages, marks, bands) };
+}
+
+function detectPlan(pages: PdfTextPage[], lines: TextLine[], marks: Mark[][], ruleSet: RuleSet): Plan {
   const candidates = findLabelCandidates(lines, ruleSet);
-  const labelLines = new Set(candidates.filter((c) => c.atLineStart).map((c) => c.line));
-  const ignoreZones = findIgnoreZones(ruleSet.ignoreZones, marks, heights, (m) => !!m.line && labelLines.has(m.line));
-  // Keeps the marks whose vertical midpoint falls inside the page's content band.
-  const frames: PageFrame[] = pages.map((p, i) => {
-    const band = contentBand(ignoreZones, p.pageNumber, p.height);
-    const inside = marks[i].filter((m) => (m.top + m.bottom) / 2 >= band.top && (m.top + m.bottom) / 2 <= band.bottom);
-    return { page: p.pageNumber, ...band, marks: inside };
-  });
-  const inFrame = (line: TextLine) => frames[line.page - 1].marks.some((m) => 'line' in m && m.line === line);
+  const ignoreZones = ignoreZonesAround(candidates, pages, marks, ruleSet);
+  const frames = contentFrames(pages, marks, ignoreZones);
+  const inFrame = (line: TextLine) => isInFrames(line, frames);
   const contentLines = lines.filter(inFrame);
 
-  const rejected: { candidate: LabelCandidate; reason: RejectedReason }[] = candidates
-    .filter((c) => !inFrame(c.line))
-    .map((candidate) => ({ candidate, reason: 'in-ignore-zone' }));
-  const usable = candidates.filter((c) => inFrame(c.line));
+  const sequence = acceptLabels(candidates.filter((candidate) => inFrame(candidate.line)), contentLines, ruleSet);
+  const inIgnoreZones = candidates.filter((candidate) => !inFrame(candidate.line)).map((candidate) => ({ candidate, reason: 'in-ignore-zone' as const }));
+  const rejected = inReadingOrder([...inIgnoreZones, ...sequence.rejected], lines);
+  const detected = detectQuestions(sequence.accepted, { contentLines, frames, end: questionsEnd(sequence.endLine, frames) }, ruleSet);
 
-  // The End Marker is looked for after the first Question; labels after it are dropped.
-  const first = acceptInSequence(usable, ruleSet).accepted[0];
-  const endLine = first ? findEndMarker(contentLines, lineStart(first.line), ruleSet.endMarker) : null;
-  const beforeEnd = endLine ? usable.filter((c) => isBefore(c.line, lineStart(endLine))) : usable;
-  const decision = acceptInSequence(beforeEnd, ruleSet);
-  rejected.push(...decision.rejected);
-  rejected.sort((a, b) => lines.indexOf(a.candidate.line) - lines.indexOf(b.candidate.line));
-  const accepted = decision.accepted;
-
-  const starts = accepted.map((c, i) => questionStart(c.line, contentLines, accepted[i - 1]?.line ?? null));
-  const lastFrame = frames[frames.length - 1];
-  const end: PagePosition = endLine ? lineStart(endLine) : { page: lastFrame.page, top: lastFrame.bottom };
-  const regions = regionsBetween(starts, end, frames);
-
-  const detected = accepted.map((c, i): PlannedQuestion => {
-    const stop = starts[i + 1] ?? end;
-    const lines = contentLines.filter((l) => !isBefore(l, starts[i]) && isBefore(l, stop));
-    const { kind, markers } = findSubParts(c, lines, ruleSet.subPartStyles);
-    const split = QUESTION_KINDS[kind].splitPolicy(ruleSet);
-    const pieces = regionsBetween([starts[i], ...markers.slice(1).map((m) => lineStart(m.line))], stop, frames);
-    return {
-      id: `d${i + 1}`,
-      number: c.number,
-      labelText: c.labelText,
-      regions: regions[i],
-      kind,
-      subParts: markers.map((m, k) => ({ label: m.label, page: m.line.page, top: m.line.top, regions: pieces[k], split: k > 0 && split })),
-      discarded: false,
-    };
-  });
-
-  const plan: Plan = {
+  return {
     status: detected.length ? 'ok' : 'no-questions',
     message: detected.length ? undefined : NO_QUESTIONS_MESSAGE,
     pageCount: pages.length,
     ignoreZones,
     frontMatter: null,
-    endMarker: endLine ? { text: endLine.text, page: endLine.page, top: endLine.top } : null,
+    endMarker: sequence.endLine ? endMarkerAt(sequence.endLine) : null,
     questions: [],
     detected,
-    rejectedCandidates: rejected.map(({ candidate: c, reason }) => ({
-      number: c.number,
-      labelText: c.labelText,
-      lineText: c.line.text,
-      page: c.line.page,
-      top: c.line.top,
-      reason,
-    })),
+    rejectedCandidates: rejected.map(rejectedCandidate),
     warnings: layoutWarnings(pages),
     layout: layoutOf(pages, marks, frames),
   };
-  return withEdits(source, plan, edits, options);
 }
 
-// What laying out needs from the Source PDF: page size, printed extents and each page's content band.
-function layoutOf(pages: { width: number; height: number }[], marks: Mark[][], bands: { top: number; bottom: number }[]): PlanLayout {
+function ignoreZonesAround(candidates: LabelCandidate[], pages: PdfTextPage[], marks: Mark[][], ruleSet: RuleSet) {
+  const labelLines = new Set(candidates.filter((candidate) => candidate.atLineStart).map((candidate) => candidate.line));
+  const heights = pages.map((page) => page.height);
+  return findIgnoreZones(ruleSet.ignoreZones, marks, heights, (mark) => !!mark.line && labelLines.has(mark.line));
+}
+
+function contentFrames(pages: PdfTextPage[], marks: Mark[][], ignoreZones: Plan['ignoreZones']): PageFrame[] {
+  return pages.map((page, index) => {
+    const band = contentBand(ignoreZones, page.pageNumber, page.height);
+    return { page: page.pageNumber, ...band, marks: marks[index].filter((mark) => insideBand(mark, band)) };
+  });
+}
+
+const isInFrames = (line: TextLine, frames: PageFrame[]) => frames[line.page - 1].marks.some((mark) => 'line' in mark && mark.line === line);
+
+const inReadingOrder = (rejected: RejectedLabel[], lines: TextLine[]) => [...rejected].sort((a, b) => lines.indexOf(a.candidate.line) - lines.indexOf(b.candidate.line));
+
+function questionsEnd(endLine: TextLine | null, frames: PageFrame[]): PagePosition {
+  if (endLine) return lineStart(endLine);
+  const lastFrame = frames[frames.length - 1];
+  return { page: lastFrame.page, top: lastFrame.bottom };
+}
+
+const endMarkerAt = ({ text, page, top }: TextLine): EndMarkerMatch => ({ text, page, top });
+
+type RejectedLabel = { candidate: LabelCandidate; reason: RejectedReason };
+
+function acceptLabels(usable: LabelCandidate[], contentLines: TextLine[], ruleSet: RuleSet) {
+  const first = acceptInSequence(usable, ruleSet).accepted[0];
+  const endLine = first ? findEndMarker(contentLines, lineStart(first.line), ruleSet.endMarker) : null;
+  const beforeEnd = endLine ? usable.filter((c) => isBefore(c.line, lineStart(endLine))) : usable;
+  return { ...acceptInSequence(beforeEnd, ruleSet), endLine };
+}
+
+interface QuestionArea {
+  contentLines: TextLine[];
+  frames: PageFrame[];
+  end: PagePosition;
+}
+
+function detectQuestions(accepted: LabelCandidate[], { contentLines, frames, end }: QuestionArea, ruleSet: RuleSet): PlannedQuestion[] {
+  const starts = accepted.map((label, index) => questionStart(label.line, contentLines, accepted[index - 1]?.line ?? null));
+  const regions = regionsBetween(starts, end, frames);
+  return accepted.map((label, index): PlannedQuestion => {
+    const stop = starts[index + 1] ?? end;
+    const lines = contentLines.filter((line) => !isBefore(line, starts[index]) && isBefore(line, stop));
+    const { kind, markers } = findSubParts(label, lines, ruleSet.subPartStyles);
+    const split = QUESTION_KINDS[kind].splitPolicy(ruleSet);
+    const pieces = regionsBetween([starts[index], ...markers.slice(1).map((marker) => lineStart(marker.line))], stop, frames);
+    return {
+      id: `d${index + 1}`,
+      number: label.number,
+      labelText: label.labelText,
+      regions: regions[index],
+      kind,
+      subParts: markers.map((marker, markerIndex) => ({ label: marker.label, page: marker.line.page, top: marker.line.top, regions: pieces[markerIndex], split: markerIndex > 0 && split })),
+      discarded: false,
+    };
+  });
+}
+
+const rejectedCandidate = ({ candidate, reason }: RejectedLabel): RejectedCandidate => ({
+  number: candidate.number,
+  labelText: candidate.labelText,
+  lineText: candidate.line.text,
+  page: candidate.line.page,
+  top: candidate.line.top,
+  reason,
+});
+
+function layoutOf(pages: { width: number; height: number }[], marks: Mark[][], bands: Band[]): PlanLayout {
   return {
     pageSize: [pages[0].width, pages[0].height],
     printed: marks.map((page) => page.map((m) => ({ top: m.top, bottom: m.bottom }))),
@@ -126,7 +149,6 @@ function layoutOf(pages: { width: number; height: number }[], marks: Mark[][], b
   };
 }
 
-// The Plan with the edits applied to its detected Questions, and its Worksheet, or none when it has no Questions.
 async function withEdits(source: PDFDocument, found: Plan, edits: EditorEdits, options: WorksheetOptions): Promise<BuildResult> {
   const layout = found.layout!;
   const questions = applyEditorEdits(found.detected, edits, layout);
@@ -134,16 +156,13 @@ async function withEdits(source: PDFDocument, found: Plan, edits: EditorEdits, o
   return { plan, worksheetPdf: questions.length ? await layOut(source, plan, options) : null };
 }
 
-// Lay out the Worksheet for an "ok" Plan.
 function layOut(source: PDFDocument, plan: Plan, options: WorksheetOptions): Promise<Uint8Array> {
   const keptFrontMatter = options.keepFrontMatter ? plan.frontMatter : null;
-  // Front Matter above the first Question; discarded Questions before any kept one join it.
   const frontBlock: Block = { regions: keptFrontMatter?.regions ?? [], workingSpace: false };
   const blocks: Block[] = options.keepFrontMatter ? [frontBlock] : [];
   let previous = frontBlock;
   for (const q of plan.questions) {
     if (q.discarded) {
-      // Not a Question after all: its content runs on from what comes before it.
       previous.regions = [...previous.regions, ...q.regions];
       continue;
     }

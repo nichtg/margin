@@ -5,20 +5,17 @@ import { readVisibleText } from '../support/visibleText';
 import { makeSourcePdf } from '../fixtures/sourcePdf';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
-// Every Question on its own Worksheet page, so the page count says how many Questions were laid out.
 const options = { ...defaultOptions, workingSpace: 'page' as const, keepFrontMatter: false };
 
-// A scanned paper: two A4 pages that are each one picture, with no text to read.
 const scanPage = { images: [{ x: 0, y: 0, width: 595, height: 842 }] };
 const scan = () => makeSourcePdf({ pages: [scanPage, scanPage] });
 
-// The Worksheet's text, one list per Worksheet page.
 const pagesOf = async (pdf: Uint8Array | null) => (await readVisibleText(pdf!)).map((p) => p.items.map((i) => i.text));
 
 const pageCount = async (pdf: Uint8Array | null) => (await PDFDocument.load(pdf!)).getPageCount();
 
 const build = async (source: () => Promise<Uint8Array>, edits: EditorEdits, previousPlan?: Plan) =>
-  buildWorksheet(await source(), questionNRuleSet, options, edits, previousPlan);
+  buildWorksheet(await source(), { ruleSet: questionNRuleSet, options, edits, previousPlan });
 
 describe('marking Questions by hand on a scanned paper', () => {
   it('builds a Worksheet from the hand-marked Questions alone, through the previous-plan path', async () => {
@@ -40,7 +37,6 @@ describe('marking Questions by hand on a scanned paper', () => {
   });
 });
 
-// A readable paper whose labels the rule set doesn't match, so Margin finds no Questions in it.
 const notes = () =>
   makeSourcePdf({
     pages: [
@@ -59,7 +55,6 @@ describe('marking Questions by hand on a paper with no Questions found', () => {
     const { plan: found } = await build(notes, {});
     expect(found.status).toBe('no-questions');
 
-    // The second Question is marked first; numbers follow the page, not the order of marking.
     const first = markQuestion(found, {}, { page: 1, top: 385 }, 'e1');
     const { plan: marked } = await build(notes, first, found);
     const edits = markQuestion(marked, first, { page: 1, top: 185 }, nextQuestionId(first));
@@ -110,7 +105,6 @@ describe('marking Sub-parts by hand', () => {
     ]);
     expect(await pagesOf(worksheetPdf)).toEqual([['1. Draw a graph with five vertices.'], ['2. Colour it with three colours.']]);
 
-    // Merged again at the boundary, the Question is one piece.
     const merged = editQuestion(plan, edits, 'e1', { subPartSplits: { 1: false } });
     expect(await pagesOf((await build(notes, merged, found)).worksheetPdf)).toEqual([
       ['1. Draw a graph with five vertices.', '2. Colour it with three colours.'],

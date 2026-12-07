@@ -7,22 +7,17 @@
   interface Props {
     plan: Plan;
     question: PlannedQuestion;
-    // True while the worksheet rebuilds; changes wait for it.
-    busy: boolean;
-    // Splits or merges the Sub-parts at the given boundaries, by the index of the Sub-part after each.
+    rebuilding: boolean;
     onsubparts: (splits: Record<number, boolean>) => void;
     ondiscard: (discarded: boolean) => void;
-    // Clears the selection, back to the batch settings.
     onback: () => void;
-    // Renames a question marked by hand; an empty name numbers it in page order again.
     onrename?: (name: string) => void;
   }
 
-  let { plan, question, busy, onsubparts, ondiscard, onback, onrename }: Props = $props();
+  let { plan, question, rebuilding, onsubparts, ondiscard, onback, onrename }: Props = $props();
 
   const uid = $props.id();
   const warnings = $derived(questionWarnings(plan, question));
-  // Every Sub-part after the first starts at a boundary the student can split or merge.
   const boundaries = $derived(question.subParts.map((s, k) => ({ ...s, k })).slice(1));
   const allSplit = $derived(boundaries.every((b) => b.split));
   const splitAll = (split: boolean) => onsubparts(Object.fromEntries(boundaries.map((b) => [b.k, split])));
@@ -33,13 +28,12 @@
     <Icon name="arrow-left" size={18} />
   </button>
   {#if question.byHand}
-    <!-- Reads as the title until hovered or focused, when it shows it is a field; the hidden copy sizes it to the name. -->
     <h2 class="name qname" data-value={question.labelText}>
       <input
         value={question.labelText}
         aria-label="Question name"
         spellcheck="false"
-        disabled={busy}
+        disabled={rebuilding}
         onchange={(e) => onrename?.(e.currentTarget.value)}
         onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       />
@@ -62,19 +56,19 @@
 {#if question.discarded}
   <div class="group">
     <p class="hint">Not a question: its content joins the question before it.</p>
-    <button type="button" disabled={busy} onclick={() => ondiscard(false)}>Make it a question again</button>
+    <button type="button" disabled={rebuilding} onclick={() => ondiscard(false)}>Make it a question again</button>
   </div>
 {:else}
   <div class="group">
     {#if question.subParts.length}
-      <Switch.Root class="row" aria-labelledby="{uid}-split" checked={allSplit} disabled={busy} onCheckedChange={splitAll}>
+      <Switch.Root class="row" aria-labelledby="{uid}-split" checked={allSplit} disabled={rebuilding} onCheckedChange={splitAll}>
         <span id="{uid}-split">Split at sub-parts</span>
         <span class="f-switch" class:on={allSplit} aria-hidden="true"></span>
       </Switch.Root>
       {#if boundaries.length > 1}
         <div class="boundaries" role="group" aria-labelledby="{uid}-split">
           {#each boundaries as b (b.k)}
-            <Switch.Root class="row" aria-labelledby="{uid}-at-{b.k}" checked={b.split} disabled={busy} onCheckedChange={(split) => onsubparts({ [b.k]: split })}>
+            <Switch.Root class="row" aria-labelledby="{uid}-at-{b.k}" checked={b.split} disabled={rebuilding} onCheckedChange={(split) => onsubparts({ [b.k]: split })}>
               <span id="{uid}-at-{b.k}">Split at {b.label}</span>
               <span class="f-switch" class:on={b.split} aria-hidden="true"></span>
             </Switch.Root>
@@ -88,7 +82,7 @@
     {/if}
   </div>
   <div class="discard">
-    <button type="button" class="tertiary" disabled={busy} onclick={() => ondiscard(true)}><Icon name="trash" size={16} />Not a question</button>
+    <button type="button" class="tertiary" disabled={rebuilding} onclick={() => ondiscard(true)}><Icon name="trash" size={16} />Not a question</button>
   </div>
 {/if}
 
@@ -245,7 +239,6 @@
       transform: none;
     }
   }
-  /* The boundary switches sit under the whole-question one, indented a step. */
   .boundaries {
     display: flex;
     flex-direction: column;
@@ -274,7 +267,6 @@
     text-align: center;
     box-sizing: border-box;
   }
-  /* A quiet tertiary action: plain text until hovered, then the danger colour. */
   .discard {
     padding: var(--space-2) var(--space-1);
   }
