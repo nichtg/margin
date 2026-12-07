@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BuildResult, Plan } from '../../src/engine';
-import { Workspace, type BuildRequest, type WorkspaceState } from '../../src/workspace';
+import type { BuildRequest, BuildResult, Plan } from '../../src/engine';
+import { Workspace, type WorkspaceState } from '../../src/workspace';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
 const paper = (name: string, size = 10) => ({

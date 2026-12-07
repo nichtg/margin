@@ -4,8 +4,6 @@ import type { BuildRequest, BuildResult, EditorEdits, QuestionId, RuleSet, Works
 import { optionsFrom } from '../ruleSets/starters';
 import { FAILURES, ROW_STATUSES, STATUS_WORDS, WAITING, WORKING_HEADING, type CountedStatus, type Failure, type RowStatus } from './words';
 
-export type { BuildRequest };
-
 export type BuildWorksheet = (sourcePdf: Uint8Array, request: BuildRequest) => Promise<BuildResult>;
 
 export interface SavedFile {
