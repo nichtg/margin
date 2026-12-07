@@ -5,7 +5,7 @@ Source PDF + Rule Set + editor edits → Plan (what Margin found) + Worksheet PD
 | File | Purpose |
 | --- | --- |
 | `index.ts` | Public seam: `buildWorksheet`, edit helpers, types. Pulls in pdf-lib and pdf.js. |
-| `types.ts` | Seam types: Rule Set shape (format 1), WorksheetOptions, BuildRequest, Plan, PlannedQuestion, EditorEdits, Region, PlanLayout. |
+| `types.ts` | Seam types: Rule Set shape (format 1), WorksheetOptions, BuildRequest, Plan, PlannedQuestion, EditorEdits, Band (a top and bottom on a page), Region, PlanLayout. |
 | `buildWorksheet.ts` | The pipeline: open → read text and graphics → Ignore Zones → labels → End Marker → Questions → Sub-parts → edits → layout → render. Reuses a previous Plan to skip detection. |
 | `openSource.ts` | Opens a Source PDF with pdf.js (text) and pdf-lib (copying), or says why it can't (not PDF, damaged, password). |
 | `fileMessages.ts` | Messages and `InvalidReason` for files Margin can't open. PDF-free. |

@@ -1,5 +1,5 @@
 import { PDFDocument, rgb, type PDFPage } from '@cantoo/pdf-lib';
-import type { Region, WorkingSpaceAmount, WorkingSpaceStyle } from './types';
+import type { Band, Region, WorkingSpaceAmount, WorkingSpaceStyle } from './types';
 
 const WORKING_SPACE_FRACTION: Record<Exclude<WorkingSpaceAmount, 'page'>, number> = {
   quarter: 0.25,
@@ -23,7 +23,7 @@ export interface RenderOptions {
   workingSpace: WorkingSpaceAmount;
   workingSpaceStyle?: WorkingSpaceStyle;
   pageSize: [number, number];
-  marks: { top: number; bottom: number }[][];
+  marks: Band[][];
 }
 
 export async function renderWorksheet(source: PDFDocument, content: WorksheetContent, options: RenderOptions): Promise<Uint8Array> {
@@ -130,7 +130,7 @@ function drawWorkingSpace(page: PDFPage, style: WorkingSpaceStyle = 'blank', top
   for (let i = 0; i <= columns; i++) line(left + i * GRID_SQUARE, top, left + i * GRID_SQUARE, gridBottom);
 }
 
-function cutBetweenLines(marks: { top: number; bottom: number }[], top: number, limit: number): number {
+function cutBetweenLines(marks: Band[], top: number, limit: number): number {
   const clear = (y: number) => !marks.some((m) => m.top < y && y < m.bottom);
   const candidates = [limit, ...marks.flatMap((m) => [m.top, m.bottom])].filter((y) => y > top + (limit - top) / 2 && y <= limit);
   const cuts = candidates.filter(clear);

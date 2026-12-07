@@ -1,6 +1,7 @@
 import { frontMatterBefore, regionsBetween, type PageFrame } from './questionRanges';
 import type {
   AddedQuestion,
+  Band,
   EditorEdits,
   FrontMatter,
   PagePosition,
@@ -28,8 +29,10 @@ export function endOf(q: PlannedQuestion): PagePosition {
   return last ? { page: last.page, top: last.bottom } : startOf(q);
 }
 
-export const insideBand = (m: { top: number; bottom: number }, band: { top: number; bottom: number }) =>
-  (m.top + m.bottom) / 2 >= band.top && (m.top + m.bottom) / 2 <= band.bottom;
+export function insideBand(mark: Band, band: Band): boolean {
+  const middle = (mark.top + mark.bottom) / 2;
+  return middle >= band.top && middle <= band.bottom;
+}
 
 export function framesOf(layout: PlanLayout): PageFrame[] {
   return layout.bands.map((band, i) => ({ page: i + 1, ...band, marks: layout.printed[i].filter((m) => insideBand(m, band)) }));

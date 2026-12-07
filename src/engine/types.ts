@@ -69,10 +69,13 @@ export interface EditorEdits {
 
 export type PlanStatus = 'ok' | 'unreadable' | 'no-questions' | 'invalid';
 
-export interface Region {
-  page: number;
+export interface Band {
   top: number;
   bottom: number;
+}
+
+export interface Region extends Band {
+  page: number;
 }
 
 export type QuestionKind = 'plain' | 'structured' | 'mcq';
@@ -137,8 +140,8 @@ export interface PlanWarning {
 
 export interface PlanLayout {
   pageSize: [number, number];
-  printed: { top: number; bottom: number }[][];
-  bands: { top: number; bottom: number }[];
+  printed: Band[][];
+  bands: Band[];
 }
 
 export interface Plan {

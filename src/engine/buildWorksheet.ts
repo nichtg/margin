@@ -15,7 +15,7 @@ import { findSubParts } from './subParts';
 import { groupTextLines, type TextLine } from './textLines';
 import type { PDFDocument } from '@cantoo/pdf-lib';
 import type { PdfTextPage } from '../pdf/readPdfText';
-import type { BuildRequest, BuildResult, EditorEdits, EndMarkerMatch, Plan, PlanLayout, PlannedQuestion, RejectedCandidate, RejectedReason, RuleSet, WorksheetOptions } from './types';
+import type { Band, BuildRequest, BuildResult, EditorEdits, EndMarkerMatch, Plan, PlanLayout, PlannedQuestion, RejectedCandidate, RejectedReason, RuleSet, WorksheetOptions } from './types';
 
 export async function buildWorksheet(sourcePdf: Uint8Array, request: BuildRequest): Promise<BuildResult> {
   const { ruleSet, options, edits, previousPlan } = request;
@@ -141,7 +141,7 @@ const rejectedCandidate = ({ candidate, reason }: RejectedLabel): RejectedCandid
   reason,
 });
 
-function layoutOf(pages: { width: number; height: number }[], marks: Mark[][], bands: { top: number; bottom: number }[]): PlanLayout {
+function layoutOf(pages: { width: number; height: number }[], marks: Mark[][], bands: Band[]): PlanLayout {
   return {
     pageSize: [pages[0].width, pages[0].height],
     printed: marks.map((page) => page.map((m) => ({ top: m.top, bottom: m.bottom }))),
