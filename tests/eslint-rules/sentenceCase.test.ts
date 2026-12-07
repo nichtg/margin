@@ -1,4 +1,7 @@
-import sentenceCase from '../../eslint-rules/sentenceCase';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, it } from 'vitest';
+import sentenceCase, { COPY_TERMS } from '../../eslint-rules/sentenceCase';
 import { ruleTester, svelte } from '../support/ruleTester';
 
 const capitalised = (term: string) => ({ messageId: 'capitalisedTerm', data: { term } });
@@ -25,4 +28,9 @@ ruleTester.run('sentence-case', sentenceCase, {
     { ...svelte(`<button aria-label="Delete Question {n} and its Sub-parts">x</button>`), errors: [capitalised('Sub-parts')] },
     { ...svelte(`<script>const label = 'Open the Rule Set';</script>`), errors: [capitalised('Rule Set')] },
   ],
+});
+
+it('checks only terms the glossary defines', () => {
+  const glossary = readFileSync(join(__dirname, '..', '..', 'docs', 'GLOSSARY.md'), 'utf8');
+  expect(COPY_TERMS.filter((term) => !glossary.includes(`**${term}**:`))).toEqual([]);
 });

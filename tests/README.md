@@ -75,7 +75,7 @@ Vitest unit and integration tests, in Node. One subfolder per `src` area, plus s
 | File | Checks |
 | --- | --- |
 | `eslint-rules/noComments.test.ts` | Comment ban: comments and Svelte HTML comments reported and removed, tool directives kept. |
-| `eslint-rules/sentenceCase.test.ts` | Sentence-case copy rule: flagged terms, allowed sentence starts, label text and placeholders, in TS and Svelte. |
+| `eslint-rules/sentenceCase.test.ts` | Sentence-case copy rule: flagged terms, allowed sentence starts, label text and placeholders, in TS and Svelte; every term is in the glossary. |
 
 ## lint
 
