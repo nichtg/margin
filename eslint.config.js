@@ -56,12 +56,12 @@ export default [
         {
           patterns: [
             {
-              regex: '(^|/)engine(/index)?$',
+              regex: '(^|/)engine(/index([.][jt]s)?)?$',
               allowTypeImports: true,
               message: 'The engine index pulls pdf-lib and pdf.js into the main bundle. Import from engine/editorEdits, engine/boundaries or engine/fileMessages instead.',
             },
             {
-              regex: '(^|/)engine/openSource$',
+              regex: '(^|/)engine/openSource([.][jt]s)?$',
               allowTypeImports: true,
               message: 'engine/openSource opens PDFs with pdf-lib and pdf.js. Leave PDF work to the worker; import from engine/editorEdits, engine/boundaries or engine/fileMessages instead.',
             },

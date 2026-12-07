@@ -82,6 +82,7 @@ Vitest unit and integration tests, in Node. One subfolder per `src` area, plus s
 | File | Checks |
 | --- | --- |
 | `lint/readable.test.ts` | The lint config itself: unused and unreachable code, complexity, nesting, parameter and function-length limits fail in TS and Svelte; long tests pass. |
+| `lint/importGuard.test.ts` | The bundle guard: UI and workspace code can't import the engine index or `engine/openSource` (with or without an extension); type imports and PDF-free modules pass. |
 
 ## docs
 
