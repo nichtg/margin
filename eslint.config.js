@@ -20,7 +20,7 @@ const readable = [
     },
   },
   {
-    files: ['src/**/*.{js,ts,svelte}', 'scripts/**/*.{js,ts}', 'eslint-rules/**/*.js'],
+    files: ['src/**/*.{js,ts,svelte}', 'scripts/**/*.{js,ts}', 'eslint-rules/**/*.{js,ts}'],
     rules: {
       'max-lines-per-function': ['error', { max: 50, skipBlankLines: true, skipComments: true }],
     },
