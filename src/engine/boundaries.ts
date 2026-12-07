@@ -31,13 +31,13 @@ export function endOf(q: PlannedQuestion): PagePosition {
   return last ? { page: last.page, top: last.bottom } : startOf(q);
 }
 
-// Each page's content band with the marks whose vertical midpoint falls inside it, as detection cut them.
+// Whether a mark's vertical midpoint falls inside a page's content band.
+export const insideBand = (m: { top: number; bottom: number }, band: { top: number; bottom: number }) =>
+  (m.top + m.bottom) / 2 >= band.top && (m.top + m.bottom) / 2 <= band.bottom;
+
+// Each page's content band with the marks inside it, as detection cut them.
 export function framesOf(layout: PlanLayout): PageFrame[] {
-  return layout.bands.map((band, i) => ({
-    page: i + 1,
-    ...band,
-    marks: layout.printed[i].filter((m) => (m.top + m.bottom) / 2 >= band.top && (m.top + m.bottom) / 2 <= band.bottom),
-  }));
+  return layout.bands.map((band, i) => ({ page: i + 1, ...band, marks: layout.printed[i].filter((m) => insideBand(m, band)) }));
 }
 
 // The Questions with moved starts and ends applied and added Questions put in, in reading order.
@@ -102,23 +102,38 @@ export function frontMatterFor(questions: readonly PlannedQuestion[], layout: Pl
 
 export type Edge = 'start' | 'end';
 
+// One Question's start or end moved to `to`.
+export interface BoundaryMove {
+  id: QuestionId;
+  edge: Edge;
+  to: PagePosition;
+}
+
+// Question `id` cut in two at `at`, the second half becoming Question `newId`, named `name` or after the old one.
+export interface QuestionSplit {
+  id: QuestionId;
+  at: PagePosition;
+  newId: QuestionId;
+  name?: QuestionName;
+}
+
 // The edits with one Question's start or end moved to `to`; a boundary between two Questions moves for both.
 // A move that would leave either Question empty is refused: the same edits object comes back.
-export function moveBoundary(plan: Plan, edits: EditorEdits, id: QuestionId, edge: Edge, to: PagePosition): EditorEdits {
+export function moveBoundary(plan: Plan, edits: EditorEdits, { id, edge, to }: BoundaryMove): EditorEdits {
   const i = plan.questions.findIndex((q) => q.id === id);
   if (i < 0) return edits;
   const above = plan.questions[edge === 'start' ? i - 1 : i];
   const below = plan.questions[edge === 'start' ? i : i + 1];
   if ((above && !isBefore(startOf(above), to)) || (below && !isBefore(to, endOf(below)))) return edits;
   let next = edits;
-  if (above) next = setBoundary(plan, next, above.id, 'end', to);
-  if (below) next = setBoundary(plan, next, below.id, 'start', to);
+  if (above) next = setBoundary(plan, next, { id: above.id, edge: 'end', to });
+  if (below) next = setBoundary(plan, next, { id: below.id, edge: 'start', to });
   return next;
 }
 
-// The edits with Question `id` cut in two at `at`: it ends there and a new Question `newId` takes the rest.
-// The new Question is named `name`, or after the old one. A point outside the Question leaves the edits unchanged.
-export function splitQuestion(plan: Plan, edits: EditorEdits, id: QuestionId, at: PagePosition, newId: QuestionId, name?: QuestionName): EditorEdits {
+// The edits with a Question cut in two: it ends at the cut and the new Question takes the rest.
+// A point outside the Question leaves the edits unchanged.
+export function splitQuestion(plan: Plan, edits: EditorEdits, { id, at, newId, name }: QuestionSplit): EditorEdits {
   const q = plan.questions.find((q) => q.id === id);
   if (!q || !isBefore(startOf(q), at) || !isBefore(at, endOf(q))) return edits;
   const added: AddedQuestion = {
@@ -128,7 +143,7 @@ export function splitQuestion(plan: Plan, edits: EditorEdits, id: QuestionId, at
     end: boundaryOf(plan, edits, id, 'end'),
     from: id,
   };
-  const next = setBoundary(plan, edits, id, 'end', at);
+  const next = setBoundary(plan, edits, { id, edge: 'end', to: at });
   return { ...next, added: [...(next.added ?? []), added] };
 }
 
@@ -138,7 +153,7 @@ export function promoteCandidate(plan: Plan, edits: EditorEdits, candidate: Reje
   const at = { page: candidate.page, top: candidate.top };
   const name = { number: candidate.number, labelText: candidate.labelText };
   const around = questionAround(plan, at);
-  if (around) return splitQuestion(plan, edits, around.id, at, newId, name);
+  if (around) return splitQuestion(plan, edits, { id: around.id, at, newId, name });
   const end = endFrom(plan, at);
   if (!end) return edits;
   return { ...edits, added: [...(edits.added ?? []), { id: newId, name, start: at, end }] };
@@ -182,17 +197,18 @@ function boundaryOf(plan: Plan, edits: EditorEdits, id: QuestionId, edge: Edge):
 }
 
 // The edits with one Question's start or end set; a detected Question's boundary set back where Margin found it is dropped.
-function setBoundary(plan: Plan, edits: EditorEdits, id: QuestionId, edge: Edge, to: PagePosition): EditorEdits {
+function setBoundary(plan: Plan, edits: EditorEdits, move: BoundaryMove): EditorEdits {
+  const { id, edge, to } = move;
   if (edits.added?.some((a) => a.id === id)) {
     return { ...edits, added: edits.added.map((a) => (a.id === id ? { ...a, [edge]: { page: to.page, top: to.top } } : a)) };
   }
-  const edit = withEdge(plan, { ...edits.questions?.[id] }, id, edge, to);
+  const edit = withEdge(plan, { ...edits.questions?.[id] }, move);
   const { [id]: _, ...others } = edits.questions ?? {};
   return { ...edits, questions: Object.keys(edit).length ? { ...others, [id]: edit } : others };
 }
 
 // One Question's edit with its start or end set, or dropped when it is back where Margin found it.
-export function withEdge(plan: Plan, edit: QuestionEdit, id: QuestionId, edge: Edge, to: PagePosition): QuestionEdit {
+export function withEdge(plan: Plan, edit: QuestionEdit, { id, edge, to }: BoundaryMove): QuestionEdit {
   const found = detectedBoundary(plan, id, edge);
   const { [edge]: _, ...rest } = edit;
   return found && samePosition(found, to) ? rest : { ...rest, [edge]: { page: to.page, top: to.top } };

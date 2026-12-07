@@ -50,7 +50,7 @@ const ASCENT = 0.8;
 
 export async function makeLandingPaper(): Promise<LandingPaper> {
   const source = await makeSourcePdf({ pages: [{ lines }] });
-  const { plan, worksheetPdf } = await buildWorksheet(source, ruleSet, options, {});
+  const { plan, worksheetPdf } = await buildWorksheet(source, { ruleSet, options, edits: {} });
   if (plan.status !== 'ok' || !worksheetPdf || !plan.layout) throw new Error(`Margin could not build the paper: ${plan.message}`);
   const worksheet = await readVisibleText(worksheetPdf);
 

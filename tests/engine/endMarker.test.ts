@@ -5,7 +5,7 @@ import { readVisibleText } from '../support/visibleText';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
 const options = { ...defaultOptions, keepFrontMatter: false };
-const build = (source: Uint8Array) => buildWorksheet(source, questionNRuleSet, options, {});
+const build = (source: Uint8Array) => buildWorksheet(source, { ruleSet: questionNRuleSet, options, edits: {} });
 
 const paper = (extra: FixtureLine[]) =>
   makeSourcePdf({
@@ -110,7 +110,7 @@ describe('End Marker (Auto)', () => {
 
 describe('End Marker (Manual and None)', () => {
   const withMode = (endMarker: RuleSet['endMarker']) => buildWorksheetWith({ ...questionNRuleSet, endMarker });
-  const buildWorksheetWith = (ruleSet: RuleSet) => (source: Uint8Array) => buildWorksheet(source, ruleSet, options, {});
+  const buildWorksheetWith = (ruleSet: RuleSet) => (source: Uint8Array) => buildWorksheet(source, { ruleSet, options, edits: {} });
 
   it('Manual ends at the typed text, ignoring case and decoration, and not at Auto phrases', async () => {
     const source = await paper([

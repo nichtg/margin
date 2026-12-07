@@ -39,61 +39,90 @@ export async function renderWorksheet(source: PDFDocument, content: WorksheetCon
   const worksheet = await PDFDocument.create();
   const sourcePages = await worksheet.copyPages(source, source.getPageIndices());
   for (const n of content.frontMatterPages) worksheet.addPage(sourcePages[n - 1]);
+  const writer = new BlockWriter(worksheet, { source, sourcePages }, options);
+  for (const block of content.blocks) await writer.place(block);
+  return worksheet.save();
+}
 
-  const [width, height] = options.pageSize;
-  const amount = options.workingSpace;
-  const ownPage = amount === 'page';
-  // "1 page" is a whole blank page: at most a page less its margins.
-  const workingSpace = amount === 'page' ? 0 : Math.min(height * WORKING_SPACE_FRACTION[amount], height - 2 * PAGE_MARGIN);
+// Less of a Region than this (points) left to place is rounding, not content.
+const LEFTOVER = 0.01;
 
-  let page: PDFPage;
+// Writes blocks one after another onto Worksheet pages, starting a new page when one is full.
+class BlockWriter {
+  readonly #worksheet: PDFDocument;
+  readonly #source: PDFDocument;
+  readonly #sourcePages: PDFPage[];
+  readonly #options: RenderOptions;
+  readonly #width: number;
+  readonly #height: number;
+  // Working Space under each block, in points; "own page" takes the rest of the page instead.
+  readonly #workingSpace: number;
+  #page!: PDFPage;
   // Distance from the top of the current page to the next free spot.
-  let cursor = 0;
-  const newPage = () => {
-    page = worksheet.addPage([width, height]);
-    cursor = PAGE_MARGIN;
-  };
-  const atTop = () => cursor === PAGE_MARGIN;
-  const remaining = () => height - PAGE_MARGIN - cursor;
-  newPage();
+  #cursor = 0;
 
-  // Crops from a page wider than the Worksheet are scaled down to fit its width; others keep their scale.
-  const scaleOf = (pageNumber: number) => Math.min(1, width / source.getPage(pageNumber - 1).getCropBox().width);
+  constructor(worksheet: PDFDocument, from: { source: PDFDocument; sourcePages: PDFPage[] }, options: RenderOptions) {
+    this.#worksheet = worksheet;
+    this.#source = from.source;
+    this.#sourcePages = from.sourcePages;
+    this.#options = options;
+    [this.#width, this.#height] = options.pageSize;
+    const amount = options.workingSpace;
+    // "1 page" is a whole blank page: at most a page less its margins.
+    this.#workingSpace = amount === 'page' ? 0 : Math.min(this.#height * WORKING_SPACE_FRACTION[amount], this.#height - 2 * PAGE_MARGIN);
+    this.#newPage();
+  }
 
-  for (const block of content.blocks) {
-    const blockHeight = block.regions.reduce((sum, r) => sum + (r.bottom - r.top) * scaleOf(r.page), 0);
-    const space = block.workingSpace ? workingSpace : 0;
-    if (!atTop() && ((ownPage && block.workingSpace) || blockHeight + space > remaining())) newPage();
-
-    for (const region of block.regions) {
-      const scale = scaleOf(region.page);
-      if (!atTop() && (region.bottom - region.top) * scale > remaining()) newPage();
-      let top = region.top;
-      while (region.bottom - top > 0.01) {
-        // Room left on the page, in Source PDF points.
-        const room = remaining() / scale;
-        // Takes the rest of the Region if it fits, otherwise cuts it at a gap between lines.
-        const bottom = region.bottom - top <= room ? region.bottom : cutBetweenLines(options.marks[region.page - 1], top, top + room);
-        const embedded = await worksheet.embedPage(sourcePages[region.page - 1], boundingBox(source, region.page, top, bottom));
-        // pdf-lib places the crop by its bottom-left corner, measured up from the page bottom.
-        page!.drawPage(embedded, { x: 0, y: height - cursor - embedded.height * scale, xScale: scale, yScale: scale });
-        cursor += (bottom - top) * scale;
-        top = bottom;
-        if (region.bottom - top > 0.01) newPage();
-      }
-    }
-
-    if (ownPage && block.workingSpace) {
-      drawWorkingSpace(page!, options.workingSpaceStyle, cursor, height - PAGE_MARGIN);
-      cursor = height - PAGE_MARGIN;
-    } else if (space > 0) {
-      if (space > remaining()) newPage();
-      drawWorkingSpace(page!, options.workingSpaceStyle, cursor, cursor + space);
-      cursor += space;
+  async place(block: Block) {
+    const ownPage = this.#options.workingSpace === 'page' && block.workingSpace;
+    const space = block.workingSpace ? this.#workingSpace : 0;
+    const blockHeight = block.regions.reduce((sum, r) => sum + (r.bottom - r.top) * this.#scaleOf(r.page), 0);
+    if (!this.#atTop() && (ownPage || blockHeight + space > this.#remaining())) this.#newPage();
+    for (const region of block.regions) await this.#placeRegion(region);
+    if (ownPage) this.#drawWorkingSpace(this.#height - PAGE_MARGIN);
+    else if (space > 0) {
+      if (space > this.#remaining()) this.#newPage();
+      this.#drawWorkingSpace(this.#cursor + space);
     }
   }
 
-  return worksheet.save();
+  async #placeRegion(region: Region) {
+    const scale = this.#scaleOf(region.page);
+    if (!this.#atTop() && (region.bottom - region.top) * scale > this.#remaining()) this.#newPage();
+    let top = region.top;
+    while (region.bottom - top > LEFTOVER) {
+      top = await this.#placeSlice(region, top, scale);
+      if (region.bottom - top > LEFTOVER) this.#newPage();
+    }
+  }
+
+  // Places as much of the Region from `top` as fits on the page, and returns where the placed slice ends.
+  async #placeSlice(region: Region, top: number, scale: number): Promise<number> {
+    // Room left on the page, in Source PDF points.
+    const room = this.#remaining() / scale;
+    // Takes the rest of the Region if it fits, otherwise cuts it at a gap between lines.
+    const bottom = region.bottom - top <= room ? region.bottom : cutBetweenLines(this.#options.marks[region.page - 1], top, top + room);
+    const embedded = await this.#worksheet.embedPage(this.#sourcePages[region.page - 1], boundingBox(this.#source, region.page, top, bottom));
+    // pdf-lib places the crop by its bottom-left corner, measured up from the page bottom.
+    this.#page.drawPage(embedded, { x: 0, y: this.#height - this.#cursor - embedded.height * scale, xScale: scale, yScale: scale });
+    this.#cursor += (bottom - top) * scale;
+    return bottom;
+  }
+
+  #drawWorkingSpace(bottom: number) {
+    drawWorkingSpace(this.#page, this.#options.workingSpaceStyle, this.#cursor, bottom);
+    this.#cursor = bottom;
+  }
+
+  #newPage() {
+    this.#page = this.#worksheet.addPage([this.#width, this.#height]);
+    this.#cursor = PAGE_MARGIN;
+  }
+
+  #atTop = () => this.#cursor === PAGE_MARGIN;
+  #remaining = () => this.#height - PAGE_MARGIN - this.#cursor;
+  // Crops from a page wider than the Worksheet are scaled down to fit its width; others keep their scale.
+  #scaleOf = (pageNumber: number) => Math.min(1, this.#width / this.#source.getPage(pageNumber - 1).getCropBox().width);
 }
 
 // Gap between ruled lines, in points (about 8 mm).

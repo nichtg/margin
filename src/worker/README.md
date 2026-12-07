@@ -5,7 +5,7 @@ Runs the engine in a Web Worker, off the UI thread.
 | File | Purpose |
 | --- | --- |
 | `engine.worker.ts` | Worker entry: queues requests, one at a time; runs `buildWorksheet` or `readPdfText`. |
-| `engineClient.ts` | UI-side `EngineClient`: `build(...)` and `readText(...)` as promises. |
+| `engineClient.ts` | UI-side `EngineClient`: `build(bytes, BuildRequest)` and `readText(...)` as promises. |
 | `protocol.ts` | Request and response message types between UI and worker. |
 
 ## Connects

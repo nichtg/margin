@@ -76,6 +76,12 @@ Vitest unit and integration tests, in Node. One subfolder per `src` area, plus s
 | --- | --- |
 | `eslint-rules/sentenceCase.test.ts` | Sentence-case copy rule: flagged terms, allowed sentence starts, label text and placeholders, in TS and Svelte. |
 
+## lint
+
+| File | Checks |
+| --- | --- |
+| `lint/readable.test.ts` | The lint config itself: unused and unreachable code, complexity, nesting, parameter and function-length limits fail in TS and Svelte; long tests pass. |
+
 ## docs
 
 | File | Checks |

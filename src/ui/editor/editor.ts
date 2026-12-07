@@ -1,4 +1,4 @@
-import { endOf, framesOf, isBefore, questionAround, samePosition, startOf, type Edge } from '../../engine/boundaries';
+import { endOf, framesOf, questionAround, samePosition, startOf, type Edge } from '../../engine/boundaries';
 import type { PagePosition, Plan, PlannedQuestion, QuestionId, Region, RejectedCandidate, RejectedReason } from '../../engine/types';
 
 // Something drawn over a Source PDF page in the editor. `top` and `bottom` are fractions of the page height.
@@ -24,33 +24,59 @@ export const rejectedReason = (reason: RejectedReason) => REASONS[reason];
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
+// A box with the page it is drawn on.
+type PlacedBox = { page: number; box: EditorBox };
+// A distance down a page, in points, as a fraction of that page's height.
+type ToFraction = (page: number, points: number) => number;
+
 // Boxes to draw over each Source PDF page, as fractions of the page height.
 export function editorOverlays(plan: Plan, heights: number[]): EditorBox[][] {
+  const frac: ToFraction = (page, points) => round(points / heights[page - 1]);
   const pages: EditorBox[][] = heights.map(() => []);
-  const at = (page: number) => pages[page - 1];
-  const frac = (page: number, points: number) => round(points / heights[page - 1]);
-
-  for (const q of plan.questions) {
-    for (const [i, r] of q.regions.entries()) {
-      const label = `${q.labelText}${i > 0 ? ' (cont.)' : ''}${q.discarded ? ' (not a question)' : ''}`;
-      at(r.page)?.push({ kind: 'question', id: q.id, top: frac(r.page, r.top), bottom: frac(r.page, r.bottom), label, first: i === 0, discarded: q.discarded });
-      if (!q.subParts.some((s) => s.split) || q.discarded) continue;
-      for (const [k, s] of q.subParts.entries()) {
-        for (const sr of s.regions.filter((sr) => sr.page === r.page && sr.top >= r.top && sr.bottom <= r.bottom)) {
-          at(sr.page).push({ kind: 'sub-part', id: q.id, top: frac(sr.page, sr.top), bottom: frac(sr.page, sr.bottom), label: s.label, merged: k > 0 && !s.split });
-        }
-      }
-    }
-  }
-  const starts = plan.questions.map(startOf);
-  // A match the student already made a question starts that question, so it is no longer skipped.
-  for (const c of plan.rejectedCandidates.filter((c) => !starts.some((s) => samePosition(s, c)))) {
-    const top = frac(c.page, c.top);
-    const candidate = c.reason === 'in-ignore-zone' ? null : c;
-    at(c.page)?.push({ kind: 'rejected', top, bottom: top, label: `“${c.lineText}”: ${rejectedReason(c.reason)}`, candidate });
-  }
-  for (const r of leftOut(plan)) at(r.page)?.push({ kind: 'left-out', top: frac(r.page, r.top), bottom: frac(r.page, r.bottom), label: LEFT_OUT_LABEL });
+  const placed = [
+    ...plan.questions.flatMap((q) => questionBoxes(q, frac)),
+    ...rejectedBoxes(plan, frac),
+    ...leftOut(plan).map((r): PlacedBox => ({ page: r.page, box: { kind: 'left-out', top: frac(r.page, r.top), bottom: frac(r.page, r.bottom), label: LEFT_OUT_LABEL } })),
+  ];
+  for (const { page, box } of placed) pages[page - 1]?.push(box);
   return pages;
+}
+
+// A box for each of the Question's Regions, each followed by the boxes of the split Sub-parts inside it.
+function questionBoxes(q: PlannedQuestion, frac: ToFraction): PlacedBox[] {
+  const showSubParts = q.subParts.some((s) => s.split) && !q.discarded;
+  return q.regions.flatMap((r, i) => {
+    const label = `${q.labelText}${i > 0 ? ' (cont.)' : ''}${q.discarded ? ' (not a question)' : ''}`;
+    const region: PlacedBox = {
+      page: r.page,
+      box: { kind: 'question', id: q.id, top: frac(r.page, r.top), bottom: frac(r.page, r.bottom), label, first: i === 0, discarded: q.discarded },
+    };
+    return showSubParts ? [region, ...subPartBoxes(q, r, frac)] : [region];
+  });
+}
+
+// The boxes of the Question's Sub-parts that lie inside one of its Regions.
+function subPartBoxes(q: PlannedQuestion, r: Region, frac: ToFraction): PlacedBox[] {
+  return q.subParts.flatMap((s, k) =>
+    s.regions
+      .filter((sr) => sr.page === r.page && sr.top >= r.top && sr.bottom <= r.bottom)
+      .map((sr): PlacedBox => ({
+        page: sr.page,
+        box: { kind: 'sub-part', id: q.id, top: frac(sr.page, sr.top), bottom: frac(sr.page, sr.bottom), label: s.label, merged: k > 0 && !s.split },
+      })),
+  );
+}
+
+// A match the student already made a question starts that question, so it is no longer skipped.
+function rejectedBoxes(plan: Plan, frac: ToFraction): PlacedBox[] {
+  const starts = plan.questions.map(startOf);
+  return plan.rejectedCandidates
+    .filter((c) => !starts.some((s) => samePosition(s, c)))
+    .map((c) => {
+      const top = frac(c.page, c.top);
+      const candidate = c.reason === 'in-ignore-zone' ? null : c;
+      return { page: c.page, box: { kind: 'rejected', top, bottom: top, label: `“${c.lineText}”: ${rejectedReason(c.reason)}`, candidate } };
+    });
 }
 
 // Each page's band below the last question's end that still has printed content on it.
@@ -96,6 +122,15 @@ export const MAX_ZOOM = 200;
 export const zoomStep = (zoom: number, direction: 1 | -1) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom + direction * 10));
 
 export type Tool = 'select' | 'move' | 'split' | 'mark';
+
+const TYPING_OR_MENU = 'input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"], [role="menu"]';
+
+// Whether a key press can be an editor shortcut: not while typing, in a dialog or menu, or with a modifier key.
+export function isShortcut(e: KeyboardEvent): boolean {
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return false;
+  const target = e.target instanceof Element ? e.target : null;
+  return !target?.closest(TYPING_OR_MENU) && !document.querySelector('[role="dialog"], [role="alertdialog"]');
+}
 
 // The editor's tools, with the key that picks each one.
 export const TOOLS: readonly { tool: Tool; icon: 'pointer' | 'move-v' | 'scissors'; label: string; key: string }[] = [

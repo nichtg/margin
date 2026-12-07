@@ -10,7 +10,7 @@ export function markQuestion(plan: Plan, edits: EditorEdits, at: PagePosition, n
   if (inside) {
     // Sub-parts marked below the new mark move to the new Question.
     const below = edits.added?.find((a) => a.id === inside.id)?.parts?.filter((p) => isBefore(at, p)) ?? [];
-    const split = splitQuestion(plan, edits, inside.id, at, newId);
+    const split = splitQuestion(plan, edits, { id: inside.id, at, newId });
     const added = (split.added ?? []).map((a) => {
       if (a.id === newId) return below.length ? { ...mark, end: a.end, parts: below } : { ...mark, end: a.end };
       return a.id === inside.id && a.parts ? withParts(a, a.parts.filter((p) => isBefore(p, at))) : a;

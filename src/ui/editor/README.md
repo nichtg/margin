@@ -4,7 +4,7 @@ The Editor on a Source PDF: Questions drawn over its pages, tools to move, split
 
 | File | Purpose |
 | --- | --- |
-| `editor.ts` | Pure helpers: overlay boxes, page range text, warnings, status line, zoom steps, tools, edge handles, nudges, split and mark points. |
+| `editor.ts` | Pure helpers: overlay boxes, page range text, warnings, status line, zoom steps, tools, shortcut check, edge handles, nudges, split and mark points. |
 | `EditorCanvas.svelte` | Source PDF pages with Question buttons, Sub-part lines, skipped matches ("Make this a question"), Move/Split/Mark sliders. |
 | `QuestionPanel.svelte` | Selected Question: name (editable when marked by hand), pages, warnings, Sub-part split switches, "Not a question". |
 | `ToolButton.svelte` | Toolbar button with a Bits tooltip naming the tool and its shortcut key. |

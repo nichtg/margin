@@ -11,7 +11,7 @@ const starter = (name: string): RuleSet => {
 };
 
 const numbersOf = async (source: Uint8Array, ruleSet: RuleSet) => {
-  const { plan } = await buildWorksheet(source, ruleSet, defaultOptions, {});
+  const { plan } = await buildWorksheet(source, { ruleSet, options: defaultOptions, edits: {} });
   return plan;
 };
 
