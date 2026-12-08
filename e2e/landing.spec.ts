@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { expectNoAxeViolations, finishTransitions, settleLanding } from './support';
 
 const widths = [
@@ -19,6 +19,21 @@ for (const [name, width, height] of widths) {
     await expectNoAxeViolations(page);
   });
 }
+
+test('at 1440 the hero page is readable and the headline sits on two lines', async ({ page }) => {
+  const READABLE_PX = 11;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+
+  const smallest = await page
+    .locator('.hero .page .line')
+    .evaluateAll((lines) => Math.min(...lines.map((line) => parseFloat(getComputedStyle(line).fontSize))));
+  expect(smallest).toBeGreaterThanOrEqual(READABLE_PX);
+  const headline = page.getByRole('heading', { level: 1 });
+  const lines = await headline.evaluate((h1) => Math.round(h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight)));
+  expect(lines).toBe(2);
+});
 
 test('every call to action opens the tool', async ({ page, baseURL }) => {
   await page.goto('/');
@@ -142,6 +157,63 @@ test.describe('at 4x zoom', () => {
 
     expect(Math.abs(offset.x) / ZOOM).toBeLessThanOrEqual(TOLERANCE_PX);
     expect(Math.abs(offset.y) / ZOOM).toBeLessThanOrEqual(TOLERANCE_PX);
+  });
+});
+
+test.describe('the FAQ', () => {
+  const question = (page: Page) => page.locator('details').filter({ hasText: 'Is it free?' });
+  const answer = (page: Page) => page.getByText('Yes. Margin is free and open source');
+
+  test('opens and closes with Enter, Space and a click', async ({ page }) => {
+    await page.goto('/');
+    const summary = question(page).locator('summary');
+
+    for (const toggle of [() => summary.press('Enter'), () => summary.press(' '), () => summary.click()]) {
+      await toggle();
+      await finishTransitions(page);
+      await expect(question(page)).toHaveAttribute('open');
+      await expect(answer(page)).toBeVisible();
+      await toggle();
+      await finishTransitions(page);
+      await expect(question(page)).not.toHaveAttribute('open');
+      await expect(answer(page)).toBeHidden();
+    }
+  });
+
+  test('grows smoothly as it opens', async ({ page }) => {
+    await page.goto('/');
+    const details = question(page);
+    await details.scrollIntoViewIfNeeded();
+    const closed = await details.evaluate((el) => el.getBoundingClientRect().height);
+
+    const partway = await details.evaluate(async (el) => {
+      el.querySelector('summary')!.click();
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      return el.getBoundingClientRect().height;
+    });
+    await finishTransitions(page);
+    const open = await details.evaluate((el) => el.getBoundingClientRect().height);
+
+    expect(partway).toBeGreaterThan(closed);
+    expect(partway).toBeLessThan(open);
+  });
+
+  test.describe('with reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' });
+
+    test('opens at once', async ({ page }) => {
+      await page.goto('/');
+      const details = question(page);
+
+      const opened = await details.evaluate((el) => {
+        el.querySelector('summary')!.click();
+        const answerAnimations = el.querySelector('p')!.getAnimations().length;
+        return { open: (el as HTMLDetailsElement).open, animations: el.getAnimations().length + answerAnimations, style: el.style.height };
+      });
+
+      expect(opened).toEqual({ open: true, animations: 0, style: '' });
+      await expect(answer(page)).toBeVisible();
+    });
   });
 });
 

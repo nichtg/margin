@@ -182,7 +182,7 @@ A warm, paper-and-ink palette: everything is cream, brown-grey ink, or the one y
 - **Cover Cream on Black** (`bound-black-ink`): text and icons on Bound Black.
 
 ### Secondary
-- **Highlighter Yellow** (`highlighter-yellow`): the highlighter pen. Marks the one thing that matters right now: the selected Question's heading on the page, the open paper's edge in the Batch, the focus underline on a writing-line input, the landing headline sweep. Used as a wash (about 35–45% mixed with transparent) on text, never as a solid fill behind body copy.
+- **Highlighter Yellow** (`highlighter-yellow`): the highlighter pen. Marks the one thing that matters right now: the selected Question's heading on the page, the open paper's edge in the Batch, the focus underline on a writing-line input, the landing headline stroke. Used as a wash (about 35–45% mixed with transparent) on text, never as a solid fill behind body copy. *Exception:* the landing headline's "every question." carries a full-height chisel-tip stroke (just above cap height to just under the baseline, slightly irregular edges, a small overshoot at each end) at about 60% wash behind the ink, measured from the loaded font; it wipes in left to right, and reduced motion shows it drawn. Ink on it still reaches 4.5:1 (tested).
 - **Ribbon Wash** (`ribbon-wash`): a pale yellow for soft selected backgrounds.
 
 ### Neutral
@@ -217,7 +217,7 @@ A warm, paper-and-ink palette: everything is cream, brown-grey ink, or the one y
 **Character:** A bookish serif for the page and its headings, set beside a plain system sans for everything you click. The serif says "paper"; the sans says "tool".
 
 ### Hierarchy
-- **Display** (500, clamp(40px, 5vw, 60px), 1.08): the landing page headline only.
+- **Display** (500, clamp(40px, 3.2vw, 60px), 1.08): the landing page headline only, about 46px at 1440 so it sits on two lines.
 - **Headline** (500, 22–26px, 1.2–1.3): dialog titles, landing section heads.
 - **Title** (600, 17–20px, 1.2–1.3): card and panel headings, the "Margin" wordmark, Question headings in the Editor.
 - **Body** (400, 15px, 1.5): interface text. Dialog bodies use 1.55.
@@ -242,7 +242,9 @@ An 8px rhythm (`spacing.half` 4px for tight pairs, then 8, 16, 24, 32, 40, 48, 6
 - **Narrow (below about 48rem):** one column: Batch, page, then notes. Margin rules, the leader line and the footnote pin are dropped; the page padding shrinks to about 32px 22px. Top bar labels shorten to icons.
 - At 40rem and below every control is at least 44px tall (already in code).
 
-The landing page is a centred column, at most 72rem wide, with 32px side padding.
+The landing page is a centred column, at most 72rem wide, with 32px side padding; the hero alone may run to 86rem.
+
+**Annotated hero (landing).** The hero puts the features in the margin of a real Worksheet page instead of in feature cards. The page is about 600px wide at 1440 so its text renders at 11px or more, on a stack of straight offset outlines. From about 82rem, four numbered margin notes (italic serif title, smaller italic body) sit in a column to the page's right: spot notes get a numbered circle on the page and a dashed leader to the note; whole-page notes hang on short solid ticks off one brace down the page's right edge, with no page marker. Between about 52 and 82rem the copy sits above the annotated page; below 52rem the page is cropped to Question 1 with edge fades, and the notes become a ruled numbered list. Circles, leaders and the brace are decorative (hidden from assistive technology); the note text is real text and the "Features" target.
 
 ## Elevation & Depth
 

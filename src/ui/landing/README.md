@@ -7,14 +7,17 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `Landing.svelte` | The page: composes the sections in order and owns the shared `h2` style. |
 | `Nav.svelte` | Sticky nav: brand mark, section links, call to action. |
 | `centreInk.ts` | Svelte action: moves the mark's "M" so its ink, measured from the loaded font, sits on the tile's centre. |
-| `Hero.svelte` | Headline, lede, call to action and the before/after paper with its toggle; owns the before/after mode. |
-| `Features.svelte` | The four feature cards. |
+| `Hero.svelte` | Headline, lede, call to action and eligibility note beside the annotated page; owns the before/after mode and when it flips. |
+| `AnnotatedPage.svelte` | The before/after paper on its stack, with its toggle and the four margin notes (the Features target): circles, leaders and brace on wide screens, a ruled list on phones. |
+| `marginNotes.ts` | The margin notes' copy and where their circles, leaders and brace go, in PDF points. |
+| `highlighter.ts` | Svelte action: sizes the headline's highlighter stroke from cap height to under the baseline of the loaded font. |
 | `EditorSection.svelte` | The editor pitch beside `EditorDemo`. |
 | `HowItWorks.svelte` | The three steps (Drop, Edit (optional), Download) as a ruled list, numerals left of a margin rule; follows the hero. |
-| `Faq.svelte` | Common questions as `<details>` disclosures. |
+| `Faq.svelte` | Common questions as `<details>` disclosures on ruled lines. |
+| `unfold.ts` | Svelte action: animates a `<details>` open and shut with the Web Animations API, reversing mid-way; native toggle under reduced motion. |
 | `WorksheetInUse.svelte` | One Worksheet page from `paper.json` in use: in a flat tablet frame with a stylus, and as a printed A4 sheet, with a note that the student chooses the working space. Follows the FAQ. |
 | `FinalCta.svelte` | Closing headline and call to action. |
-| `Footer.svelte` | Name, GitHub link, privacy line. |
+| `Footer.svelte` | Name and GitHub link. |
 | `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code. |
 | `PaperPage.svelte` | First page of the synthetic paper or its Worksheet, blocks sliding between the two. |
 | `EditorDemo.svelte` | Looping picture of the editor: drag a Question's end down, then merge Sub-parts. |
@@ -38,6 +41,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 - Reduced motion: no loops, the edited state or Worksheet shown still.
 - Flat Desk Rule: nothing casts a shadow at rest; separate with Faint Rules, Ruled Edge outlines (pages: 1px, 3px corners) or the stitch line. Corners come from the radius scale, plus the 3px page corner and the mark's 4px/9px. `tests/ui/visualSystem.test.ts` checks both; `e2e/landing.spec.ts` checks computed shadows.
 - The mark's spine is a gradient, not a border, so the glyph centres on the whole 32px tile. The glyph's line-height equals the tile so its baseline lands on a whole pixel; `centreInk` then shifts it by the measured ink offset once fonts are ready.
-- Yellow highlighter stroke is the one deliberate yellow outside a selected Question: brand signature.
+- Yellow highlighter stroke is the one deliberate yellow outside a selected Question: brand signature. It is a full-height ~58% wash, so `tests/ui/visualSystem.test.ts` checks ink on it reaches 4.5:1.
 - Copy claims only what Margin backs up (`tests/ui/landing.test.ts` bans phrases).
-- Before/after flips every few seconds until the visitor picks a side. Editor demo plays only while on screen.
+- Before/after first flips 2.8s after the hero enters view, then every 5.2s, until the visitor picks a side.
+- The hero may run to 86rem (`.landing`'s width); `Landing.svelte` holds every other section of `main` to 72rem. Editor demo plays only while on screen.

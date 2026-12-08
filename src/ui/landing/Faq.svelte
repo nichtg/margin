@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from '../Icon.svelte';
   import { reveal } from './reveal';
+  import { unfold } from './unfold';
 
   const faq = [
     { q: 'Is it free?', a: 'Yes. Margin is free and open source, and there is no account to make.' },
@@ -23,7 +24,7 @@
   <h2 id="faq-title" use:reveal>Common questions</h2>
   <div class="qs">
     {#each faq as f (f.q)}
-      <details>
+      <details use:unfold>
         <summary>{f.q}<Icon name="chevron-down" size={18} /></summary>
         <p>{f.a}</p>
       </details>
@@ -41,12 +42,11 @@
     margin-bottom: 32px;
   }
   .qs {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
+    border-top: 1px solid var(--line-strong);
   }
-  details + details {
-    border-top: 1px solid var(--line);
+  details {
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--line);
   }
   summary {
     display: flex;
@@ -54,29 +54,30 @@
     align-items: center;
     gap: 16px;
     min-height: 56px;
-    padding: 0 24px;
-    font: 600 17px/1.3 var(--font-display);
+    padding: 0 4px;
+    font: 500 16px/1.35 var(--font-ui);
     cursor: pointer;
     list-style: none;
-    border-radius: var(--radius);
+    border-radius: var(--radius-xs);
   }
   summary::-webkit-details-marker {
     display: none;
   }
   summary :global(.icon) {
+    flex: none;
     color: var(--muted);
     transition: transform var(--base) var(--ease-out);
   }
-  details[open] summary :global(.icon) {
+  details[open]:not(:global(.closing)) summary :global(.icon) {
     transform: rotate(180deg);
   }
   details p {
     margin: 0;
-    padding: 0 24px 24px;
-    color: var(--muted);
+    padding: 0 4px 20px;
+    color: var(--ink-2);
     font-size: 15px;
     line-height: 1.6;
-    max-width: 36rem;
+    max-width: 38rem;
   }
 
   @media (hover: hover) {
@@ -87,12 +88,6 @@
   @media (max-width: 40rem) {
     .faq {
       margin-top: 64px;
-    }
-    summary {
-      padding: 0 16px;
-    }
-    details p {
-      padding: 0 16px 16px;
     }
   }
 </style>

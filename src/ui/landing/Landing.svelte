@@ -1,7 +1,6 @@
 <script lang="ts">
   import EditorSection from './EditorSection.svelte';
   import Faq from './Faq.svelte';
-  import Features from './Features.svelte';
   import FinalCta from './FinalCta.svelte';
   import Footer from './Footer.svelte';
   import Hero from './Hero.svelte';
@@ -15,7 +14,6 @@
   <main>
     <Hero />
     <HowItWorks />
-    <Features />
     <EditorSection />
     <Faq />
     <WorksheetInUse />
@@ -26,12 +24,16 @@
 
 <style>
   .landing {
-    max-width: 72rem;
+    max-width: 86rem;
     margin: 0 auto;
     padding: 0 32px 64px;
   }
   main {
     display: block;
+  }
+  main > :global(:where(:not(.hero))) {
+    max-width: 72rem;
+    margin-inline: auto;
   }
   :global(.landing h2) {
     font: 500 32px/1.2 var(--font-display);
