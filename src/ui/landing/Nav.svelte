@@ -22,7 +22,7 @@
   <a class="brand" href="#top"><span class="mark" aria-hidden="true"><span class="glyph" use:centreInk>M</span></span>Margin</a>
   <nav aria-label="Main">
     <a href="#features">Features</a>
-    <a href="#how">How it works</a>
+    <a href="#how-it-works">How it works</a>
     <a href="#faq">FAQ</a>
     <a class="btn small cta" class:solid={!heroCtaInView} href={TOOL}
       >Make<span class="long"> a worksheet</span><span class="short" aria-hidden="true"> one</span></a

@@ -14,9 +14,9 @@
   <Nav />
   <main id={MAIN_ID} tabindex="-1">
     <Hero />
+    <HowItWorks />
     <Features />
     <EditorSection />
-    <HowItWorks />
     <Faq />
     <FinalCta />
   </main>

@@ -10,7 +10,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `Hero.svelte` | Headline, lede, call to action and the before/after paper with its toggle; owns the before/after mode. |
 | `Features.svelte` | The four feature cards. |
 | `EditorSection.svelte` | The editor pitch beside `EditorDemo`. |
-| `HowItWorks.svelte` | The three steps: Drop, Edit (optional), Download. |
+| `HowItWorks.svelte` | The three steps (Drop, Edit (optional), Download) as a ruled list, numerals left of a margin rule; follows the hero. |
 | `Faq.svelte` | Common questions as `<details>` disclosures. |
 | `FinalCta.svelte` | Closing headline and call to action. |
 | `Footer.svelte` | Name, GitHub link, privacy line. |

@@ -8,14 +8,15 @@
   ];
 </script>
 
-<section id="how" class="how" aria-labelledby="how-title">
+<section id="how-it-works" class="how" aria-labelledby="how-title">
   <h2 id="how-title" use:reveal>How it works</h2>
   <ol>
     {#each steps as s, i (s.title)}
       <li class="step" use:reveal={i + 1}>
         <span class="n" aria-hidden="true">{i + 1}</span>
-        <strong>{s.title}{#if s.optional}<span class="opt">optional</span>{/if}</strong>
-        <span>{s.body}</span>
+        <strong>{s.title}</strong>
+        {#if s.optional}<em class="opt">optional</em>{/if}
+        <span class="body">{s.body}</span>
       </li>
     {/each}
   </ol>
@@ -23,82 +24,94 @@
 
 <style>
   .how {
-    margin-top: 96px;
-    padding: 64px 48px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    text-align: center;
+    --rule: color-mix(in srgb, var(--accent) 14%, transparent);
+    --margin-rule: color-mix(in srgb, var(--warn) 32%, transparent);
+    --numeral-column: 48px;
+    display: grid;
+    grid-template-columns: 15rem 1fr;
+    gap: 24px 64px;
+    align-items: start;
+    margin-top: 112px;
+  }
+  .how h2 {
+    margin: 0;
+    padding-top: 8px;
   }
   ol {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 32px;
-    padding: 0;
-    margin: 0;
-    list-style: none;
     position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--rule);
   }
   ol::before {
     content: '';
     position: absolute;
-    top: 20px;
-    left: 17%;
-    right: 17%;
-    border-top: 1px dashed var(--line-strong);
+    top: -24px;
+    bottom: -24px;
+    left: calc(var(--numeral-column) - 1px);
+    border-left: 1px solid var(--margin-rule);
   }
   .step {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    color: var(--muted);
+    display: grid;
+    grid-template-columns: var(--numeral-column) 8.5rem 1fr auto;
+    grid-template-areas: 'n title body opt';
+    align-items: baseline;
+    min-height: 64px;
+    padding-top: 20px;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--rule);
     font-size: 15px;
     line-height: 1.5;
   }
+  .n {
+    grid-area: n;
+    padding-right: 14px;
+    text-align: right;
+    font: italic 500 20px/1 var(--font-display);
+    color: var(--ink-2);
+  }
   .step strong {
-    color: var(--ink);
+    grid-area: title;
+    padding-left: 20px;
     font: 600 18px/1.3 var(--font-display);
     letter-spacing: -0.01em;
+    color: var(--ink);
   }
-  .n {
-    width: 40px;
-    height: 40px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: var(--raised);
-    border: 1px solid var(--line-strong);
-    color: var(--accent);
-    font: 600 16px/1 var(--font-display);
-    margin-bottom: 12px;
+  .body {
+    grid-area: body;
+    color: var(--muted);
   }
   .opt {
-    margin-left: 8px;
-    padding: 2px 8px;
-    border-radius: var(--radius-xs);
-    background: var(--sunken);
-    color: var(--muted);
-    font: 500 11px/16px var(--font-ui);
-    vertical-align: 2px;
+    grid-area: opt;
+    padding-left: 16px;
+    font: italic 400 15px/1.5 var(--font-display);
+    color: var(--ink-2);
   }
 
   @media (max-width: 52rem) {
-    ol {
+    .how {
       grid-template-columns: 1fr;
-    }
-    ol::before {
-      display: none;
     }
   }
   @media (max-width: 40rem) {
     .how {
-      margin-top: 64px;
-      padding: 48px 24px;
+      --numeral-column: 40px;
+      margin-top: 72px;
     }
-    ol {
-      gap: 32px;
+    .step {
+      grid-template-columns: var(--numeral-column) 1fr auto;
+      grid-template-areas:
+        'n title opt'
+        '. body body';
+      padding: 16px 0 14px;
+    }
+    .n {
+      padding-right: 12px;
+    }
+    .step strong,
+    .body {
+      padding-left: 14px;
     }
   }
 </style>

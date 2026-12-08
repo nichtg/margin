@@ -193,3 +193,14 @@ test.describe('the nav', () => {
     await expect(page.getByRole('main')).toBeFocused();
   });
 });
+
+test('How it works comes straight after the hero, and its anchor lands on it', async ({ page }) => {
+  await page.goto('/#how-it-works');
+  const howItWorks = page.getByRole('region', { name: 'How it works' });
+
+  const afterHero = await page
+    .getByRole('main')
+    .evaluate((main) => main.querySelector('#top')?.nextElementSibling?.getAttribute('aria-labelledby'));
+  expect(afterHero).toBe(await howItWorks.getAttribute('aria-labelledby'));
+  await expect(howItWorks.getByRole('heading', { name: 'How it works' })).toBeInViewport();
+});
