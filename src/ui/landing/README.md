@@ -7,7 +7,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `Landing.svelte` | The page: composes the sections in order and owns the shared `h2` style. |
 | `Nav.svelte` | Sticky nav: brand mark, section links, call to action. |
 | `centreInk.ts` | Svelte action: moves the mark's "M" so its ink, measured from the loaded font, sits on the tile's centre. |
-| `Hero.svelte` | Headline, lede, call to action and eligibility note beside the annotated page; owns the before/after mode and when it flips. |
+| `Hero.svelte` | Headline, lede, call to action, sample-paper link and eligibility note beside the annotated page; owns the before/after mode and when it flips. |
 | `AnnotatedPage.svelte` | The before/after paper on its stack, with its toggle and the four margin notes (the Features target): circles, leaders and brace on wide screens, a ruled list on phones. |
 | `marginNotes.ts` | The margin notes' copy and where their circles, leaders and brace go, in PDF points. |
 | `highlighter.ts` | Svelte action: sizes the headline's highlighter stroke from cap height to under the baseline of the loaded font. |
@@ -17,7 +17,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `unfold.ts` | Svelte action: animates a `<details>` open and shut with the Web Animations API, reversing mid-way; native toggle under reduced motion. |
 | `FinalCta.svelte` | Closing headline and call to action. |
 | `Footer.svelte` | Name and GitHub link. |
-| `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code. |
+| `links.ts` | Where the landing page links go: the tool (`TOOL`), the tool with the sample paper (`SAMPLE_PAPER`, `/app#sample`) and the source code. |
 | `PaperPage.svelte` | First page of the synthetic paper or its Worksheet, blocks sliding between the two. |
 | `EditorDemo.svelte` | Looping picture of the editor: drag a Question's end down, then merge Sub-parts. |
 | `paper.ts` | Types for `paper.json`. |
@@ -32,7 +32,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 
 ## Why and gotchas
 
-- The landing page never takes files; every call to action opens the tool.
+- The landing page never takes files; every call to action opens the tool. The sample-paper link is a quiet text link, not a `.btn`, so it never counts as a call to action.
 - One component per section so each can change on its own. A section's state (such as the hero's before/after mode) lives in that section.
 - The shared `h2` rule is `:global(.landing h2)`, not `.landing :global(h2)`: Svelte 5 scopes later selector parts with `:where()`, so the latter would tie with sections' own `.x h2` overrides and win by source order.
 - `.reveal` hidden state is added by the action, so no-JS and SSR show everything.

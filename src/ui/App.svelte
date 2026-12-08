@@ -4,7 +4,7 @@
   import { markQuestion, markSubPart, renameQuestion } from '../engine/handMarks';
   import { editQuestion } from '../engine/editorEdits';
   import type { PagePosition, QuestionEdit, QuestionId, RejectedCandidate, WorksheetOptions } from '../engine';
-  import { receiveShareLink } from '../workspace';
+  import { receiveSampleRequest, receiveShareLink } from '../workspace';
   import { optionsFrom } from '../ruleSets/starters';
   import { EngineClient } from '../worker/engineClient';
   import { RuleSetMenu, Workspace } from '../workspace';
@@ -12,6 +12,7 @@
   import { download, takeFiles } from './files';
   import { browserLibrary, browserStore } from './ruleSets/browserLibrary';
   import { previewPapers } from './ruleSets/previewPapers';
+  import { samplePaperFile } from './ruleSets/samplePaper';
   import RuleSetMode from './ruleSets/RuleSetMode.svelte';
   import ImportDialog from './workspace/ImportDialog.svelte';
   import RuleSetChip from './workspace/RuleSetChip.svelte';
@@ -56,7 +57,9 @@
   }
 
   onMount(async () => {
-    menu.receive(await receiveShareLink({ href: location.href, replace: (url) => history.replaceState(history.state, '', url) }));
+    const replace = (url: string) => history.replaceState(history.state, '', url);
+    if (receiveSampleRequest({ href: location.href, replace })) void workspace.add([samplePaperFile]);
+    menu.receive(await receiveShareLink({ href: location.href, replace }));
   });
 
   const open = $derived($workspace.selection.paper);

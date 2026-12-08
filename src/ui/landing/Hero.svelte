@@ -3,7 +3,7 @@
   import Icon from '../Icon.svelte';
   import AnnotatedPage from './AnnotatedPage.svelte';
   import { highlighter } from './highlighter';
-  import { TOOL } from './links';
+  import { SAMPLE_PAPER, TOOL } from './links';
   import type { PaperMode } from './paper';
 
   const FIRST_FLIP_MS = 2800;
@@ -58,6 +58,7 @@
       <a class="btn" href={TOOL}>Make a worksheet <Icon name="arrow-right" size={18} /></a>
       <span class="private"><Icon name="lock" size={16} />Free, no account.</span>
     </div>
+    <p class="try rise" style:--i="2"><a href={SAMPLE_PAPER}>Try it with a sample paper</a></p>
     <p class="eligible rise" style:--i="3">Papers with numbered questions work. Scans can be marked by hand.</p>
   </div>
 
@@ -158,6 +159,25 @@
   .private :global(.icon) {
     color: var(--muted);
   }
+  .try {
+    margin: 16px 0 0;
+    font-size: 15px;
+  }
+  .try a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    color: var(--muted);
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 3px;
+  }
+  @media (hover: hover) {
+    .try a:hover {
+      color: var(--ink);
+      text-decoration-color: currentColor;
+    }
+  }
   .eligible {
     margin: 16px 0 0;
     font-size: 14px;
@@ -196,6 +216,9 @@
   @media (max-width: 40rem) {
     .cta .btn {
       width: 100%;
+    }
+    .try a {
+      min-height: 44px;
     }
   }
 </style>

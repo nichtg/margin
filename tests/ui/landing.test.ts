@@ -70,6 +70,12 @@ describe('the landing page', () => {
     for (const cta of ctas) expect(cta).toContain('href="/app"');
   });
 
+  it('offers a sample paper as a quiet link, not a call-to-action button', () => {
+    const sample = html.match(/<a\s[^>]*>(?:(?!<\/a>).)*Try it with a sample paper(?:(?!<\/a>).)*<\/a>/s)?.[0] ?? '';
+    expect(sample).toContain('href="/app#sample"');
+    expect(sample).not.toMatch(/class="[^"]*\bbtn\b/);
+  });
+
   it('has no drop zone and no file picker', () => {
     expect(html).not.toMatch(/type="file"/);
     expect(text.toLowerCase()).not.toMatch(/drop (your )?pdfs here|choose pdfs/);
