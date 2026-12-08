@@ -25,6 +25,7 @@
 
 <style>
   .landing {
+    --nav-height: 72px;
     max-width: 86rem;
     margin: 0 auto;
     padding: 0 32px 64px;
@@ -37,7 +38,7 @@
     margin-inline: auto;
   }
   main :global([id]) {
-    scroll-margin-top: 88px;
+    scroll-margin-top: calc(var(--nav-height) + 16px);
   }
   :global(.landing h2) {
     font: 500 32px/1.2 var(--font-display);
@@ -47,6 +48,7 @@
 
   @media (max-width: 40rem) {
     .landing {
+      --nav-height: 64px;
       padding: 0 20px 48px;
     }
     :global(.landing h2) {

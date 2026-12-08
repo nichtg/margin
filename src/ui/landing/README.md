@@ -34,6 +34,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 ## Why and gotchas
 
 - The landing page never takes files; every call to action opens the tool and reads "Make a worksheet". The sample-paper link is a quiet text link, not a `.btn`, so it never counts as a call to action.
+- `--nav-height` on `.landing` (`Landing.svelte`) is the nav's height: the nav, its observer's top margin and the sections' `scroll-margin-top` all follow it.
 - The nav watches the hero's and the closing buttons by id (`HERO_CTA_ID`, `FINAL_CTA_ID`), not by structure, so those sections can change freely as long as their buttons keep the ids. Only one solid black button is ever in view.
 - One component per section so each can change on its own. A section's state (such as the hero's before/after mode) lives in that section.
 - The shared `h2` rule is `:global(.landing h2)`, not `.landing :global(h2)`: Svelte 5 scopes later selector parts with `:where()`, so the latter would tie with sections' own `.x h2` overrides and win by source order.

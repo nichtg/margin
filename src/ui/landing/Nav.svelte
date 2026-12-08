@@ -3,8 +3,7 @@
   import { centreInk } from './centreInk';
   import { FINAL_CTA_ID, HERO_CTA_ID, MAIN_ID, TOOL } from './links';
 
-  const NAV_HEIGHT_PX = 72;
-
+  let header: HTMLElement;
   let solid = $state(false);
   onMount(() => {
     const ctaInView: Record<string, boolean> = {};
@@ -13,7 +12,7 @@
         for (const entry of entries) ctaInView[entry.target.id] = entry.isIntersecting;
         solid = !Object.values(ctaInView).some(Boolean);
       },
-      { rootMargin: `-${NAV_HEIGHT_PX}px 0px 0px 0px` },
+      { rootMargin: `-${header.offsetHeight}px 0px 0px 0px` },
     );
     for (const id of [HERO_CTA_ID, FINAL_CTA_ID]) {
       const cta = document.getElementById(id);
@@ -24,7 +23,7 @@
 </script>
 
 <a class="skip" href="#{MAIN_ID}">Skip to content</a>
-<header class="nav">
+<header class="nav" bind:this={header}>
   <a class="brand" href="#top"><span class="mark" aria-hidden="true"><span class="glyph" use:centreInk>M</span></span>Margin</a>
   <nav aria-label="Main">
     <a href="#features">Features</a>
@@ -44,7 +43,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    height: 72px;
+    height: var(--nav-height);
     background: color-mix(in srgb, var(--bg) 88%, transparent);
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--line);
@@ -130,9 +129,6 @@
     }
   }
   @media (max-width: 40rem) {
-    .nav {
-      height: 64px;
-    }
     nav a:not(.btn) {
       display: none;
     }

@@ -152,7 +152,7 @@
     top: calc(var(--top) * var(--u));
     height: calc((var(--bottom) - var(--top)) * var(--u));
     box-sizing: border-box;
-    border: 1.5px solid color-mix(in srgb, var(--warn) 55%, transparent);
+    border: var(--bracket);
     border-left: 0;
     opacity: 0;
     transition: opacity var(--fast);

@@ -71,7 +71,7 @@
     display: grid;
     place-items: center;
     padding: var(--space-4) var(--space-3);
-    border: 1.5px dashed color-mix(in srgb, var(--control) 55%, transparent);
+    border: var(--stitch);
     border-radius: var(--radius);
   }
   .page {
@@ -125,7 +125,7 @@
     width: 6px;
     height: calc(var(--tall) * var(--pt));
     box-sizing: border-box;
-    border: 1.5px solid color-mix(in srgb, var(--warn) 55%, transparent);
+    border: var(--bracket);
     border-right: 0;
     opacity: 0;
   }
