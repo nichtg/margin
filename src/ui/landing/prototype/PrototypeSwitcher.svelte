@@ -1,0 +1,80 @@
+<!--
+  PROTOTYPE, throwaway. Question: should the landing page's feature section live in the hero
+  page's margins as notes, or stay a card grid drawn flat? Variants switch via ?variant=.
+  Not production code; lives on branch prototype/landing-features only.
+-->
+<script lang="ts">
+  import Landing from '../Landing.svelte';
+  import VariantNotes from './VariantNotes.svelte';
+  import VariantFlat from './VariantFlat.svelte';
+  import VariantNotesB from './VariantNotesB.svelte';
+
+  const variants = [
+    { key: 'current', name: 'Current page', component: Landing },
+    { key: 'notes', name: 'Margin notes, edge pointers', component: VariantNotes },
+    { key: 'notes-b', name: 'Margin notes, whole-page brace', component: VariantNotesB },
+    { key: 'flat', name: 'Flat cards, stitched', component: VariantFlat },
+  ];
+
+  const initial = new URLSearchParams(location.search).get('variant');
+  let index = $state(Math.max(0, variants.findIndex((v) => v.key === initial)));
+  const current = $derived(variants[index]);
+
+  function go(step: number) {
+    index = (index + step + variants.length) % variants.length;
+    const url = new URL(location.href);
+    url.searchParams.set('variant', variants[index].key);
+    history.replaceState(null, '', url);
+    window.scrollTo(0, 0);
+  }
+
+  function onKey(e: KeyboardEvent) {
+    const t = e.target as HTMLElement | null;
+    if (t && (t.closest('input, textarea, [contenteditable]'))) return;
+    if (e.key === 'ArrowLeft') go(-1);
+    if (e.key === 'ArrowRight') go(1);
+  }
+</script>
+
+<svelte:window onkeydown={onKey} />
+
+{#key current.key}
+  <current.component />
+{/key}
+
+{#if import.meta.env.DEV}
+  <div class="proto-bar" role="toolbar" aria-label="Prototype variant">
+    <button type="button" onclick={() => go(-1)} aria-label="Previous variant">←</button>
+    <span><b>{current.key}</b> · {current.name}</span>
+    <button type="button" onclick={() => go(1)} aria-label="Next variant">→</button>
+  </div>
+{/if}
+
+<style>
+  .proto-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 8px;
+    border-radius: 999px;
+    background: #1d4ed8;
+    color: #fff;
+    font: 13px/1 system-ui, sans-serif;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.3);
+  }
+  .proto-bar button {
+    all: unset;
+    cursor: pointer;
+    padding: 6px 10px;
+    border-radius: 999px;
+  }
+  .proto-bar button:hover,
+  .proto-bar button:focus-visible {
+    background: rgb(255 255 255 / 0.2);
+  }
+</style>
