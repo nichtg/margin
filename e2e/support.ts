@@ -18,10 +18,16 @@ export async function dropFiles(page: Page, files: DroppedFile[]): Promise<void>
   await page.locator('.drop').dispatchEvent('drop', { dataTransfer });
 }
 
-async function finishTransitions(page: Page): Promise<void> {
+export async function finishTransitions(page: Page): Promise<void> {
   await page.evaluate(async () => {
-    const finite = document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity);
-    await Promise.all(finite.map((a) => a.finished.catch(() => undefined)));
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    const unfinished = () =>
+      document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity);
+    do {
+      await Promise.all(unfinished().map((a) => a.finished.catch(() => undefined)));
+      await nextFrame();
+      await nextFrame();
+    } while (unfinished().length > 0);
   });
 }
 
@@ -30,7 +36,9 @@ export async function expectNoAxeViolations(page: Page): Promise<void> {
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
-  expect(violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length} nodes)`)).toEqual([]);
+  const failures = violations.flatMap((v) => v.nodes.map((node) => `${v.id}: ${node.target.join(' ')}
+${node.failureSummary}`));
+  expect(failures).toEqual([]);
 }
 
 export async function settleLanding(page: Page): Promise<void> {
