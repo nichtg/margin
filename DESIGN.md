@@ -1,0 +1,348 @@
+---
+name: Margin
+description: Past-year papers turned into Worksheets with room to think, under every Question.
+colors:
+  desk-cream: "#f3efe6"
+  cover-cream: "#faf7f1"
+  raised-sheet: "#fdfbf7"
+  pressed-paper: "#ebe6da"
+  page-white: "#fffdf9"
+  notebook-ink: "#23201b"
+  soft-ink: "#4a443a"
+  pencil-grey: "#615b50"
+  faint-rule: "#e0d9ca"
+  ruled-edge: "#c4bba8"
+  graphite: "#8c8373"
+  bound-black: "#2a2620"
+  bound-black-deep: "#110f0c"
+  bound-black-ink: "#faf7f1"
+  ribbon-wash: "#f3e8b8"
+  highlighter-yellow: "#f5d76e"
+  ok-green: "#38714b"
+  warn-ochre: "#9a6a08"
+  warn-ochre-ink: "#7a5206"
+  warn-wash: "#f6ead0"
+  danger-rust: "#a3361f"
+  danger-wash: "#f6e3dc"
+typography:
+  display:
+    fontFamily: "'Iowan Old Style', 'Charter', 'Cambria', Georgia, serif"
+    fontSize: "clamp(40px, 5vw, 60px)"
+    fontWeight: 500
+    lineHeight: 1.08
+    letterSpacing: "-0.01em"
+  headline:
+    fontFamily: "'Iowan Old Style', 'Charter', 'Cambria', Georgia, serif"
+    fontSize: "22px"
+    fontWeight: 500
+    lineHeight: 1.3
+  title:
+    fontFamily: "'Iowan Old Style', 'Charter', 'Cambria', Georgia, serif"
+    fontSize: "18px"
+    fontWeight: 600
+    lineHeight: 1.3
+    letterSpacing: "-0.01em"
+  body:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.5
+  control:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: "14px"
+    fontWeight: 500
+    lineHeight: 1
+  help:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: 1.42
+  label:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: "11px"
+    fontWeight: 600
+    lineHeight: 1.45
+    letterSpacing: "0.08em"
+  mono:
+    fontFamily: "ui-monospace, 'Cascadia Mono', Consolas, monospace"
+    fontSize: "13px"
+    fontWeight: 500
+rounded:
+  xs: "6px"
+  sm: "10px"
+  md: "14px"
+  lg: "20px"
+spacing:
+  half: "4px"
+  "1": "8px"
+  "2": "16px"
+  "3": "24px"
+  "4": "32px"
+  "5": "40px"
+  "6": "48px"
+  "8": "64px"
+components:
+  button-primary:
+    backgroundColor: "{colors.bound-black}"
+    textColor: "{colors.bound-black-ink}"
+    typography: "{typography.control}"
+    rounded: "{rounded.sm}"
+    height: "44px"
+    padding: "0 20px"
+  button-primary-hover:
+    backgroundColor: "{colors.bound-black-deep}"
+    textColor: "{colors.bound-black-ink}"
+  button-secondary:
+    backgroundColor: "{colors.raised-sheet}"
+    textColor: "{colors.notebook-ink}"
+    typography: "{typography.control}"
+    rounded: "{rounded.sm}"
+    height: "36px"
+    padding: "0 14px"
+  button-secondary-hover:
+    backgroundColor: "{colors.page-white}"
+  button-secondary-active:
+    backgroundColor: "{colors.pressed-paper}"
+  button-danger:
+    backgroundColor: "{colors.raised-sheet}"
+    textColor: "{colors.danger-rust}"
+    rounded: "{rounded.sm}"
+    height: "36px"
+    padding: "0 14px"
+  button-danger-hover:
+    backgroundColor: "{colors.danger-wash}"
+    textColor: "{colors.danger-rust}"
+  button-disabled:
+    backgroundColor: "{colors.pressed-paper}"
+    textColor: "{colors.pencil-grey}"
+  input:
+    backgroundColor: "{colors.page-white}"
+    textColor: "{colors.notebook-ink}"
+    rounded: "{rounded.sm}"
+    height: "36px"
+    padding: "0 12px"
+  segmented-track:
+    backgroundColor: "{colors.pressed-paper}"
+    rounded: "{rounded.sm}"
+    padding: "3px"
+  segmented-option:
+    textColor: "{colors.pencil-grey}"
+    rounded: "7px"
+    height: "34px"
+  segmented-option-selected:
+    backgroundColor: "{colors.bound-black}"
+    textColor: "{colors.bound-black-ink}"
+  switch-on:
+    backgroundColor: "{colors.bound-black}"
+    width: "36px"
+    height: "20px"
+  dialog:
+    backgroundColor: "{colors.cover-cream}"
+    textColor: "{colors.notebook-ink}"
+    rounded: "{rounded.lg}"
+    padding: "28px 28px 24px"
+  tooltip:
+    backgroundColor: "{colors.notebook-ink}"
+    textColor: "{colors.cover-cream}"
+    rounded: "{rounded.xs}"
+    padding: "6px 10px"
+  status-label:
+    textColor: "{colors.pencil-grey}"
+    typography: "{typography.label}"
+---
+
+<!-- Tokens are extracted from src/ui/app.css and are what ships today. Lines marked "Direction" were chosen on 2026-12-08 from the visual-system prototypes (The Good Notebook, Calm and tactile, Flat depth; Worksheet preview and narrow layout from The Annotated Margin) and are not in the code yet. Build toward them; re-run /impeccable document once they ship. -->
+
+# Design System: Margin
+
+## Overview
+
+**Creative North Star: "The Good Notebook"**
+
+Margin is a well-made stationery object: cream pages, ruled lines, near-black ink, one yellow highlighter. It is precise and a little tactile, never techy. The mood is **calm and tactile**: grain on the paper, stitched edges, controls that press down under the finger, generous leading, unhurried motion. Every notebook detail serves the tool. A student comes to make Worksheets fast, so the craft lives in the precise details (a stitched hem, a ruled writing line, a highlighter on the one thing that matters), not in decoration that slows the eye.
+
+Depth is **flat at rest**. Surfaces are drawn on the desk with rules and stitching, not stacked with shadows; a shadow appears only as an answer to the hand (hover, press) or for a dialog that truly sits above the page.
+
+The Worksheet preview is the subject of the tool screen. It sits at the centre like a page on the desk, and everything else (the Batch, the Editor note, the settings) lives in the margins around it, annotating it.
+
+**Key Characteristics:**
+- Warm cream paper with a fine grain, near-black ink, and a single highlighter yellow.
+- Serif (Iowan Old Style) for headings and the page; system sans for controls.
+- Flat surfaces separated by rules and stitched dashed edges; shadows only for state.
+- Ruled lines are the signature: Working Space, writing-line inputs, dividers.
+- The page in the centre, annotations in the margins.
+
+## Colors
+
+A warm, paper-and-ink palette: everything is cream, brown-grey ink, or the one yellow highlighter, with muted semantic colours that read as inks rather than signals.
+
+### Primary
+- **Bound Black** (`bound-black`): the notebook's cover colour. Primary buttons, selected segmented options, the switch when on, the "M" mark, focus rings. It is the only strong fill on a screen.
+- **Bound Black Deep** (`bound-black-deep`): hover and press for Bound Black.
+- **Cover Cream on Black** (`bound-black-ink`): text and icons on Bound Black.
+
+### Secondary
+- **Highlighter Yellow** (`highlighter-yellow`): the highlighter pen. Marks the one thing that matters right now: the selected Question's heading on the page, the open paper's edge in the Batch, the focus underline on a writing-line input, the landing headline sweep. Used as a wash (about 35–45% mixed with transparent) on text, never as a solid fill behind body copy.
+- **Ribbon Wash** (`ribbon-wash`): a pale yellow for soft selected backgrounds.
+
+### Neutral
+- **Desk Cream** (`desk-cream`): the page background (the desk), always with the grain texture.
+- **Cover Cream** (`cover-cream`): top bar, cards, dialogs.
+- **Raised Sheet** (`raised-sheet`): secondary button faces.
+- **Page White** (`page-white`): the Worksheet page, input wells, button hover.
+- **Pressed Paper** (`pressed-paper`): pressed buttons, segmented track, disabled fills, Sub-part rows.
+- **Notebook Ink** (`notebook-ink`): all body text and headings.
+- **Soft Ink** (`soft-ink`): secondary text, margin notes, button hover borders.
+- **Pencil Grey** (`pencil-grey`): help text, captions, labels, placeholders. Lightest colour allowed for readable text.
+- **Faint Rule** (`faint-rule`): hairline dividers and card borders.
+- **Ruled Edge** (`ruled-edge`): control borders, the page outline in flat depth, stronger rules.
+- **Graphite** (`graphite`): unchecked switch track, link underlines, stitching (mixed to about 55%), the footnote marker outline. Not for text.
+
+### Semantic inks
+- **Ok Green** (`ok-green`): "Ready" status dot.
+- **Warn Ochre** (`warn-ochre`), **Warn Ochre Ink** (`warn-ochre-ink`), **Warn Wash** (`warn-wash`): a paper needs a check. The ink variant is for text; the wash for backgrounds. Mixed to about 30–55%, ochre also draws the margin rules and the bracket on the page.
+- **Danger Rust** (`danger-rust`), **Danger Wash** (`danger-wash`): destructive actions and failures. Danger buttons are outlined, never filled.
+
+### Named Rules
+**The One Highlighter Rule.** Highlighter Yellow marks at most one or two things per screen: what the student is looking at now. If everything is highlighted, nothing is.
+
+**The Ink, Not Signal Rule.** Status colours are inks on paper: small dots, text and washes. No saturated banners, no red or green fills behind content.
+
+## Typography
+
+**Display Font:** Iowan Old Style (with Charter, Cambria, Georgia)
+**Body Font:** system-ui (with -apple-system, Segoe UI)
+**Mono Font:** ui-monospace (with Cascadia Mono, Consolas), for Question Label patterns and code-like input only.
+
+**Character:** A bookish serif for the page and its headings, set beside a plain system sans for everything you click. The serif says "paper"; the sans says "tool".
+
+### Hierarchy
+- **Display** (500, clamp(40px, 5vw, 60px), 1.08): the landing page headline only.
+- **Headline** (500, 22–26px, 1.2–1.3): dialog titles, landing section heads.
+- **Title** (600, 17–20px, 1.2–1.3): card and panel headings, the "Margin" wordmark, Question headings in the Editor.
+- **Body** (400, 15px, 1.5): interface text. Dialog bodies use 1.55.
+- **Control** (500, 13–15px, 1): buttons, segmented options, field labels.
+- **Help** (400, 12px, 17px): help lines under fields.
+- **Label** (600, 11px, 0.08em, uppercase): small section labels such as "RULE SET". The floor: nothing functional goes below 11px.
+- **Page** (serif, 15.5px, 1.6). *Direction:* the Worksheet preview's text, so the page reads like the paper it came from.
+- **Margin note** (serif italic, 14–15px, 1.5, Soft Ink). *Direction:* asides in the margins (front matter note, captions like "page 3 of 14", Editor explanations).
+
+### Named Rules
+**The Serif Is Paper Rule.** Serif belongs to things that are read: headings, the page, margin notes. Anything you click, type into or scan as data is sans. Exception: writing-line inputs (see Components).
+
+**The Sentence Case Rule.** Interface copy is sentence case; domain terms are lowercase in the interface ("Download the worksheet"). Uppercase is only for the 11px Label style. `npm run lint` checks this.
+
+## Layout
+
+An 8px rhythm (`spacing.half` 4px for tight pairs, then 8, 16, 24, 32, 40, 48, 64). Use `--space-*` tokens; one-off pixel gaps are for optical fixes only.
+
+*Direction (from The Annotated Margin):* the tool screen is **margin | page | margin**.
+- **Wide (above about 75rem):** three columns. Left margin (about 230–290px) holds the Batch; the centre (up to 640px) holds the Worksheet preview; the right margin (about 280–340px) holds the Editor note and settings. Columns are separated by a pale vertical margin rule (Warn Ochre about 30%), like a ruled pad. The gutter is clamp(28px, 4vw, 64px).
+- **Medium (about 48–75rem):** the Batch spans the full width above, and its status counts sit in one line. The page and the right margin sit side by side below it. The leader line between the Editor note and the page stays.
+- **Narrow (below about 48rem):** one column: Batch, page, then notes. Margin rules, the leader line and the footnote pin are dropped; the page padding shrinks to about 32px 22px. Top bar labels shorten to icons.
+- At 40rem and below every control is at least 44px tall (already in code).
+
+The landing page is a centred column, at most 72rem wide, with 32px side padding.
+
+## Elevation & Depth
+
+*Direction:* **flat, depth for state.** Surfaces are drawn, not stacked: at rest no card, page, top bar or button casts a shadow. Panels are outlined regions on the desk (see Shapes). Shadow is reserved for three moments: a hover on buttons and cards, the inset of a press, and dialogs. Primary buttons no longer cast a resting shadow; secondary buttons still carry a resting `e1` in today's code, and that is what goes next.
+
+### Shadow Vocabulary
+All shadows are tinted warm brown (rgb 60 45 20), never grey or black.
+- **e1** (`0 1px 1px rgb(60 45 20 / 0.05), 0 2px 6px rgb(60 45 20 / 0.06)`): hover on a card; the knob of an on switch.
+- **e2** (`0 1px 2px rgb(60 45 20 / 0.06), 0 8px 24px -6px rgb(60 45 20 / 0.14)`): hover on buttons (no lift); tooltips in the current code.
+- **e3** (`0 2px 4px rgb(60 45 20 / 0.06), 0 24px 48px -12px rgb(60 45 20 / 0.25)`): dialogs only.
+- **inset** (`inset 0 1px 2px rgb(60 45 20 / 0.12)`): pressed buttons and input wells.
+
+### Named Rules
+**The Flat Desk Rule.** Nothing casts a shadow at rest except a dialog. If a surface needs separating, draw a rule or a stitched edge.
+
+**The Pressed Paper Rule.** A press goes into the paper, not out of it: pressed controls take Pressed Paper and an inset shadow, and move down (2px in the calm mood).
+
+## Shapes
+
+Gently rounded, like the corners of a good notebook: 6px (`xs`) for small toggles, tooltips and the "M" mark; 10px (`sm`) for buttons, inputs and segmented tracks; 14px (`md`) for cards; 20px (`lg`) for dialogs. Status dots are circles; switches are pills.
+
+*Direction (calm Good Notebook details):*
+- **Stitching.** A 1.5px dashed line in Graphite at about 55%: the hem under the top bar, the outline of each panel in flat depth, dividers inside panels.
+- **The "M" mark** is a tiny bound book: corners 4px on the spine side, 9px on the open side, a 3px darker spine on the left.
+- **The Worksheet page** has nearly square corners (3px) and a 1px Ruled Edge outline instead of a shadow.
+- **Ruled lines** use the existing `--ws-pattern`: 1px rules every 14px in Bound Black at 14%.
+
+## Components
+
+### Buttons
+Pressable objects: a shadow on hover, a press into the paper. Buttons never lift.
+- **Shape:** gently curved (10px).
+- **Primary:** rests on solid Bound Black (a colour, never a gradient: a gradient can't fade, so hover would snap) with the faint top highlight as an inset shadow and no drop shadow; Cover Cream text; 44px tall, 20px side padding, 15px. One per view, for the main action ("Download worksheets").
+- **Secondary:** Raised Sheet face, 1px Ruled Edge border, Notebook Ink text; 36px tall, 14px side padding, 14px.
+- **Danger:** Secondary shape with Danger Rust text and a rust-tinted border; hover fills with Danger Wash.
+- **Hover (pointer devices only):** `e2` and no lift; buttons stay still. Primary fades to Bound Black Deep over `--base` (240ms) on `--ease-out`, and back over `--settle` (320ms) on the gentler `--ease-settle`, so a flicked pointer never strobes. Secondary goes to Page White with a Soft Ink border. With reduced motion the primary still fades its background, border and text colour; nothing else moves.
+- **Press:** Pressed Paper (Bound Black Deep for primary) with the inset shadow, moving down 2px.
+- **Disabled:** Pressed Paper, Pencil Grey text, no shadow, not-allowed cursor.
+- **Focus:** 2px Bound Black outline, offset 2px.
+
+### Segmented control
+- **Style:** Pressed Paper track with 3px padding; options 34px tall (44px on narrow screens), 7px corners, transparent with Pencil Grey text.
+- **Selected:** Bound Black with Cover Cream text. Hover on others: Faint Rule wash.
+
+### Switch
+- **Style:** 36 × 20px pill. Off: Raised Sheet with a 1.5px Graphite ring and Graphite knob. On: Bound Black track, Page White knob, slides 16px with `--ease-out`.
+
+### Inputs / Fields
+- **Style (in code):** Page White well, 1px Ruled Edge, 10px corners, 36px tall, a faint inset; 14px text. Selects have a Pencil Grey chevron.
+- **Hover:** border goes to Graphite. **Disabled:** Pressed Paper, Pencil Grey text.
+- **Direction (writing line):** single-line text inputs become a ruled writing line: no box, a 1.5px Ruled Edge underline, serif 16px text. Focus turns the underline Bound Black with a 2px Highlighter Yellow line beneath. Selects and textareas keep the box.
+- **Field anatomy:** 13px/500 label, 6px gap, control, 12px help line in Pencil Grey.
+
+### Rule Set chip
+*Direction:* a 1.5px dashed Ruled Edge outline, transparent fill, an 11px "RULE SET" label in Pencil Grey, then the Rule Set name. It reads as a label stuck on, not a button lifted up.
+
+### Panels (margin notes)
+*Direction:* the Batch, the Editor note and the settings are outlined regions on the desk: Cover Cream at about 45% over the grain, outlined by the stitch line, 12–14px corners, 24px padding. On hover (pointer only) a panel may take `e1`. Panel headings use Title; captions beside them use the margin-note style.
+
+### Batch rows
+- Status dot (8px; Ok Green ready, Warn Ochre needs a check, Danger Rust failed, hollow Graphite ring waiting, pulsing Bound Black busy), file name (500), Question count right-aligned, and a margin-note line below ("Ready to download", "Check Question 5" in Warn Ochre Ink).
+- *Direction:* the open paper gets a 3px Highlighter Yellow edge on its left side (the ribbon), not a fill.
+
+### Worksheet preview
+*Direction (from The Annotated Margin).* This styles the preview in the app, not the PDF Margin downloads.
+- **The page:** Page White with grain, 3px corners, 1px Ruled Edge outline, padding about 56px 64px 72px 76px (32px 22px on narrow screens), serif Page text.
+- **Running head:** Label-style text, "PAPER 1" left and "WORKSHEET · 3" right, over a Faint Rule.
+- **Front Matter:** one italic margin-note line ("Front matter: cover page and instructions, kept as page 1.").
+- **Question heading:** Title serif; the selected Question's heading carries a Highlighter Yellow wash (about 45%).
+- **Footnote:** the selected Question has a numbered marker in the page's left margin (20px circle, 1px Graphite ring, italic serif numeral) and a thin bracket (1.5px, Warn Ochre about 55%, 6px wide) down its full length. A dashed Graphite leader line joins it to the Editor note in the right margin, which carries the same number.
+- **Sub-parts:** a 30px column for "(a)", marks right-aligned in Pencil Grey ("[4]").
+- **Working Space:** the ruled pattern, indented to the Sub-part text, its height following the Working Space setting.
+- **Next Question:** begins and fades out at the bottom of the preview.
+
+### Dialog
+- **Style:** Cover Cream card, 1px Faint Rule border, 20px corners, `e3`, 28px padding, over a 36% ink scrim. Headline-serif title, Pencil Grey body, actions right-aligned (stacked full width, 48px tall, on narrow screens).
+- *Direction:* an index card: Page White, a faint red header rule (Danger Rust at about 38%) under the title, and the body set on ruled lines (28px rhythm).
+
+### Tooltip
+- **In code:** Notebook Ink slip, Cover Cream text, 12px/500, 6px corners, `e2`, up to 240px wide, with a keyboard shortcut chip. Hidden on touch.
+- *Direction:* a paper slip: Page White, Notebook Ink text, 1px Ruled Edge border, no shadow.
+
+### Navigation (top bar)
+- The "M" mark and the serif "Margin" wordmark on the left, the Rule Set chip, actions on the right (secondary "Add PDFs", primary "Download worksheets"). Landing nav is sticky, 72px, Desk Cream at 88% with a 10px blur and a Faint Rule underline.
+- *Direction (tool):* grain on Cover Cream, no shadow, and a stitched hem 5px above the bottom border.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** keep the grain texture on the desk (`--grain` over Desk Cream) and on panels in the calm mood.
+- **Do** use Bound Black as the only strong fill, and only on the primary action and selected states.
+- **Do** separate surfaces with a Faint Rule, a Ruled Edge outline or the stitch line, not a shadow.
+- **Do** tint every shadow warm brown (rgb 60 45 20).
+- **Do** keep motion quiet: `--fast` 140ms for colour, `--base` 240ms for state, `--settle` 320ms for a primary button's hover fading back, `--slow` 640ms only for landing reveals, easing `--ease-out` (`--ease-settle` on the way back). Honour `prefers-reduced-motion` (already global in app.css; the primary hover fade is its one exception).
+- **Do** keep controls at least 36px tall (44px on narrow screens) and functional text at least 11px.
+
+### Don't:
+- **Don't** cast a shadow at rest on a card, the page, the top bar or a button.
+- **Don't** use Highlighter Yellow as a solid block behind body text, or on more than one or two things per screen.
+- **Don't** fill a destructive button with red; outline it.
+- **Don't** use grey or black shadows, or neutral greys that lose the warm cast.
+- **Don't** set controls or data in the serif, except writing-line inputs.
+- **Don't** title-case interface copy or capitalise domain terms in the interface.

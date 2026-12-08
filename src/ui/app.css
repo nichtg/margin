@@ -57,8 +57,10 @@
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ease-settle: cubic-bezier(0.4, 0, 0.2, 1);
   --fast: 140ms;
   --base: 240ms;
+  --settle: 320ms;
   --slow: 640ms;
 
   --ws-pattern: repeating-linear-gradient(
@@ -144,22 +146,27 @@ button,
 button:active {
   background: var(--sunken);
   box-shadow: var(--inset);
+  transform: translateY(2px);
 }
 .btn {
   height: 44px;
   padding: 0 20px;
   border-color: var(--accent-hover);
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--accent) 90%, white), var(--accent));
+  background-color: var(--accent);
   color: var(--accent-ink);
   font-size: 15px;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.14),
-    var(--e1);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+  transition:
+    transform var(--fast) var(--ease-out),
+    box-shadow var(--settle) var(--ease-settle),
+    background-color var(--settle) var(--ease-settle),
+    border-color var(--settle) var(--ease-settle),
+    color var(--settle) var(--ease-settle);
 }
 .btn:active {
-  background: var(--accent-hover);
+  background-color: var(--accent-hover);
   box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.3);
-  transform: none;
+  transform: translateY(2px);
 }
 .btn.danger,
 button.danger {
@@ -189,14 +196,15 @@ button[aria-disabled='true'],
     background: var(--paper);
     border-color: var(--ink-2);
     box-shadow: var(--e2);
-    transform: translateY(-1px);
   }
   .btn:hover:not(:disabled) {
-    background: var(--accent-hover);
+    background-color: var(--accent-hover);
     border-color: var(--accent-hover);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.1),
       var(--e2);
+    transition-duration: var(--base);
+    transition-timing-function: var(--ease-out);
   }
   .btn.danger:hover:not(:disabled),
   button.danger:hover:not(:disabled) {
@@ -518,6 +526,15 @@ details > summary {
   .btn,
   .reveal {
     transform: none !important;
+  }
+  .btn {
+    transition-property: background-color, border-color, color !important;
+    transition-duration: var(--settle) !important;
+  }
+  @media (hover: hover) {
+    .btn:hover:not(:disabled) {
+      transition-duration: var(--base) !important;
+    }
   }
   .dot.busy {
     animation: none;
