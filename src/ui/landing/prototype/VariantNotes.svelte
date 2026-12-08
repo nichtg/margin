@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
+  import type { Action } from 'svelte/action';
   import Icon from '../../Icon.svelte';
   import EditorDemo from '../EditorDemo.svelte';
   import PaperPage from '../PaperPage.svelte';
@@ -62,17 +63,19 @@
   const CAPTION_Y = S + trimmed + 34;
   const NOTE_Y = [S - 14, S + labelY.worksheet + 6, S + wsMid, CAPTION_Y];
 
+  // Notes 1 and 4 are about the whole worksheet, so their leaders end in an arrowhead on the page
+  // itself (the stack's back corner, the file caption) and their number appears only on the note.
+  // Notes 2 and 3 point at one spot, so they keep a numbered mark on the page.
   type Mode = 'source' | 'worksheet';
-  const leaders: { d: (m: Mode) => string; only?: Mode }[] = [
-    { d: () => `M ${PW + 26} ${NOTE_Y[0]} H ${NX - 12}` },
+  const leaders: { d: (m: Mode) => string; only?: Mode; arrow?: boolean }[] = [
+    { d: () => `M ${NX - 12} ${NOTE_Y[0]} H ${PW + 44} L ${PW + 16} ${S - 1}`, arrow: true },
     { d: (m) => `M 144 ${S + labelY[m]} H ${PW + 18} L ${PW + 44} ${NOTE_Y[1]} H ${NX - 12}` },
     { d: () => `M ${PW - 17} ${NOTE_Y[2]} H ${NX - 12}`, only: 'worksheet' },
-    { d: () => `M ${PW + 6} ${NOTE_Y[3]} H ${NX - 12}` },
+    { d: () => `M ${NX - 12} ${NOTE_Y[3]} H ${PW + 8}`, arrow: true },
   ];
 
   // Numbered marks on the page itself: desk position (x, y) and, for the cropped phone view, (xm, ym).
   const marks: { n: number; x: number; y: (m: Mode) => number; xm: number; ym?: number; only?: Mode }[] = [
-    { n: 1, x: PW + 14, y: () => -14, xm: 270 },
     { n: 2, x: 132, y: (m) => labelY[m], xm: 132 },
     { n: 3, x: PW - 29, y: () => wsMid, xm: 18, ym: wsTop + 40, only: 'worksheet' },
   ];
@@ -90,6 +93,62 @@
     { title: 'Download', body: 'Print it, or write on it on your tablet.', optional: false },
   ];
   const editorPoints = ['Drag where a question starts or ends', 'Merge or split sub-parts', 'Discard anything that isn’t a question'];
+  // Opens and closes a <details> by animating its height, so the answer grows in and fades.
+  // The click on <summary> (also fired by Enter and Space) is taken over; native semantics stay.
+  const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+  const accordion: Action<HTMLDetailsElement> = (details) => {
+    const summary = details.querySelector('summary')!;
+    const answer = details.querySelector<HTMLElement>('.a')!;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    let grow: Animation | undefined;
+    let fade: Animation | undefined;
+    const sync = () => {
+      if (!grow) details.dataset.state = details.open ? 'open' : 'closed';
+    };
+    sync();
+
+    function onClick(e: MouseEvent) {
+      if (reduce.matches) {
+        details.dataset.state = details.open ? 'closed' : 'open';
+        return;
+      }
+      e.preventDefault();
+      const from = details.offsetHeight;
+      const fromOpacity = Number(getComputedStyle(answer).opacity);
+      grow?.cancel();
+      fade?.cancel();
+      const opening = details.dataset.state !== 'open';
+      details.dataset.state = opening ? 'open' : 'closed';
+      details.open = true;
+      const borders = details.offsetHeight - details.clientHeight;
+      const to = opening ? details.offsetHeight : summary.offsetHeight + borders;
+      details.style.overflow = 'hidden';
+      grow = details.animate({ height: [`${from}px`, `${to}px`] }, { duration: opening ? 240 : 220, easing: EASE });
+      fade = answer.animate(
+        { opacity: [opening && fromOpacity === 1 ? 0 : fromOpacity, opening ? 1 : 0] },
+        { duration: opening ? 240 : 140, delay: opening ? 40 : 0, easing: EASE, fill: 'both' },
+      );
+      const mine = grow;
+      grow.onfinish = () => {
+        if (grow !== mine) return;
+        grow = undefined;
+        fade?.cancel();
+        fade = undefined;
+        details.style.overflow = '';
+        if (!opening) details.open = false;
+      };
+    }
+
+    summary.addEventListener('click', onClick);
+    details.addEventListener('toggle', sync);
+    return {
+      destroy() {
+        summary.removeEventListener('click', onClick);
+        details.removeEventListener('toggle', sync);
+      },
+    };
+  };
+
   const faq = [
     { q: 'Is it free?', a: 'Yes. Margin is free and open source, and there is no account to make.' },
     {
@@ -114,7 +173,7 @@
       <a href="#features">Features</a>
       <a href="#how">How it works</a>
       <a href="#faq">FAQ</a>
-      <a class="btn small" href={TOOL}>Open Margin</a>
+      <a class="btn small nav-cta" href={TOOL}><span class="long">Make a worksheet</span><span class="short" aria-hidden="true">Make one</span></a>
     </nav>
   </header>
 
@@ -151,8 +210,18 @@
         </div>
 
         <svg class="leaders" viewBox="0 0 {W} {H}" aria-hidden="true" focusable="false">
+          <defs>
+            <marker id="notes-arrow" viewBox="0 0 10 10" refX="9.4" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+              <path class="head" d="M 0.6 1 L 9.6 5 L 0.6 9 L 2.4 5 Z" />
+            </marker>
+          </defs>
           {#each leaders as l, i (i)}
-            <path class:only={l.only && l.only !== mode} style:d={`path("${l.d(mode)}")`} vector-effect="non-scaling-stroke" />
+            <path
+              class:only={l.only && l.only !== mode}
+              style:d={`path("${l.d(mode)}")`}
+              marker-end={l.arrow ? 'url(#notes-arrow)' : undefined}
+              vector-effect="non-scaling-stroke"
+            />
           {/each}
         </svg>
 
@@ -164,7 +233,7 @@
               >Worksheet</button
             >
           </div>
-          <span class="caption" aria-hidden="true">tutorial-3.pdf, page 1 <span class="pin inline">4</span></span>
+          <span class="caption" aria-hidden="true">tutorial-3.pdf, page 1</span>
         </div>
 
         <ol id="features" class="notes" aria-label="Features">
@@ -181,12 +250,13 @@
     <div class="body">
       <section id="how" class="how split" aria-labelledby="how-title">
         <h2 id="how-title" use:reveal>How it works</h2>
-        <ol class="ruled">
+        <ol class="ruled-list">
           {#each steps as s, i (s.title)}
-            <li use:reveal={i + 1}>
+            <li class="step" use:reveal={i + 1}>
               <span class="n" aria-hidden="true">{i + 1}</span>
-              <strong>{s.title}{#if s.optional}<span class="opt">optional</span>{/if}</strong>
-              <span class="what">{s.body}</span>
+              <strong>{s.title}</strong>
+              <span class="sbody">{s.body}</span>
+              {#if s.optional}<em class="opt">optional</em>{/if}
             </li>
           {/each}
         </ol>
@@ -209,9 +279,9 @@
         <h2 id="faq-title" use:reveal>Common questions</h2>
         <div class="qs">
           {#each faq as f (f.q)}
-            <details>
+            <details use:accordion>
               <summary>{f.q}<Icon name="chevron-down" size={18} /></summary>
-              <p>{f.a}</p>
+              <p class="a">{f.a}</p>
             </details>
           {/each}
         </div>
@@ -226,19 +296,34 @@
         <span>Margin</span>
         <span class="sep" aria-hidden="true">·</span>
         <a href="https://github.com/nichtg/margin">Open source on GitHub</a>
-        <span class="sep" aria-hidden="true">·</span>
-        <span>We never see your PDFs.</span>
       </footer>
     </div>
   </main>
 </div>
 
 <style>
-  /* Flat Desk Rule: nothing casts a shadow at rest; the top highlight on the primary button stays. */
+  /* Flat Desk Rule: nothing casts a shadow at rest; the top highlight on the primary button stays.
+     The rest face is a solid colour (a gradient can't interpolate, so hover used to snap). It swells
+     to Bound Black Deep in --base and eases back a little slower, so a flicked pointer reads soft. */
   .landing :global(.btn) {
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+    background: var(--accent);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
+    transition-property: background-color, border-color, box-shadow, color, transform;
+    transition-duration: 320ms;
+    transition-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  /* The nav's call to action is secondary, so the hero's button stays the one primary action. */
+  .landing :global(.btn.nav-cta) {
+    background: var(--raised);
+    border-color: var(--line-strong);
+    color: var(--ink);
+    box-shadow: none;
+  }
+  .nav-cta .short {
+    display: none;
   }
   .landing {
+    --rule: color-mix(in srgb, var(--accent) 14%, transparent);
     --stitch: 1.5px dashed color-mix(in srgb, var(--control) 55%, transparent);
     --margin-rule: color-mix(in srgb, var(--warn) 30%, transparent);
     max-width: 86rem;
@@ -302,7 +387,6 @@
   }
   nav .btn {
     margin-left: 8px;
-    color: var(--accent-ink);
     line-height: 1;
   }
   main {
@@ -478,6 +562,10 @@
   .leaders path.only {
     transition: opacity var(--fast);
   }
+  .leaders .head {
+    fill: var(--control);
+    stroke: none;
+  }
   .under {
     position: absolute;
     left: 0;
@@ -492,7 +580,6 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    margin-right: -10px;
     font: italic 14px/1.4 var(--font-display);
     color: var(--muted);
   }
@@ -597,39 +684,51 @@
     padding-top: 12px;
   }
 
-  /* How it works: a ruled pad, the step number left of the margin rule */
-  .ruled {
-    list-style: none;
+  /* How it works: heading in the left margin, the steps on ruled lines, the number left of the margin rule. */
+  .ruled-list {
+    position: relative;
     margin: 0;
     padding: 0;
-    border-top: 1px solid var(--line-strong);
-    background: linear-gradient(to right, transparent 55px, var(--margin-rule) 55px, var(--margin-rule) 56px, transparent 56px);
+    list-style: none;
+    border-top: 1px solid var(--rule);
   }
-  .ruled li {
+  /* The pad's margin rule. */
+  .ruled-list::before {
+    content: '';
+    position: absolute;
+    left: 47px;
+    top: -24px;
+    bottom: -24px;
+    border-left: 1px solid var(--margin-rule);
+  }
+  .step {
     display: grid;
-    grid-template-columns: 56px 9rem minmax(0, 1fr);
+    grid-template-columns: 48px 8.5rem 1fr auto;
     align-items: baseline;
-    padding: 18px 0 14px;
-    border-bottom: 1px solid var(--line);
-  }
-  .ruled .n {
-    font: italic 500 20px/1 var(--font-display);
-    color: var(--muted);
-    padding-left: 18px;
-  }
-  .ruled strong {
-    padding-left: 20px;
-    font: 500 20px/1.3 var(--font-display);
-    color: var(--ink);
-  }
-  .opt {
-    display: block;
-    font: italic 400 14px/1.4 var(--font-display);
-    color: var(--muted);
-  }
-  .what {
+    min-height: 64px;
+    padding: 20px 0 0;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--rule);
     font-size: 15px;
     line-height: 1.5;
+  }
+  .n {
+    padding-right: 14px;
+    text-align: right;
+    font: italic 500 20px/1 var(--font-display);
+    color: var(--ink-2);
+  }
+  .step strong {
+    padding-left: 20px;
+    font: 600 18px/1.3 var(--font-display);
+    color: var(--ink);
+  }
+  .sbody {
+    color: var(--muted);
+  }
+  .opt {
+    padding-left: 16px;
+    font: italic 400 14px/1.5 var(--font-display);
     color: var(--ink-2);
   }
 
@@ -704,7 +803,7 @@
     color: var(--muted);
     transition: transform var(--base) var(--ease-out);
   }
-  details[open] summary :global(.icon) {
+  details:global([data-state='open']) summary :global(.icon) {
     transform: rotate(180deg);
   }
   details p {
@@ -747,6 +846,15 @@
   }
 
   @media (hover: hover) {
+    .landing :global(.btn:hover:not(:disabled)) {
+      background: var(--accent-hover);
+      transition-duration: var(--base);
+      transition-timing-function: var(--ease-out);
+    }
+    .landing :global(.btn.nav-cta:hover:not(:disabled)) {
+      background: var(--paper);
+      border-color: var(--ink-2);
+    }
     nav a:not(.btn):hover {
       color: var(--ink);
     }
@@ -885,36 +993,37 @@
     .final .btn {
       width: 100%;
     }
-    footer .sep {
-      display: none;
-    }
-    footer {
-      flex-direction: column;
-      align-items: center;
-    }
     h2 {
       font-size: 26px;
     }
-    .ruled li {
-      grid-template-columns: 44px minmax(0, 1fr);
-      row-gap: 4px;
+    .step {
+      grid-template-columns: 40px 1fr auto;
+      grid-template-areas:
+        'n title opt'
+        '. body body';
+      padding: 16px 0 14px;
     }
-    .ruled {
-      background: linear-gradient(to right, transparent 43px, var(--margin-rule) 43px, var(--margin-rule) 44px, transparent 44px);
+    .ruled-list::before {
+      left: 39px;
     }
-    .ruled .n {
-      padding-left: 12px;
+    .n {
+      grid-area: n;
+      padding-right: 12px;
     }
-    .ruled strong {
-      padding-left: 16px;
+    .step strong {
+      grid-area: title;
+      padding-left: 14px;
     }
-    .ruled .what {
-      grid-column: 2;
-      padding-left: 16px;
+    .sbody {
+      grid-area: body;
+      padding-left: 14px;
     }
     .opt {
-      display: inline;
-      margin-left: 8px;
+      grid-area: opt;
+    }
+    nav .btn {
+      min-height: 44px;
+      height: 44px;
     }
     .seg {
       flex: 1;
@@ -922,6 +1031,28 @@
     .seg button {
       height: 44px;
       padding: 0 12px;
+    }
+  }
+  @media (max-width: 23rem) {
+    .nav-cta .long {
+      display: none;
+    }
+    .nav-cta .short {
+      display: inline;
+    }
+  }
+
+  /* Reduced motion: the button's colour still eases, but nothing moves. */
+  @media (prefers-reduced-motion: reduce) {
+    .landing :global(.btn) {
+      transition-property: background-color, border-color, color !important;
+      transition-duration: 320ms !important;
+    }
+    @media (hover: hover) {
+      .landing :global(.btn:hover:not(:disabled)) {
+        transition-duration: var(--base) !important;
+        transform: none !important;
+      }
     }
   }
 </style>

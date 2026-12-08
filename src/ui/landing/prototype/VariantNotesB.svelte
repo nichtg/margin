@@ -1,6 +1,7 @@
 <!--
-  PROTOTYPE, throwaway. Variant "notes": the feature claims become numbered margin notes on the
-  hero's worksheet page, joined to what they describe by leader lines. Flat throughout.
+  PROTOTYPE, throwaway. Variant "notes-b": the feature claims become numbered margin notes on the
+  hero's worksheet page. Notes about one spot on the page get a numbered mark and a leader; notes
+  about the whole worksheet hang off one tall bracket down the page's right edge. Flat throughout.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -58,30 +59,35 @@
   const S = 40; // room above the page for the stacked sheets
   const NX = PW + 64; // where the notes start
   const W = NX + 250;
-  const H = S + trimmed + 128;
-  const CAPTION_Y = S + trimmed + 34;
-  const NOTE_Y = [S - 14, S + labelY.worksheet + 6, S + wsMid, CAPTION_Y];
+  const H = S + trimmed + 72;
+  // The whole-page bracket: down the right edge of the stack, from the back sheet's top to the page's foot.
+  const BX = PW + 32;
+  const B_TOP = S - 14;
+  const B_BOTTOM = S + trimmed;
+  const brace = `M ${BX - 7} ${B_TOP} Q ${BX} ${B_TOP} ${BX} ${B_TOP + 8} V ${B_BOTTOM - 8} Q ${BX} ${B_BOTTOM} ${BX - 7} ${B_BOTTOM}`;
+  // Notes 1 and 2 sit beside the spots they mark; 3 and 4 hang off the bracket's lower half.
+  const NOTE_Y = [S + labelY.worksheet + 6, S + wsMid, S + trimmed - 210, S + trimmed - 70];
 
   type Mode = 'source' | 'worksheet';
-  const leaders: { d: (m: Mode) => string; only?: Mode }[] = [
-    { d: () => `M ${PW + 26} ${NOTE_Y[0]} H ${NX - 12}` },
-    { d: (m) => `M 144 ${S + labelY[m]} H ${PW + 18} L ${PW + 44} ${NOTE_Y[1]} H ${NX - 12}` },
-    { d: () => `M ${PW - 17} ${NOTE_Y[2]} H ${NX - 12}`, only: 'worksheet' },
-    { d: () => `M ${PW + 6} ${NOTE_Y[3]} H ${NX - 12}` },
+  const leaders: { d: (m: Mode) => string; only?: Mode; whole?: boolean }[] = [
+    { d: (m) => `M 144 ${S + labelY[m]} H ${PW + 18} L ${PW + 44} ${NOTE_Y[0]} H ${NX - 12}` },
+    { d: () => `M ${PW - 17} ${NOTE_Y[1]} H ${NX - 12}`, only: 'worksheet' },
+    { d: () => `M ${BX} ${NOTE_Y[2]} H ${NX - 14}`, whole: true },
+    { d: () => `M ${BX} ${NOTE_Y[3]} H ${NX - 14}`, whole: true },
   ];
 
   // Numbered marks on the page itself: desk position (x, y) and, for the cropped phone view, (xm, ym).
+  // Only the notes about one spot get a mark; the whole-page notes have their number once, on the note.
   const marks: { n: number; x: number; y: (m: Mode) => number; xm: number; ym?: number; only?: Mode }[] = [
-    { n: 1, x: PW + 14, y: () => -14, xm: 270 },
-    { n: 2, x: 132, y: (m) => labelY[m], xm: 132 },
-    { n: 3, x: PW - 29, y: () => wsMid, xm: 18, ym: wsTop + 40, only: 'worksheet' },
+    { n: 1, x: 132, y: (m) => labelY[m], xm: 132 },
+    { n: 2, x: PW - 29, y: () => wsMid, xm: 18, ym: wsTop + 40, only: 'worksheet' },
   ];
 
   const notes = [
-    { title: 'A whole batch, one ZIP.', body: 'Up to 100 papers in one go, so a whole semester is one download.' },
     { title: 'Set up once per course, share it with your class.', body: 'A rule set teaches Margin how your school labels questions, and travels as a link.' },
     { title: 'Space under every sub-part.', body: 'Ruled working space under each question and sub-part, ready to print or write on.' },
-    { title: 'Never uploaded.', body: 'Margin works on your PDFs right in your browser, so they’re never sent to us.' },
+    { title: 'A whole batch, one ZIP.', body: 'Up to 100 papers in one go, so a whole semester is one download.', whole: true },
+    { title: 'Never uploaded.', body: 'Margin works on your PDFs right in your browser, so they’re never sent to us.', whole: true },
   ];
 
   const steps = [
@@ -105,6 +111,69 @@
       a: 'Margin can’t read the text on a scan, so it can’t find the questions itself. You can still mark them by hand in the editor.',
     },
   ];
+
+  // FAQ: grow and shrink the native <details> with the Web Animations API, so every browser
+  // animates. The summary keeps its native semantics and keys (Enter and Space fire click).
+  function accordion(details: HTMLDetailsElement) {
+    const summary = details.querySelector('summary') as HTMLElement;
+    const answer = details.querySelector('.answer') as HTMLElement;
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    let height: Animation | null = null;
+    let fade: Animation | null = null;
+
+    function stop() {
+      height?.cancel();
+      fade?.cancel();
+      height = fade = null;
+    }
+    function settle() {
+      details.style.height = '';
+      details.style.overflow = '';
+      details.classList.remove('closing');
+      height = fade = null;
+    }
+    function run(opening: boolean) {
+      const from = details.offsetHeight;
+      const fadeFrom = fade ? Number(getComputedStyle(answer).opacity) : opening ? 0 : 1;
+      stop();
+      const ease = getComputedStyle(details).getPropertyValue('--ease-out').trim() || 'ease-out';
+      details.style.overflow = 'hidden';
+      if (opening) {
+        details.classList.remove('closing');
+        details.open = true;
+      } else {
+        details.classList.add('closing');
+      }
+      const edge = details.offsetHeight - details.clientHeight; // the bottom rule
+      const to = summary.offsetHeight + (opening ? answer.offsetHeight : 0) + edge;
+      const duration = 240;
+      height = details.animate({ height: [`${from}px`, `${to}px`] }, { duration, easing: ease });
+      fade = answer.animate(
+        opening
+          ? [{ opacity: fadeFrom }, { opacity: fadeFrom, offset: 0.15 }, { opacity: 1, offset: 0.85 }, { opacity: 1 }]
+          : [{ opacity: fadeFrom }, { opacity: 0, offset: 0.7 }, { opacity: 0 }],
+        { duration, easing: 'linear', fill: 'both' },
+      );
+      height.onfinish = () => {
+        if (!opening) details.open = false;
+        fade?.cancel();
+        settle();
+      };
+    }
+    function onClick(e: MouseEvent) {
+      if (still.matches) return;
+      e.preventDefault();
+      const opening = !details.open || details.classList.contains('closing');
+      run(opening);
+    }
+    summary.addEventListener('click', onClick);
+    return {
+      destroy() {
+        summary.removeEventListener('click', onClick);
+        stop();
+      },
+    };
+  }
 </script>
 
 <div class="landing">
@@ -114,7 +183,9 @@
       <a href="#features">Features</a>
       <a href="#how">How it works</a>
       <a href="#faq">FAQ</a>
-      <a class="btn small" href={TOOL}>Open Margin</a>
+      <a class="btn small secondary" href={TOOL} aria-label="Make a worksheet"
+        ><span class="long">Make a worksheet</span><span class="short">Make one</span></a
+      >
     </nav>
   </header>
 
@@ -151,8 +222,14 @@
         </div>
 
         <svg class="leaders" viewBox="0 0 {W} {H}" aria-hidden="true" focusable="false">
+          <path class="brace" d={brace} vector-effect="non-scaling-stroke" />
           {#each leaders as l, i (i)}
-            <path class:only={l.only && l.only !== mode} style:d={`path("${l.d(mode)}")`} vector-effect="non-scaling-stroke" />
+            <path
+              class:only={l.only && l.only !== mode}
+              class:whole={l.whole}
+              style:d={`path("${l.d(mode)}")`}
+              vector-effect="non-scaling-stroke"
+            />
           {/each}
         </svg>
 
@@ -164,12 +241,15 @@
               >Worksheet</button
             >
           </div>
-          <span class="caption" aria-hidden="true">tutorial-3.pdf, page 1 <span class="pin inline">4</span></span>
+          <span class="caption" aria-hidden="true">tutorial-3.pdf, page 1</span>
         </div>
 
         <ol id="features" class="notes" aria-label="Features">
           {#each notes as note, i (note.title)}
-            <li style:--ny={NOTE_Y[i]}>
+            {#if note.whole && !notes[i - 1]?.whole}
+              <li class="group" aria-hidden="true">About the whole worksheet</li>
+            {/if}
+            <li style:--ny={NOTE_Y[i]} class:whole={note.whole}>
               <span class="pin" aria-hidden="true">{i + 1}</span>
               <p><strong>{note.title}</strong> {note.body}</p>
             </li>
@@ -181,12 +261,13 @@
     <div class="body">
       <section id="how" class="how split" aria-labelledby="how-title">
         <h2 id="how-title" use:reveal>How it works</h2>
-        <ol class="ruled">
+        <ol class="ruled-list">
           {#each steps as s, i (s.title)}
-            <li use:reveal={i + 1}>
+            <li class="step" use:reveal={i + 1}>
               <span class="n" aria-hidden="true">{i + 1}</span>
-              <strong>{s.title}{#if s.optional}<span class="opt">optional</span>{/if}</strong>
-              <span class="what">{s.body}</span>
+              <strong>{s.title}</strong>
+              <span class="sbody">{s.body}</span>
+              {#if s.optional}<em class="opt">optional</em>{/if}
             </li>
           {/each}
         </ol>
@@ -209,9 +290,9 @@
         <h2 id="faq-title" use:reveal>Common questions</h2>
         <div class="qs">
           {#each faq as f (f.q)}
-            <details>
+            <details use:accordion>
               <summary>{f.q}<Icon name="chevron-down" size={18} /></summary>
-              <p>{f.a}</p>
+              <div class="answer"><p>{f.a}</p></div>
             </details>
           {/each}
         </div>
@@ -226,21 +307,51 @@
         <span>Margin</span>
         <span class="sep" aria-hidden="true">·</span>
         <a href="https://github.com/nichtg/margin">Open source on GitHub</a>
-        <span class="sep" aria-hidden="true">·</span>
-        <span>We never see your PDFs.</span>
       </footer>
     </div>
   </main>
 </div>
 
 <style>
-  /* Flat Desk Rule: nothing casts a shadow at rest; the top highlight on the primary button stays. */
+  /* Flat Desk Rule: nothing casts a shadow at rest; the top highlight on the primary button stays.
+     The rest face is a solid colour, not app.css's gradient: a gradient can't interpolate, so the
+     hover used to snap. Going in takes --base on --ease-out; coming back is slower and gentler, so
+     flicking the pointer across reads as a soft swell. */
   .landing :global(.btn) {
+    --settle: 320ms cubic-bezier(0.33, 0, 0.2, 1);
+    background: var(--accent);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+    transition:
+      background-color var(--settle),
+      border-color var(--settle),
+      color var(--settle),
+      box-shadow var(--settle),
+      transform var(--settle);
+  }
+  .landing :global(.btn.secondary) {
+    height: 36px;
+    background: var(--raised);
+    border-color: var(--line-strong);
+    color: var(--accent);
+    box-shadow: none;
+  }
+  .landing :global(.btn:active:not(:disabled)) {
+    background: var(--accent-hover);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.3);
+    transform: none;
+    transition-duration: var(--fast);
+  }
+  .landing :global(.btn.secondary:active:not(:disabled)) {
+    background: var(--sunken);
+    box-shadow: var(--inset);
+  }
+  .short {
+    display: none;
   }
   .landing {
     --stitch: 1.5px dashed color-mix(in srgb, var(--control) 55%, transparent);
-    --margin-rule: color-mix(in srgb, var(--warn) 30%, transparent);
+    --margin-rule: color-mix(in srgb, var(--warn) 32%, transparent);
+    --rule: color-mix(in srgb, var(--accent) 14%, transparent);
     max-width: 86rem;
     margin: 0 auto;
     padding: 0 32px 64px;
@@ -302,7 +413,6 @@
   }
   nav .btn {
     margin-left: 8px;
-    color: var(--accent-ink);
     line-height: 1;
   }
   main {
@@ -478,6 +588,19 @@
   .leaders path.only {
     transition: opacity var(--fast);
   }
+  /* The whole-page bracket: one pencil stroke down the margin, like bracketing a page in a notebook. */
+  .leaders .brace {
+    stroke: color-mix(in srgb, var(--control) 85%, transparent);
+    stroke-width: 1.5;
+    stroke-dasharray: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* The whole-page notes branch off the bracket with a short solid tick, not a pointing dash. */
+  .leaders path.whole {
+    stroke: color-mix(in srgb, var(--control) 85%, transparent);
+    stroke-dasharray: none;
+  }
   .under {
     position: absolute;
     left: 0;
@@ -574,6 +697,9 @@
     font: italic 500 18px/1.3 var(--font-display);
     color: var(--ink);
   }
+  .notes .group {
+    display: none;
+  }
 
   /* Body below the hero */
   .body {
@@ -597,39 +723,51 @@
     padding-top: 12px;
   }
 
-  /* How it works: a ruled pad, the step number left of the margin rule */
-  .ruled {
-    list-style: none;
+  /* How it works (from the flat variant): ruled rows, the step number left of the pad's margin rule. */
+  .ruled-list {
+    position: relative;
     margin: 0;
     padding: 0;
-    border-top: 1px solid var(--line-strong);
-    background: linear-gradient(to right, transparent 55px, var(--margin-rule) 55px, var(--margin-rule) 56px, transparent 56px);
+    list-style: none;
+    border-top: 1px solid var(--rule);
   }
-  .ruled li {
+  .ruled-list::before {
+    content: '';
+    position: absolute;
+    left: 47px;
+    top: -24px;
+    bottom: -24px;
+    border-left: 1px solid var(--margin-rule);
+  }
+  .step {
     display: grid;
-    grid-template-columns: 56px 9rem minmax(0, 1fr);
+    grid-template-columns: 48px 8.5rem 1fr auto;
     align-items: baseline;
-    padding: 18px 0 14px;
-    border-bottom: 1px solid var(--line);
-  }
-  .ruled .n {
-    font: italic 500 20px/1 var(--font-display);
-    color: var(--muted);
-    padding-left: 18px;
-  }
-  .ruled strong {
-    padding-left: 20px;
-    font: 500 20px/1.3 var(--font-display);
-    color: var(--ink);
-  }
-  .opt {
-    display: block;
-    font: italic 400 14px/1.4 var(--font-display);
-    color: var(--muted);
-  }
-  .what {
+    column-gap: 0;
+    min-height: 64px;
+    padding: 20px 0 0;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--rule);
     font-size: 15px;
     line-height: 1.5;
+  }
+  .step .n {
+    padding-right: 14px;
+    text-align: right;
+    font: italic 500 20px/1 var(--font-display);
+    color: var(--ink-2);
+  }
+  .step strong {
+    padding-left: 20px;
+    font: 600 18px/1.3 var(--font-display);
+    color: var(--ink);
+  }
+  .sbody {
+    color: var(--muted);
+  }
+  .opt {
+    padding-left: 16px;
+    font: italic 400 14px/1.5 var(--font-display);
     color: var(--ink-2);
   }
 
@@ -683,6 +821,7 @@
     border-top: 1px solid var(--line-strong);
   }
   details {
+    box-sizing: border-box;
     border-bottom: 1px solid var(--line);
   }
   summary {
@@ -704,7 +843,7 @@
     color: var(--muted);
     transition: transform var(--base) var(--ease-out);
   }
-  details[open] summary :global(.icon) {
+  details[open]:not(.closing) summary :global(.icon) {
     transform: rotate(180deg);
   }
   details p {
@@ -747,6 +886,22 @@
   }
 
   @media (hover: hover) {
+    .landing :global(.btn:hover:not(:disabled)) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.1),
+        var(--e2);
+      transform: translateY(-1px);
+      transition-duration: var(--base);
+      transition-timing-function: var(--ease-out);
+    }
+    .landing :global(.btn.secondary:hover:not(:disabled)) {
+      background: var(--paper);
+      border-color: var(--ink-2);
+      color: var(--accent);
+      box-shadow: var(--e2);
+    }
     nav a:not(.btn):hover {
       color: var(--ink);
     }
@@ -844,6 +999,12 @@
       padding: 14px 0;
       border-bottom: 1px solid var(--line);
     }
+    .notes .group {
+      display: block;
+      padding: 28px 0 8px;
+      font: italic 400 15px/1.4 var(--font-display);
+      color: var(--muted);
+    }
     .split,
     .showcase {
       grid-template-columns: 1fr;
@@ -895,26 +1056,30 @@
     h2 {
       font-size: 26px;
     }
-    .ruled li {
-      grid-template-columns: 44px minmax(0, 1fr);
-      row-gap: 4px;
+    .step {
+      grid-template-columns: 40px 1fr auto;
+      grid-template-areas:
+        'n title opt'
+        '. body body';
+      padding: 16px 0 14px;
     }
-    .ruled {
-      background: linear-gradient(to right, transparent 43px, var(--margin-rule) 43px, var(--margin-rule) 44px, transparent 44px);
+    .ruled-list::before {
+      left: 39px;
     }
-    .ruled .n {
-      padding-left: 12px;
+    .step .n {
+      grid-area: n;
+      padding-right: 12px;
     }
-    .ruled strong {
-      padding-left: 16px;
+    .step strong {
+      grid-area: title;
+      padding-left: 14px;
     }
-    .ruled .what {
-      grid-column: 2;
-      padding-left: 16px;
+    .sbody {
+      grid-area: body;
+      padding-left: 14px;
     }
     .opt {
-      display: inline;
-      margin-left: 8px;
+      grid-area: opt;
     }
     .seg {
       flex: 1;
@@ -922,6 +1087,23 @@
     .seg button {
       height: 44px;
       padding: 0 12px;
+    }
+  }
+  @media (max-width: 22rem) {
+    nav .long {
+      display: none;
+    }
+    nav .short {
+      display: inline;
+    }
+  }
+  /* Reduced motion: the hover still fades its colour, but nothing moves. */
+  @media (prefers-reduced-motion: reduce) {
+    .landing :global(.btn),
+    .landing :global(.btn:hover:not(:disabled)) {
+      transform: none !important;
+      transition-property: background-color, border-color, color !important;
+      transition-duration: var(--base) !important;
     }
   }
 </style>
