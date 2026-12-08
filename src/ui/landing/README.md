@@ -12,10 +12,11 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `marginNotes.ts` | The margin notes' copy and where their circles, leaders and brace go, in PDF points. |
 | `highlighter.ts` | Svelte action: sizes the headline's highlighter stroke from cap height to under the baseline of the loaded font. |
 | `EditorSection.svelte` | The editor pitch beside `EditorDemo`. |
-| `HowItWorks.svelte` | The three steps: Drop, Edit (optional), Download. |
-| `Faq.svelte` | Common questions as `<details>` disclosures. |
+| `HowItWorks.svelte` | The three steps (Drop, Edit (optional), Download) as a ruled list, numerals left of a margin rule; follows the hero. |
+| `Faq.svelte` | Common questions as `<details>` disclosures on ruled lines. |
+| `unfold.ts` | Svelte action: animates a `<details>` open and shut with the Web Animations API, reversing mid-way; native toggle under reduced motion. |
 | `FinalCta.svelte` | Closing headline and call to action. |
-| `Footer.svelte` | Name, GitHub link, privacy line. |
+| `Footer.svelte` | Name and GitHub link. |
 | `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code. |
 | `PaperPage.svelte` | First page of the synthetic paper or its Worksheet, blocks sliding between the two. |
 | `EditorDemo.svelte` | Looping picture of the editor: drag a Question's end down, then merge Sub-parts. |
