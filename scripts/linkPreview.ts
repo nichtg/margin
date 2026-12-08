@@ -4,6 +4,7 @@ import type { LandingPaper, PaperBlock } from '../src/ui/landing/paper';
 import { encodePng, type RgbImage } from './png.ts';
 import { Canvas, hex, rectangle, roundedRectangle, type Box, type Contour, type Rgb } from './raster.ts';
 import { readCffFont, UNITS_PER_EM, type Font } from './cffFont.ts';
+import { rootTokens } from './stylesheet.ts';
 
 const repo = join(import.meta.dirname, '..');
 export const LINK_PREVIEW_FILE = join(repo, 'public', 'link-preview.png');
@@ -11,14 +12,16 @@ export const LINK_PREVIEW_FILE = join(repo, 'public', 'link-preview.png');
 const WIDTH = 1200;
 const HEIGHT = 630;
 
-const DESK_CREAM = hex('#f3efe6');
-const PAGE_WHITE = hex('#fffdf9');
-const NOTEBOOK_INK = hex('#23201b');
-const PENCIL_GREY = hex('#615b50');
-const RULED_EDGE = hex('#c4bba8');
-const BOUND_BLACK = hex('#2a2620');
-const BOUND_BLACK_DEEP = hex('#110f0c');
-const COVER_CREAM = hex('#faf7f1');
+const tokens = rootTokens();
+const token = (name: string): Rgb => hex(tokens.get(name)!);
+const DESK_CREAM = token('--bg');
+const PAGE_WHITE = token('--paper');
+const NOTEBOOK_INK = token('--ink');
+const PENCIL_GREY = token('--muted');
+const RULED_EDGE = token('--line-strong');
+const BOUND_BLACK = token('--accent');
+const BOUND_BLACK_DEEP = token('--accent-hover');
+const COVER_CREAM = token('--accent-ink');
 
 const MARGIN_PX = 80;
 const PAGE_WIDTH_PX = 470;
@@ -32,13 +35,13 @@ const WORDMARK_PX = 40;
 const WORDMARK_GAP_PX = 16;
 const CAPTION_PX = 22;
 const CAPTION_BASELINE_PX = 136;
-const ARROW = { gap: 24, shaft: 2, head: 10 };
+const ARROW = { gap: 24, shaft: 2, headHalfWidth: 10, headLength: 14 };
 
 const WORKING_SPACE_INSET_PT = 36;
 const WORKING_SPACE_GAP_PT = 4;
 const RULE_PITCH_PX = 14;
 const RULE_OPACITY = 0.14;
-const ASCENT = 0.8;
+const ASCENT_EM = 0.8;
 
 interface Fonts {
   regular: Font;
@@ -52,6 +55,17 @@ interface Text {
   colour: Rgb;
 }
 
+interface PlacedText {
+  text: string;
+  left: number;
+  baseline: number;
+}
+
+interface Caption {
+  caption: string;
+  left: number;
+}
+
 export function makeLinkPreview(): RgbImage {
   const paper: LandingPaper = JSON.parse(readFileSync(join(repo, 'src', 'ui', 'landing', 'paper.json'), 'utf8'));
   const fonts = loadFonts();
@@ -61,8 +75,8 @@ export function makeLinkPreview(): RgbImage {
   const worksheetLeft = WIDTH - MARGIN_PX - PAGE_WIDTH_PX;
 
   drawWordmark(canvas, fonts);
-  drawCaption(canvas, { font: fonts.italic, size: CAPTION_PX, colour: PENCIL_GREY }, ['Past-year paper', sourceLeft]);
-  drawCaption(canvas, { font: fonts.italic, size: CAPTION_PX, colour: PENCIL_GREY }, ['Worksheet', worksheetLeft]);
+  drawCaption(canvas, { font: fonts.italic, size: CAPTION_PX, colour: PENCIL_GREY }, { caption: 'Past-year paper', left: sourceLeft });
+  drawCaption(canvas, { font: fonts.italic, size: CAPTION_PX, colour: PENCIL_GREY }, { caption: 'Worksheet', left: worksheetLeft });
   drawArrow(canvas, sourceLeft + PAGE_WIDTH_PX, worksheetLeft);
 
   const page = (left: number) => ({ left, top: PAGE_TOP_PX, width: PAGE_WIDTH_PX, height: paper.pageSize[1] * scale });
@@ -83,7 +97,7 @@ function loadFonts(): Fonts {
   return { regular: font('FoxitSerif'), bold: font('FoxitSerifBold'), italic: font('FoxitSerifItalic') };
 }
 
-function drawText(canvas: Canvas, { font, size, colour }: Text, [text, left, baseline]: [string, number, number]): void {
+function drawText(canvas: Canvas, { font, size, colour }: Text, { text, left, baseline }: PlacedText): void {
   const contours: Contour[] = [];
   let x = left;
   for (const char of text) {
@@ -97,13 +111,18 @@ function drawText(canvas: Canvas, { font, size, colour }: Text, [text, left, bas
 
 function drawWordmark(canvas: Canvas, fonts: Fonts): void {
   canvas.fill([roundedRectangle(MARK, MARK_CORNERS_PX)], BOUND_BLACK);
-  canvas.fill([rectangle(MARK.left, MARK.top + MARK_CORNERS_PX[0], MARK_SPINE_PX, MARK.height - 2 * MARK_CORNERS_PX[0])], BOUND_BLACK_DEEP);
+  const spine = { left: MARK.left, top: MARK.top + MARK_CORNERS_PX[0], width: MARK_SPINE_PX, height: MARK.height - 2 * MARK_CORNERS_PX[0] };
+  canvas.fill([rectangle(spine)], BOUND_BLACK_DEEP);
   const letter = { font: fonts.bold, size: MARK_LETTER_PX, colour: COVER_CREAM };
   const letterLeft = MARK.left + MARK_SPINE_PX / 2 + (MARK.width - fonts.bold.widthOf('M', MARK_LETTER_PX)) / 2;
   const middle = MARK.top + MARK.height / 2;
-  drawText(canvas, letter, ['M', letterLeft, middle + (MARK_LETTER_PX * capHeight(fonts.bold)) / 2]);
+  drawText(canvas, letter, { text: 'M', left: letterLeft, baseline: middle + (MARK_LETTER_PX * capHeight(fonts.bold)) / 2 });
   const wordmark = { font: fonts.bold, size: WORDMARK_PX, colour: NOTEBOOK_INK };
-  drawText(canvas, wordmark, ['Margin', MARK.left + MARK.width + WORDMARK_GAP_PX, middle + (WORDMARK_PX * capHeight(fonts.bold)) / 2]);
+  drawText(canvas, wordmark, {
+    text: 'Margin',
+    left: MARK.left + MARK.width + WORDMARK_GAP_PX,
+    baseline: middle + (WORDMARK_PX * capHeight(fonts.bold)) / 2,
+  });
 }
 
 function capHeight(font: Font): number {
@@ -111,21 +130,21 @@ function capHeight(font: Font): number {
   return Math.max(...ys) / UNITS_PER_EM;
 }
 
-function drawCaption(canvas: Canvas, text: Text, [caption, left]: [string, number]): void {
-  drawText(canvas, text, [caption, left, CAPTION_BASELINE_PX]);
+function drawCaption(canvas: Canvas, text: Text, { caption, left }: Caption): void {
+  drawText(canvas, text, { text: caption, left, baseline: CAPTION_BASELINE_PX });
 }
 
 function drawArrow(canvas: Canvas, sourceRight: number, worksheetLeft: number): void {
   const from = sourceRight + ARROW.gap;
   const to = worksheetLeft - ARROW.gap;
   const y = PAGE_TOP_PX + (HEIGHT - PAGE_TOP_PX) / 2;
-  canvas.fill([rectangle(from, y - ARROW.shaft / 2, to - from - ARROW.head, ARROW.shaft)], PENCIL_GREY);
+  canvas.fill([rectangle({ left: from, top: y - ARROW.shaft / 2, width: to - from - ARROW.headHalfWidth, height: ARROW.shaft })], PENCIL_GREY);
   canvas.fill(
     [
       [
-        [to - ARROW.head * 1.4, y - ARROW.head],
+        [to - ARROW.headLength, y - ARROW.headHalfWidth],
         [to, y],
-        [to - ARROW.head * 1.4, y + ARROW.head],
+        [to - ARROW.headLength, y + ARROW.headHalfWidth],
       ],
     ],
     PENCIL_GREY,
@@ -148,7 +167,7 @@ interface PlacedBlock {
 function drawBlock(canvas: Canvas, fonts: Fonts, { block, left, top, scale }: PlacedBlock): void {
   for (const line of block.lines) {
     const text = { font: line.bold ? fonts.bold : fonts.regular, size: line.size * scale, colour: NOTEBOOK_INK };
-    drawText(canvas, text, [line.text, left + line.x * scale, top + (line.top + line.size * ASCENT) * scale]);
+    drawText(canvas, text, { text: line.text, left: left + line.x * scale, baseline: top + (line.top + line.size * ASCENT_EM) * scale });
   }
 }
 
@@ -159,7 +178,7 @@ function drawWorkingSpace(canvas: Canvas, { block, left, top, scale }: PlacedBlo
   const spaceLeft = left + WORKING_SPACE_INSET_PT * scale;
   const spaceWidth = PAGE_WIDTH_PX - 2 * WORKING_SPACE_INSET_PT * scale;
   const rules: Contour[] = [];
-  for (let y = Math.round(spaceTop) + RULE_PITCH_PX; y < spaceBottom; y += RULE_PITCH_PX) rules.push(rectangle(spaceLeft, y, spaceWidth, 1));
+  for (let y = Math.round(spaceTop) + RULE_PITCH_PX; y < spaceBottom; y += RULE_PITCH_PX) rules.push(rectangle({ left: spaceLeft, top: y, width: spaceWidth, height: 1 }));
   canvas.fill(rules, BOUND_BLACK, RULE_OPACITY);
 }
 
