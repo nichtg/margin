@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from '../Icon.svelte';
-  import { paper, type PaperBlock, type PaperLine } from './paper';
+  import { blockHeight, paper, type PaperBlock, type PaperLine } from './paper';
 
   const [partA, partB, next] = paper.blocks.filter((b) => /^Question [12]\b/.test(b.label ?? ''));
   const CROPPED_MARGIN = 40;
@@ -13,7 +13,7 @@
   const leftOutTop = leftOut[0].top;
   const leftOutBottom = Math.max(...leftOut.map(bottomOf));
   const handleAt = (Math.max(...kept.map(bottomOf)) + leftOutTop) / 2;
-  const cut = partB.source.bottom - partB.source.top - handleAt;
+  const cut = blockHeight(partB) - handleAt;
   const bracketX = Math.min(...leftOut.map((l) => l.x)) - CROPPED_MARGIN - BRACKET_GAP_PT;
 
   let visible = $state(false);
@@ -26,7 +26,7 @@
 </script>
 
 {#snippet block(b: PaperBlock, leftOutFrom = Infinity)}
-  <div class="block" style:--tall={b.source.bottom - b.source.top}>
+  <div class="block" style:--tall={blockHeight(b)}>
     {#each b.lines as line, j (j)}
       <span
         class="line"
@@ -68,11 +68,10 @@
     --runs: 2;
     --frame-pad: 4px;
     --ws-height: 26px;
-    --min-pt: 1px;
     display: grid;
     place-items: center;
     padding: var(--space-4) var(--space-3);
-    border: 1.5px dashed color-mix(in srgb, var(--control) 55%, transparent);
+    border: var(--stitch);
     border-radius: var(--radius);
   }
   .page {
@@ -126,7 +125,7 @@
     width: 6px;
     height: calc(var(--tall) * var(--pt));
     box-sizing: border-box;
-    border: 1.5px solid color-mix(in srgb, var(--warn) 55%, transparent);
+    border: var(--bracket);
     border-right: 0;
     opacity: 0;
   }

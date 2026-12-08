@@ -24,8 +24,6 @@
 
 <style>
   .how {
-    --rule: color-mix(in srgb, var(--accent) 14%, transparent);
-    --margin-rule: color-mix(in srgb, var(--warn) 32%, transparent);
     --numeral-column: 48px;
     display: grid;
     grid-template-columns: 15rem 1fr;
@@ -42,7 +40,7 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    border-top: 1px solid var(--rule);
+    border-top: 1px solid var(--ruled-line);
   }
   ol::before {
     content: '';
@@ -60,7 +58,7 @@
     min-height: 64px;
     padding-top: 20px;
     box-sizing: border-box;
-    border-bottom: 1px solid var(--rule);
+    border-bottom: 1px solid var(--ruled-line);
     font-size: 15px;
     line-height: 1.5;
   }

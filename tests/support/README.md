@@ -7,7 +7,7 @@ Shared test helpers.
 | `visibleText.ts` | `readVisibleText`: text actually visible on each Worksheet page (clip-aware). |
 | `pdfImages.ts` | `countImagesPerPage`. |
 | `ruleSets.ts` | `questionNRuleSet`, `defaultOptions`. |
-| `css.ts` | Stylesheet scanning, CSS rules with their at-rules, root tokens, contrast. |
+| `css.ts` | Stylesheet scanning, CSS rules with their at-rules and root tokens (from `scripts/stylesheet.ts`), `contrast`, `mix`. |
 | `ruleTester.ts` | ESLint `RuleTester` wired to Vitest; `svelte(code)` for Svelte cases. |
 | `bannedPhrases.ts` | `BANNED_PHRASES` (no speed claims, no "no upload") and `says`. |
 | `readmes.ts` | `readmeProblems`: the folder README check. |

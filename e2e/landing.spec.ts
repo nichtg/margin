@@ -20,20 +20,37 @@ for (const [name, width, height] of widths) {
   });
 }
 
-test('at 1440 the hero page is readable and the headline sits on two lines', async ({ page }) => {
-  const READABLE_PX = 11;
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
-  await page.evaluate(() => document.fonts.ready);
+const READABLE_PX = 11;
+const smallestText = (page: Page, selector: string) =>
+  page.locator(selector).evaluateAll((lines) => Math.min(...lines.map((line) => parseFloat(getComputedStyle(line).fontSize))));
 
-  const smallest = await page
-    .locator('.hero .page .line')
-    .evaluateAll((lines) => Math.min(...lines.map((line) => parseFloat(getComputedStyle(line).fontSize))));
-  expect(smallest).toBeGreaterThanOrEqual(READABLE_PX);
-  const headline = page.getByRole('heading', { level: 1 });
-  const lines = await headline.evaluate((h1) => Math.round(h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight)));
-  expect(lines).toBe(2);
-});
+const readablePaper = [
+  [1440, ['.hero .page .line', '.tablet .line', '.a4 .line']],
+  [1024, ['.hero .page .line', '.tablet .line', '.a4 .line']],
+  [390, ['.hero .page .line', '.tablet .line']],
+] as const;
+
+for (const [width, selectors] of readablePaper) {
+  test(`at ${width} the paper in the hero and the worksheet-in-use strip reads at 11px or more`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+
+    for (const selector of selectors) expect(await smallestText(page, selector), selector).toBeGreaterThanOrEqual(READABLE_PX);
+  });
+}
+
+for (const width of [1024, 1366, 1400, 1440, 1920]) {
+  test(`at ${width} the headline sits on two lines`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+
+    const headline = page.getByRole('heading', { level: 1 });
+    const lines = await headline.evaluate((h1) => Math.round(h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight)));
+    expect(lines).toBe(2);
+  });
+}
 
 test('every call to action opens the tool', async ({ page, baseURL }) => {
   await page.goto('/');
@@ -100,6 +117,23 @@ test('a primary button fades its colour on hover and stays still', async ({ page
   expect(midway).toBeLessThan(restingRed);
   expect(midway).toBeGreaterThan(await redChannel());
   expect(await button.boundingBox()).toEqual(resting);
+});
+
+test.describe('with reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('a primary button changes only its colours on hover', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    const button = page.getByRole('main').getByRole('link', { name: 'Make a worksheet' }).first();
+    await finishTransitions(page);
+
+    await button.hover();
+    await finishTransitions(page);
+
+    const shadow = await button.evaluate((el) => getComputedStyle(el).boxShadow);
+    expect(shadow.split(/,(?![^(]*\))/).filter((layer) => !layer.includes('inset'))).toEqual([]);
+  });
 });
 
 test('nothing on the landing page casts a shadow at rest', async ({ page }) => {
@@ -184,6 +218,17 @@ test.describe('the nav', () => {
     await page.mouse.wheel(0, -2000);
     await expect(heroCta).toBeInViewport();
     await finishTransitions(page);
+    await expect(navCta).toHaveCSS('background-color', TRANSPARENT);
+  });
+
+  test('outlines its call to action again beside the closing one', async ({ page }) => {
+    const navCta = page.getByRole('navigation').getByRole('link', { name: 'Make a worksheet' });
+    const finalCta = page.getByRole('main').getByRole('link', { name: 'Make a worksheet' }).last();
+
+    await finalCta.scrollIntoViewIfNeeded();
+    await expect(finalCta).toBeInViewport();
+    await finishTransitions(page);
+
     await expect(navCta).toHaveCSS('background-color', TRANSPARENT);
   });
 

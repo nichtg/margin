@@ -1,19 +1,9 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { join } from 'node:path';
+import { hex } from '../../scripts/raster';
+import { relativePath, root, type Stylesheet, globalStylesheet } from '../../scripts/stylesheet';
 
-export const root = join(__dirname, '..', '..');
-
-export interface Stylesheet {
-  path: string;
-  css: string;
-}
-
-export interface CssRule {
-  path: string;
-  atRules: string[];
-  selector: string;
-  body: string;
-}
+export { cssRules, globalStylesheet, root, rootTokens, type CssRule, type Stylesheet } from '../../scripts/stylesheet';
 
 function filesUnder(dir: string, pattern: RegExp): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -21,15 +11,6 @@ function filesUnder(dir: string, pattern: RegExp): string[] {
     if (statSync(path).isDirectory()) return filesUnder(path, pattern);
     return pattern.test(name) ? [path] : [];
   });
-}
-
-function relativePath(path: string): string {
-  return relative(root, path).split(sep).join('/');
-}
-
-export function globalStylesheet(): Stylesheet {
-  const path = join(root, 'src', 'ui', 'app.css');
-  return { path: relativePath(path), css: readFileSync(path, 'utf8') };
 }
 
 export function componentStylesheets(): Stylesheet[] {
@@ -44,45 +25,13 @@ export function allStylesheets(): Stylesheet[] {
   return [globalStylesheet(), ...componentStylesheets()];
 }
 
-export function cssRules({ path, css }: Stylesheet): CssRule[] {
-  const rules: CssRule[] = [];
-  const stack: string[] = [];
-  let text = '';
-  for (const ch of css) {
-    if (ch === '{') {
-      stack.push(text.trim());
-      text = '';
-    } else if (ch === '}') {
-      const prelude = stack.pop() ?? '';
-      if (!prelude.startsWith('@') && !/^(from|to|\d+%)/.test(prelude)) {
-        rules.push({ path, atRules: stack.filter((s) => s.startsWith('@')), selector: prelude, body: text.trim() });
-      }
-      text = '';
-    } else if (ch === ';' && stack.length === 0) {
-      text = '';
-    } else {
-      text += ch;
-    }
-  }
-  return rules;
-}
-
-export function rootTokens(): Map<string, string> {
-  const tokens = new Map<string, string>();
-  for (const rule of cssRules(globalStylesheet())) {
-    if (rule.selector !== ':root' || rule.atRules.length) continue;
-    for (const [, name, value] of rule.body.matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)) tokens.set(name, value.trim());
-  }
-  return tokens;
-}
-
 function channel(c: number): number {
   const s = c / 255;
   return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
 }
 
-function luminance(hex: string): number {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+function luminance(colour: string): number {
+  const [r, g, b] = hex(colour);
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 }
 
@@ -92,7 +41,6 @@ export function contrast(a: string, b: string): number {
 }
 
 export function mix(a: string, b: string, weightOfA: number): string {
-  const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const [ca, cb] = [channels(a), channels(b)];
+  const [ca, cb] = [hex(a), hex(b)];
   return `#${ca.map((c, i) => Math.round(c * weightOfA + cb[i] * (1 - weightOfA)).toString(16).padStart(2, '0')).join('')}`;
 }

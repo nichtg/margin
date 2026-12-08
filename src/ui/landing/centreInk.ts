@@ -1,22 +1,18 @@
+import { measureInk, onceFontsReady } from './fontInk';
+
 interface Point {
   x: number;
   y: number;
 }
 
-const MEASURING_SIZE_PX = 100;
-
 function inkCentre(glyph: HTMLElement): Point | undefined {
-  const pen = document.createElement('canvas').getContext('2d');
-  if (!pen) return;
-  const style = getComputedStyle(glyph);
-  const text = glyph.textContent ?? '';
-  pen.font = `${style.fontStyle} ${style.fontWeight} ${MEASURING_SIZE_PX}px ${style.fontFamily}`;
-  const ink = pen.measureText(text);
-  const scale = parseFloat(style.fontSize) / MEASURING_SIZE_PX;
+  const ink = measureInk(glyph, glyph.textContent ?? '');
+  if (!ink) return;
+  const fontSize = parseFloat(getComputedStyle(glyph).fontSize);
   const origin = penPosition(glyph);
   return {
-    x: origin.x + ((ink.actualBoundingBoxRight - ink.actualBoundingBoxLeft) / 2) * scale,
-    y: origin.y + ((ink.actualBoundingBoxDescent - ink.actualBoundingBoxAscent) / 2) * scale,
+    x: origin.x + ((ink.right - ink.left) / 2) * fontSize,
+    y: origin.y + ((ink.descent - ink.ascent) / 2) * fontSize,
   };
 }
 
@@ -35,15 +31,12 @@ function centreOf(box: DOMRect): Point {
 
 export function centreInk(glyph: HTMLElement) {
   const tile = glyph.parentElement;
-  if (!tile || !document.fonts) return;
-  let live = true;
-  document.fonts.ready.then(() => {
-    if (!live) return;
+  if (!tile) return;
+  return onceFontsReady(() => {
     glyph.style.translate = '';
     const ink = inkCentre(glyph);
     if (!ink) return;
     const target = centreOf(tile.getBoundingClientRect());
     glyph.style.translate = `${target.x - ink.x}px ${target.y - ink.y}px`;
   });
-  return { destroy: () => (live = false) };
 }

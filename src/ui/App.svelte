@@ -12,7 +12,7 @@
   import { download, takeFiles } from './files';
   import { browserLibrary, browserStore } from './ruleSets/browserLibrary';
   import { previewPapers } from './ruleSets/previewPapers';
-  import { samplePaperFile } from './ruleSets/samplePaper';
+  import { samplePaperSource } from './ruleSets/samplePaper';
   import RuleSetMode from './ruleSets/RuleSetMode.svelte';
   import ImportDialog from './workspace/ImportDialog.svelte';
   import RuleSetChip from './workspace/RuleSetChip.svelte';
@@ -58,7 +58,7 @@
 
   onMount(async () => {
     const replace = (url: string) => history.replaceState(history.state, '', url);
-    if (receiveSampleRequest({ href: location.href, replace })) void workspace.add([samplePaperFile]);
+    if (receiveSampleRequest({ href: location.href, replace })) void workspace.add([samplePaperSource]);
     menu.receive(await receiveShareLink({ href: location.href, replace }));
   });
 

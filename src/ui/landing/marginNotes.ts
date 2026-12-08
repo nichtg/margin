@@ -1,4 +1,4 @@
-import { paper, type PaperBlock, type PaperMode, shownHeight, worksheetTop } from './paper';
+import { blockHeight, paper, type PaperBlock, type PaperMode, shownHeight, worksheetTop } from './paper';
 
 export interface MarginNote {
   title: string;
@@ -53,7 +53,7 @@ const labelMiddle: Record<PaperMode, number> = {
   worksheet: worksheetTop(firstQuestion) + questionLabel.top + questionLabel.size / 2,
 };
 
-const workingSpaceTop = worksheetTop(firstQuestion) + firstQuestion.source.bottom - firstQuestion.source.top + WORKING_SPACE_INSET;
+const workingSpaceTop = worksheetTop(firstQuestion) + blockHeight(firstQuestion) + WORKING_SPACE_INSET;
 
 export const workingSpace = {
   top: workingSpaceTop,

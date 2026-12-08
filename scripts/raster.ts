@@ -17,7 +17,7 @@ export function hex(colour: string): Rgb {
   return [(n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
 }
 
-export function rectangle(left: number, top: number, width: number, height: number): Contour {
+export function rectangle({ left, top, width, height }: Box): Contour {
   return [
     [left, top],
     [left + width, top],

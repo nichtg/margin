@@ -27,7 +27,7 @@ colors:
 typography:
   display:
     fontFamily: "'Iowan Old Style', 'Charter', 'Cambria', Georgia, serif"
-    fontSize: "clamp(40px, 5vw, 60px)"
+    fontSize: "clamp(40px, 3.2vw, 48px)"
     fontWeight: 500
     lineHeight: 1.08
     letterSpacing: "-0.01em"
@@ -217,7 +217,7 @@ A warm, paper-and-ink palette: everything is cream, brown-grey ink, or the one y
 **Character:** A bookish serif for the page and its headings, set beside a plain system sans for everything you click. The serif says "paper"; the sans says "tool".
 
 ### Hierarchy
-- **Display** (500, clamp(40px, 3.2vw, 60px), 1.08): the landing page headline only, about 46px at 1440 so it sits on two lines.
+- **Display** (500, clamp(40px, 3.2vw, 48px), 1.08): the landing page headline only, about 46px at 1440 so it sits on two lines; it stops at 48px because the copy column beside the hero page stops growing at 1440.
 - **Headline** (500, 22–26px, 1.2–1.3): dialog titles, landing section heads.
 - **Title** (600, 17–20px, 1.2–1.3): card and panel headings, the "Margin" wordmark, Question headings in the Editor.
 - **Body** (400, 15px, 1.5): interface text. Dialog bodies use 1.55.
@@ -244,7 +244,7 @@ An 8px rhythm (`spacing.half` 4px for tight pairs, then 8, 16, 24, 32, 40, 48, 6
 
 The landing page is a centred column, at most 72rem wide, with 32px side padding; the hero alone may run to 86rem.
 
-**Annotated hero (landing).** The hero puts the features in the margin of a real Worksheet page instead of in feature cards. The page is about 600px wide at 1440 so its text renders at 11px or more, on a stack of straight offset outlines. From about 82rem, four numbered margin notes (italic serif title, smaller italic body) sit in a column to the page's right: spot notes get a numbered circle on the page and a dashed leader to the note; whole-page notes hang on short solid ticks off one brace down the page's right edge, with no page marker. Between about 52 and 82rem the copy sits above the annotated page; below 52rem the page is cropped to Question 1 with edge fades, and the notes become a ruled numbered list. Circles, leaders and the brace are decorative (hidden from assistive technology); the note text is real text and the "Features" target.
+**Annotated hero (landing).** The hero puts the features in the margin of a real Worksheet page instead of in feature cards. The page is about 600px wide from about 1024 up, so its text renders at 11px or more, on a stack of straight offset outlines. From about 52rem, four numbered margin notes (italic serif title, smaller italic body) sit in a column to the page's right: spot notes get a numbered circle on the page and a dashed leader to the note; whole-page notes hang on short solid ticks off one brace down the page's right edge, with no page marker. From 90rem (1440px) the copy sits beside the page; below that it sits above it, so the headline keeps its two lines where a beside-the-page column would be too narrow. Below 52rem the page is cropped to Question 1 with edge fades, never shrunk past 1px a point (paper text stays 11px), and the notes become a ruled numbered list. Circles, leaders and the brace are decorative (hidden from assistive technology); the note text is real text and the "Features" target.
 
 ## Elevation & Depth
 
@@ -280,7 +280,7 @@ Pressable objects: a shadow on hover, a press into the paper. Buttons never lift
 - **Primary:** rests on solid Bound Black (a colour, never a gradient: a gradient can't fade, so hover would snap) with the faint top highlight as an inset shadow and no drop shadow; Cover Cream text; 44px tall, 20px side padding, 15px. One per view, for the main action ("Download worksheets").
 - **Secondary:** Raised Sheet face, 1px Ruled Edge border, Notebook Ink text; 36px tall, 14px side padding, 14px.
 - **Danger:** Secondary shape with Danger Rust text and a rust-tinted border; hover fills with Danger Wash.
-- **Hover (pointer devices only):** `e2` and no lift; buttons stay still. Primary fades to Bound Black Deep over `--base` (240ms) on `--ease-out`, and back over `--settle` (320ms) on the gentler `--ease-settle`, so a flicked pointer never strobes. Secondary goes to Page White with a Soft Ink border. With reduced motion the primary still fades its background, border and text colour; nothing else moves.
+- **Hover (pointer devices only):** `e2` and no lift; buttons stay still. Primary fades to Bound Black Deep over `--base` (240ms) on `--ease-out`, and back over `--settle` (320ms) on the gentler `--ease-settle`, so a flicked pointer never strobes. Secondary goes to Page White with a Soft Ink border. With reduced motion the primary still fades its background, border and text colour; nothing else moves or changes, so it takes no `e2`.
 - **Press:** Pressed Paper (Bound Black Deep for primary) with the inset shadow, moving down 2px.
 - **Disabled:** Pressed Paper, Pencil Grey text, no shadow, not-allowed cursor.
 - **Focus:** 2px Bound Black outline, offset 2px.
@@ -329,7 +329,7 @@ Pressable objects: a shadow on hover, a press into the paper. Buttons never lift
 
 ### Navigation (top bar)
 - The "M" mark and the serif "Margin" wordmark on the left, the Rule Set chip, actions on the right (secondary "Add PDFs", primary "Download worksheets"). Landing nav is sticky, 72px, Desk Cream at 88% with a 10px blur and a Faint Rule underline.
-- *Landing nav:* links to Features, How it works and FAQ, then a "Make a worksheet" button (shortened visually to "Make one" below 360px; the accessible name stays). While the hero's own "Make a worksheet" is on screen, the nav button is an ink outline (transparent face, 1px Bound Black border at 75% on Desk Cream plus a 0.5px inset ring, Bound Black text; hover adds a 6% Bound Black wash), so only one solid black button is in view. Once the hero's button scrolls under the nav (an observer with a 72px top margin), it fades to the solid primary over `--base`. Without JavaScript it stays the outline. A "Skip to content" link is the first tab stop; section targets keep an 88px `scroll-margin-top` so headings land below the nav.
+- *Landing nav:* links to Features, How it works and FAQ, then a "Make a worksheet" button (shortened visually to "Make one" below 360px; the accessible name stays). While the hero's own "Make a worksheet" is on screen, the nav button is an ink outline (transparent face, 1px Bound Black border at 75% on Desk Cream plus a 0.5px inset ring, Bound Black text; hover adds a 6% Bound Black wash), so only one solid black button is in view. Once the hero's button scrolls under the nav (an observer whose top margin is the nav's height), it fades to the solid primary over `--base`, and back to the outline while the closing call to action is in view. Without JavaScript it stays the outline. A "Skip to content" link is the first tab stop; section targets keep a `scroll-margin-top` 16px past the nav's height (72px, 64px on phones) so headings land below the nav.
 - *Direction (tool):* grain on Cover Cream, no shadow, and a stitched hem 5px above the bottom border.
 
 ## Do's and Don'ts

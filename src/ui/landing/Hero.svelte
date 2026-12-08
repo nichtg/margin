@@ -4,6 +4,7 @@
   import AnnotatedPage from './AnnotatedPage.svelte';
   import { highlighter } from './highlighter';
   import { HERO_CTA_ID, SAMPLE_PAPER, TOOL } from './links';
+  import { prefersReducedMotion } from './motion';
   import type { PaperMode } from './paper';
 
   const FIRST_FLIP_MS = 2800;
@@ -37,7 +38,7 @@
   }
 
   onMount(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (prefersReducedMotion()) {
       mode = 'worksheet';
       return;
     }
@@ -85,8 +86,10 @@
     max-width: 28rem;
   }
   .rise {
+    --rise-first: 80ms;
+    --rise-stagger: 100ms;
     animation: rise var(--slow) var(--ease-out) both;
-    animation-delay: calc(var(--i) * 100ms + 80ms);
+    animation-delay: calc(var(--i) * var(--rise-stagger) + var(--rise-first));
   }
   @keyframes rise {
     from {
@@ -95,12 +98,14 @@
     }
   }
   h1 {
-    font: 500 clamp(40px, 3.2vw, 60px) / 1.08 var(--font-display);
+    font: 500 clamp(40px, 3.2vw, 48px) / 1.08 var(--font-display);
     letter-spacing: -0.01em;
     margin: 0 0 24px;
     isolation: isolate;
   }
   .hl {
+    --wipe-duration: 800ms;
+    --wipe-after-rise: 900ms;
     --band-top: 0.2em;
     --band-height: 0.86em;
     position: relative;
@@ -128,7 +133,7 @@
       0 0 / 100% 100% no-repeat;
     rotate: -0.4deg;
     clip-path: inset(0 100% 0 0);
-    animation: wipe 800ms var(--ease-out) 900ms forwards;
+    animation: wipe var(--wipe-duration) var(--ease-out) var(--wipe-after-rise) forwards;
   }
   @keyframes wipe {
     to {
@@ -185,14 +190,14 @@
     color: var(--muted);
   }
 
-  @media (max-width: 82rem) {
+  @media (width < 90rem) {
     .hero {
       grid-template-columns: 1fr;
       gap: 40px;
       justify-items: center;
     }
     .stage {
-      --page-width: min(600px, 62cqw - 40px);
+      --page-width: min(600px, 100cqw - 320px);
       --notes-width: min(320px, 100cqw - var(--page-width) - 88px);
     }
     .copy {

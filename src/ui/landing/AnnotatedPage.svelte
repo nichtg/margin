@@ -87,6 +87,8 @@
 
 <style>
   .spread {
+    --follow-first-block: 70ms;
+    --after-blocks-settle: 520ms;
     --pt: calc(var(--page-width) / var(--page-pt));
     position: relative;
     width: calc(var(--notes-left) * var(--pt) + var(--notes-width));
@@ -141,8 +143,8 @@
     top: calc(var(--y) * var(--u));
     translate: -50% -50%;
     transition:
-      top var(--slow) var(--ease-out) 70ms,
-      opacity var(--base) 520ms;
+      top var(--slow) var(--ease-out) var(--follow-first-block),
+      opacity var(--base) var(--after-blocks-settle);
   }
   .bracket {
     position: absolute;
@@ -152,14 +154,14 @@
     top: calc(var(--top) * var(--u));
     height: calc((var(--bottom) - var(--top)) * var(--u));
     box-sizing: border-box;
-    border: 1.5px solid color-mix(in srgb, var(--warn) 55%, transparent);
+    border: var(--bracket);
     border-left: 0;
     opacity: 0;
     transition: opacity var(--fast);
   }
   .worksheet .bracket {
     opacity: 1;
-    transition: opacity var(--base) 520ms;
+    transition: opacity var(--base) var(--after-blocks-settle);
   }
   .hidden {
     opacity: 0;
@@ -185,8 +187,8 @@
     stroke-width: 1;
     stroke-dasharray: 3 3;
     transition:
-      d var(--slow) var(--ease-out) 70ms,
-      opacity var(--base) 520ms;
+      d var(--slow) var(--ease-out) var(--follow-first-block),
+      opacity var(--base) var(--after-blocks-settle);
   }
   .leaders .brace,
   .leaders .tick {
@@ -241,6 +243,8 @@
 
   @media (max-width: 52rem) {
     .spread {
+      --crop-width-pt: 360;
+      --crop-height-pt: 310;
       width: auto;
       height: auto;
       display: flex;
@@ -250,7 +254,7 @@
       position: relative;
       top: 0;
       width: 100%;
-      aspect-ratio: 360 / 310;
+      aspect-ratio: var(--crop-width-pt) / var(--crop-height-pt);
       padding-top: 24px;
       box-sizing: border-box;
       overflow: hidden;
@@ -258,7 +262,7 @@
       mask-composite: intersect;
     }
     .pagebox {
-      width: calc(100% * var(--page-pt) / 360);
+      width: max(100% * var(--page-pt) / var(--crop-width-pt), var(--page-pt) * var(--min-pt));
     }
     .pagebox .pin {
       left: calc(var(--phone-x) * var(--u));

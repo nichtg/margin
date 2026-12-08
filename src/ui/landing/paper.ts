@@ -27,12 +27,16 @@ export type PaperMode = 'source' | 'worksheet';
 
 const PAGE_FOOT_PT = 36;
 
+export function blockHeight(block: PaperBlock): number {
+  return block.source.bottom - block.source.top;
+}
+
 export function worksheetTop(block: PaperBlock): number {
   return (block.worksheet.page - 1) * paper.pageSize[1] + block.worksheet.top;
 }
 
 function worksheetBottom(block: PaperBlock): number {
-  return worksheetTop(block) + block.source.bottom - block.source.top + block.workingSpace;
+  return worksheetTop(block) + blockHeight(block) + block.workingSpace;
 }
 
 export const shownHeight = Math.min(

@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from './motion';
+
 const OPEN_MS = 240;
 const CLOSE_MS = 220;
 const FADE_IN_DELAY_MS = 40;
@@ -7,12 +9,11 @@ const CLOSING = 'closing';
 export function unfold(details: HTMLDetailsElement) {
   const summary = details.querySelector('summary')!;
   const answer = summary.nextElementSibling as HTMLElement;
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let animations: Animation[] = [];
   let shownOpen = details.open;
 
   function onClick(event: MouseEvent) {
-    if (reducedMotion.matches) return;
+    if (prefersReducedMotion()) return;
     event.preventDefault();
     animateTo(!shownOpen);
   }
