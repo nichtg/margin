@@ -4,7 +4,16 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 
 | File | Purpose |
 | --- | --- |
-| `Landing.svelte` | The page: hero, before/after toggle, sections, calls to action to `/app`. |
+| `Landing.svelte` | The page: composes the sections in order and owns the shared `h2` style. |
+| `Nav.svelte` | Sticky nav: brand mark, section links, call to action. |
+| `Hero.svelte` | Headline, lede, call to action and the before/after paper with its toggle; owns the before/after mode. |
+| `Features.svelte` | The four feature cards. |
+| `EditorSection.svelte` | The editor pitch beside `EditorDemo`. |
+| `HowItWorks.svelte` | The three steps: Drop, Edit (optional), Download. |
+| `Faq.svelte` | Common questions as `<details>` disclosures. |
+| `FinalCta.svelte` | Closing headline and call to action. |
+| `Footer.svelte` | Name, GitHub link, privacy line. |
+| `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code. |
 | `PaperPage.svelte` | First page of the synthetic paper or its Worksheet, blocks sliding between the two. |
 | `EditorDemo.svelte` | Looping picture of the editor: drag a Question's end down, then merge Sub-parts. |
 | `paper.ts` | Types for `paper.json`. |
@@ -20,6 +29,8 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 ## Why and gotchas
 
 - The landing page never takes files; every call to action opens the tool.
+- One component per section so each can change on its own. A section's state (such as the hero's before/after mode) lives in that section.
+- The shared `h2` rule is `:global(.landing h2)`, not `.landing :global(h2)`: Svelte 5 scopes later selector parts with `:where()`, so the latter would tie with sections' own `.x h2` overrides and win by source order.
 - `.reveal` hidden state is added by the action, so no-JS and SSR show everything.
 - Positions in PDF points; `PaperPage` scales by a `--pt` custom property (`100cqw / page width`; page is a size container).
 - Reduced motion: no loops, the edited state or Worksheet shown still.
