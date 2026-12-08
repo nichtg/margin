@@ -159,6 +159,31 @@ describe('the landing page follows the Flat Desk Rule', () => {
   });
 });
 
+describe('the headline highlighter', () => {
+  const hero = componentStylesheets().find((s) => s.path === 'src/ui/landing/Hero.svelte')!;
+  const stroke = cssRules(hero).find((r) => r.selector === '.hl::before')!;
+  const washes = [...stroke.body.matchAll(/var\(--highlight\) (\d+)%/g)].map((m) => Number(m[1]) / 100);
+
+  function blend(over: string, under: string, opacity: number): string {
+    const channels = [1, 3, 5].map((i) => {
+      const [top, bottom] = [over, under].map((hex) => parseInt(hex.slice(i, i + 2), 16));
+      return Math.round(bottom + (top - bottom) * opacity);
+    });
+    return `#${channels.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+  }
+
+  it('is a wash of about 60%', () => {
+    expect(Math.max(...washes)).toBeGreaterThanOrEqual(0.56);
+    expect(Math.max(...washes)).toBeLessThanOrEqual(0.62);
+  });
+
+  it.each(['--bg', '--paper'])('keeps ink on its darkest edge at 4.5:1 over %s', (surface) => {
+    const darkest = 1 - washes.reduce((clear, wash) => clear * (1 - wash), 1);
+    const edge = blend(colour('--highlight'), colour(surface), darkest);
+    expect(contrast(colour('--ink'), edge)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe('dependencies', () => {
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   const names = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
