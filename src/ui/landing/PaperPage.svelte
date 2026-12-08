@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { paper, type PaperMode, shownHeight, worksheetTop } from './paper';
+  import { blockHeight, paper, type PaperMode, shownHeight, worksheetTop } from './paper';
+  import PaperLines from './PaperLines.svelte';
 
   let { mode }: { mode: PaperMode } = $props();
 
@@ -12,13 +13,11 @@
       class="block"
       style:--src={block.source.top}
       style:--out={worksheetTop(block)}
-      style:--tall={block.source.bottom - block.source.top}
+      style:--tall={blockHeight(block)}
       style:--space={block.workingSpace}
       style:--d={i}
     >
-      {#each block.lines as line, j (j)}
-        <span class="line" class:bold={line.bold} style:--x={line.x} style:--y={line.top} style:--size={line.size}>{line.text}</span>
-      {/each}
+      <PaperLines lines={block.lines} />
       {#if block.workingSpace > 0}<div class="ws"></div>{/if}
     </div>
   {/each}
@@ -49,17 +48,6 @@
   }
   .worksheet .block {
     top: calc(var(--out) * var(--pt));
-  }
-  .line {
-    position: absolute;
-    left: calc(var(--x) * var(--pt));
-    top: calc(var(--y) * var(--pt));
-    font-size: calc(var(--size) * var(--pt));
-    line-height: 1;
-    white-space: nowrap;
-  }
-  .bold {
-    font-weight: 700;
   }
   .ws {
     position: absolute;

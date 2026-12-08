@@ -6,6 +6,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | --- | --- |
 | `Landing.svelte` | The page: composes the sections in order and owns the shared `h2` style. |
 | `Nav.svelte` | Sticky nav: skip link, brand mark, section links, call to action that is solid only while neither the hero's nor the closing one is in view. |
+| `fontInk.ts` | `measureInk` (a text's ink box in ems, from the loaded font) and `onceFontsReady` (runs once fonts load, unless the action was destroyed first), for `centreInk` and `highlighter`. |
 | `centreInk.ts` | Svelte action: moves the mark's "M" so its ink, measured from the loaded font, sits on the tile's centre. |
 | `Hero.svelte` | Headline, lede, call to action, sample-paper link and eligibility note beside the annotated page; owns the before/after mode and when it flips. |
 | `AnnotatedPage.svelte` | The before/after paper on its stack, with its toggle and the four margin notes (the Features target): circles, leaders and brace on wide screens, a ruled list on phones. |
@@ -21,7 +22,9 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `links.ts` | Where the landing page links go: the tool (`TOOL`), the tool with the sample paper (`SAMPLE_PAPER`, `/app#sample`), the source code, and the ids the nav targets and watches (`MAIN_ID`, `HERO_CTA_ID`, `FINAL_CTA_ID`). |
 | `PaperPage.svelte` | First page of the synthetic paper or its Worksheet, blocks sliding between the two. |
 | `EditorDemo.svelte` | Picture of the editor in a stitched outline: drag a Question's end down over its left-out lines, then merge Sub-parts. |
-| `paper.ts` | Types for `paper.json`. |
+| `paper.ts` | Types for `paper.json` and `PaperMode` (source or worksheet), plus where blocks go: `blockHeight`, `worksheetTop` and `shownHeight` (how much of the page the hero shows). |
+| `PaperLines.svelte` | A block's lines of paper text, placed in PDF points by the `--pt` it inherits. Used by `PaperPage` and `WorksheetInUse`. |
+| `motion.ts` | `prefersReducedMotion()`, for scripts that animate. |
 | `reveal.ts` | Svelte action: fades an element in the first time it scrolls into view. |
 
 `paper.json` (generated, not listed above): the synthetic paper and its Worksheet. Regenerate with `npm run landing:paper` (`../../../scripts/landingPaper.ts`).

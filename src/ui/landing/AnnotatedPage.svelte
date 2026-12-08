@@ -87,6 +87,8 @@
 
 <style>
   .spread {
+    --follow-first-block: 70ms;
+    --after-blocks-settle: 520ms;
     --pt: calc(var(--page-width) / var(--page-pt));
     position: relative;
     width: calc(var(--notes-left) * var(--pt) + var(--notes-width));
@@ -141,8 +143,8 @@
     top: calc(var(--y) * var(--u));
     translate: -50% -50%;
     transition:
-      top var(--slow) var(--ease-out) 70ms,
-      opacity var(--base) 520ms;
+      top var(--slow) var(--ease-out) var(--follow-first-block),
+      opacity var(--base) var(--after-blocks-settle);
   }
   .bracket {
     position: absolute;
@@ -159,7 +161,7 @@
   }
   .worksheet .bracket {
     opacity: 1;
-    transition: opacity var(--base) 520ms;
+    transition: opacity var(--base) var(--after-blocks-settle);
   }
   .hidden {
     opacity: 0;
@@ -185,8 +187,8 @@
     stroke-width: 1;
     stroke-dasharray: 3 3;
     transition:
-      d var(--slow) var(--ease-out) 70ms,
-      opacity var(--base) 520ms;
+      d var(--slow) var(--ease-out) var(--follow-first-block),
+      opacity var(--base) var(--after-blocks-settle);
   }
   .leaders .brace,
   .leaders .tick {

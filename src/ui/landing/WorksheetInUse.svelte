@@ -1,21 +1,20 @@
 <script lang="ts">
-  import { paper } from './paper';
+  import { blockHeight, paper } from './paper';
+  import PaperLines from './PaperLines.svelte';
   import { reveal } from './reveal';
 
   const [width, height] = paper.pageSize;
   const firstPage = paper.blocks.filter((b) => b.worksheet.page === 1);
   const answered = firstPage.find((b) => b.workingSpace > 0)!;
   const HAND_LINE_DROP_PT = 28;
-  const answerTop = answered.worksheet.top + answered.source.bottom - answered.source.top + HAND_LINE_DROP_PT;
+  const answerTop = answered.worksheet.top + blockHeight(answered) + HAND_LINE_DROP_PT;
 </script>
 
 {#snippet worksheetPage(handwritten: boolean)}
   <div class="page">
     {#each firstPage as block, i (i)}
-      <div class="block" style:--top={block.worksheet.top} style:--tall={block.source.bottom - block.source.top}>
-        {#each block.lines as line, j (j)}
-          <span class="line" class:bold={line.bold} style:--x={line.x} style:--y={line.top} style:--size={line.size}>{line.text}</span>
-        {/each}
+      <div class="block" style:--top={block.worksheet.top} style:--tall={blockHeight(block)}>
+        <PaperLines lines={block.lines} />
         {#if block.workingSpace > 0}<div class="ws" style:--space={block.workingSpace}></div>{/if}
       </div>
     {/each}
@@ -116,6 +115,9 @@
 
   .page {
     --crop-pt: 44;
+    --ws-inset-pt: 56;
+    --hand-left-pt: 84;
+    --hand-size-pt: 17;
     --readable-width: max(100%, var(--w) * var(--min-pt));
     --pt: max(var(--min-pt), 100cqw / var(--w));
     position: relative;
@@ -134,30 +136,19 @@
     top: calc(var(--top) * var(--pt));
     height: calc(var(--tall) * var(--pt));
   }
-  .line {
-    position: absolute;
-    left: calc(var(--x) * var(--pt));
-    top: calc(var(--y) * var(--pt));
-    font-size: calc(var(--size) * var(--pt));
-    line-height: 1;
-    white-space: nowrap;
-  }
-  .bold {
-    font-weight: 700;
-  }
   .ws {
     position: absolute;
     top: 100%;
-    left: calc(56 * var(--pt));
-    right: calc(56 * var(--pt));
+    left: calc(var(--ws-inset-pt) * var(--pt));
+    right: calc(var(--ws-inset-pt) * var(--pt));
     height: calc(var(--space) * var(--pt));
     background: var(--ws-pattern);
   }
   .hand {
     position: absolute;
-    left: calc(84 * var(--pt));
+    left: calc(var(--hand-left-pt) * var(--pt));
     top: calc(var(--y) * var(--pt));
-    font: italic 400 calc(17 * var(--pt)) / 1 var(--font-display);
+    font: italic 400 calc(var(--hand-size-pt) * var(--pt)) / 1 var(--font-display);
     color: var(--ink-2);
     white-space: nowrap;
   }
