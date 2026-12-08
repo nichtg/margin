@@ -276,3 +276,22 @@ test('How it works comes straight after the hero, and its anchor lands on it', a
   expect(afterHero).toBe(await howItWorks.getAttribute('aria-labelledby'));
   await expect(howItWorks.getByRole('heading', { name: 'How it works' })).toBeInViewport();
 });
+
+test('on a phone the worksheet-in-use frames stack, each the width of the page', async ({ page }) => {
+  const PHONE_WIDTH = 375;
+  const MIN_FRAME_WIDTH = 280;
+  await page.setViewportSize({ width: PHONE_WIDTH, height: 740 });
+  await page.goto('/');
+  const tablet = page.getByRole('figure', { name: 'On a tablet' });
+  const a4 = page.getByRole('figure', { name: 'Printed on A4' });
+  await tablet.scrollIntoViewIfNeeded();
+  await finishTransitions(page);
+
+  const above = (await tablet.boundingBox())!;
+  const below = (await a4.boundingBox())!;
+  expect(above.y + above.height).toBeLessThanOrEqual(below.y);
+  for (const frame of [above, below]) {
+    expect(frame.width).toBeGreaterThanOrEqual(MIN_FRAME_WIDTH);
+    expect(frame.x + frame.width).toBeLessThanOrEqual(PHONE_WIDTH);
+  }
+});

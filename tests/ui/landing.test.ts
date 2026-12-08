@@ -67,6 +67,12 @@ describe('the landing page', () => {
     expect(text).toContain(`${question} ${answer}`);
   });
 
+  it('shows a worksheet in use on a tablet and on A4, noting the student chooses the working space', () => {
+    expect(text).toContain('On a tablet');
+    expect(text).toContain('Printed on A4');
+    expect(text).toContain('You choose how much working space you get');
+  });
+
   it.each(BANNED_PHRASES)('never says "%s"', (phrase) => {
     expect(says(text, phrase)).toBe(false);
   });

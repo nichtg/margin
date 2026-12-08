@@ -7,6 +7,7 @@
   import HowItWorks from './HowItWorks.svelte';
   import { MAIN_ID } from './links';
   import Nav from './Nav.svelte';
+  import WorksheetInUse from './WorksheetInUse.svelte';
 </script>
 
 <div class="landing">
@@ -16,6 +17,7 @@
     <HowItWorks />
     <EditorSection />
     <Faq />
+    <WorksheetInUse />
     <FinalCta />
   </main>
   <Footer />

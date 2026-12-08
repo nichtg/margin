@@ -15,6 +15,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `HowItWorks.svelte` | The three steps (Drop, Edit (optional), Download) as a ruled list, numerals left of a margin rule; follows the hero. |
 | `Faq.svelte` | Common questions as `<details>` disclosures on ruled lines. |
 | `unfold.ts` | Svelte action: animates a `<details>` open and shut with the Web Animations API, reversing mid-way; native toggle under reduced motion. |
+| `WorksheetInUse.svelte` | One Worksheet page from `paper.json` in use: in a flat tablet frame with a stylus, and as a printed A4 sheet, with a note that the student chooses the working space. Follows the FAQ. |
 | `FinalCta.svelte` | Closing headline and call to action. |
 | `Footer.svelte` | Name and GitHub link. |
 | `links.ts` | Where the landing page links go: the tool (`TOOL`), the source code, and the ids the nav targets (`MAIN_ID`, `HERO_CTA_ID`). |
