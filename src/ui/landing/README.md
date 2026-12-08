@@ -5,7 +5,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | File | Purpose |
 | --- | --- |
 | `Landing.svelte` | The page: composes the sections in order and owns the shared `h2` style. |
-| `Nav.svelte` | Sticky nav: brand mark, section links, call to action. |
+| `Nav.svelte` | Sticky nav: skip link, brand mark, section links, call to action that turns solid once the hero's has scrolled away. |
 | `centreInk.ts` | Svelte action: moves the mark's "M" so its ink, measured from the loaded font, sits on the tile's centre. |
 | `Hero.svelte` | Headline, lede, call to action and eligibility note beside the annotated page; owns the before/after mode and when it flips. |
 | `AnnotatedPage.svelte` | The before/after paper on its stack, with its toggle and the four margin notes (the Features target): circles, leaders and brace on wide screens, a ruled list on phones. |
@@ -17,7 +17,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `unfold.ts` | Svelte action: animates a `<details>` open and shut with the Web Animations API, reversing mid-way; native toggle under reduced motion. |
 | `FinalCta.svelte` | Closing headline and call to action. |
 | `Footer.svelte` | Name and GitHub link. |
-| `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code. |
+| `links.ts` | Where the landing page links go: the tool (`TOOL`), the source code, and the ids the nav targets (`MAIN_ID`, `HERO_CTA_ID`). |
 | `PaperPage.svelte` | First page of the synthetic paper or its Worksheet, blocks sliding between the two. |
 | `EditorDemo.svelte` | Picture of the editor in a stitched outline: drag a Question's end down over its left-out lines, then merge Sub-parts. |
 | `paper.ts` | Types for `paper.json`. |
@@ -32,7 +32,8 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 
 ## Why and gotchas
 
-- The landing page never takes files; every call to action opens the tool.
+- The landing page never takes files; every call to action opens the tool and reads "Make a worksheet".
+- The nav watches the hero's button by its id (`HERO_CTA_ID`), not by structure, so the hero can change freely as long as its button keeps the id.
 - One component per section so each can change on its own. A section's state (such as the hero's before/after mode) lives in that section.
 - The shared `h2` rule is `:global(.landing h2)`, not `.landing :global(h2)`: Svelte 5 scopes later selector parts with `:where()`, so the latter would tie with sections' own `.x h2` overrides and win by source order.
 - `.reveal` hidden state is added by the action, so no-JS and SSR show everything.

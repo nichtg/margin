@@ -3,7 +3,7 @@
   import Icon from '../Icon.svelte';
   import AnnotatedPage from './AnnotatedPage.svelte';
   import { highlighter } from './highlighter';
-  import { TOOL } from './links';
+  import { HERO_CTA_ID, TOOL } from './links';
   import type { PaperMode } from './paper';
 
   const FIRST_FLIP_MS = 2800;
@@ -55,7 +55,7 @@
     <h1 id="hero-title" class="rise" style:--i="0">Room to think, under <span class="hl" use:highlighter>every&nbsp;question.</span></h1>
     <p class="lede rise" style:--i="1">Turn past-year papers and tutorials into worksheets you can write on.</p>
     <div class="cta rise" style:--i="2">
-      <a class="btn" href={TOOL}>Make a worksheet <Icon name="arrow-right" size={18} /></a>
+      <a class="btn" id={HERO_CTA_ID} href={TOOL}>Make a worksheet <Icon name="arrow-right" size={18} /></a>
       <span class="private"><Icon name="lock" size={16} />Free, no account.</span>
     </div>
     <p class="eligible rise" style:--i="3">Papers with numbered questions work. Scans can be marked by hand.</p>

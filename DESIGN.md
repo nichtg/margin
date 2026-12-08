@@ -329,6 +329,7 @@ Pressable objects: a shadow on hover, a press into the paper. Buttons never lift
 
 ### Navigation (top bar)
 - The "M" mark and the serif "Margin" wordmark on the left, the Rule Set chip, actions on the right (secondary "Add PDFs", primary "Download worksheets"). Landing nav is sticky, 72px, Desk Cream at 88% with a 10px blur and a Faint Rule underline.
+- *Landing nav:* links to Features, How it works and FAQ, then a "Make a worksheet" button (shortened visually to "Make one" below 360px; the accessible name stays). While the hero's own "Make a worksheet" is on screen, the nav button is an ink outline (transparent face, 1px Bound Black border at 75% on Desk Cream plus a 0.5px inset ring, Bound Black text; hover adds a 6% Bound Black wash), so only one solid black button is in view. Once the hero's button scrolls under the nav (an observer with a 72px top margin), it fades to the solid primary over `--base`. Without JavaScript it stays the outline. A "Skip to content" link is the first tab stop; section targets keep an 88px `scroll-margin-top` so headings land below the nav.
 - *Direction (tool):* grain on Cover Cream, no shadow, and a stitched hem 5px above the bottom border.
 
 ## Do's and Don'ts

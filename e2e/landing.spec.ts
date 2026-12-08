@@ -38,9 +38,9 @@ test('at 1440 the hero page is readable and the headline sits on two lines', asy
 test('every call to action opens the tool', async ({ page, baseURL }) => {
   await page.goto('/');
 
-  const ctas = page.getByRole('link', { name: /Make a worksheet|Open Margin/ });
+  const ctas = page.locator('a[href="/app"]');
   await expect(ctas).toHaveCount(3);
-  for (const href of await ctas.evaluateAll((links) => links.map((a) => a.getAttribute('href')))) expect(href).toBe('/app');
+  for (const cta of await ctas.all()) await expect(cta).toHaveAccessibleName('Make a worksheet');
   await expect(page.locator('input[type=file]')).toHaveCount(0);
 
   await ctas.first().click();
@@ -80,7 +80,7 @@ test('a link to a section of the landing page stays on it', async ({ page, baseU
   await page.goto('/#how-it-works');
 
   await expect(page).toHaveURL(`${baseURL}/#how-it-works`);
-  await expect(page.getByRole('link', { name: 'Open Margin' })).toHaveAttribute('href', '/app');
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Make a worksheet' })).toHaveAttribute('href', '/app');
 });
 
 test('a primary button fades its colour on hover and stays still', async ({ page }) => {
@@ -157,6 +157,55 @@ test.describe('at 4x zoom', () => {
 
     expect(Math.abs(offset.x) / ZOOM).toBeLessThanOrEqual(TOLERANCE_PX);
     expect(Math.abs(offset.y) / ZOOM).toBeLessThanOrEqual(TOLERANCE_PX);
+  });
+});
+
+test.describe('the nav', () => {
+  const NAV_HEIGHT_PX = 72;
+  const TRANSPARENT = 'rgba(0, 0, 0, 0)';
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+  });
+
+  test('outlines its call to action beside the hero, and makes it solid once the hero has scrolled away', async ({ page }) => {
+    const navCta = page.getByRole('navigation').getByRole('link', { name: 'Make a worksheet' });
+    const heroCta = page.getByRole('main').getByRole('link', { name: 'Make a worksheet' }).first();
+    await finishTransitions(page);
+    await expect(navCta).toHaveCSS('background-color', TRANSPARENT);
+    const solid = await heroCta.evaluate((el) => getComputedStyle(el).backgroundColor);
+
+    await page.mouse.wheel(0, 900);
+    await expect(heroCta).not.toBeInViewport();
+    await finishTransitions(page);
+    await expect(navCta).toHaveCSS('background-color', solid);
+
+    await page.mouse.wheel(0, -2000);
+    await expect(heroCta).toBeInViewport();
+    await finishTransitions(page);
+    await expect(navCta).toHaveCSS('background-color', TRANSPARENT);
+  });
+
+  for (const name of ['Features', 'How it works', 'FAQ']) {
+    test(`the ${name} link lands with its section fully below the nav`, async ({ page }) => {
+      await page.getByRole('navigation').getByRole('link', { name, exact: true }).click();
+      await finishTransitions(page);
+      const target = page.locator(await page.evaluate(() => location.hash));
+      const top = await target.evaluate((el) => el.getBoundingClientRect().top);
+      expect(top).toBeGreaterThanOrEqual(NAV_HEIGHT_PX);
+      await expect(target).toBeInViewport();
+    });
+  }
+
+  test('starts with a skip link that moves focus to the main content', async ({ page }) => {
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'Skip to content' });
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeInViewport();
+
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('main')).toBeFocused();
   });
 });
 

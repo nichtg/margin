@@ -5,12 +5,13 @@
   import Footer from './Footer.svelte';
   import Hero from './Hero.svelte';
   import HowItWorks from './HowItWorks.svelte';
+  import { MAIN_ID } from './links';
   import Nav from './Nav.svelte';
 </script>
 
 <div class="landing">
   <Nav />
-  <main>
+  <main id={MAIN_ID} tabindex="-1">
     <Hero />
     <HowItWorks />
     <EditorSection />
@@ -32,6 +33,9 @@
   main > :global(:where(:not(.hero))) {
     max-width: 72rem;
     margin-inline: auto;
+  }
+  main :global([id]) {
+    scroll-margin-top: 88px;
   }
   :global(.landing h2) {
     font: 500 32px/1.2 var(--font-display);
