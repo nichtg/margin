@@ -69,10 +69,9 @@
     container-type: inline-size;
     background: var(--paper);
     color: var(--ink);
-    border-radius: 4px;
-    box-shadow:
-      var(--e2),
-      0 0 0 1px var(--shadow-tint);
+    border-radius: 3px;
+    outline: 1px solid var(--line-strong);
+    outline-offset: -1px;
     font-family: var(--font-display);
   }
   .q1,
@@ -110,7 +109,7 @@
     margin: 4px calc(16 * var(--pt)) 6px;
     background: var(--ws-pattern);
     border: 1px dashed color-mix(in srgb, var(--accent) 40%, transparent);
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
   }
   .stray {
     color: var(--muted);
@@ -118,7 +117,7 @@
   .frame {
     position: absolute;
     inset: 0 0 calc(var(--cut) * var(--pt));
-    border-radius: 6px;
+    border-radius: var(--radius-xs);
     outline: 1.5px solid var(--accent);
     background: color-mix(in srgb, var(--highlight) 28%, transparent);
   }
@@ -135,12 +134,11 @@
     right: 12px;
     top: 5px;
     padding: 3px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-xs);
     background: var(--accent);
     color: var(--accent-ink);
     font: 500 10px/14px var(--font-ui);
     white-space: nowrap;
-    box-shadow: var(--e1);
   }
   .cursor {
     position: absolute;
@@ -158,14 +156,13 @@
     bottom: 12px;
     translate: -50% 0;
     padding: 3px 10px;
-    border-radius: 999px;
+    border-radius: var(--radius-xs);
     background: var(--raised);
     border: 1px solid var(--line-strong);
     color: var(--ink);
     font: 500 11px/16px var(--font-ui);
     white-space: nowrap;
     opacity: 0;
-    box-shadow: var(--e1);
   }
 
   .play .frame {

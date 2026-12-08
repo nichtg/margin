@@ -6,6 +6,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | --- | --- |
 | `Landing.svelte` | The page: composes the sections in order and owns the shared `h2` style. |
 | `Nav.svelte` | Sticky nav: brand mark, section links, call to action. |
+| `centreInk.ts` | Svelte action: moves the mark's "M" so its ink, measured from the loaded font, sits on the tile's centre. |
 | `Hero.svelte` | Headline, lede, call to action and the before/after paper with its toggle; owns the before/after mode. |
 | `Features.svelte` | The four feature cards. |
 | `EditorSection.svelte` | The editor pitch beside `EditorDemo`. |
@@ -34,6 +35,8 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 - `.reveal` hidden state is added by the action, so no-JS and SSR show everything.
 - Positions in PDF points; `PaperPage` scales by a `--pt` custom property (`100cqw / page width`; page is a size container).
 - Reduced motion: no loops, the edited state or Worksheet shown still.
+- Flat Desk Rule: nothing casts a shadow at rest; separate with Faint Rules, Ruled Edge outlines (pages: 1px, 3px corners) or the stitch line. Corners come from the radius scale, plus the 3px page corner and the mark's 4px/9px. `tests/ui/visualSystem.test.ts` checks both; `e2e/landing.spec.ts` checks computed shadows.
+- The mark's spine is a gradient, not a border, so the glyph centres on the whole 32px tile. The glyph's line-height equals the tile so its baseline lands on a whole pixel; `centreInk` then shifts it by the measured ink offset once fonts are ready.
 - Yellow highlighter stroke is the one deliberate yellow outside a selected Question: brand signature.
 - Copy claims only what Margin backs up (`tests/ui/landing.test.ts` bans phrases).
 - Before/after flips every few seconds until the visitor picks a side. Editor demo plays only while on screen.

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { allStylesheets, componentStylesheets, contrast, cssRules, root, rootTokens } from '../support/css';
+import { allStylesheets, componentStylesheets, contrast, type CssRule, cssRules, globalStylesheet, root, rootTokens } from '../support/css';
 
 const tokens = rootTokens();
 
@@ -116,6 +116,46 @@ describe('interaction styles', () => {
     const everything = reduced.find((r) => r.selector.startsWith('*'));
     expect(everything?.body).toMatch(/transition-duration:\s*1ms !important/);
     expect(everything?.body).toMatch(/animation-iteration-count:\s*1 !important/);
+  });
+});
+
+describe('the landing page follows the Flat Desk Rule', () => {
+  const landingRules = componentStylesheets()
+    .filter((s) => s.path.startsWith('src/ui/landing/'))
+    .flatMap(cssRules);
+  const buttonRules = cssRules(globalStylesheet()).filter((r) => /(^|[\s,])(button|\.btn)(?![\w-])/.test(r.selector));
+
+  function declarations(rule: CssRule, property: string): string[] {
+    return [...rule.body.matchAll(new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`, 'g'))].map((m) => m[1].trim());
+  }
+
+  function castsShadow(value: string): boolean {
+    return value
+      .split(/,(?![^(]*\))/)
+      .map((layer) => layer.trim())
+      .some((layer) => layer !== 'none' && layer !== 'var(--inset)' && !layer.startsWith('inset'));
+  }
+
+  const answersTheHand = /:hover|:focus|:active|dialog/;
+
+  it('casts no shadow at rest', () => {
+    const resting = [...landingRules, ...buttonRules].filter(
+      (r) => !answersTheHand.test(r.selector) && declarations(r, 'box-shadow').some(castsShadow),
+    );
+    expect(resting.map((r) => `${r.path}: ${r.selector}`)).toEqual([]);
+  });
+
+  const PAGE_CORNER = '3px';
+  const MARK_CORNERS = '4px 9px 9px 4px';
+  const onTheScale = /^(0|50%|var\(--radius(-xs|-sm|-lg)?\))$/;
+
+  it('takes its corners from the radius scale, the page corner and the mark', () => {
+    const offScale = landingRules.flatMap((r) =>
+      declarations(r, 'border-radius')
+        .filter((value) => value !== MARK_CORNERS && !value.split(/\s+/).every((c) => c === PAGE_CORNER || onTheScale.test(c)))
+        .map((value) => `${r.path}: ${r.selector} { border-radius: ${value} }`),
+    );
+    expect(offScale).toEqual([]);
   });
 });
 

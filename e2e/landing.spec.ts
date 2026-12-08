@@ -86,3 +86,61 @@ test('a primary button fades its colour on hover and stays still', async ({ page
   expect(midway).toBeGreaterThan(await redChannel());
   expect(await button.boundingBox()).toEqual(resting);
 });
+
+test('nothing on the landing page casts a shadow at rest', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await settleLanding(page);
+  await page.mouse.move(0, 0);
+  await finishTransitions(page);
+
+  const shadowed = await page.locator('.landing').evaluate((landing) =>
+    [landing, ...landing.querySelectorAll('*')]
+      .filter((el) => {
+        const shadow = getComputedStyle(el).boxShadow;
+        return shadow !== 'none' && shadow.split(/,(?![^(]*\))/).some((layer) => !layer.includes('inset'));
+      })
+      .map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`),
+  );
+  expect(shadowed).toEqual([]);
+});
+
+test.describe('at 4x zoom', () => {
+  test.use({ deviceScaleFactor: 4 });
+
+  test('the M sits on the centre of its mark', async ({ page }) => {
+    const ZOOM = 4;
+    const TOLERANCE_PX = 0.5;
+    const CREAM_INK_GREEN = 128;
+    await page.goto('/');
+    const mark = page.locator('.mark');
+    await page.evaluate(() => document.fonts.ready);
+    await finishTransitions(page);
+    await mark.evaluate((el) => (el.style.borderRadius = '0'));
+    const shot = (await mark.screenshot({ animations: 'disabled' })).toString('base64');
+
+    const offset = await page.evaluate(async ({ png, inkFrom }) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const canvas = new OffscreenCanvas(image.width, image.height);
+      const context = canvas.getContext('2d')!;
+      context.drawImage(image, 0, 0);
+      const { data, width, height } = context.getImageData(0, 0, image.width, image.height);
+      let [left, right, top, bottom] = [width, -1, height, -1];
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          if (data[(y * width + x) * 4 + 1] < inkFrom) continue;
+          left = Math.min(left, x);
+          right = Math.max(right, x + 1);
+          top = Math.min(top, y);
+          bottom = Math.max(bottom, y + 1);
+        }
+      }
+      return { x: (left + right) / 2 - width / 2, y: (top + bottom) / 2 - height / 2 };
+    }, { png: shot, inkFrom: CREAM_INK_GREEN });
+
+    expect(Math.abs(offset.x) / ZOOM).toBeLessThanOrEqual(TOLERANCE_PX);
+    expect(Math.abs(offset.y) / ZOOM).toBeLessThanOrEqual(TOLERANCE_PX);
+  });
+});

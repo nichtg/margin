@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { centreInk } from './centreInk';
   import { TOOL } from './links';
 </script>
 
 <header class="nav">
-  <a class="brand" href="#top"><span class="mark" aria-hidden="true">M</span>Margin</a>
+  <a class="brand" href="#top"><span class="mark" aria-hidden="true"><span class="glyph" use:centreInk>M</span></span>Margin</a>
   <nav aria-label="Main">
     <a href="#features">Features</a>
     <a href="#editor">Editor</a>
@@ -40,11 +41,11 @@
     height: 32px;
     display: grid;
     place-items: center;
-    background: var(--accent);
+    background: linear-gradient(to right, var(--accent-hover) 3px, var(--accent) 3px);
     color: var(--accent-ink);
-    border-radius: 8px;
+    border-radius: 4px 9px 9px 4px;
     font-size: 17px;
-    box-shadow: var(--e1);
+    line-height: 32px;
   }
   nav {
     display: flex;

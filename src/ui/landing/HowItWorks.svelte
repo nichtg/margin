@@ -28,7 +28,6 @@
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
-    box-shadow: var(--e2);
     text-align: center;
   }
   ol {
@@ -61,6 +60,7 @@
   .step strong {
     color: var(--ink);
     font: 600 18px/1.3 var(--font-display);
+    letter-spacing: -0.01em;
   }
   .n {
     width: 40px;
@@ -73,12 +73,11 @@
     color: var(--accent);
     font: 600 16px/1 var(--font-display);
     margin-bottom: 12px;
-    box-shadow: var(--e1);
   }
   .opt {
     margin-left: 8px;
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-xs);
     background: var(--sunken);
     color: var(--muted);
     font: 500 11px/16px var(--font-ui);

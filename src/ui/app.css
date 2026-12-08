@@ -133,7 +133,6 @@ button,
   color: var(--ink);
   font: 500 14px/1 var(--font-ui);
   white-space: nowrap;
-  box-shadow: var(--e1);
   cursor: pointer;
   text-decoration: none;
   box-sizing: border-box;
@@ -382,7 +381,6 @@ details > summary {
 .f-seg button[aria-checked='true'] {
   background: var(--accent);
   color: var(--accent-ink);
-  box-shadow: var(--e1);
 }
 .f-seg button:focus-visible {
   outline-offset: -2px;
