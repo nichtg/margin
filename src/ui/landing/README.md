@@ -12,6 +12,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `EditorSection.svelte` | The editor pitch beside `EditorDemo`. |
 | `HowItWorks.svelte` | The three steps (Drop, Edit (optional), Download) as a ruled list, numerals left of a margin rule; follows the hero. |
 | `Faq.svelte` | Common questions as `<details>` disclosures. |
+| `WorksheetInUse.svelte` | One Worksheet page from `paper.json` in use: in a flat tablet frame with a stylus, and as a printed A4 sheet, with a note that the student chooses the working space. Follows the FAQ. |
 | `FinalCta.svelte` | Closing headline and call to action. |
 | `Footer.svelte` | Name, GitHub link, privacy line. |
 | `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code. |

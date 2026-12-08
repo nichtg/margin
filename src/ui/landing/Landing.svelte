@@ -7,6 +7,7 @@
   import Hero from './Hero.svelte';
   import HowItWorks from './HowItWorks.svelte';
   import Nav from './Nav.svelte';
+  import WorksheetInUse from './WorksheetInUse.svelte';
 </script>
 
 <div class="landing">
@@ -17,6 +18,7 @@
     <Features />
     <EditorSection />
     <Faq />
+    <WorksheetInUse />
     <FinalCta />
   </main>
   <Footer />
