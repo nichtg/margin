@@ -9,6 +9,7 @@ Shared test helpers.
 | `ruleSets.ts` | `questionNRuleSet`, `defaultOptions`. |
 | `css.ts` | Stylesheet scanning, CSS rules with their at-rules, root tokens, contrast. |
 | `ruleTester.ts` | ESLint `RuleTester` wired to Vitest; `svelte(code)` for Svelte cases. |
+| `bannedPhrases.ts` | `BANNED_PHRASES` (no speed claims, no "no upload") and `says`. |
 | `readmes.ts` | `readmeProblems`: the folder README check. |
 
 ## Why and gotchas
