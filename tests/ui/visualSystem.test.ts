@@ -98,6 +98,19 @@ describe('interaction styles', () => {
     expect(removed.map((r) => `${r.path}: ${r.selector}`)).toEqual([]);
   });
 
+  it('rest the primary button on a solid colour, so its hover can fade', () => {
+    const primary = rules.find((r) => r.path === 'src/ui/app.css' && r.selector === '.btn' && !r.atRules.length);
+    expect(primary?.body).toMatch(/background-color:\s*var\(--accent\)/);
+    expect(primary?.body).not.toMatch(/gradient/);
+  });
+
+  it('keep every button still on hover', () => {
+    const lifting = rules.filter(
+      (r) => /(button|\.btn)[^,]*:hover/.test(r.selector) && /transform:\s*translate/.test(r.body),
+    );
+    expect(lifting.map((r) => `${r.path}: ${r.selector}`)).toEqual([]);
+  });
+
   it('turn off non-essential motion when the student prefers reduced motion', () => {
     const reduced = rules.filter((r) => r.atRules.some((a) => /prefers-reduced-motion:\s*reduce/.test(a)));
     const everything = reduced.find((r) => r.selector.startsWith('*'));
