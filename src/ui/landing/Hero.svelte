@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Icon from '../Icon.svelte';
-  import { TOOL } from './links';
+  import { HERO_CTA_ID, TOOL } from './links';
   import PaperPage from './PaperPage.svelte';
 
   let mode = $state<'source' | 'worksheet'>('source');
@@ -32,7 +32,7 @@
     <h1 id="hero-title" class="rise" style:--i="1">Room to think, under <span class="hl">every&nbsp;question.</span></h1>
     <p class="lede rise" style:--i="2">Margin turns past-year papers and tutorials into worksheets with working space under each question.</p>
     <div class="cta rise" style:--i="3">
-      <a class="btn" href={TOOL}>Make a worksheet <Icon name="arrow-right" size={18} /></a>
+      <a class="btn" id={HERO_CTA_ID} href={TOOL}>Make a worksheet <Icon name="arrow-right" size={18} /></a>
       <span class="private"><Icon name="lock" size={16} />Free, no account. We never see your PDFs.</span>
     </div>
   </div>

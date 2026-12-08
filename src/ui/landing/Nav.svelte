@@ -1,15 +1,32 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { centreInk } from './centreInk';
-  import { TOOL } from './links';
+  import { HERO_CTA_ID, MAIN_ID, TOOL } from './links';
+
+  const NAV_HEIGHT_PX = 72;
+
+  let heroCtaInView = $state(true);
+  onMount(() => {
+    const heroCta = document.getElementById(HERO_CTA_ID);
+    if (!heroCta) return;
+    const observer = new IntersectionObserver(([entry]) => (heroCtaInView = entry.isIntersecting), {
+      rootMargin: `-${NAV_HEIGHT_PX}px 0px 0px 0px`,
+    });
+    observer.observe(heroCta);
+    return () => observer.disconnect();
+  });
 </script>
 
+<a class="skip" href="#{MAIN_ID}">Skip to content</a>
 <header class="nav">
   <a class="brand" href="#top"><span class="mark" aria-hidden="true"><span class="glyph" use:centreInk>M</span></span>Margin</a>
   <nav aria-label="Main">
     <a href="#features">Features</a>
-    <a href="#editor">Editor</a>
+    <a href="#how">How it works</a>
     <a href="#faq">FAQ</a>
-    <a class="btn small" href={TOOL}>Open Margin</a>
+    <a class="btn small cta" class:solid={!heroCtaInView} href={TOOL}
+      >Make<span class="long"> a worksheet</span><span class="short" aria-hidden="true"> one</span></a
+    >
   </nav>
 </header>
 
@@ -61,15 +78,49 @@
     border-radius: var(--radius-xs);
     transition: color var(--fast);
   }
-  nav .btn {
+  .skip {
+    position: absolute;
+    z-index: 6;
+    top: 16px;
+    left: 16px;
+    translate: 0 -200%;
+    padding: 8px 16px;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-xs);
+  }
+  .skip:focus {
+    translate: none;
+  }
+  .cta {
     margin-left: 8px;
-    color: var(--accent-ink);
     line-height: 1;
+  }
+  .cta:not(.solid) {
+    --outline: color-mix(in srgb, var(--accent) 75%, var(--bg));
+    background-color: transparent;
+    border-color: var(--outline);
+    box-shadow: inset 0 0 0 0.5px var(--outline);
+    color: var(--accent);
+  }
+  .cta.solid {
+    transition-duration: var(--base);
+    transition-timing-function: var(--ease-out);
+  }
+  .short {
+    display: none;
   }
 
   @media (hover: hover) {
     nav a:not(.btn):hover {
       color: var(--ink);
+    }
+    .cta:not(.solid):hover {
+      background-color: color-mix(in srgb, var(--accent) 6%, transparent);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 0.5px var(--accent);
     }
   }
   @media (max-width: 40rem) {
@@ -78,6 +129,18 @@
     }
     nav a:not(.btn) {
       display: none;
+    }
+  }
+  @media (max-width: 22.5rem) {
+    .long {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .short {
+      display: inline;
     }
   }
 </style>

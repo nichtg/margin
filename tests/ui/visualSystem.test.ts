@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { allStylesheets, componentStylesheets, contrast, type CssRule, cssRules, globalStylesheet, root, rootTokens } from '../support/css';
+import { allStylesheets, componentStylesheets, contrast, type CssRule, cssRules, globalStylesheet, mix, root, rootTokens } from '../support/css';
 
 const tokens = rootTokens();
 
@@ -35,6 +35,12 @@ describe('colour tokens meet WCAG 2.2 AA contrast', () => {
       expect(contrast(colour(fg), colour(bg))).toBeGreaterThanOrEqual(3);
     },
   );
+
+  it('gives the nav call to action an outline that reaches 3:1 on --bg', () => {
+    const nav = componentStylesheets().find((s) => s.path === 'src/ui/landing/Nav.svelte')!;
+    const [, ink, weight, paper] = /--outline:\s*color-mix\(in srgb, var\((--[\w-]+)\) (\d+)%, var\((--[\w-]+)\)\)/.exec(nav.css)!;
+    expect(contrast(mix(colour(ink), colour(paper), Number(weight) / 100), colour('--bg'))).toBeGreaterThanOrEqual(3);
+  });
 });
 
 describe('design tokens', () => {

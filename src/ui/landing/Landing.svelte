@@ -6,12 +6,13 @@
   import Footer from './Footer.svelte';
   import Hero from './Hero.svelte';
   import HowItWorks from './HowItWorks.svelte';
+  import { MAIN_ID } from './links';
   import Nav from './Nav.svelte';
 </script>
 
 <div class="landing">
   <Nav />
-  <main>
+  <main id={MAIN_ID} tabindex="-1">
     <Hero />
     <Features />
     <EditorSection />
@@ -30,6 +31,9 @@
   }
   main {
     display: block;
+  }
+  main :global([id]) {
+    scroll-margin-top: 88px;
   }
   :global(.landing h2) {
     font: 500 32px/1.2 var(--font-display);
