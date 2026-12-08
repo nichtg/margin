@@ -95,7 +95,7 @@
     }
   }
   h1 {
-    font: 500 clamp(40px, 3.2vw, 60px) / 1.08 var(--font-display);
+    font: 500 clamp(40px, 3.2vw, 48px) / 1.08 var(--font-display);
     letter-spacing: -0.01em;
     margin: 0 0 24px;
     isolation: isolate;
@@ -185,14 +185,14 @@
     color: var(--muted);
   }
 
-  @media (max-width: 82rem) {
+  @media (width < 90rem) {
     .hero {
       grid-template-columns: 1fr;
       gap: 40px;
       justify-items: center;
     }
     .stage {
-      --page-width: min(600px, 62cqw - 40px);
+      --page-width: min(600px, 100cqw - 320px);
       --notes-width: min(320px, 100cqw - var(--page-width) - 88px);
     }
     .copy {

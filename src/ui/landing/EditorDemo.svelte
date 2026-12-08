@@ -68,7 +68,6 @@
     --runs: 2;
     --frame-pad: 4px;
     --ws-height: 26px;
-    --min-pt: 1px;
     display: grid;
     place-items: center;
     padding: var(--space-4) var(--space-3);

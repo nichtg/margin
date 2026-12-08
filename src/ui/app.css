@@ -35,6 +35,8 @@
   --font-display: 'Iowan Old Style', 'Charter', 'Cambria', Georgia, serif;
   --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
+  --min-pt: 1px;
+
   --space-half: 4px;
   --space-1: 8px;
   --space-2: 16px;
@@ -148,6 +150,7 @@ button:active {
   transform: translateY(2px);
 }
 .btn {
+  --hover-sheen: inset 0 1px 0 rgb(255 255 255 / 0.1);
   height: 44px;
   padding: 0 20px;
   border-color: var(--accent-hover);
@@ -199,9 +202,7 @@ button[aria-disabled='true'],
   .btn:hover:not(:disabled) {
     background-color: var(--accent-hover);
     border-color: var(--accent-hover);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.1),
-      var(--e2);
+    box-shadow: var(--hover-sheen), var(--e2);
     transition-duration: var(--base);
     transition-timing-function: var(--ease-out);
   }
@@ -531,6 +532,7 @@ details > summary {
   }
   @media (hover: hover) {
     .btn:hover:not(:disabled) {
+      box-shadow: var(--hover-sheen);
       transition-duration: var(--base) !important;
     }
   }

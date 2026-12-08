@@ -10,7 +10,7 @@
 </script>
 
 {#snippet worksheetPage(handwritten: boolean)}
-  <div class="page" style:--w={width} style:--h={height}>
+  <div class="page">
     {#each firstPage as block, i (i)}
       <div class="block" style:--top={block.worksheet.top} style:--tall={block.source.bottom - block.source.top}>
         {#each block.lines as line, j (j)}
@@ -28,7 +28,7 @@
   <p class="note" use:reveal={1}>
     You choose how much working space you get: a quarter page, half a page, a whole page or a page of its own, blank, lined or grid.
   </p>
-  <div class="frames">
+  <div class="frames" style:--w={width} style:--h={height}>
     <figure class="tablet" use:reveal={2}>
       <div class="device" aria-hidden="true">
         <div class="screen">{@render worksheetPage(true)}</div>
@@ -68,7 +68,7 @@
   .frames {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: 3fr 2fr;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     gap: 48px 64px;
     align-items: end;
     margin-top: 24px;
@@ -106,15 +106,21 @@
     stroke-linejoin: round;
     overflow: visible;
   }
-  .sheet .page {
+  .sheet {
+    aspect-ratio: var(--w) / var(--h);
+    overflow: hidden;
     outline: 1px solid var(--line-strong);
     outline-offset: -1px;
     border-radius: 3px;
   }
 
   .page {
-    --pt: calc(100cqw / var(--w));
+    --crop-pt: 44;
+    --readable-width: max(100%, var(--w) * var(--min-pt));
+    --pt: max(var(--min-pt), 100cqw / var(--w));
     position: relative;
+    width: var(--readable-width);
+    margin-left: max(var(--crop-pt) * var(--min-pt) * -1, 100% - var(--readable-width));
     aspect-ratio: var(--w) / var(--h);
     container-type: inline-size;
     background: var(--paper);
@@ -169,7 +175,7 @@
       margin-top: 72px;
     }
     .frames {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .device {
       margin-right: 28px;
@@ -177,12 +183,6 @@
     }
     .stylus {
       left: calc(100% + 10px);
-    }
-    .screen .page {
-      --zoom: 1.6;
-      --crop-pt: 44;
-      width: calc(var(--zoom) * 100%);
-      margin-left: calc(var(--crop-pt) / var(--w) * var(--zoom) * -100%);
     }
   }
 </style>

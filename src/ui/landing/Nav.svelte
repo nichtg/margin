@@ -1,18 +1,24 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { centreInk } from './centreInk';
-  import { HERO_CTA_ID, MAIN_ID, TOOL } from './links';
+  import { FINAL_CTA_ID, HERO_CTA_ID, MAIN_ID, TOOL } from './links';
 
   const NAV_HEIGHT_PX = 72;
 
-  let heroCtaInView = $state(true);
+  let solid = $state(false);
   onMount(() => {
-    const heroCta = document.getElementById(HERO_CTA_ID);
-    if (!heroCta) return;
-    const observer = new IntersectionObserver(([entry]) => (heroCtaInView = entry.isIntersecting), {
-      rootMargin: `-${NAV_HEIGHT_PX}px 0px 0px 0px`,
-    });
-    observer.observe(heroCta);
+    const ctaInView: Record<string, boolean> = {};
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) ctaInView[entry.target.id] = entry.isIntersecting;
+        solid = !Object.values(ctaInView).some(Boolean);
+      },
+      { rootMargin: `-${NAV_HEIGHT_PX}px 0px 0px 0px` },
+    );
+    for (const id of [HERO_CTA_ID, FINAL_CTA_ID]) {
+      const cta = document.getElementById(id);
+      if (cta) observer.observe(cta);
+    }
     return () => observer.disconnect();
   });
 </script>
@@ -24,7 +30,7 @@
     <a href="#features">Features</a>
     <a href="#how-it-works">How it works</a>
     <a href="#faq">FAQ</a>
-    <a class="btn small cta" class:solid={!heroCtaInView} href={TOOL}
+    <a class="btn small cta" class:solid href={TOOL}
       >Make<span class="long"> a worksheet</span><span class="short" aria-hidden="true"> one</span></a
     >
   </nav>

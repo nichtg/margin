@@ -26,7 +26,7 @@
 
 <style>
   .page {
-    --pt: calc(100cqw / var(--w));
+    --pt: max(var(--min-pt), 100cqw / var(--w));
     position: relative;
     aspect-ratio: var(--w) / var(--h);
     container-type: inline-size;
