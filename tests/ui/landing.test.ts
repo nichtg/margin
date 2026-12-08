@@ -36,6 +36,13 @@ describe('the landing page', () => {
     expect(text).toContain('Papers with numbered questions work. Scans can be marked by hand.');
   });
 
+  it('frames the editor as a safety net, not a likely fix', () => {
+    expect(text).toContain('If Margin splits a question wrong, you can fix it.');
+    expect(text).toContain("Optional. Margin never changes what's on the page itself.");
+    expect(text).not.toContain('Margin got a question wrong');
+    expect(text).not.toContain('The editor');
+  });
+
   it('explains how it works in three steps, with Edit optional', () => {
     expect(text).toContain('Drop One paper or a whole folder of PDFs.');
     expect(text).toMatch(/Edit optional Fix any question Margin split wrong\./);

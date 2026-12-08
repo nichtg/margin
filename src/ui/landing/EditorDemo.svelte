@@ -1,12 +1,20 @@
 <script lang="ts">
   import Icon from '../Icon.svelte';
-  import { paper, type PaperBlock } from './paper';
+  import { paper, type PaperBlock, type PaperLine } from './paper';
 
   const [partA, partB, next] = paper.blocks.filter((b) => /^Question [12]\b/.test(b.label ?? ''));
   const CROPPED_MARGIN = 40;
   const WIDTH = 330;
-  const strayTop = partB.lines.find((l) => l.top > partB.lines[0].top + 1)!.top;
-  const cut = partB.source.bottom - partB.source.top - strayTop + 3;
+  const BRACKET_GAP_PT = 10;
+
+  const bottomOf = (line: PaperLine) => line.top + line.size;
+  const leftOut = partB.lines.filter((l) => l.top > partB.lines[0].top + 1);
+  const kept = partB.lines.filter((l) => !leftOut.includes(l));
+  const leftOutTop = leftOut[0].top;
+  const leftOutBottom = Math.max(...leftOut.map(bottomOf));
+  const handleAt = (Math.max(...kept.map(bottomOf)) + leftOutTop) / 2;
+  const cut = partB.source.bottom - partB.source.top - handleAt;
+  const bracketX = Math.min(...leftOut.map((l) => l.x)) - CROPPED_MARGIN - BRACKET_GAP_PT;
 
   let visible = $state(false);
   function watch(node: HTMLElement) {
@@ -17,18 +25,21 @@
   }
 </script>
 
-{#snippet block(b: PaperBlock, strayFrom = Infinity)}
+{#snippet block(b: PaperBlock, leftOutFrom = Infinity)}
   <div class="block" style:--tall={b.source.bottom - b.source.top}>
     {#each b.lines as line, j (j)}
       <span
         class="line"
         class:bold={line.bold}
-        class:stray={line.top >= strayFrom}
+        class:left-out={line.top >= leftOutFrom}
         style:--x={line.x - CROPPED_MARGIN}
         style:--y={line.top}
         style:--size={line.size}>{line.text}</span
       >
     {/each}
+    {#if leftOutFrom !== Infinity}
+      <span class="bracket" style:--x={bracketX} style:--y={leftOutTop} style:--tall={leftOutBottom - leftOutTop}></span>
+    {/if}
   </div>
 {/snippet}
 
@@ -37,7 +48,7 @@
     <div class="q1">
       {@render block(partA)}
       <div class="ws ws-a"></div>
-      {@render block(partB, strayTop)}
+      {@render block(partB, leftOutTop)}
       <div class="frame" style:--cut={cut}>
         <div class="handle">
           <span class="grip">End of question 1</span>
@@ -47,19 +58,22 @@
     </div>
     <div class="ws"></div>
     <div class="q2">{@render block(next)}</div>
-    <span class="merged">(a) and (b) merged</span>
+    <span class="merged">(b) builds on (a), so they share one space</span>
   </div>
 </div>
 
 <style>
   .demo {
-    --loop: 9s;
+    --run: 9s;
+    --runs: 2;
+    --frame-pad: 4px;
+    --ws-height: 26px;
+    --min-pt: 1px;
     display: grid;
     place-items: center;
     padding: var(--space-4) var(--space-3);
-    background: var(--sunken);
+    border: 1.5px dashed color-mix(in srgb, var(--control) 55%, transparent);
     border-radius: var(--radius);
-    box-shadow: var(--inset);
   }
   .page {
     position: relative;
@@ -72,18 +86,19 @@
     border-radius: 3px;
     outline: 1px solid var(--line-strong);
     outline-offset: -1px;
+    overflow: clip;
     font-family: var(--font-display);
   }
   .q1,
   .q2,
   .page > .ws,
   .merged {
-    --pt: calc(100cqw / var(--w));
+    --pt: max(var(--min-pt), 100cqw / var(--w));
   }
   .q1 {
     position: relative;
     margin: 0 8px;
-    padding: 4px 0;
+    padding: var(--frame-pad) 0;
   }
   .q2 {
     margin: 0 8px;
@@ -104,19 +119,33 @@
   .bold {
     font-weight: 700;
   }
+  .bracket {
+    position: absolute;
+    left: calc(var(--x) * var(--pt) - 8px);
+    top: calc(var(--y) * var(--pt));
+    width: 6px;
+    height: calc(var(--tall) * var(--pt));
+    box-sizing: border-box;
+    border: 1.5px solid color-mix(in srgb, var(--warn) 55%, transparent);
+    border-right: 0;
+    opacity: 0;
+  }
   .ws {
-    height: 26px;
+    height: var(--ws-height);
     margin: 4px calc(16 * var(--pt)) 6px;
     background: var(--ws-pattern);
     border: 1px dashed color-mix(in srgb, var(--accent) 40%, transparent);
     border-radius: var(--radius-xs);
   }
-  .stray {
-    color: var(--muted);
+  .ws-a {
+    height: 0;
+    margin-block: 0;
+    opacity: 0;
   }
   .frame {
+    --left-out-edge: calc(var(--cut) * var(--pt) + var(--frame-pad));
     position: absolute;
-    inset: 0 0 calc(var(--cut) * var(--pt));
+    inset: 0;
     border-radius: var(--radius-xs);
     outline: 1.5px solid var(--accent);
     background: color-mix(in srgb, var(--highlight) 28%, transparent);
@@ -133,11 +162,11 @@
     position: absolute;
     right: 12px;
     top: 5px;
-    padding: 3px 8px;
+    padding: 2px 8px;
     border-radius: var(--radius-xs);
     background: var(--accent);
     color: var(--accent-ink);
-    font: 500 10px/14px var(--font-ui);
+    font: 500 11px/16px var(--font-ui);
     white-space: nowrap;
   }
   .cursor {
@@ -145,7 +174,6 @@
     right: 56px;
     top: -9px;
     color: var(--ink);
-    filter: drop-shadow(0 1px 1px var(--shadow-tint));
   }
   .cursor :global(svg) {
     fill: var(--paper);
@@ -162,104 +190,85 @@
     color: var(--ink);
     font: 500 11px/16px var(--font-ui);
     white-space: nowrap;
-    opacity: 0;
   }
 
-  .play .frame {
-    animation: drag var(--loop) var(--ease-out) infinite;
+  @media (max-width: 40rem) {
+    .demo {
+      padding: var(--space-2) var(--space-1);
+    }
+    .grip {
+      display: none;
+    }
   }
-  .play .stray {
-    animation: take var(--loop) var(--ease-out) infinite;
-  }
-  .play .ws-a {
-    animation: merge var(--loop) var(--ease-out) infinite;
-  }
-  .play .merged {
-    animation: tag var(--loop) var(--ease-out) infinite;
+
+  @media (prefers-reduced-motion: no-preference) {
+    .play .frame {
+      animation: drag var(--run) var(--ease-out) var(--runs);
+    }
+    .play .left-out {
+      animation: take var(--run) var(--ease-out) var(--runs);
+    }
+    .play .bracket {
+      animation: unmark var(--run) var(--ease-out) var(--runs);
+    }
+    .play .ws-a {
+      animation: merge var(--run) var(--ease-out) var(--runs);
+    }
+    .play .merged {
+      animation: tag var(--run) var(--ease-out) var(--runs);
+    }
   }
   @keyframes drag {
-    0%,
-    10% {
-      bottom: calc(var(--cut) * var(--pt));
+    6%,
+    18% {
+      bottom: var(--left-out-edge);
     }
-    32%,
-    88% {
+    38% {
       bottom: 0;
-    }
-    100% {
-      bottom: calc(var(--cut) * var(--pt));
     }
   }
   @keyframes take {
-    0%,
-    14% {
-      color: var(--muted);
+    6%,
+    20% {
+      color: var(--warn-ink);
     }
-    30%,
-    88% {
+    34% {
       color: var(--ink);
     }
-    100% {
-      color: var(--muted);
+  }
+  @keyframes unmark {
+    6%,
+    20% {
+      opacity: 1;
+    }
+    32% {
+      opacity: 0;
     }
   }
   @keyframes merge {
-    0%,
-    46% {
-      height: 26px;
+    6%,
+    50% {
+      height: var(--ws-height);
       margin-top: 4px;
       margin-bottom: 6px;
       opacity: 1;
     }
-    58%,
-    88% {
+    62% {
       height: 0;
       margin-top: 0;
       margin-bottom: 0;
       opacity: 0;
     }
-    100% {
-      height: 26px;
-      margin-top: 4px;
-      margin-bottom: 6px;
-      opacity: 1;
-    }
   }
   @keyframes tag {
-    0%,
-    52% {
+    6%,
+    58% {
       opacity: 0;
       transform: translateY(4px);
     }
-    60%,
-    86% {
+    68% {
       opacity: 1;
       transform: none;
-    }
-    94%,
-    100% {
-      opacity: 0;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .demo .frame {
-      bottom: 0;
-      animation: none;
-    }
-    .demo .stray {
-      color: var(--ink);
-      animation: none;
-    }
-    .demo .ws-a {
-      display: none;
-    }
-    .demo .merged {
-      opacity: 1;
-      animation: none;
-    }
-    .cursor {
-      display: none;
     }
   }
 </style>
