@@ -11,7 +11,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `AnnotatedPage.svelte` | The before/after paper on its stack, with its toggle and the four margin notes (the Features target): circles, leaders and brace on wide screens, a ruled list on phones. |
 | `marginNotes.ts` | The margin notes' copy and where their circles, leaders and brace go, in PDF points. |
 | `highlighter.ts` | Svelte action: sizes the headline's highlighter stroke from cap height to under the baseline of the loaded font. |
-| `EditorSection.svelte` | The editor pitch beside `EditorDemo`. |
+| `EditorSection.svelte` | The editor as a safety net: heading, ruled list of edits and a margin-note aside, beside `EditorDemo`. |
 | `HowItWorks.svelte` | The three steps (Drop, Edit (optional), Download) as a ruled list, numerals left of a margin rule; follows the hero. |
 | `Faq.svelte` | Common questions as `<details>` disclosures on ruled lines. |
 | `unfold.ts` | Svelte action: animates a `<details>` open and shut with the Web Animations API, reversing mid-way; native toggle under reduced motion. |
@@ -19,7 +19,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `Footer.svelte` | Name and GitHub link. |
 | `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code. |
 | `PaperPage.svelte` | First page of the synthetic paper or its Worksheet, blocks sliding between the two. |
-| `EditorDemo.svelte` | Looping picture of the editor: drag a Question's end down, then merge Sub-parts. |
+| `EditorDemo.svelte` | Picture of the editor in a stitched outline: drag a Question's end down over its left-out lines, then merge Sub-parts. |
 | `paper.ts` | Types for `paper.json`. |
 | `reveal.ts` | Svelte action: fades an element in the first time it scrolls into view. |
 
@@ -43,4 +43,5 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 - Yellow highlighter stroke is the one deliberate yellow outside a selected Question: brand signature. It is a full-height ~58% wash, so `tests/ui/visualSystem.test.ts` checks ink on it reaches 4.5:1.
 - Copy claims only what Margin backs up (`tests/ui/landing.test.ts` bans phrases).
 - Before/after first flips 2.8s after the hero enters view, then every 5.2s, until the visitor picks a side.
-- The hero may run to 86rem (`.landing`'s width); `Landing.svelte` holds every other section of `main` to 72rem. Editor demo plays only while on screen.
+- The hero may run to 86rem (`.landing`'s width); `Landing.svelte` holds every other section of `main` to 72rem.
+- Editor demo: its resting styles are the edited state; the animation rewinds to the unedited state and plays it out a few times (finite, WCAG 2.2.2) each time it comes into view, so it ends, and reduced motion stays, on the edit. Its `--pt` has a 1px floor so paper text never drops below 11px; the page clips instead, and the grip label hides on phones where it would cover the left-out lines.
