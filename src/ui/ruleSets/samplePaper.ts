@@ -18,7 +18,7 @@ export const samplePaper: PreviewPaper = {
   },
 };
 
-export const samplePaperFile: BatchSource = {
+export const samplePaperSource: BatchSource = {
   name: 'sample-paper.pdf',
   size: samplePaper.source.size,
   arrayBuffer: samplePaper.source.arrayBuffer,
