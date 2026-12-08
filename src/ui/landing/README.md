@@ -9,14 +9,14 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `centreInk.ts` | Svelte action: moves the mark's "M" so its ink, measured from the loaded font, sits on the tile's centre. |
 | `Hero.svelte` | Headline, lede, call to action and the before/after paper with its toggle; owns the before/after mode. |
 | `Features.svelte` | The four feature cards. |
-| `EditorSection.svelte` | The editor pitch beside `EditorDemo`. |
+| `EditorSection.svelte` | The editor as a safety net: heading, ruled list of edits and a margin-note aside, beside `EditorDemo`. |
 | `HowItWorks.svelte` | The three steps: Drop, Edit (optional), Download. |
 | `Faq.svelte` | Common questions as `<details>` disclosures. |
 | `FinalCta.svelte` | Closing headline and call to action. |
 | `Footer.svelte` | Name, GitHub link, privacy line. |
 | `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code. |
 | `PaperPage.svelte` | First page of the synthetic paper or its Worksheet, blocks sliding between the two. |
-| `EditorDemo.svelte` | Looping picture of the editor: drag a Question's end down, then merge Sub-parts. |
+| `EditorDemo.svelte` | Picture of the editor in a stitched outline: drag a Question's end down over its left-out lines, then merge Sub-parts. |
 | `paper.ts` | Types for `paper.json`. |
 | `reveal.ts` | Svelte action: fades an element in the first time it scrolls into view. |
 
@@ -39,4 +39,5 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 - The mark's spine is a gradient, not a border, so the glyph centres on the whole 32px tile. The glyph's line-height equals the tile so its baseline lands on a whole pixel; `centreInk` then shifts it by the measured ink offset once fonts are ready.
 - Yellow highlighter stroke is the one deliberate yellow outside a selected Question: brand signature.
 - Copy claims only what Margin backs up (`tests/ui/landing.test.ts` bans phrases).
-- Before/after flips every few seconds until the visitor picks a side. Editor demo plays only while on screen.
+- Before/after flips every few seconds until the visitor picks a side.
+- Editor demo: its resting styles are the edited state; the animation rewinds to the unedited state and plays it out a few times (finite, WCAG 2.2.2) each time it comes into view, so it ends, and reduced motion stays, on the edit. Its `--pt` has a 1px floor so paper text never drops below 11px; the page clips instead, and the grip label hides on phones where it would cover the left-out lines.

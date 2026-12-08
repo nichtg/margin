@@ -7,11 +7,10 @@
 
 <section id="editor" class="showcase" aria-labelledby="editor-title">
   <div class="scopy" use:reveal>
-    <p class="label">The editor</p>
-    <h2 id="editor-title">Margin got a question wrong? Fix the split.</h2>
+    <h2 id="editor-title">If Margin splits a question wrong, you can fix it.</h2>
     <ul>
       {#each editorPoints as p (p)}
-        <li><span class="tick" aria-hidden="true"></span>{p}</li>
+        <li>{p}</li>
       {/each}
     </ul>
     <p class="aside">Optional. Margin never changes what’s on the page itself.</p>
@@ -28,33 +27,24 @@
   }
   .scopy h2 {
     text-align: left;
-    margin: 12px 0 24px;
+    margin: 0 0 24px;
   }
   .scopy ul {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+    border-top: 1px solid var(--line-strong);
     font-size: 15px;
     line-height: 24px;
   }
   .scopy li {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-  }
-  .tick {
-    flex: none;
-    width: 8px;
-    height: 8px;
-    background: var(--accent);
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
   }
   .aside {
-    margin: 24px 0 0;
-    color: var(--muted);
-    font-size: 14px;
+    margin: 16px 0 0;
+    font: italic 15px/1.5 var(--font-display);
+    color: var(--ink-2);
   }
 
   @media (max-width: 52rem) {
