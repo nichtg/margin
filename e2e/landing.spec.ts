@@ -67,3 +67,22 @@ test('a link to a section of the landing page stays on it', async ({ page, baseU
   await expect(page).toHaveURL(`${baseURL}/#how-it-works`);
   await expect(page.getByRole('link', { name: 'Open Margin' })).toHaveAttribute('href', '/app');
 });
+
+test('a primary button fades its colour on hover and stays still', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const button = page.getByRole('main').getByRole('link', { name: 'Make a worksheet' }).first();
+  const redChannel = () => button.evaluate((el) => Number(/\d+/.exec(getComputedStyle(el).backgroundColor)![0]));
+  await finishTransitions(page);
+  const resting = await button.boundingBox();
+  const restingRed = await redChannel();
+
+  await button.hover();
+  await page.waitForTimeout(60);
+  const midway = await redChannel();
+  await finishTransitions(page);
+
+  expect(midway).toBeLessThan(restingRed);
+  expect(midway).toBeGreaterThan(await redChannel());
+  expect(await button.boundingBox()).toEqual(resting);
+});
