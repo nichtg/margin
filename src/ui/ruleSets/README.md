@@ -13,7 +13,7 @@ Rule Set mode: edit a Rule Set's settings beside a live preview on the sample pa
 | `preview.ts` | Pure: preview overlay boxes, readout ("Finds 5 questions · 7 sub-parts"), starting manual bands, band dragging. |
 | `previewPapers.ts` | Pure: which Batch papers the preview can show, the one it starts on, picker groups by course code. |
 | `summaries.ts` | Pure: section keys, closed-section summaries, a Rule Set's full term/value rows, field path → section. |
-| `samplePaper.ts` | The built-in sample paper as a `PreviewPaper`; fresh bytes per call. |
+| `samplePaper.ts` | The built-in sample paper as a `PreviewPaper`, and as `samplePaperFile` for the Batch (`/app#sample`); fresh bytes per call. |
 | `browserLibrary.ts` | The browser's Rule Set library on localStorage, or an in-memory store when blocked. |
 
 `samplePaper.generated.ts` (generated, not listed above): the sample paper as base64. Regenerate with `npm run sample:paper` (`../../../scripts/samplePaper.ts`).

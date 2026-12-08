@@ -28,8 +28,8 @@ describe('opening Margin with a Share Link', () => {
     expect(address.replaced).toEqual(['https://margin.example/app']);
   });
 
-  it('leaves an address without a Share Link alone', async () => {
-    const address = addressAt('https://margin.example/app#faq');
+  it.each(['https://margin.example/app#faq', 'https://margin.example/app#sample'])('leaves %s alone', async (href) => {
+    const address = addressAt(href);
 
     expect(await receiveShareLink(address)).toEqual({ status: 'none' });
     expect(address.replaced).toEqual([]);
@@ -43,7 +43,7 @@ describe('a Share Link that points at the landing page', () => {
     expect(forwardFromLanding(link)).toBe('/app' + link.slice(link.indexOf('#')));
   });
 
-  it.each(['https://margin.example/', 'https://margin.example/#how-it-works', 'https://margin.example/?rule-set=1abc'])(
+  it.each(['https://margin.example/', 'https://margin.example/#how-it-works', 'https://margin.example/?rule-set=1abc', 'https://margin.example/#sample'])(
     'keeps %s on the landing page',
     (href) => {
       expect(forwardFromLanding(href)).toBeNull();

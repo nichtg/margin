@@ -1,5 +1,6 @@
 export { LAST_USED_KEY, RuleSetMenu } from './ruleSetMenu';
 export type { DeleteDialog, Editing, ImportDialog, MenuDialog, MenuMessage, NameClash, OnNameTaken, RuleSetMenuDeps, RuleSetMenuState } from './ruleSetMenu';
+export { receiveSampleRequest, SAMPLE_FRAGMENT } from './sampleArrival';
 export { forwardFromLanding, receiveShareLink } from './shareLinkArrival';
 export type { PageAddress, ShareLinkArrival } from './shareLinkArrival';
 export { Workspace } from './workspace';
