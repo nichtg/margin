@@ -10,10 +10,11 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `Hero.svelte` | Headline, lede, call to action and the before/after paper with its toggle; owns the before/after mode. |
 | `Features.svelte` | The four feature cards. |
 | `EditorSection.svelte` | The editor as a safety net: heading, ruled list of edits and a margin-note aside, beside `EditorDemo`. |
-| `HowItWorks.svelte` | The three steps: Drop, Edit (optional), Download. |
-| `Faq.svelte` | Common questions as `<details>` disclosures. |
+| `HowItWorks.svelte` | The three steps (Drop, Edit (optional), Download) as a ruled list, numerals left of a margin rule; follows the hero. |
+| `Faq.svelte` | Common questions as `<details>` disclosures on ruled lines. |
+| `unfold.ts` | Svelte action: animates a `<details>` open and shut with the Web Animations API, reversing mid-way; native toggle under reduced motion. |
 | `FinalCta.svelte` | Closing headline and call to action. |
-| `Footer.svelte` | Name, GitHub link, privacy line. |
+| `Footer.svelte` | Name and GitHub link. |
 | `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code. |
 | `PaperPage.svelte` | First page of the synthetic paper or its Worksheet, blocks sliding between the two. |
 | `EditorDemo.svelte` | Picture of the editor in a stitched outline: drag a Question's end down over its left-out lines, then merge Sub-parts. |

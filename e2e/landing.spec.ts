@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { expectNoAxeViolations, finishTransitions, settleLanding } from './support';
 
 const widths = [
@@ -143,4 +143,72 @@ test.describe('at 4x zoom', () => {
     expect(Math.abs(offset.x) / ZOOM).toBeLessThanOrEqual(TOLERANCE_PX);
     expect(Math.abs(offset.y) / ZOOM).toBeLessThanOrEqual(TOLERANCE_PX);
   });
+});
+
+test.describe('the FAQ', () => {
+  const question = (page: Page) => page.locator('details').filter({ hasText: 'Is it free?' });
+  const answer = (page: Page) => page.getByText('Yes. Margin is free and open source');
+
+  test('opens and closes with Enter, Space and a click', async ({ page }) => {
+    await page.goto('/');
+    const summary = question(page).locator('summary');
+
+    for (const toggle of [() => summary.press('Enter'), () => summary.press(' '), () => summary.click()]) {
+      await toggle();
+      await finishTransitions(page);
+      await expect(question(page)).toHaveAttribute('open');
+      await expect(answer(page)).toBeVisible();
+      await toggle();
+      await finishTransitions(page);
+      await expect(question(page)).not.toHaveAttribute('open');
+      await expect(answer(page)).toBeHidden();
+    }
+  });
+
+  test('grows smoothly as it opens', async ({ page }) => {
+    await page.goto('/');
+    const details = question(page);
+    await details.scrollIntoViewIfNeeded();
+    const closed = await details.evaluate((el) => el.getBoundingClientRect().height);
+
+    const partway = await details.evaluate(async (el) => {
+      el.querySelector('summary')!.click();
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      return el.getBoundingClientRect().height;
+    });
+    await finishTransitions(page);
+    const open = await details.evaluate((el) => el.getBoundingClientRect().height);
+
+    expect(partway).toBeGreaterThan(closed);
+    expect(partway).toBeLessThan(open);
+  });
+
+  test.describe('with reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' });
+
+    test('opens at once', async ({ page }) => {
+      await page.goto('/');
+      const details = question(page);
+
+      const opened = await details.evaluate((el) => {
+        el.querySelector('summary')!.click();
+        const answerAnimations = el.querySelector('p')!.getAnimations().length;
+        return { open: (el as HTMLDetailsElement).open, animations: el.getAnimations().length + answerAnimations, style: el.style.height };
+      });
+
+      expect(opened).toEqual({ open: true, animations: 0, style: '' });
+      await expect(answer(page)).toBeVisible();
+    });
+  });
+});
+
+test('How it works comes straight after the hero, and its anchor lands on it', async ({ page }) => {
+  await page.goto('/#how-it-works');
+  const howItWorks = page.getByRole('region', { name: 'How it works' });
+
+  const afterHero = await page
+    .getByRole('main')
+    .evaluate((main) => main.querySelector('#top')?.nextElementSibling?.getAttribute('aria-labelledby'));
+  expect(afterHero).toBe(await howItWorks.getAttribute('aria-labelledby'));
+  await expect(howItWorks.getByRole('heading', { name: 'How it works' })).toBeInViewport();
 });
