@@ -1,7 +1,6 @@
 <script lang="ts">
   import EditorSection from './EditorSection.svelte';
   import Faq from './Faq.svelte';
-  import Features from './Features.svelte';
   import FinalCta from './FinalCta.svelte';
   import Footer from './Footer.svelte';
   import Hero from './Hero.svelte';
@@ -15,7 +14,6 @@
   <main id={MAIN_ID} tabindex="-1">
     <Hero />
     <HowItWorks />
-    <Features />
     <EditorSection />
     <Faq />
     <FinalCta />
@@ -25,12 +23,16 @@
 
 <style>
   .landing {
-    max-width: 72rem;
+    max-width: 86rem;
     margin: 0 auto;
     padding: 0 32px 64px;
   }
   main {
     display: block;
+  }
+  main > :global(:where(:not(.hero))) {
+    max-width: 72rem;
+    margin-inline: auto;
   }
   main :global([id]) {
     scroll-margin-top: 88px;
