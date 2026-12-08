@@ -6,8 +6,6 @@
   <span>Margin</span>
   <span class="sep" aria-hidden="true">·</span>
   <a href={SOURCE_CODE}>Open source on GitHub</a>
-  <span class="sep" aria-hidden="true">·</span>
-  <span>We never see your PDFs.</span>
 </footer>
 
 <style>
