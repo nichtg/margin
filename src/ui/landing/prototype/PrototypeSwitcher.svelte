@@ -8,11 +8,13 @@
   import VariantNotes from './VariantNotes.svelte';
   import VariantFlat from './VariantFlat.svelte';
   import VariantNotesB from './VariantNotesB.svelte';
+  import VariantHeroLab from './VariantHeroLab.svelte';
 
   const variants = [
     { key: 'current', name: 'Current page', component: Landing },
     { key: 'notes', name: 'Margin notes, edge pointers', component: VariantNotes },
     { key: 'notes-b', name: 'Margin notes, whole-page brace', component: VariantNotesB },
+    { key: 'hero-lab', name: 'Hero lab: mark, nav button, copy, highlight', component: VariantHeroLab },
     { key: 'flat', name: 'Flat cards, stitched', component: VariantFlat },
   ];
 
