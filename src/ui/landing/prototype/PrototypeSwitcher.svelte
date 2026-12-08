@@ -9,8 +9,10 @@
   import VariantFlat from './VariantFlat.svelte';
   import VariantNotesB from './VariantNotesB.svelte';
   import VariantHeroLab from './VariantHeroLab.svelte';
+  import VariantFinal from './VariantFinal.svelte';
 
   const variants = [
+    { key: 'final', name: 'Final: notes-b + hero-lab picks', component: VariantFinal },
     { key: 'current', name: 'Current page', component: Landing },
     { key: 'notes', name: 'Margin notes, edge pointers', component: VariantNotes },
     { key: 'notes-b', name: 'Margin notes, whole-page brace', component: VariantNotesB },
