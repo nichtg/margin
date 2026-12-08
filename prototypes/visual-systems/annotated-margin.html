@@ -1,0 +1,737 @@
+<!--
+  PROTOTYPE, throwaway. Question: what does the 'The Annotated Margin' interpretation of
+  Margin's visual system look like across three moods and two depth treatments? Not production code.
+-->
+<!DOCTYPE html>
+<html lang="en" data-mood="calm" data-depth="lifted">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Margin · The Annotated Margin (prototype)</title>
+<style>
+/* ---------- Incumbent tokens (copied from src/ui/app.css) ---------- */
+:root {
+  --bg: #f3efe6; --surface: #faf7f1; --raised: #fdfbf7; --sunken: #ebe6da; --paper: #fffdf9;
+  --ink: #23201b; --ink-2: #4a443a; --muted: #615b50; --line: #e0d9ca; --line-strong: #c4bba8; --control: #8c8373;
+  --accent: #2a2620; --accent-hover: #110f0c; --accent-ink: #faf7f1; --accent-soft: #f3e8b8; --highlight: #f5d76e;
+  --ok: #38714b; --warn: #9a6a08; --warn-ink: #7a5206; --warn-soft: #f6ead0; --danger: #a3361f; --danger-soft: #f6e3dc;
+  --scrim: color-mix(in srgb, var(--ink) 36%, transparent);
+  --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Iowan Old Style', 'Charter', 'Cambria', Georgia, serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --font-hand: 'Segoe Print', 'Bradley Hand', 'Marker Felt', 'Iowan Old Style', Georgia, serif;
+  --space-half: 4px; --space-1: 8px; --space-2: 16px; --space-3: 24px; --space-4: 32px; --space-5: 40px; --space-6: 48px;
+  --radius-lg: 20px; --radius: 14px; --radius-sm: 10px; --radius-xs: 6px;
+  --shadow-tint: rgb(60 45 20 / 0.06);
+  --e1: 0 1px 1px rgb(60 45 20 / 0.05), 0 2px 6px rgb(60 45 20 / 0.06);
+  --e2: 0 1px 2px rgb(60 45 20 / 0.06), 0 8px 24px -6px rgb(60 45 20 / 0.14);
+  --e3: 0 2px 4px rgb(60 45 20 / 0.06), 0 24px 48px -12px rgb(60 45 20 / 0.25);
+  --inset: inset 0 1px 2px rgb(60 45 20 / 0.12);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --fast: 140ms; --base: 240ms; --slow: 640ms;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.25 0 0 0 0 0.15 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --line-h: 14px;
+  --ws-pattern: repeating-linear-gradient(to bottom, transparent 0 calc(var(--line-h) - 1px), color-mix(in srgb, var(--accent) 14%, transparent) calc(var(--line-h) - 1px) var(--line-h));
+  color-scheme: light;
+}
+
+/* ---------- North Star knobs: mood ---------- */
+/* Calm and tactile: marginalia in serif italic, grain, soft highlighter wash, pressable controls. */
+[data-mood='calm'] {
+  --texture: var(--grain);
+  --note-font: italic 400 15px/1.5 var(--font-display);
+  --note-color: var(--ink-2);
+  --head-font: 500 20px/1.2 var(--font-display);
+  --r-card: var(--radius); --r-ctl: var(--radius-sm); --r-page: 3px;
+  --pad: 20px; --gap: 28px; --row-pad: 10px;
+  --dur: var(--base); --ease: var(--ease-out);
+  --hl: color-mix(in srgb, var(--highlight) 45%, transparent);
+  --rule: color-mix(in srgb, var(--warn) 30%, transparent);
+  --ws-ink: 14%;
+  --body: 15px;
+}
+/* Crisp and efficient: ledger hairlines, UI type for notes, mono refs, short timings, tight rhythm. */
+[data-mood='crisp'] {
+  --texture: none;
+  --note-font: 400 12.5px/1.45 var(--font-ui);
+  --note-color: var(--muted);
+  --head-font: 600 12px/16px var(--font-ui);
+  --r-card: 6px; --r-ctl: 6px; --r-page: 1px;
+  --pad: 14px; --gap: 18px; --row-pad: 6px;
+  --dur: 100ms; --ease: linear;
+  --hl: var(--accent-soft);
+  --rule: var(--line-strong);
+  --body: 14px;
+}
+/* Friendly and light: handwritten asides, animated highlighter sweeps, springy motion, rounder slips. */
+[data-mood='friendly'] {
+  --texture: none;
+  --note-font: 400 14px/1.55 var(--font-hand);
+  --note-color: var(--ink-2);
+  --head-font: 600 21px/1.2 var(--font-display);
+  --r-card: var(--radius-lg); --r-ctl: 999px; --r-page: 6px;
+  --pad: 22px; --gap: 32px; --row-pad: 11px;
+  --dur: 420ms; --ease: var(--ease-spring);
+  --hl: color-mix(in srgb, var(--highlight) 80%, transparent);
+  --rule: color-mix(in srgb, var(--highlight) 90%, var(--warn));
+  --body: 15px;
+}
+
+/* ---------- North Star knobs: depth ---------- */
+[data-depth='lifted'] {
+  --card-bg: var(--surface);
+  --card-border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  --card-shadow: var(--e2);
+  --btn-shadow: var(--e1);
+  --bar-bg: var(--surface);
+  --bar-shadow: var(--e1);
+  --page-shadow: var(--e3);
+}
+[data-depth='lifted'][data-mood='crisp'] {
+  --card-shadow: 0 1px 0 var(--line-strong), 0 3px 8px -4px rgb(60 45 20 / 0.22);
+  --card-border: 1px solid var(--line-strong);
+  --page-shadow: 0 1px 0 var(--line-strong), 0 6px 14px -8px rgb(60 45 20 / 0.35);
+  --btn-shadow: 0 1px 0 var(--line-strong);
+}
+[data-depth='lifted'][data-mood='friendly'] {
+  --card-shadow: 0 2px 3px rgb(60 45 20 / 0.06), 0 14px 30px -10px rgb(60 45 20 / 0.22);
+}
+[data-depth='flat'] {
+  --card-bg: transparent;
+  --card-border: 0;
+  --card-shadow: none;
+  --btn-shadow: none;
+  --bar-bg: transparent;
+  --bar-shadow: none;
+  --page-shadow: 0 0 0 1px var(--line-strong);
+}
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  overflow-x: clip;
+  min-height: 100vh;
+  background: var(--bg) var(--texture);
+  color: var(--ink);
+  font: var(--body)/1.5 var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: lining-nums;
+  padding-bottom: 96px;
+  transition: background-color var(--dur);
+}
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; text-wrap: balance; margin: 0; }
+p { margin: 0; text-wrap: pretty; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[data-mood='friendly'] :focus-visible { outline-style: dashed; outline-offset: 3px; }
+
+/* Buttons (incumbent, with mood/depth treatment) */
+button, .btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
+  min-height: 36px; padding: 0 14px; border-radius: var(--r-ctl);
+  border: 1px solid var(--line-strong); background: var(--raised); color: var(--ink);
+  font: 500 14px/1 var(--font-ui); white-space: nowrap; cursor: pointer;
+  box-shadow: var(--btn-shadow);
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background-color var(--fast), border-color var(--fast);
+}
+:where([data-depth='flat']) button:not(.btn) { background: transparent; }
+:where([data-mood='crisp'][data-depth='flat']) button:not(.btn) { background: var(--paper); }
+button:active { background: var(--sunken); box-shadow: var(--inset); transform: translateY(1px); }
+[data-mood='calm'] button:active { transform: translateY(1.5px) scale(0.99); }
+[data-mood='crisp'] button:active { transform: none; }
+.btn {
+  height: 44px; padding: 0 20px; border-color: var(--accent-hover);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--accent) 90%, white), var(--accent));
+  color: var(--accent-ink); font-size: 15px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), var(--btn-shadow);
+}
+[data-mood='crisp'] .btn { background: var(--accent); box-shadow: var(--btn-shadow); }
+.btn:active { background: var(--accent-hover); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.3); }
+.btn.small { height: 36px; padding: 0 14px; font-size: 14px; }
+button.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--line-strong)); }
+button.ghost { border-color: transparent; background: transparent; box-shadow: none; }
+@media (hover: hover) {
+  button:hover:not(:disabled) { background: var(--paper); border-color: var(--ink-2); box-shadow: var(--e2); transform: translateY(-1px); }
+  [data-mood='crisp'] button:hover:not(:disabled) { box-shadow: 0 2px 0 var(--line-strong); transform: none; }
+  [data-mood='friendly'] button:hover:not(:disabled) { transform: translateY(-2px) rotate(-0.6deg); }
+  .btn:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), var(--e2); }
+  button.danger:hover:not(:disabled) { background: var(--danger-soft); border-color: var(--danger); }
+  button.ghost:hover:not(:disabled) { background: var(--sunken); border-color: transparent; box-shadow: none; }
+}
+
+input[type='text'], select {
+  min-height: 36px; width: 100%; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-ctl);
+  background: var(--paper); color: var(--ink); font: 14px/1.4 var(--font-ui); box-shadow: inset 0 1px 2px var(--shadow-tint);
+  transition: border-color var(--fast), box-shadow var(--fast);
+}
+[data-mood='friendly'] input[type='text'], [data-mood='friendly'] select { border-radius: var(--radius-sm); }
+/* Flat + calm: inputs become a ruled line you write on */
+[data-depth='flat'][data-mood='calm'] input[type='text'], [data-depth='flat'][data-mood='calm'] select {
+  border-width: 0 0 1.5px; border-radius: 0; background-color: transparent; box-shadow: none; padding-left: 2px;
+  font: italic 16px/1.4 var(--font-display);
+}
+input:focus-visible, select:focus-visible { border-color: var(--accent); }
+select {
+  appearance: none; padding-right: 36px; cursor: pointer;
+  background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23615b50' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
+}
+
+.dot { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.dot.warn { background: var(--warn); }
+.dot.busy { background: var(--accent); animation: dot-pulse 1s ease-in-out infinite; }
+[data-mood='crisp'] .dot { border-radius: 2px; }
+@keyframes dot-pulse { 50% { transform: scale(0.6); opacity: 0.45; } }
+
+.label { font: 600 11px/16px var(--font-ui); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+
+.f-field { display: flex; flex-direction: column; gap: 6px; }
+.f-label { font: 500 13px/18px var(--font-ui); color: var(--ink); }
+.f-help { font: 12px/17px var(--font-ui); color: var(--muted); }
+[data-mood='calm'] .f-help, [data-mood='friendly'] .f-help { font: var(--note-font); font-size: 13.5px; }
+.f-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; gap: 2px; background: var(--sunken); border-radius: var(--r-ctl); }
+.f-seg button {
+  min-height: 0; height: 34px; padding: 0 var(--space-1); border: 0; border-radius: calc(var(--r-ctl) - 3px);
+  background: transparent; color: var(--muted); font: 500 13px/1 var(--font-ui); box-shadow: none; transform: none;
+}
+.f-seg button[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); box-shadow: var(--e1); }
+@media (hover: hover) { .f-seg button:hover:not([aria-pressed='true']) { background: var(--paper); box-shadow: none; transform: none; color: var(--ink); } }
+.f-seg button:focus-visible { outline-offset: -2px; box-shadow: inset 0 0 0 4px var(--raised); }
+/* Flat: segmented control is three words with the chosen one marked, like circling an option */
+[data-depth='flat'] .f-seg { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); }
+[data-depth='flat'][data-mood='friendly'] .f-seg button[aria-pressed='true'] { background: var(--highlight); color: var(--ink); box-shadow: none; }
+[data-mood='crisp'] .f-seg button { height: 30px; }
+
+.f-switch {
+  flex: none; width: 36px; height: 20px; padding: 3px; border: 0; border-radius: 999px; min-height: 0;
+  background: var(--raised); box-shadow: inset 0 0 0 1.5px var(--control);
+  transition: background-color var(--dur), box-shadow var(--dur);
+}
+.f-switch::after { content: ''; display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--control); transition: transform var(--dur) var(--ease), background-color var(--dur); }
+.switch-row[aria-checked='true'] .f-switch { background: var(--accent); box-shadow: none; }
+.switch-row[aria-checked='true'] .f-switch::after { background: var(--paper); transform: translateX(16px); box-shadow: var(--e1); }
+[data-mood='crisp'] .f-switch { border-radius: 4px; } [data-mood='crisp'] .f-switch::after { border-radius: 2px; }
+
+/* ---------- The highlighter (the North Star's one loud gesture) ---------- */
+.hl { padding: 0 0.15em; margin: 0 -0.15em; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+[data-mood='calm'] .hl { background: linear-gradient(transparent 12%, var(--hl) 12% 88%, transparent 88%); }
+[data-mood='crisp'] .hl { background: none; box-shadow: inset 0 -2px 0 var(--accent); border-radius: 0; padding: 0; margin: 0; }
+[data-mood='friendly'] .hl {
+  background: linear-gradient(100deg, transparent 0 1%, var(--hl) 3% 96%, transparent 99%) no-repeat 0 60% / 0% 72%;
+  animation: sweep 900ms var(--ease-out) forwards; animation-delay: var(--d, 300ms);
+}
+@keyframes sweep { to { background-size: 100% 72%; } }
+
+/* ---------- Running head (top bar) ---------- */
+.bar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: var(--space-2);
+  height: 60px; padding: 0 var(--space-3);
+  background: var(--bar-bg); box-shadow: var(--bar-shadow);
+  border-bottom: 1px solid var(--line);
+}
+[data-depth='flat'] .bar { background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom-color: var(--line-strong); }
+[data-mood='crisp'] .bar { height: 52px; }
+.brand { display: flex; gap: 10px; align-items: center; color: var(--ink); font: 600 19px/1 var(--font-display); text-decoration: none; border-radius: var(--radius-xs); }
+.mark { width: 28px; height: 28px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); border-radius: var(--radius-sm); font-size: 15px; box-shadow: var(--btn-shadow); }
+[data-mood='crisp'] .mark { border-radius: 4px; }
+[data-mood='friendly'] .mark { border-radius: 50%; transform: rotate(-6deg); }
+.chip {
+  min-height: 36px; padding: 0 12px 0 10px; gap: 10px; font-weight: 400;
+}
+.chip .k { font: 600 11px/1 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.chip .v { font: 600 14px/1 var(--font-ui); }
+[data-mood='calm'] .chip .v { font: italic 500 16px/1 var(--font-display); }
+[data-mood='friendly'] .chip .v { font: 600 14px/1 var(--font-ui); }
+[data-mood='crisp'] .chip .v { font: 500 13px/1 var(--font-mono); }
+.bar .spacer { flex: 1; }
+.tipwrap { position: relative; display: inline-flex; }
+.tip {
+  position: absolute; top: calc(100% + 10px); right: 0; z-index: 30;
+  display: flex; align-items: center; gap: var(--space-1); width: max-content; max-width: 260px;
+  padding: 6px 10px; border-radius: var(--radius-xs); background: var(--ink); color: var(--surface);
+  font: 500 12px/16px var(--font-ui); box-shadow: var(--e2); pointer-events: none;
+  opacity: 0; transform: translateY(-4px); transition: opacity var(--fast), transform var(--dur) var(--ease);
+}
+.tip kbd { color: inherit; border: 0; white-space: nowrap; padding: 1px 5px; border-radius: 4px; background: color-mix(in srgb, var(--surface) 16%, transparent); font: 500 11px/14px var(--font-ui); }
+.tip::before { content: ''; position: absolute; top: -4px; right: 22px; width: 8px; height: 8px; background: inherit; transform: rotate(45deg); }
+.tipwrap:hover .tip, .tipwrap:focus-within .tip, .show-tip .tip { opacity: 1; transform: none; }
+/* Calm: the tip reads as a pencilled note on a paper slip, not a black chip */
+[data-mood='calm'] .tip { background: var(--paper); color: var(--ink); border: 1px solid var(--line-strong); font: italic 13.5px/18px var(--font-display); }
+[data-mood='calm'] .tip kbd { background: var(--sunken); font-style: normal; }
+[data-mood='calm'] .tip::before { border: 1px solid var(--line-strong); border-width: 1px 0 0 1px; }
+[data-mood='friendly'] .tip { border-radius: 12px; background: var(--highlight); color: var(--ink); font: 14px/18px var(--font-hand); transform: rotate(-1.5deg) translateY(-4px); }
+[data-mood='friendly'] .tipwrap:hover .tip, [data-mood='friendly'] .show-tip .tip { transform: rotate(-1.5deg); }
+[data-mood='friendly'] .tip kbd { background: rgb(0 0 0 / 0.08); font-family: var(--font-ui); }
+
+/* ---------- Layout: margin | page | margin ---------- */
+.desk {
+  display: grid;
+  grid-template-columns: minmax(230px, 290px) minmax(0, 640px) minmax(280px, 340px);
+  justify-content: center;
+  gap: var(--gap) clamp(28px, 4vw, 64px);
+  padding: var(--space-4) var(--space-3) 0;
+  max-width: 1440px; margin: 0 auto;
+}
+.margin-col { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+.margin-l { position: relative; }
+/* The margin rule: a vertical line down the inside edge of each margin, like a ruled pad */
+.margin-l::after, .margin-r::before {
+  content: ''; position: absolute; top: -8px; bottom: 0; width: 0;
+  border-left: 1px solid var(--rule);
+}
+.margin-l::after { right: calc(clamp(28px, 4vw, 64px) / -2); }
+.margin-r { position: relative; }
+.margin-r::before { left: calc(clamp(28px, 4vw, 64px) / -2); }
+[data-mood='crisp'] .margin-l::after, [data-mood='crisp'] .margin-r::before { border-left-style: double; border-left-width: 3px; }
+[data-mood='friendly'] .margin-l::after, [data-mood='friendly'] .margin-r::before { border-left: 2px dashed var(--rule); }
+
+/* Margin notes: the shared shape for everything that lives beside the page */
+.note-card {
+  position: relative;
+  background: var(--card-bg); border: var(--card-border); border-radius: var(--r-card);
+  box-shadow: var(--card-shadow);
+  padding: var(--pad);
+  transition: box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+[data-depth='lifted'][data-mood='calm'] .note-card { background: var(--surface) var(--grain); }
+[data-depth='lifted'][data-mood='friendly'] .note-card.slip { transform: rotate(-0.7deg); }
+[data-depth='lifted'][data-mood='friendly'] .note-card.slip.r { transform: rotate(0.6deg); }
+/* tape on friendly lifted slips */
+[data-depth='lifted'][data-mood='friendly'] .note-card.slip::before {
+  content: ''; position: absolute; top: -10px; left: 50%; width: 74px; height: 20px; transform: translateX(-50%) rotate(-3deg);
+  background: color-mix(in srgb, var(--highlight) 55%, transparent); border-radius: 2px; box-shadow: 0 1px 2px rgb(60 45 20 / 0.1);
+}
+/* Flat: margin notes are text sitting on the desk, separated by rules */
+[data-depth='flat'] .note-card { padding: var(--space-2) 0 0; border-top: 1px solid var(--line-strong); border-radius: 0; }
+[data-depth='flat'][data-mood='friendly'] .note-card { border-top: 2px dotted var(--control); }
+[data-depth='flat'][data-mood='crisp'] .note-card { border-top: 2px solid var(--ink-2); padding-top: 10px; }
+[data-depth='flat'][data-mood='crisp'] .note-head { border-bottom: 1px solid var(--line-strong); padding-bottom: 8px; }
+[data-depth='flat'][data-mood='crisp'] .rows li + li { border-top: 1px solid var(--line); }
+
+.note-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.note-head h2 { font: var(--head-font); }
+[data-mood='crisp'] .note-head h2 { text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.aside { font: var(--note-font); color: var(--note-color); }
+.ref {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px;
+  font: 600 11px/1 var(--font-ui); color: var(--ink); background: var(--highlight); vertical-align: 2px;
+}
+[data-mood='crisp'] .ref { border-radius: 3px; background: transparent; box-shadow: inset 0 0 0 1px var(--ink-2); font-family: var(--font-mono); }
+[data-mood='calm'] .ref { background: transparent; box-shadow: inset 0 0 0 1px var(--control); font: italic 600 12px/1 var(--font-display); }
+
+/* ---------- Batch list ---------- */
+.counts { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 10px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.counts span { display: inline-flex; align-items: center; gap: 7px; }
+.rows { list-style: none; margin: 0 calc(var(--pad) * -0.5); padding: 0; display: flex; flex-direction: column; gap: 2px; }
+[data-depth='flat'] .rows { margin: 0 -8px; }
+.rows button {
+  width: 100%; display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; align-items: center;
+  text-align: left; white-space: normal; min-height: 0;
+  padding: var(--row-pad) 10px; border: 0; border-radius: var(--r-ctl);
+  background: transparent; box-shadow: none; font: 14px/20px var(--font-ui);
+}
+[data-mood='friendly'] .rows button { border-radius: 12px; }
+@media (hover: hover) { .rows button:hover:not(:disabled) { background: color-mix(in srgb, var(--sunken) 70%, transparent); border-color: transparent; transform: none; box-shadow: none; } }
+[data-depth='flat'] .rows button:hover:not(:disabled) { box-shadow: var(--e1) !important; background: var(--paper) !important; }
+.rows .fname { justify-self: start; max-width: 100%; font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.rows .qn { font: 12.5px/1 var(--font-ui); color: var(--muted); font-variant-numeric: tabular-nums; }
+.rows .note { grid-column: 2 / -1; font-size: 12.5px; line-height: 17px; color: var(--muted); }
+.rows .note.warn { color: var(--warn-ink); }
+[data-mood='calm'] .rows .note, [data-mood='friendly'] .rows .note { font: var(--note-font); font-size: 13.5px; }
+[data-mood='calm'] .rows .note.warn, [data-mood='friendly'] .rows .note.warn { color: var(--warn-ink); }
+/* current row */
+[data-mood='calm'] .rows button[aria-current='true'] { background: color-mix(in srgb, var(--accent-soft) 70%, transparent); }
+[data-mood='crisp'] .rows button[aria-current='true'] { background: var(--sunken); box-shadow: inset 2px 0 0 var(--accent); border-radius: 2px 6px 6px 2px; }
+[data-mood='friendly'] .rows button[aria-current='true'] .fname { background: linear-gradient(100deg, transparent 0 1%, var(--hl) 3% 96%, transparent 99%) no-repeat 0 60% / 100% 70%; }
+[data-mood='crisp'] .rows .fname { font-family: var(--font-ui); }
+/* hand-drawn ring around the needs-a-check note in friendly */
+.ring { position: relative; display: inline-block; }
+.ring svg { display: none; }
+[data-mood='friendly'] .ring svg { display: block; position: absolute; inset: -6px -12px; width: calc(100% + 24px); height: calc(100% + 12px); overflow: visible; pointer-events: none; }
+[data-mood='friendly'] .ring svg path { stroke: var(--warn); stroke-width: 1.6; fill: none; stroke-dasharray: 220; stroke-dashoffset: 220; animation: draw 900ms var(--ease-out) 700ms forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* ---------- The page (the subject) ---------- */
+.stage { position: relative; min-width: 0; }
+.stage-cap { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.stage-cap .aside { font-size: 13.5px; }
+[data-mood='crisp'] .stage-cap .aside { font-family: var(--font-mono); font-size: 12px; }
+.sheet {
+  position: relative; z-index: 1;
+  background: var(--paper); border-radius: var(--r-page);
+  box-shadow: var(--page-shadow);
+  padding: 56px 64px 72px 76px;
+  font: 15.5px/1.6 var(--font-display); color: var(--ink);
+  min-height: 860px;
+}
+[data-mood='calm'] .sheet { background: var(--paper) var(--grain); }
+/* Lifted: the next pages of the Worksheet sit under this one */
+.stack { position: absolute; inset: 0; border-radius: var(--r-page); background: var(--paper); z-index: 0; display: none; }
+[data-depth='lifted'] .stack { display: block; box-shadow: var(--e1); }
+[data-depth='lifted'] .stack.s1 { transform: translate(7px, 7px) rotate(0.6deg); }
+[data-depth='lifted'] .stack.s2 { transform: translate(-6px, 12px) rotate(-0.8deg); background: var(--raised); }
+[data-depth='lifted'][data-mood='crisp'] .stack.s1 { transform: translate(5px, 5px); box-shadow: 0 0 0 1px var(--line); }
+[data-depth='lifted'][data-mood='crisp'] .stack.s2 { transform: translate(10px, 10px); box-shadow: 0 0 0 1px var(--line); }
+[data-depth='lifted'][data-mood='friendly'] .stack.s1 { transform: translate(10px, 6px) rotate(1.6deg); }
+[data-depth='lifted'][data-mood='friendly'] .stack.s2 { transform: translate(-8px, 14px) rotate(-2deg); background: var(--accent-soft); }
+/* Flat crisp: crop marks instead of a shadow */
+[data-depth='flat'][data-mood='crisp'] .sheet { box-shadow: 0 0 0 1px var(--line-strong); }
+.crop { display: none; position: absolute; width: 14px; height: 14px; border-color: var(--control); border-style: solid; border-width: 0; }
+[data-depth='flat'][data-mood='crisp'] .crop { display: block; }
+.crop.tl { top: -20px; left: -20px; border-width: 0 1px 1px 0; }
+.crop.tr { top: -20px; right: -20px; border-width: 0 0 1px 1px; }
+.crop.bl { bottom: -20px; left: -20px; border-width: 1px 1px 0 0; }
+.crop.br { bottom: -20px; right: -20px; border-width: 1px 0 0 1px; }
+
+.sheet .run { display: flex; justify-content: space-between; font: 11px/16px var(--font-ui); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 28px; }
+.sheet .fm { font-style: italic; color: var(--ink-2); margin-bottom: 30px; }
+.q { position: relative; }
+.q h3 { font: 600 18px/1.3 var(--font-display); margin-bottom: 8px; }
+.q p { margin-bottom: 10px; }
+.part { display: grid; grid-template-columns: 30px 1fr; }
+.part .pl { font-weight: 600; }
+.part .marks { float: right; color: var(--muted); font-size: 14px; }
+.ws {
+  margin: 6px 0 22px 30px; height: var(--ws-h, 140px);
+  background: var(--ws-pattern); border-top: 1px dashed transparent;
+  transition: height var(--dur) var(--ease);
+}
+[data-mood='crisp'] .ws { --line-h: 12px; }
+[data-mood='friendly'] .ws { --line-h: 16px; }
+.ws.hidden { height: 0; margin-bottom: 4px; }
+.q4 { opacity: 1; mask-image: linear-gradient(to bottom, #000 30%, transparent); -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent); }
+
+/* The annotation on the page's own margin: which Question the Editor note refers to */
+.q3::before {
+  content: ''; position: absolute; left: -30px; top: 2px; bottom: 8px; width: 8px;
+  border: 1.5px solid var(--control); border-right: 0; border-radius: 4px 0 0 4px;
+  transition: border-color var(--dur);
+}
+[data-mood='calm'] .q3::before { border-color: color-mix(in srgb, var(--warn) 55%, transparent); width: 6px; }
+[data-mood='crisp'] .q3::before { border: 0; border-left: 2px solid var(--accent); border-radius: 0; left: -26px; }
+[data-mood='friendly'] .q3::before { border: 0; width: 10px; left: -32px; background: var(--hl); border-radius: 6px; }
+.pin {
+  position: absolute; left: -54px; top: 0;
+}
+.pin .ref { transform: translateX(-2px); }
+.hand {
+  display: none; position: absolute; right: -10px; top: 2px; transform: rotate(-4deg);
+  font: 15px/1.2 var(--font-hand); color: var(--warn-ink);
+}
+[data-mood='friendly'] .hand { display: block; }
+.hand svg { display: block; margin: 2px 0 0 20px; }
+
+/* ---------- Right margin ---------- */
+.editor-note { margin-top: 70px; }
+/* Leader line from the note to the page */
+.editor-note::after {
+  content: ''; position: absolute; top: 34px; right: 100%; width: clamp(28px, 4vw, 64px);
+  border-top: 1px dashed var(--control);
+}
+[data-mood='crisp'] .editor-note::after { border-top-style: solid; border-color: var(--line-strong); }
+[data-mood='friendly'] .editor-note::after { border-top: 2px dotted var(--warn); }
+.editor-note .qn-title { font: 600 17px/1.25 var(--font-display); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+[data-mood='crisp'] .editor-note .qn-title { font: 600 14px/1.25 var(--font-ui); }
+.editor-note .meta { color: var(--muted); font-weight: 400; font-size: 13px; font-family: var(--font-ui); }
+.editor-note .aside { margin: 8px 0 14px; font-size: 14px; }
+[data-mood='crisp'] .editor-note .aside { font-size: 12.5px; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.acts .grow { flex: 1; }
+kbd { font: 500 11px/1 var(--font-ui); padding: 2px 5px; border-radius: 4px; background: var(--sunken); color: var(--ink-2); border: 1px solid var(--line); }
+button kbd { margin-left: 2px; }
+
+.settings form { display: flex; flex-direction: column; gap: 18px; }
+[data-mood='crisp'] .settings form { gap: 12px; }
+.switch-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  min-height: 40px; padding: 0; border: 0; background: transparent !important; box-shadow: none !important; transform: none !important;
+  font: 500 13.5px/1.35 var(--font-ui); color: var(--ink); text-align: left; white-space: normal;
+}
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 4px; }
+.btn-row .push { margin-left: auto; }
+.help { display: flex; gap: 8px; align-items: flex-start; }
+.help svg { flex: none; margin-top: 2px; color: var(--muted); }
+
+/* ---------- Dialog ---------- */
+dialog {
+  width: min(30rem, calc(100vw - 32px)); padding: var(--space-3) var(--space-3) 20px var(--space-3); border: 0;
+  border-radius: var(--r-card); background: var(--surface); color: var(--ink); box-shadow: var(--e3);
+}
+[data-mood='calm'] dialog { background: var(--paper) var(--grain); padding-left: 44px; }
+[data-mood='calm'] dialog::before { content: ''; position: absolute; left: 28px; top: 0; bottom: 0; border-left: 1px solid var(--rule); }
+[data-mood='crisp'] dialog { border: 1px solid var(--line-strong); box-shadow: 0 1px 0 var(--line-strong), 0 16px 32px -12px rgb(60 45 20 / 0.35); }
+[data-mood='friendly'] dialog { border-top: 10px solid var(--highlight); }
+dialog::backdrop { background: var(--scrim); }
+[data-mood='calm'] dialog::backdrop { background: color-mix(in srgb, var(--ink) 30%, transparent); backdrop-filter: blur(2px); }
+[data-mood='crisp'] dialog::backdrop { background: color-mix(in srgb, var(--ink) 44%, transparent); }
+dialog[open] { animation: rise var(--dur) var(--ease); }
+@keyframes rise { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
+dialog h2 { font: 600 21px/1.25 var(--font-display); margin-bottom: 10px; }
+[data-mood='crisp'] dialog h2 { font: 600 17px/1.3 var(--font-ui); }
+dialog p { color: var(--ink-2); margin-bottom: 8px; }
+dialog .aside { margin: 12px 0 20px; font-size: 14px; }
+.dialog-acts { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+/* ---------- Prototype switcher (deliberately outside the design) ---------- */
+.switcher {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 100;
+  display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px;
+  background: #111; color: #f5f5f5; border-radius: 999px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+  font: 500 13px/1 system-ui, sans-serif; max-width: calc(100vw - 16px);
+}
+.switcher .tag { font: 700 10px/1 system-ui, sans-serif; letter-spacing: 0.12em; padding: 4px 6px; border-radius: 4px; background: #ff4d8d; color: #111; }
+.switcher button {
+  min-height: 36px; min-width: 36px; padding: 0 10px; border-radius: 999px; border: 1px solid #444; background: #222; color: #fff;
+  box-shadow: none; font: 500 13px/1 system-ui, sans-serif; transform: none !important;
+}
+.switcher button:hover { background: #333 !important; border-color: #777 !important; box-shadow: none !important; }
+.switcher button:focus-visible { outline: 2px solid #ff4d8d; }
+.switcher .live { min-width: 15.5em; text-align: center; white-space: nowrap; }
+.switcher .grp { display: flex; align-items: center; gap: 4px; }
+.switcher .sep { width: 1px; height: 22px; background: #444; margin: 0 4px; }
+.switcher .hint { color: #aaa; font-size: 11px; white-space: nowrap; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1180px) {
+  .desk { grid-template-columns: minmax(0, 640px) minmax(260px, 320px); }
+  .margin-l { grid-column: 1 / -1; }
+  .margin-l::after { display: none; }
+  .margin-l .note-card { display: block; }
+  .editor-note { margin-top: 0; }
+}
+@media (max-width: 760px) {
+  .desk { grid-template-columns: minmax(0, 1fr); padding: var(--space-2) 12px 0; }
+  .margin-r::before, .editor-note::after, .pin, .hand { display: none; }
+  .sheet { padding: 32px 22px 48px 34px; min-height: 0; }
+  .q3::before { left: -18px; }
+  .bar { padding: 0 12px; gap: 8px; }
+  .chip .k, .chip svg, .bar .add-text, .dl-text-long { display: none; }
+  .brand span:last-child { display: none; }
+  .switcher .live { font-size: 11px; max-width: 12em; }
+  .switcher .tag { padding: 3px 4px; font-size: 9px; }
+  .switcher { gap: 4px; }
+  .row2 { grid-template-columns: 1fr; }
+  .switcher .hint { display: none; }
+  .switcher .live { min-width: 0; white-space: normal; font-size: 12px; line-height: 1.2; }
+  .switcher { padding-left: 8px; }
+  .tip { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+  [data-mood] button:hover, [data-mood] button:active { transform: none !important; }
+  .dot.busy { animation: none; opacity: 0.6; }
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="#"><span class="mark" aria-hidden="true">M</span><span>Margin</span></a>
+  <button type="button" class="chip" aria-label="Rule set: Question N. Change rule set">
+    <span class="k">Rule set</span><span class="v">Question N</span>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
+  <span class="spacer"></span>
+  <button type="button" class="ghost"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg><span class="add-text">Add PDFs</span></button>
+  <span class="tipwrap" id="dlwrap">
+    <button type="button" class="btn small" aria-describedby="dl-tip">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/></svg>
+      <span>Download <span class="dl-text-long">worksheets</span></span>
+    </button>
+    <span class="tip" role="tooltip" id="dl-tip">2 worksheets as a ZIP. Paper 3 waits for your check. <kbd>Ctrl S</kbd></span>
+  </span>
+</header>
+
+<div class="desk">
+  <!-- Left margin: the Batch -->
+  <aside class="margin-col margin-l" aria-label="Batch">
+    <section class="note-card slip">
+      <div class="note-head"><h2>Batch</h2><span class="aside">3 PDFs</span></div>
+      <p class="counts" role="status">
+        <span><span class="dot" aria-hidden="true"></span>1 ready</span>
+        <span><span class="dot busy" aria-hidden="true"></span>1 working</span>
+        <span><span class="dot warn" aria-hidden="true"></span>1 to check</span>
+      </p>
+      <ul class="rows">
+        <li><button type="button" aria-current="true">
+          <span class="dot" role="img" aria-label="Ready"></span><span class="fname">Paper 1.pdf</span><span class="qn">12 questions</span>
+          <span class="note">Ready to download</span>
+        </button></li>
+        <li><button type="button">
+          <span class="dot busy" role="img" aria-label="Working"></span><span class="fname">Paper 2.pdf</span><span class="qn">…</span>
+          <span class="note">Finding questions, page 4 of 9</span>
+        </button></li>
+        <li><button type="button">
+          <span class="dot warn" role="img" aria-label="Needs a check"></span><span class="fname">Paper 3.pdf</span><span class="qn">8 questions</span>
+          <span class="note warn"><span class="ring">Check Question 5
+            <svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M8 6 C 30 -2, 80 0, 96 10 C 104 20, 70 30, 40 28 C 10 27, -2 18, 6 8 C 10 3, 18 2, 24 3"/></svg></span></span>
+        </button></li>
+      </ul>
+    </section>
+    <section class="aside" style="padding: 0 2px">
+      <p>Margin found Question labels like <strong style="font-style:normal">Question 3</strong> in 2 of 3 papers. <span class="hl" style="--d:1200ms">We never see your PDFs.</span></p>
+    </section>
+  </aside>
+
+  <!-- Centre: the page is the subject -->
+  <main class="stage" aria-label="Worksheet preview">
+    <div class="stage-cap">
+      <h1 style="font: var(--head-font)">Paper 1 <span class="aside" style="font-size:inherit">worksheet</span></h1>
+      <span class="aside">page 3 of 14</span>
+    </div>
+    <div style="position:relative">
+      <div class="stack s2" aria-hidden="true"></div>
+      <div class="stack s1" aria-hidden="true"></div>
+      <article class="sheet" id="sheet">
+        <span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+        <div class="run"><span>Paper 1</span><span>Worksheet · 3</span></div>
+        <p class="fm">Front matter: cover page and instructions, kept as page 1.</p>
+
+        <section class="q q3" aria-label="Question 3">
+          <span class="pin" aria-hidden="true"><span class="ref">1</span></span>
+          <span class="hand" aria-hidden="true">2 parts!
+            <svg width="34" height="22" viewBox="0 0 34 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 2 C 10 14, 20 18, 30 18 M24 13 l6 5 -7 3"/></svg>
+          </span>
+          <h3><span class="hl" style="--d:400ms">Question 3</span></h3>
+          <p>A thin rod of length <i>L</i> and mass <i>m</i> pivots freely about one end. It is released from rest when horizontal.</p>
+          <div class="part"><span class="pl">(a)</span><p>Find the angular speed of the rod as it passes the vertical. <span class="marks">[4]</span></p></div>
+          <div class="ws ws-a" aria-label="Working space"></div>
+          <div class="part"><span class="pl">(b)</span><p>Hence find the force the pivot exerts on the rod at that moment. <span class="marks">[5]</span></p></div>
+          <div class="ws ws-b" aria-label="Working space"></div>
+        </section>
+
+        <section class="q q4" aria-label="Question 4">
+          <h3>Question 4</h3>
+          <p>A sample of an ideal gas expands at constant temperature from volume <i>V</i> to 3<i>V</i>. Show that the work done by the gas is</p>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <!-- Right margin: notes about the page -->
+  <aside class="margin-col margin-r" aria-label="Notes">
+    <section class="note-card slip r editor-note" aria-label="Editor">
+      <div class="qn-title"><span class="ref">1</span> Question 3 <span class="meta">· 2 sub-parts · pages 3–4</span></div>
+      <p class="aside">Each sub-part gets its own working space. Merge them if the question reads as one.</p>
+      <div class="acts">
+        <button type="button">Split <kbd>S</kbd></button>
+        <button type="button">Merge</button>
+        <span class="grow"></span>
+        <button type="button" class="danger">Discard</button>
+      </div>
+    </section>
+
+    <section class="note-card slip settings" aria-labelledby="set-h">
+      <div class="note-head"><h2 id="set-h">Worksheet settings</h2><span class="aside">for all 3</span></div>
+      <form onsubmit="return false">
+        <div class="f-field">
+          <span class="f-label" id="ws-l">Working space</span>
+          <div class="f-seg" role="group" aria-labelledby="ws-l" id="seg">
+            <button type="button" data-h="84" aria-pressed="false">Small</button>
+            <button type="button" data-h="140" aria-pressed="true">Medium</button>
+            <button type="button" data-h="210" aria-pressed="false">Large</button>
+          </div>
+        </div>
+        <button type="button" class="switch-row" role="switch" aria-checked="true" id="sw">
+          <span>Give each sub-part its own space</span><span class="f-switch" aria-hidden="true"></span>
+        </button>
+        <div class="row2">
+          <label class="f-field"><span class="f-label">Question label</span><input type="text" value="Question N" spellcheck="false" /></label>
+          <label class="f-field"><span class="f-label">Page size</span>
+            <select><option>Original</option><option>A4</option><option>US Letter</option></select></label>
+        </div>
+        <p class="f-help help"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Write N where the number goes. Margin finds every label that matches.</span></p>
+        <div class="btn-row">
+          <button type="button" class="btn small">Apply to batch</button>
+          <button type="button" id="open-dialog">Try Q-style labels</button>
+          <button type="button" class="danger push">Clear batch</button>
+        </div>
+      </form>
+    </section>
+  </aside>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlg-h">
+  <h2 id="dlg-h">Re-run the batch with Q-style labels?</h2>
+  <p>Margin will look for labels like Q1 and Q2a in all 3 papers.</p>
+  <p class="aside">Fixes you made in the Editor to Paper 3 stay as they are.</p>
+  <div class="dialog-acts">
+    <button type="button" data-close>Keep current labels</button>
+    <button type="button" class="btn small" data-close>Re-run the batch</button>
+  </div>
+</dialog>
+
+<div class="switcher" role="group" aria-label="Prototype switcher">
+  <span class="tag">PROTOTYPE</span>
+  <div class="grp">
+    <button type="button" id="prev" aria-label="Previous mood">&larr;</button>
+    <span class="live" id="live" aria-live="polite"></span>
+    <button type="button" id="next" aria-label="Next mood">&rarr;</button>
+  </div>
+  <span class="sep"></span>
+  <button type="button" id="depth" aria-label="Toggle depth">Depth</button>
+  <span class="hint">&larr; &rarr; mood · D depth</span>
+</div>
+
+<script>
+(() => {
+  const html = document.documentElement;
+  const moods = [['calm', 'Calm and tactile'], ['crisp', 'Crisp and efficient'], ['friendly', 'Friendly and light']];
+  const depths = [['lifted', 'Lifted paper'], ['flat', 'Flat, depth for state']];
+  const p = new URLSearchParams(location.search);
+  let m = Math.max(0, moods.findIndex(x => x[0] === p.get('mood')));
+  let d = Math.max(0, depths.findIndex(x => x[0] === p.get('depth')));
+  const live = document.getElementById('live');
+
+  function apply() {
+    html.dataset.mood = moods[m][0];
+    html.dataset.depth = depths[d][0];
+    live.textContent = moods[m][1] + ' · ' + depths[d][1];
+    const q = new URLSearchParams(location.search);
+    q.set('mood', moods[m][0]); q.set('depth', depths[d][0]);
+    history.replaceState(null, '', location.pathname + '?' + q.toString() + location.hash);
+    // replay the friendly highlighter sweeps
+    document.querySelectorAll('.hl, .ring svg path').forEach(el => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; });
+  }
+  const cycle = n => { m = (m + n + moods.length) % moods.length; apply(); };
+  const flip = () => { d = (d + 1) % depths.length; apply(); };
+  document.getElementById('prev').onclick = () => cycle(-1);
+  document.getElementById('next').onclick = () => cycle(1);
+  document.getElementById('depth').onclick = flip;
+  addEventListener('keydown', e => {
+    const t = e.target;
+    if (t.closest && t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (document.querySelector('dialog[open]')) return;
+    if (e.key === 'ArrowLeft') { cycle(-1); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { cycle(1); e.preventDefault(); }
+    else if (e.key === 'd' || e.key === 'D') flip();
+  });
+  apply();
+
+  // Working space controls drive the page preview
+  const sheet = document.getElementById('sheet');
+  const wsA = document.querySelector('.ws-a');
+  document.querySelectorAll('#seg button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    sheet.style.setProperty('--ws-h', b.dataset.h + 'px');
+  });
+  const sw = document.getElementById('sw');
+  sw.onclick = () => { const on = sw.getAttribute('aria-checked') !== 'true'; sw.setAttribute('aria-checked', String(on)); wsA.classList.toggle('hidden', !on); };
+
+  // Dialog
+  const dlg = document.getElementById('dlg');
+  document.getElementById('open-dialog').onclick = () => dlg.showModal();
+  dlg.querySelectorAll('[data-close]').forEach(b => b.onclick = () => dlg.close());
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+
+  // Verification helpers: ?show=tip or ?show=dialog
+  const show = p.get('show') || '';
+  if (show.includes('tip')) document.getElementById('dlwrap').classList.add('show-tip');
+  if (show.includes('dialog')) dlg.showModal();
+})();
+</script>
+</body>
+</html>
