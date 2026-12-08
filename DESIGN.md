@@ -246,7 +246,7 @@ The landing page is a centred column, at most 72rem wide, with 32px side padding
 
 ## Elevation & Depth
 
-*Direction:* **flat, depth for state.** Surfaces are drawn, not stacked: at rest no card, page, top bar or button casts a shadow. Panels are outlined regions on the desk (see Shapes). Shadow is reserved for three moments: a hover on buttons and cards, the inset of a press, and dialogs. Primary buttons no longer cast a resting shadow; secondary buttons still carry a resting `e1` in today's code, and that is what goes next.
+*Direction:* **flat, depth for state.** Surfaces are drawn, not stacked: at rest no card, page, top bar or button casts a shadow. Panels are outlined regions on the desk (see Shapes). Shadow is reserved for three moments: a hover on buttons and cards, the inset of a press, and dialogs. No button or selected segmented option casts a resting shadow, and the landing page is flat throughout (tested in `tests/ui/visualSystem.test.ts`).
 
 ### Shadow Vocabulary
 All shadows are tinted warm brown (rgb 60 45 20), never grey or black.

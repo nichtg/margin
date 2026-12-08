@@ -37,7 +37,7 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    font-size: 16px;
+    font-size: 15px;
     line-height: 24px;
   }
   .scopy li {
@@ -49,7 +49,6 @@
     flex: none;
     width: 8px;
     height: 8px;
-    border-radius: 2px;
     background: var(--accent);
   }
   .aside {

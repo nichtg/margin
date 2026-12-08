@@ -43,10 +43,9 @@
     overflow: hidden;
     background: var(--paper);
     color: var(--ink);
-    border-radius: 4px;
-    box-shadow:
-      var(--e2),
-      0 0 0 1px var(--shadow-tint);
+    border-radius: 3px;
+    outline: 1px solid var(--line-strong);
+    outline-offset: -1px;
     font-family: var(--font-display);
   }
   .block {
@@ -82,7 +81,7 @@
     box-sizing: border-box;
     background: var(--ws-pattern);
     border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
-    border-radius: 5px;
+    border-radius: var(--radius-xs);
     transition:
       height var(--slow) var(--ease-out),
       opacity var(--base);
