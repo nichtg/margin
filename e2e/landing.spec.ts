@@ -20,6 +20,21 @@ for (const [name, width, height] of widths) {
   });
 }
 
+test('at 1440 the hero page is readable and the headline sits on two lines', async ({ page }) => {
+  const READABLE_PX = 11;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+
+  const smallest = await page
+    .locator('.hero .page .line')
+    .evaluateAll((lines) => Math.min(...lines.map((line) => parseFloat(getComputedStyle(line).fontSize))));
+  expect(smallest).toBeGreaterThanOrEqual(READABLE_PX);
+  const headline = page.getByRole('heading', { level: 1 });
+  const lines = await headline.evaluate((h1) => Math.round(h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight)));
+  expect(lines).toBe(2);
+});
+
 test('every call to action opens the tool', async ({ page, baseURL }) => {
   await page.goto('/');
 
