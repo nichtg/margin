@@ -70,8 +70,9 @@ describe('the landing page', () => {
     expect(text.toLowerCase()).not.toMatch(/drop (your )?pdfs here|choose pdfs/);
   });
 
-  it('links to the open-source code in the footer', () => {
+  it('says only "Margin" and links to the open-source code in the footer', () => {
     const footer = html.match(/<footer\b.*?<\/footer>/s)?.[0] ?? '';
     expect(footer).toMatch(/href="https:\/\/github\.com\/nichtg\/margin"/);
+    expect(footer.replace(/<!--.*?-->|<[^>]+>/gs, ' ').replace(/\s+/g, ' ').trim()).toBe('Margin · Open source on GitHub');
   });
 });
