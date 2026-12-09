@@ -182,7 +182,7 @@ A warm, paper-and-ink palette: everything is cream, brown-grey ink, or the one y
 - **Cover Cream on Black** (`bound-black-ink`): text and icons on Bound Black.
 
 ### Secondary
-- **Highlighter Yellow** (`highlighter-yellow`): the highlighter pen. Marks the one thing that matters right now: the selected Question's heading on the page, the open paper's edge in the Batch, the focus underline on a writing-line input, the landing headline sweep. Used as a wash (about 35–45% mixed with transparent) on text, never as a solid fill behind body copy.
+- **Highlighter Yellow** (`highlighter-yellow`): the highlighter pen. Marks the one thing that matters right now: the selected Question's heading on the page, the open paper's edge in the Batch, the focus underline on a writing-line input, the landing headline. Used as a wash (about 35–45% mixed with transparent) on text, never as a solid fill behind body copy. *Exception:* the landing headline's "every question." takes a chisel-tip band at about 60% wash (56–62%), full height from just above cap height to just under the baseline, behind the ink; it wipes in left to right (drawn still under reduced motion), and ink on it keeps 4.5:1.
 - **Ribbon Wash** (`ribbon-wash`): a pale yellow for soft selected backgrounds.
 
 ### Neutral
@@ -246,6 +246,13 @@ The landing page is a centred column, at most 72rem wide, with 32px side padding
 
 **True-scale desk (landing).** "Ready to write on" shows the Worksheet on a desk seen from above, in one drawing where 1 unit = 1mm: a printed A4 sheet (210×297mm, −2.2°, lined Working Space a quarter page per Question, 20pt pitch) with a pencil, and an 11-inch tablet (about 180×250mm, 12mm corners, 9mm bezel, +1.8°, screen showing the page 162mm wide, grid Working Space half a page per Question, 16pt grid) with a stylus. Because both share the scale, the A4 sheet is visibly larger than the tablet. Both pages are laid out from the generated landing paper with the renderer's rule, and italic-serif handwriting sits on the rules in Question 1 (a)'s Working Space. Line frames only, hairline strokes at any size (`non-scaling-stroke`), no fills beyond paper, no shadows, no hover. Above 52rem the desk spans the content width as note | scene | note (11.5rem note columns, 24px gap); each margin note sits level with its page's first Working Space over a 48px dashed tick. The drawing is decorative (hidden); the notes are real text, read once.
 
+### Landing pattern: the annotated hero
+The hero shows a Worksheet page and writes the features as margin notes beside it, instead of feature cards.
+- **The page:** about 600px wide at 1440 (text at least 11px), a 1px Ruled Edge outline with 3px corners and no shadow, on a stack of two straight offset outlines. An italic serif caption ("tutorial-3.pdf, page 1") sits under it, beside the Source PDF / Worksheet segmented control (no shadow, no press movement). It flips at 2.8s, then every 5.2s, until the visitor picks a side.
+- **The notes:** numbered italic serif notes (title 500 18px, body 15px) in the right margin. Spot notes carry a numbered circle on the page and a dashed Graphite leader to the note; the Working Space note adds a Warn Ochre bracket in Worksheet mode. Notes about the whole Worksheet hang off one solid brace down the page's right edge on short ticks, with no page marker.
+- **Wide (above 82rem):** copy | page | notes; the hero may run to 86rem while the sections below stay at 72rem. **Medium (52–82rem):** the copy above the annotated page. **Narrow (52rem and below):** the page cropped to Question 1 with faded right and bottom edges, the toggle under it, then the notes as a ruled numbered list, the whole-Worksheet notes under an italic "About the whole worksheet".
+- Marks, brace and leaders are decorative (hidden from assistive technology); the note text is real text in reading order.
+
 ## Elevation & Depth
 
 *Direction:* **flat, depth for state.** Surfaces are drawn, not stacked: at rest no card, page, top bar or button casts a shadow. Panels are outlined regions on the desk (see Shapes). Shadow is reserved for three moments: a hover lift on buttons and cards, the inset of a press, and dialogs. Today's code still gives buttons a resting `e1` shadow and dialogs `e3`; the button rest shadow is what goes.
@@ -259,7 +266,6 @@ All shadows are tinted warm brown (rgb 60 45 20), never grey or black.
 
 ### Named Rules
 **The Flat Desk Rule.** Nothing casts a shadow at rest except a dialog. If a surface needs separating, draw a rule or a stitched edge.
-*Exception:* the landing Editor demo (spec #59) deliberately keeps its picture-of-the-tool look: the page lifts with `e2` and its grip and "(a) and (b) merged" chip with `e1`, inside a sunken well. Leave it.
 
 **The Pressed Paper Rule.** A press goes into the paper, not out of it: pressed controls take Pressed Paper and an inset shadow, and move down (2px in the calm mood).
 
@@ -285,6 +291,7 @@ Pressable objects: a lip on hover, a press into the paper.
 - **Press:** Pressed Paper with the inset shadow. *Direction:* move down 2px.
 - **Disabled:** Pressed Paper, Pencil Grey text, no shadow, not-allowed cursor.
 - **Focus:** 2px Bound Black outline, offset 2px.
+- **Landing buttons** (scoped to the landing page; the tool's buttons above are unchanged): primary rests on solid Bound Black with the faint top highlight and no outer shadow, never a gradient, so its colour can ease. Hover fades to Bound Black Deep over `--base` (240ms) on `--ease-out` and back over about 320ms on a gentler curve, adding `e2`; nothing lifts. Press goes to Bound Black Deep with an inset shadow. Reduced motion keeps the colour fade only (no `e2`). Tested in `tests/ui/visualSystem.test.ts` and `e2e/landing.spec.ts`.
 
 ### Segmented control
 - **Style:** Pressed Paper track with 3px padding; options 34px tall (44px on narrow screens), 7px corners, transparent with Pencil Grey text.
@@ -330,6 +337,7 @@ Pressable objects: a lip on hover, a press into the paper.
 
 ### Navigation (top bar)
 - The "M" mark and the serif "Margin" wordmark on the left, the Rule Set chip, actions on the right (secondary "Add PDFs", primary "Download worksheets"). Landing nav is sticky, 72px, Desk Cream at 88% with a 10px blur and a Faint Rule underline.
+- *Landing nav:* links to Features, How it works and FAQ, then "Make a worksheet" (shortened visually to "Make one" at 360px and below; the accessible name stays). While the hero's own "Make a worksheet" is on screen it is an ink outline: transparent face, a 1px border of Bound Black at 75% on Desk Cream (at least 3:1) plus a 0.5px inset ring, Bound Black text, a 6% Bound Black wash on hover. Once the hero's button scrolls under the nav (an observer with a top margin of the nav's 72px) it fades to the solid landing primary over `--base`, so only one solid black button is in view near the top. Without JavaScript it stays the outline. The "M" is centred by its ink, measured from the loaded font, not its advance box.
 - *Direction (tool):* grain on Cover Cream, no shadow, and a stitched hem 5px above the bottom border.
 
 ## Do's and Don'ts

@@ -19,16 +19,23 @@ const text = html
 describe('the landing page', () => {
   it('says what Margin does in the hero', () => {
     expect(text).toContain('Room to think, under every question.');
-    expect(text).toContain('Margin turns past-year papers and tutorials into worksheets with working space under each question.');
+    expect(text).toContain('Turn past-year papers and tutorials into worksheets you can write on.');
+    expect(text).toContain('Free, no account.');
   });
 
   it.each([
-    ['Space to work', 'Under every question and sub-part.'],
-    ['We never see your PDFs', "Margin works on them right in your browser, so they're never sent to us."],
-    ['A whole semester at once', 'Up to 100 papers in one batch, one ZIP.'],
-    ['Fits your course', "Rule sets learn your school's format."],
-  ])('has the feature card "%s"', (title, body) => {
+    ['Set up once per course, share it with your class.', 'A rule set teaches Margin how your school labels questions, and travels as a link.'],
+    ['Space under every sub-part.', 'Ruled working space under each question and sub-part, ready to print or write on.'],
+    ['A whole batch, one ZIP.', 'Up to 100 papers in one go, so a whole semester is one download.'],
+    ['Never uploaded.', "Margin works on your PDFs right in your browser, so they're never sent to us."],
+  ])('notes "%s" in the margin of the hero page', (title, body) => {
     expect(text).toContain(`${title} ${body}`);
+  });
+
+  it('groups the whole-worksheet notes and shows no feature cards', () => {
+    expect(text).toContain('About the whole worksheet');
+    expect(text).not.toContain('Space to work');
+    expect(text).not.toContain('Fits your course');
   });
 
   it('explains how it works directly after the hero', () => {
@@ -98,5 +105,30 @@ describe('the landing page', () => {
   it('links to the open-source code in the footer', () => {
     const footer = html.match(/<footer\b.*?<\/footer>/s)?.[0] ?? '';
     expect(footer).toMatch(/href="https:\/\/github\.com\/nichtg\/margin"/);
+  });
+
+  describe('frame', () => {
+    const textOf = (markup: string) => markup.replace(/<!--.*?-->/gs, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const nav = html.match(/<nav\b.*?<\/nav>/s)?.[0] ?? '';
+    const links = [...nav.matchAll(/<a\b([^>]*)>(.*?)<\/a>/gs)].map(([, attrs, inner]) => ({ attrs, inner }));
+
+    it('links the nav to Features, How it works and FAQ, then the tool', () => {
+      expect(links.slice(0, 3).map((l) => textOf(l.inner))).toEqual(['Features', 'How it works', 'FAQ']);
+      expect(links).toHaveLength(4);
+      expect(links[3].attrs).toContain('href="/app"');
+      const spoken = links[3].inner.replace(/<(\w+)[^>]*aria-hidden="true"[^>]*>.*?<\/\1>/gs, '');
+      expect(textOf(spoken)).toBe('Make a worksheet');
+    });
+
+    it('closes with "Your next paper, with room to think." and a call to action', () => {
+      const final = html.match(/<section\b[^>]*class="final\b.*?<\/section>/s)?.[0] ?? '';
+      expect(textOf(final)).toBe('Your next paper, with room to think. Make a worksheet');
+      expect(final).toContain('href="/app"');
+    });
+
+    it('says only "Margin · Open source on GitHub" in the footer', () => {
+      const footer = html.match(/<footer\b.*?<\/footer>/s)?.[0] ?? '';
+      expect(textOf(footer)).toBe('Margin · Open source on GitHub');
+    });
   });
 });

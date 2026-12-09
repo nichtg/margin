@@ -6,8 +6,6 @@
   <span>Margin</span>
   <span class="sep" aria-hidden="true">·</span>
   <a href={SOURCE_CODE}>Open source on GitHub</a>
-  <span class="sep" aria-hidden="true">·</span>
-  <span>We never see your PDFs.</span>
 </footer>
 
 <style>
@@ -30,7 +28,7 @@
     color: var(--ink);
     text-underline-offset: 3px;
     text-decoration-color: var(--line-strong);
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
   }
 
   @media (hover: hover) {

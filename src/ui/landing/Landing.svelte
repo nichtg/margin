@@ -1,7 +1,6 @@
 <script lang="ts">
   import EditorSection from './EditorSection.svelte';
   import Faq from './Faq.svelte';
-  import Features from './Features.svelte';
   import FinalCta from './FinalCta.svelte';
   import Footer from './Footer.svelte';
   import Hero from './Hero.svelte';
@@ -16,7 +15,6 @@
     <Hero />
     <HowItWorks />
     <ReadyToWrite />
-    <Features />
     <EditorSection />
     <Faq />
     <FinalCta />
@@ -26,12 +24,16 @@
 
 <style>
   .landing {
-    max-width: 72rem;
+    max-width: 86rem;
     margin: 0 auto;
     padding: 0 32px 64px;
   }
   main {
     display: block;
+  }
+  main > :global(:where(:not(.hero))) {
+    max-width: 72rem;
+    margin-inline: auto;
   }
   :global(.landing h2) {
     font: 500 32px/1.2 var(--font-display);
@@ -46,6 +48,46 @@
     :global(.landing h2) {
       font-size: 26px;
       margin-bottom: 32px;
+    }
+  }
+  .landing :global(.btn) {
+    --settle: 320ms cubic-bezier(0.33, 0, 0.2, 1);
+    background: var(--accent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent-ink) 14%, transparent);
+    transition:
+      background-color var(--settle),
+      border-color var(--settle),
+      color var(--settle),
+      box-shadow var(--settle);
+  }
+  .landing :global(.btn:active:not(:disabled)) {
+    background: var(--accent-hover);
+    box-shadow: var(--inset);
+    transition-duration: var(--fast);
+  }
+
+  @media (hover: hover) {
+    .landing :global(.btn:hover:not(:disabled)) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--accent-ink) 14%, transparent),
+        var(--e2);
+      transform: none;
+      transition-duration: var(--base);
+      transition-timing-function: var(--ease-out);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .landing :global(.btn) {
+      transition-property: background-color, border-color, color !important;
+      transition-duration: var(--base) !important;
+    }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: reduce) {
+    .landing :global(.btn:hover:not(:disabled)) {
+      box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent-ink) 14%, transparent);
     }
   }
 </style>
