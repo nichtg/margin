@@ -1,0 +1,558 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T01:16:17+00:00",
+  "title": "Design System: Margin",
+  "extensions": {
+    "colorMeta": {
+      "desk-cream": {
+        "role": "neutral",
+        "displayName": "Desk Cream",
+        "canonical": "#f3efe6",
+        "tonalRamp": [
+          "oklch(15% 0.002 87)",
+          "oklch(26% 0.005 87)",
+          "oklch(38% 0.008 87)",
+          "oklch(49% 0.010 87)",
+          "oklch(61% 0.013 87)",
+          "oklch(72% 0.010 87)",
+          "oklch(84% 0.007 87)",
+          "oklch(95% 0.005 87)"
+        ]
+      },
+      "cover-cream": {
+        "role": "neutral",
+        "displayName": "Cover Cream",
+        "canonical": "#faf7f1",
+        "tonalRamp": [
+          "oklch(15% 0.002 85)",
+          "oklch(26% 0.003 85)",
+          "oklch(38% 0.005 85)",
+          "oklch(49% 0.007 85)",
+          "oklch(61% 0.008 85)",
+          "oklch(72% 0.007 85)",
+          "oklch(84% 0.005 85)",
+          "oklch(95% 0.003 85)"
+        ]
+      },
+      "raised-sheet": {
+        "role": "neutral",
+        "displayName": "Raised Sheet",
+        "canonical": "#fdfbf7",
+        "tonalRamp": [
+          "oklch(15% 0.001 85)",
+          "oklch(26% 0.002 85)",
+          "oklch(38% 0.003 85)",
+          "oklch(49% 0.005 85)",
+          "oklch(61% 0.006 85)",
+          "oklch(72% 0.004 85)",
+          "oklch(84% 0.003 85)",
+          "oklch(95% 0.002 85)"
+        ]
+      },
+      "pressed-paper": {
+        "role": "neutral",
+        "displayName": "Pressed Paper",
+        "canonical": "#ebe6da",
+        "tonalRamp": [
+          "oklch(15% 0.003 88)",
+          "oklch(26% 0.007 88)",
+          "oklch(38% 0.010 88)",
+          "oklch(49% 0.014 88)",
+          "oklch(61% 0.017 88)",
+          "oklch(72% 0.013 88)",
+          "oklch(84% 0.010 88)",
+          "oklch(95% 0.006 88)"
+        ]
+      },
+      "page-white": {
+        "role": "neutral",
+        "displayName": "Page White",
+        "canonical": "#fffdf9",
+        "tonalRamp": [
+          "oklch(15% 0.001 85)",
+          "oklch(26% 0.002 85)",
+          "oklch(38% 0.003 85)",
+          "oklch(49% 0.005 85)",
+          "oklch(61% 0.006 85)",
+          "oklch(72% 0.004 85)",
+          "oklch(84% 0.003 85)",
+          "oklch(95% 0.002 85)"
+        ]
+      },
+      "notebook-ink": {
+        "role": "neutral",
+        "displayName": "Notebook Ink",
+        "canonical": "#23201b",
+        "tonalRamp": [
+          "oklch(15% 0.002 81)",
+          "oklch(26% 0.004 81)",
+          "oklch(38% 0.006 81)",
+          "oklch(49% 0.008 81)",
+          "oklch(61% 0.010 81)",
+          "oklch(72% 0.008 81)",
+          "oklch(84% 0.006 81)",
+          "oklch(95% 0.004 81)"
+        ]
+      },
+      "soft-ink": {
+        "role": "neutral",
+        "displayName": "Soft Ink",
+        "canonical": "#4a443a",
+        "tonalRamp": [
+          "oklch(15% 0.003 81)",
+          "oklch(26% 0.007 81)",
+          "oklch(38% 0.011 81)",
+          "oklch(49% 0.015 81)",
+          "oklch(61% 0.018 81)",
+          "oklch(72% 0.014 81)",
+          "oklch(84% 0.010 81)",
+          "oklch(95% 0.007 81)"
+        ]
+      },
+      "pencil-grey": {
+        "role": "neutral",
+        "displayName": "Pencil Grey",
+        "canonical": "#615b50",
+        "tonalRamp": [
+          "oklch(15% 0.003 83)",
+          "oklch(26% 0.007 83)",
+          "oklch(38% 0.011 83)",
+          "oklch(49% 0.015 83)",
+          "oklch(61% 0.019 83)",
+          "oklch(72% 0.015 83)",
+          "oklch(84% 0.011 83)",
+          "oklch(95% 0.007 83)"
+        ]
+      },
+      "faint-rule": {
+        "role": "neutral",
+        "displayName": "Faint Rule",
+        "canonical": "#e0d9ca",
+        "tonalRamp": [
+          "oklch(15% 0.004 86)",
+          "oklch(26% 0.008 86)",
+          "oklch(38% 0.013 86)",
+          "oklch(49% 0.017 86)",
+          "oklch(61% 0.021 86)",
+          "oklch(72% 0.017 86)",
+          "oklch(84% 0.012 86)",
+          "oklch(95% 0.008 86)"
+        ]
+      },
+      "ruled-edge": {
+        "role": "neutral",
+        "displayName": "Ruled Edge",
+        "canonical": "#c4bba8",
+        "tonalRamp": [
+          "oklch(15% 0.005 86)",
+          "oklch(26% 0.011 86)",
+          "oklch(38% 0.017 86)",
+          "oklch(49% 0.023 86)",
+          "oklch(61% 0.028 86)",
+          "oklch(72% 0.022 86)",
+          "oklch(84% 0.016 86)",
+          "oklch(95% 0.010 86)"
+        ]
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "#8c8373",
+        "tonalRamp": [
+          "oklch(15% 0.005 82)",
+          "oklch(26% 0.010 82)",
+          "oklch(38% 0.015 82)",
+          "oklch(49% 0.021 82)",
+          "oklch(61% 0.025 82)",
+          "oklch(72% 0.020 82)",
+          "oklch(84% 0.015 82)",
+          "oklch(95% 0.009 82)"
+        ]
+      },
+      "bound-black": {
+        "role": "primary",
+        "displayName": "Bound Black",
+        "canonical": "#2a2620",
+        "tonalRamp": [
+          "oklch(15% 0.002 78)",
+          "oklch(26% 0.005 78)",
+          "oklch(38% 0.007 78)",
+          "oklch(49% 0.010 78)",
+          "oklch(61% 0.012 78)",
+          "oklch(72% 0.010 78)",
+          "oklch(84% 0.007 78)",
+          "oklch(95% 0.004 78)"
+        ]
+      },
+      "bound-black-deep": {
+        "role": "primary",
+        "displayName": "Bound Black Deep",
+        "canonical": "#110f0c",
+        "tonalRamp": [
+          "oklch(15% 0.001 78)",
+          "oklch(26% 0.003 78)",
+          "oklch(38% 0.004 78)",
+          "oklch(49% 0.006 78)",
+          "oklch(61% 0.007 78)",
+          "oklch(72% 0.005 78)",
+          "oklch(84% 0.004 78)",
+          "oklch(95% 0.003 78)"
+        ]
+      },
+      "bound-black-ink": {
+        "role": "primary",
+        "displayName": "Cover Cream on Black",
+        "canonical": "#faf7f1",
+        "tonalRamp": [
+          "oklch(15% 0.002 85)",
+          "oklch(26% 0.003 85)",
+          "oklch(38% 0.005 85)",
+          "oklch(49% 0.007 85)",
+          "oklch(61% 0.008 85)",
+          "oklch(72% 0.007 85)",
+          "oklch(84% 0.005 85)",
+          "oklch(95% 0.003 85)"
+        ]
+      },
+      "ribbon-wash": {
+        "role": "secondary",
+        "displayName": "Ribbon Wash",
+        "canonical": "#f3e8b8",
+        "tonalRamp": [
+          "oklch(15% 0.012 97)",
+          "oklch(26% 0.025 97)",
+          "oklch(38% 0.038 97)",
+          "oklch(49% 0.051 97)",
+          "oklch(61% 0.063 97)",
+          "oklch(72% 0.049 97)",
+          "oklch(84% 0.036 97)",
+          "oklch(95% 0.023 97)"
+        ]
+      },
+      "highlighter-yellow": {
+        "role": "secondary",
+        "displayName": "Highlighter Yellow",
+        "canonical": "#f5d76e",
+        "tonalRamp": [
+          "oklch(15% 0.023 94)",
+          "oklch(26% 0.050 94)",
+          "oklch(38% 0.077 94)",
+          "oklch(49% 0.104 94)",
+          "oklch(61% 0.127 94)",
+          "oklch(72% 0.101 94)",
+          "oklch(84% 0.074 94)",
+          "oklch(95% 0.047 94)"
+        ]
+      },
+      "ok-green": {
+        "role": "semantic",
+        "displayName": "Ok Green",
+        "canonical": "#38714b",
+        "tonalRamp": [
+          "oklch(15% 0.016 153)",
+          "oklch(26% 0.033 153)",
+          "oklch(38% 0.051 153)",
+          "oklch(49% 0.069 153)",
+          "oklch(61% 0.085 153)",
+          "oklch(72% 0.067 153)",
+          "oklch(84% 0.049 153)",
+          "oklch(95% 0.031 153)"
+        ]
+      },
+      "warn-ochre": {
+        "role": "semantic",
+        "displayName": "Warn Ochre",
+        "canonical": "#9a6a08",
+        "tonalRamp": [
+          "oklch(15% 0.021 77)",
+          "oklch(26% 0.045 77)",
+          "oklch(38% 0.069 77)",
+          "oklch(49% 0.093 77)",
+          "oklch(61% 0.114 77)",
+          "oklch(72% 0.090 77)",
+          "oklch(84% 0.066 77)",
+          "oklch(95% 0.042 77)"
+        ]
+      },
+      "warn-ochre-ink": {
+        "role": "semantic",
+        "displayName": "Warn Ochre Ink",
+        "canonical": "#7a5206",
+        "tonalRamp": [
+          "oklch(15% 0.018 75)",
+          "oklch(26% 0.038 75)",
+          "oklch(38% 0.058 75)",
+          "oklch(49% 0.078 75)",
+          "oklch(61% 0.095 75)",
+          "oklch(72% 0.075 75)",
+          "oklch(84% 0.055 75)",
+          "oklch(95% 0.035 75)"
+        ]
+      },
+      "warn-wash": {
+        "role": "semantic",
+        "displayName": "Warn Wash",
+        "canonical": "#f6ead0",
+        "tonalRamp": [
+          "oklch(15% 0.007 86)",
+          "oklch(26% 0.014 86)",
+          "oklch(38% 0.022 86)",
+          "oklch(49% 0.029 86)",
+          "oklch(61% 0.036 86)",
+          "oklch(72% 0.029 86)",
+          "oklch(84% 0.021 86)",
+          "oklch(95% 0.013 86)"
+        ]
+      },
+      "danger-rust": {
+        "role": "semantic",
+        "displayName": "Danger Rust",
+        "canonical": "#a3361f",
+        "tonalRamp": [
+          "oklch(15% 0.027 34)",
+          "oklch(26% 0.058 34)",
+          "oklch(38% 0.089 34)",
+          "oklch(49% 0.119 34)",
+          "oklch(61% 0.146 34)",
+          "oklch(72% 0.116 34)",
+          "oklch(84% 0.085 34)",
+          "oklch(95% 0.054 34)"
+        ]
+      },
+      "danger-wash": {
+        "role": "semantic",
+        "displayName": "Danger Wash",
+        "canonical": "#f6e3dc",
+        "tonalRamp": [
+          "oklch(15% 0.004 41)",
+          "oklch(26% 0.009 41)",
+          "oklch(38% 0.014 41)",
+          "oklch(49% 0.018 41)",
+          "oklch(61% 0.023 41)",
+          "oklch(72% 0.018 41)",
+          "oklch(84% 0.013 41)",
+          "oklch(95% 0.008 41)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Landing headline only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Dialog titles and landing section heads."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel headings, the wordmark, Question headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Interface text."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Buttons, options, field labels."
+      },
+      "help": {
+        "displayName": "Help",
+        "purpose": "Help lines under fields."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase 11px section labels; the size floor."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Question Label patterns and code-like input."
+      }
+    },
+    "shadows": [
+      {
+        "name": "e1",
+        "value": "0 1px 1px rgb(60 45 20 / 0.05), 0 2px 6px rgb(60 45 20 / 0.06)",
+        "purpose": "Card hover; on-switch knob."
+      },
+      {
+        "name": "e2",
+        "value": "0 1px 2px rgb(60 45 20 / 0.06), 0 8px 24px -6px rgb(60 45 20 / 0.14)",
+        "purpose": "Button hover lift."
+      },
+      {
+        "name": "e3",
+        "value": "0 2px 4px rgb(60 45 20 / 0.06), 0 24px 48px -12px rgb(60 45 20 / 0.25)",
+        "purpose": "Dialogs only."
+      },
+      {
+        "name": "inset",
+        "value": "inset 0 1px 2px rgb(60 45 20 / 0.12)",
+        "purpose": "Pressed controls and input wells."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Default easing for state changes."
+      },
+      {
+        "name": "ease-spring",
+        "value": "cubic-bezier(0.34, 1.4, 0.64, 1)",
+        "purpose": "Rare; small playful settles only."
+      },
+      {
+        "name": "fast",
+        "value": "140ms",
+        "purpose": "Colour and border changes."
+      },
+      {
+        "name": "base",
+        "value": "240ms",
+        "purpose": "State changes, switches, panels."
+      },
+      {
+        "name": "slow",
+        "value": "640ms",
+        "purpose": "Landing reveals only."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow",
+        "value": "40rem"
+      },
+      {
+        "name": "single-column (direction)",
+        "value": "48rem"
+      },
+      {
+        "name": "three-column (direction)",
+        "value": "75rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action per view, such as Download worksheets.",
+      "html": "<button class=\"ds-btn-primary\">Download worksheets</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;height:44px;padding:0 20px;border:1px solid var(--accent-hover,#110f0c);border-radius:var(--radius-sm,10px);background:linear-gradient(to bottom,color-mix(in srgb,var(--accent,#2a2620) 90%,white),var(--accent,#2a2620));color:var(--accent-ink,#faf7f1);font:500 15px/1 system-ui,sans-serif;box-shadow:inset 0 1px 0 rgb(255 255 255/.14);cursor:pointer;transition:transform 140ms cubic-bezier(.22,1,.36,1),box-shadow 140ms,background-color 140ms}.ds-btn-primary:hover{background:var(--accent-hover,#110f0c);transform:translateY(-1px);box-shadow:0 2px 0 #000,0 1px 2px rgb(60 45 20/.06),0 8px 24px -6px rgb(60 45 20/.14)}.ds-btn-primary:active{transform:translateY(2px);box-shadow:inset 0 1px 3px rgb(0 0 0/.4)}.ds-btn-primary:focus-visible{outline:2px solid var(--accent,#2a2620);outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every other action. Flat at rest, lifts with a lip on hover, presses into the paper.",
+      "html": "<button class=\"ds-btn\">Add PDFs</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border:1px solid var(--line-strong,#c4bba8);border-radius:var(--radius-sm,10px);background:var(--raised,#fdfbf7);color:var(--ink,#23201b);font:500 14px/1 system-ui,sans-serif;cursor:pointer;transition:transform 140ms cubic-bezier(.22,1,.36,1),box-shadow 140ms,background-color 140ms,border-color 140ms}.ds-btn:hover{background:var(--paper,#fffdf9);border-color:var(--ink-2,#4a443a);transform:translateY(-1px);box-shadow:0 2px 0 var(--line-strong,#c4bba8),0 1px 2px rgb(60 45 20/.06),0 8px 24px -6px rgb(60 45 20/.14)}.ds-btn:active{background:var(--sunken,#ebe6da);transform:translateY(2px);box-shadow:inset 0 1px 2px rgb(60 45 20/.12)}.ds-btn:focus-visible{outline:2px solid var(--accent,#2a2620);outline-offset:2px}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive actions, outlined in rust, never filled.",
+      "html": "<button class=\"ds-btn-danger\">Clear batch</button>",
+      "css": ".ds-btn-danger{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border:1px solid color-mix(in srgb,var(--danger,#a3361f) 45%,var(--line-strong,#c4bba8));border-radius:var(--radius-sm,10px);background:var(--raised,#fdfbf7);color:var(--danger,#a3361f);font:500 14px/1 system-ui,sans-serif;cursor:pointer;transition:background-color 140ms,border-color 140ms}.ds-btn-danger:hover{background:var(--danger-soft,#f6e3dc);border-color:var(--danger,#a3361f)}.ds-btn-danger:focus-visible{outline:2px solid var(--accent,#2a2620);outline-offset:2px}"
+    },
+    {
+      "name": "Writing-line Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Direction: single-line text inputs as a ruled writing line in serif; focus adds a highlighter line.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Question label</span><input class=\"ds-input-line\" value=\"Question N\"><span class=\"ds-field-help\">Write N where the number goes.</span></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:6px;max-width:260px}.ds-field-label{font:500 13px/18px system-ui,sans-serif;color:var(--ink,#23201b)}.ds-field-help{font:12px/17px system-ui,sans-serif;color:var(--muted,#615b50)}.ds-input-line{min-height:36px;padding:0 2px;border:0;border-bottom:1.5px solid var(--line-strong,#c4bba8);border-radius:0;background:transparent;color:var(--ink,#23201b);font:16px/1.4 'Iowan Old Style',Charter,Georgia,serif;transition:border-color 140ms,box-shadow 140ms}.ds-input-line:hover{border-bottom-color:var(--control,#8c8373)}.ds-input-line:focus{outline:none;border-bottom-color:var(--accent,#2a2620);box-shadow:0 2px 0 var(--highlight,#f5d76e)}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "custom",
+      "refersTo": "segmented-track",
+      "description": "Small sets of exclusive options, such as the Working Space size.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\"><button role=\"radio\" aria-checked=\"false\">Small</button><button role=\"radio\" aria-checked=\"true\">Medium</button><button role=\"radio\" aria-checked=\"false\">Large</button></div>",
+      "css": ".ds-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:3px;max-width:320px;background:var(--sunken,#ebe6da);border-radius:var(--radius-sm,10px)}.ds-seg button{height:34px;border:0;border-radius:7px;background:transparent;color:var(--muted,#615b50);font:500 13px/1 system-ui,sans-serif;cursor:pointer;transition:color 140ms,background-color 140ms}.ds-seg button:hover{color:var(--ink,#23201b);background:color-mix(in srgb,var(--line,#e0d9ca) 70%,transparent)}.ds-seg button[aria-checked=true]{background:var(--accent,#2a2620);color:var(--accent-ink,#faf7f1)}.ds-seg button:focus-visible{outline:2px solid var(--accent,#2a2620);outline-offset:-2px}"
+    },
+    {
+      "name": "Rule Set Chip",
+      "kind": "chip",
+      "description": "Direction: the current Rule Set as a stuck-on label with a dashed outline.",
+      "html": "<button class=\"ds-chip\"><span class=\"ds-chip-k\">Rule set</span> Question N</button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px 0 10px;border:1.5px dashed var(--line-strong,#c4bba8);border-radius:9px;background:transparent;color:var(--ink,#23201b);font:500 14px/1 system-ui,sans-serif;cursor:pointer}.ds-chip-k{font:600 11px/16px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--muted,#615b50)}.ds-chip:hover{border-color:var(--control,#8c8373)}.ds-chip:focus-visible{outline:2px solid var(--accent,#2a2620);outline-offset:2px}"
+    },
+    {
+      "name": "Stitched Panel",
+      "kind": "card",
+      "description": "Direction: flat margin-note panel outlined by stitching on the grainy desk.",
+      "html": "<section class=\"ds-panel\"><h3 class=\"ds-panel-h\">Batch</h3><p class=\"ds-panel-aside\">3 PDFs, 1 to check</p></section>",
+      "css": ".ds-panel{position:relative;max-width:300px;padding:24px;border-radius:12px;background:color-mix(in srgb,var(--paper,#fffdf9) 45%,transparent);border:1.5px dashed color-mix(in srgb,var(--control,#8c8373) 55%,transparent);transition:box-shadow 240ms cubic-bezier(.22,1,.36,1)}.ds-panel:hover{box-shadow:0 1px 1px rgb(60 45 20/.05),0 2px 6px rgb(60 45 20/.06)}.ds-panel-h{margin:0 0 6px;font:600 18px/1.3 'Iowan Old Style',Charter,Georgia,serif;color:var(--ink,#23201b)}.ds-panel-aside{margin:0;font:italic 400 15px/1.5 'Iowan Old Style',Charter,Georgia,serif;color:var(--ink-2,#4a443a)}"
+    },
+    {
+      "name": "Annotated Worksheet Page",
+      "kind": "custom",
+      "description": "Direction: the Worksheet preview with a footnote marker, bracket and highlighted Question heading over ruled Working Space.",
+      "html": "<article class=\"ds-page\"><div class=\"ds-run\"><span>Paper 1</span><span>Worksheet · 3</span></div><div class=\"ds-q\"><span class=\"ds-ref\">1</span><h4><mark>Question 3</mark></h4><p><b>(a)</b> Find the angular speed. <span class=\"ds-marks\">[4]</span></p><div class=\"ds-ws\"></div></div></article>",
+      "css": ".ds-page{max-width:420px;padding:32px 36px 40px 56px;background:var(--paper,#fffdf9);border:1px solid var(--line-strong,#c4bba8);border-radius:3px;font:15.5px/1.6 'Iowan Old Style',Charter,Georgia,serif;color:var(--ink,#23201b)}.ds-run{display:flex;justify-content:space-between;padding-bottom:8px;margin-bottom:20px;border-bottom:1px solid var(--line,#e0d9ca);font:11px/16px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#615b50)}.ds-q{position:relative}.ds-q::before{content:'';position:absolute;left:-18px;top:2px;bottom:4px;width:6px;border:1.5px solid color-mix(in srgb,var(--warn,#9a6a08) 55%,transparent);border-right:0;border-radius:4px 0 0 4px}.ds-ref{position:absolute;left:-46px;top:2px;display:grid;place-items:center;width:20px;height:20px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--control,#8c8373);font:italic 600 12px/1 'Iowan Old Style',Georgia,serif}.ds-q h4{margin:0 0 8px;font:600 18px/1.3 'Iowan Old Style',Georgia,serif}.ds-q mark{background:color-mix(in srgb,var(--highlight,#f5d76e) 45%,transparent);color:inherit;padding:0 2px}.ds-q p{margin:0}.ds-marks{float:right;color:var(--muted,#615b50);font-size:14px}.ds-ws{height:84px;margin:6px 0 0 24px;background:repeating-linear-gradient(to bottom, transparent 0 13px, color-mix(in srgb, var(--accent) 14%, transparent) 13px 14px)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Good Notebook",
+    "overview": "Margin is a well-made stationery object: cream pages, ruled lines, near-black ink, one yellow highlighter. It is precise and a little tactile, never techy. The mood is **calm and tactile**: grain on the paper, stitched edges, controls that press down under the finger, generous leading, unhurried motion. Every notebook detail serves the tool. A student comes to make Worksheets fast, so the craft lives in the precise details (a stitched hem, a ruled writing line, a highlighter on the one thing that matters), not in decoration that slows the eye.\n\nDepth is **flat at rest**. Surfaces are drawn on the desk with rules and stitching, not stacked with shadows; a shadow appears only as an answer to the hand (hover, press) or for a dialog that truly sits above the page.\n\nThe Worksheet preview is the subject of the tool screen. It sits at the centre like a page on the desk, and everything else (the Batch, the Editor note, the settings) lives in the margins around it, annotating it.",
+    "keyCharacteristics": [
+      "Warm cream paper with a fine grain, near-black ink, and a single highlighter yellow.",
+      "Serif (Iowan Old Style) for headings and the page; system sans for controls.",
+      "Flat surfaces separated by rules and stitched dashed edges; shadows only for state.",
+      "Ruled lines are the signature: Working Space, writing-line inputs, dividers.",
+      "The page in the centre, annotations in the margins."
+    ],
+    "rules": [
+      {
+        "name": "The One Highlighter Rule",
+        "body": "Highlighter Yellow marks at most one or two things per screen: what the student is looking at now. If everything is highlighted, nothing is.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink, Not Signal Rule",
+        "body": "Status colours are inks on paper: small dots, text and washes. No saturated banners, no red or green fills behind content.",
+        "section": "colors"
+      },
+      {
+        "name": "The Serif Is Paper Rule",
+        "body": "Serif belongs to things that are read: headings, the page, margin notes. Anything you click, type into or scan as data is sans. Exception: writing-line inputs (see Components).",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "Interface copy is sentence case; domain terms are lowercase in the interface (\"Download the worksheet\"). Uppercase is only for the 11px Label style. `npm run lint` checks this.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Desk Rule",
+        "body": "Nothing casts a shadow at rest except a dialog. If a surface needs separating, draw a rule or a stitched edge.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Pressed Paper Rule",
+        "body": "A press goes into the paper, not out of it: pressed controls take Pressed Paper and an inset shadow, and move down (2px in the calm mood).",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep the grain texture on the desk (`--grain` over Desk Cream) and on panels in the calm mood.",
+      "**Do** use Bound Black as the only strong fill, and only on the primary action and selected states.",
+      "**Do** separate surfaces with a Faint Rule, a Ruled Edge outline or the stitch line, not a shadow.",
+      "**Do** tint every shadow warm brown (rgb 60 45 20).",
+      "**Do** keep motion quiet: `--fast` 140ms for colour, `--base` 240ms for state, `--slow` 640ms only for landing reveals, easing `--ease-out`. Honour `prefers-reduced-motion` (already global in app.css).",
+      "**Do** keep controls at least 36px tall (44px on narrow screens) and functional text at least 11px."
+    ],
+    "donts": [
+      "**Don't** cast a shadow at rest on a card, the page, the top bar or a button.",
+      "**Don't** use Highlighter Yellow as a solid block behind body text, or on more than one or two things per screen.",
+      "**Don't** fill a destructive button with red; outline it.",
+      "**Don't** use grey or black shadows, or neutral greys that lose the warm cast.",
+      "**Don't** set controls or data in the serif, except writing-line inputs.",
+      "**Don't** title-case interface copy or capitalise domain terms in the interface."
+    ]
+  }
+}

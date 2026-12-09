@@ -6,3 +6,6 @@ playwright-report/
 .DS_Store
 # Never commit real papers. Test fixtures are generated in memory.
 *.pdf
+
+# Impeccable live-preview settings, local to each machine
+.impeccable/live/
