@@ -257,6 +257,7 @@ All shadows are tinted warm brown (rgb 60 45 20), never grey or black.
 
 ### Named Rules
 **The Flat Desk Rule.** Nothing casts a shadow at rest except a dialog. If a surface needs separating, draw a rule or a stitched edge.
+*Exception:* the landing Editor demo (spec #59) deliberately keeps its picture-of-the-tool look: the page lifts with `e2` and its grip and "(a) and (b) merged" chip with `e1`, inside a sunken well. Leave it.
 
 **The Pressed Paper Rule.** A press goes into the paper, not out of it: pressed controls take Pressed Paper and an inset shadow, and move down (2px in the calm mood).
 
@@ -337,6 +338,8 @@ Pressable objects: a lip on hover, a press into the paper.
 - **Do** separate surfaces with a Faint Rule, a Ruled Edge outline or the stitch line, not a shadow.
 - **Do** tint every shadow warm brown (rgb 60 45 20).
 - **Do** keep motion quiet: `--fast` 140ms for colour, `--base` 240ms for state, `--slow` 640ms only for landing reveals, easing `--ease-out`. Honour `prefers-reduced-motion` (already global in app.css).
+- **Do** let a landing demo play a few times each time it scrolls into view, then rest on its finished state (the Editor demo plays twice; WCAG 2.2.2). Reduced motion shows that finished state still.
+- **Do** lead landing fix lists with the verb (serif 600 18px) and its object under it (15px muted sans), with a small hand-drawn line glyph in the gutter: about 26px, 1.25px round strokes, structure in Graphite and the gesture in Soft Ink, hidden from assistive technology.
 - **Do** keep controls at least 36px tall (44px on narrow screens) and functional text at least 11px.
 
 ### Don't:
