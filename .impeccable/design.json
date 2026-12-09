@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T01:16:17+00:00",
+  "generatedAt": "2026-12-09T13:23:21+00:00",
   "title": "Design System: Margin",
   "extensions": {
     "colorMeta": {
@@ -373,17 +373,17 @@
       {
         "name": "e1",
         "value": "0 1px 1px rgb(60 45 20 / 0.05), 0 2px 6px rgb(60 45 20 / 0.06)",
-        "purpose": "Card hover; on-switch knob."
+        "purpose": "Card hover; on-switch knob. In code also at rest on buttons, the top bar, the M mark, the Rule Set chip, the selected segmented option and the selected Batch row (direction: remove at rest)."
       },
       {
         "name": "e2",
         "value": "0 1px 2px rgb(60 45 20 / 0.06), 0 8px 24px -6px rgb(60 45 20 / 0.14)",
-        "purpose": "Button hover lift."
+        "purpose": "Button hover lift; Rule Set chip hover and open; drop zone hover and drag over; tooltips in code."
       },
       {
         "name": "e3",
         "value": "0 2px 4px rgb(60 45 20 / 0.06), 0 24px 48px -12px rgb(60 45 20 / 0.25)",
-        "purpose": "Dialogs only."
+        "purpose": "Dialogs; while open also the phone sheet, the Rule Set menu and toasts. In code also at rest on the setup and progress cards (direction: remove)."
       },
       {
         "name": "inset",
@@ -400,7 +400,7 @@
       {
         "name": "ease-spring",
         "value": "cubic-bezier(0.34, 1.4, 0.64, 1)",
-        "purpose": "Rare; small playful settles only."
+        "purpose": "Declared in app.css but unused; reserve for small playful settles."
       },
       {
         "name": "fast",
@@ -424,11 +424,15 @@
         "value": "40rem"
       },
       {
+        "name": "single-column (code; landing desk and hero also switch here)",
+        "value": "52rem"
+      },
+      {
         "name": "single-column (direction)",
         "value": "48rem"
       },
       {
-        "name": "three-column (direction)",
+        "name": "three-column narrowed (code) / three-column (direction)",
         "value": "75rem"
       }
     ]
@@ -477,14 +481,14 @@
     {
       "name": "Rule Set Chip",
       "kind": "chip",
-      "description": "Direction: the current Rule Set as a stuck-on label with a dashed outline.",
+      "description": "Direction: a dashed label stuck on. In code it is still a Raised Sheet pill with e1 at rest.",
       "html": "<button class=\"ds-chip\"><span class=\"ds-chip-k\">Rule set</span> Question N</button>",
       "css": ".ds-chip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px 0 10px;border:1.5px dashed var(--line-strong,#c4bba8);border-radius:9px;background:transparent;color:var(--ink,#23201b);font:500 14px/1 system-ui,sans-serif;cursor:pointer}.ds-chip-k{font:600 11px/16px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--muted,#615b50)}.ds-chip:hover{border-color:var(--control,#8c8373)}.ds-chip:focus-visible{outline:2px solid var(--accent,#2a2620);outline-offset:2px}"
     },
     {
       "name": "Stitched Panel",
       "kind": "card",
-      "description": "Direction: flat margin-note panel outlined by stitching on the grainy desk.",
+      "description": "Direction: Batch, Editor note and settings as stitched regions on the desk. In code they are full-height Cover Cream columns split by Faint Rules.",
       "html": "<section class=\"ds-panel\"><h3 class=\"ds-panel-h\">Batch</h3><p class=\"ds-panel-aside\">3 PDFs, 1 to check</p></section>",
       "css": ".ds-panel{position:relative;max-width:300px;padding:24px;border-radius:12px;background:color-mix(in srgb,var(--paper,#fffdf9) 45%,transparent);border:1.5px dashed color-mix(in srgb,var(--control,#8c8373) 55%,transparent);transition:box-shadow 240ms cubic-bezier(.22,1,.36,1)}.ds-panel:hover{box-shadow:0 1px 1px rgb(60 45 20/.05),0 2px 6px rgb(60 45 20/.06)}.ds-panel-h{margin:0 0 6px;font:600 18px/1.3 'Iowan Old Style',Charter,Georgia,serif;color:var(--ink,#23201b)}.ds-panel-aside{margin:0;font:italic 400 15px/1.5 'Iowan Old Style',Charter,Georgia,serif;color:var(--ink-2,#4a443a)}"
     },
@@ -494,6 +498,30 @@
       "description": "Direction: the Worksheet preview with a footnote marker, bracket and highlighted Question heading over ruled Working Space.",
       "html": "<article class=\"ds-page\"><div class=\"ds-run\"><span>Paper 1</span><span>Worksheet · 3</span></div><div class=\"ds-q\"><span class=\"ds-ref\">1</span><h4><mark>Question 3</mark></h4><p><b>(a)</b> Find the angular speed. <span class=\"ds-marks\">[4]</span></p><div class=\"ds-ws\"></div></div></article>",
       "css": ".ds-page{max-width:420px;padding:32px 36px 40px 56px;background:var(--paper,#fffdf9);border:1px solid var(--line-strong,#c4bba8);border-radius:3px;font:15.5px/1.6 'Iowan Old Style',Charter,Georgia,serif;color:var(--ink,#23201b)}.ds-run{display:flex;justify-content:space-between;padding-bottom:8px;margin-bottom:20px;border-bottom:1px solid var(--line,#e0d9ca);font:11px/16px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#615b50)}.ds-q{position:relative}.ds-q::before{content:'';position:absolute;left:-18px;top:2px;bottom:4px;width:6px;border:1.5px solid color-mix(in srgb,var(--warn,#9a6a08) 55%,transparent);border-right:0;border-radius:4px 0 0 4px}.ds-ref{position:absolute;left:-46px;top:2px;display:grid;place-items:center;width:20px;height:20px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--control,#8c8373);font:italic 600 12px/1 'Iowan Old Style',Georgia,serif}.ds-q h4{margin:0 0 8px;font:600 18px/1.3 'Iowan Old Style',Georgia,serif}.ds-q mark{background:color-mix(in srgb,var(--highlight,#f5d76e) 45%,transparent);color:inherit;padding:0 2px}.ds-q p{margin:0}.ds-marks{float:right;color:var(--muted,#615b50);font-size:14px}.ds-ws{height:84px;margin:6px 0 0 24px;background:repeating-linear-gradient(to bottom, transparent 0 13px, color-mix(in srgb, var(--accent) 14%, transparent) 13px 14px)}"
+    },
+    {
+      "name": "Menu",
+      "kind": "custom",
+      "refersTo": "menu",
+      "description": "The Rule Set menu: a Raised Sheet list floating with e3 while open.",
+      "html": "<div class=\"ds-menu\" role=\"menu\"><span class=\"ds-menu-head\">Your rule sets</span><div class=\"ds-menu-item ds-on\" role=\"menuitemradio\" aria-checked=\"true\">&#10003; Paper 1 format</div><div class=\"ds-menu-item\" role=\"menuitemradio\" aria-checked=\"false\"><span style=\"width:12px\"></span>Tutorial sheets</div><div class=\"ds-menu-sep\"></div><div class=\"ds-menu-item ds-danger\" role=\"menuitem\">Delete rule set</div></div>",
+      "css": ".ds-menu{width:288px;padding:6px;box-sizing:border-box;background:var(--raised,#fdfbf7);border:1px solid var(--line,#e0d9ca);border-radius:var(--radius,14px);box-shadow:var(--e3,0 2px 4px rgb(60 45 20/.06),0 24px 48px -12px rgb(60 45 20/.25));font:14px/20px system-ui,sans-serif;color:var(--ink,#23201b)}.ds-menu-head{display:block;padding:8px 10px 4px;font:600 11px/16px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#615b50)}.ds-menu-item{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 10px;border-radius:var(--radius-xs,6px);cursor:pointer}.ds-menu-item:hover,.ds-menu-item:focus-visible{background:var(--sunken,#ebe6da);outline:none}.ds-menu-item.ds-on{font-weight:600}.ds-menu-item.ds-danger{color:var(--danger,#a3361f)}.ds-menu-sep{height:1px;margin:6px 0;background:var(--line,#e0d9ca)}"
+    },
+    {
+      "name": "Drop Zone",
+      "kind": "custom",
+      "refersTo": "drop-zone",
+      "description": "Where PDFs are dropped: a dashed Graphite outline that turns solid and lifts on hover and drag over.",
+      "html": "<div class=\"ds-drop\" tabindex=\"0\"><span class=\"ds-drop-big\">Drop PDFs here</span><span class=\"ds-drop-hint\">PDFs only · up to 100 at once</span></div>",
+      "css": ".ds-drop{display:flex;flex-direction:column;gap:4px;align-items:center;padding:20px 24px;border:2px dashed var(--control,#8c8373);border-radius:var(--radius,14px);background:var(--raised,#fdfbf7);color:var(--ink,#23201b);cursor:pointer;transition:border-color 240ms,background-color 240ms,box-shadow 240ms}.ds-drop:hover{border-style:solid;border-color:var(--ink,#23201b);background:var(--paper,#fffdf9);box-shadow:var(--e2,0 1px 2px rgb(60 45 20/.06),0 8px 24px -6px rgb(60 45 20/.14))}.ds-drop:focus-visible{outline:2px solid var(--accent,#2a2620);outline-offset:2px}.ds-drop-big{font:500 19px/1.2 'Iowan Old Style',Charter,Georgia,serif}.ds-drop-hint{font:13px/18px system-ui,sans-serif;color:var(--muted,#615b50)}"
+    },
+    {
+      "name": "Undo Toast",
+      "kind": "custom",
+      "refersTo": "toast",
+      "description": "A Bound Black slip at the bottom centre after a removal, with Undo.",
+      "html": "<div class=\"ds-toast\" role=\"status\"><span>Removed <b>tutorial-3.pdf</b>.</span><button class=\"ds-toast-undo\">Undo</button></div>",
+      "css": ".ds-toast{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 4px 4px 14px;box-sizing:border-box;background:var(--accent,#2a2620);color:var(--accent-ink,#faf7f1);border-radius:var(--radius-sm,10px);box-shadow:var(--e3,0 2px 4px rgb(60 45 20/.06),0 24px 48px -12px rgb(60 45 20/.25));font:14px/20px system-ui,sans-serif}.ds-toast b{font-weight:500}.ds-toast-undo{min-height:40px;padding:0 12px;border:0;border-radius:var(--radius-xs,6px);background:transparent;color:inherit;font:600 14px/1 system-ui,sans-serif;cursor:pointer;transition:background-color 140ms}.ds-toast-undo:hover{background:var(--accent-hover,#110f0c)}.ds-toast-undo:focus-visible{outline:2px solid var(--accent-ink,#faf7f1);outline-offset:-2px}"
     }
   ],
   "narrative": {
@@ -539,20 +567,22 @@
       }
     ],
     "dos": [
-      "**Do** keep the grain texture on the desk (`--grain` over Desk Cream) and on panels in the calm mood.",
-      "**Do** use Bound Black as the only strong fill, and only on the primary action and selected states.",
-      "**Do** separate surfaces with a Faint Rule, a Ruled Edge outline or the stitch line, not a shadow.",
-      "**Do** tint every shadow warm brown (rgb 60 45 20).",
-      "**Do** keep motion quiet: `--fast` 140ms for colour, `--base` 240ms for state, `--slow` 640ms only for landing reveals, easing `--ease-out`. Honour `prefers-reduced-motion` (already global in app.css).",
-      "**Do** keep controls at least 36px tall (44px on narrow screens) and functional text at least 11px."
+      "Do keep the grain texture on the desk (`--grain` over Desk Cream) and on panels in the calm mood.",
+      "Do use Bound Black as the only strong fill, and only on the primary action and selected states.",
+      "Do separate surfaces with a Faint Rule, a Ruled Edge outline or the stitch line, not a shadow.",
+      "Do tint every shadow warm brown (rgb 60 45 20).",
+      "Do keep motion quiet: `--fast` 140ms for colour, `--base` 240ms for state, `--slow` 640ms only for landing reveals, easing `--ease-out`. Honour `prefers-reduced-motion` (already global in app.css).",
+      "Do let a landing demo play a few times each time it scrolls into view, then rest on its finished state (the Editor demo plays twice; WCAG 2.2.2). Reduced motion shows that finished state still.",
+      "Do lead landing fix lists with the verb (serif 600 18px) and its object under it (15px muted sans), with a small hand-drawn line glyph in the gutter: about 26px, 1.25px round strokes, structure in Graphite and the gesture in Soft Ink, hidden from assistive technology.",
+      "Do keep controls at least 36px tall (44px on narrow screens) and functional text at least 11px."
     ],
     "donts": [
-      "**Don't** cast a shadow at rest on a card, the page, the top bar or a button.",
-      "**Don't** use Highlighter Yellow as a solid block behind body text, or on more than one or two things per screen.",
-      "**Don't** fill a destructive button with red; outline it.",
-      "**Don't** use grey or black shadows, or neutral greys that lose the warm cast.",
-      "**Don't** set controls or data in the serif, except writing-line inputs.",
-      "**Don't** title-case interface copy or capitalise domain terms in the interface."
+      "Don't cast a shadow at rest on a card, the page, the top bar or a button.",
+      "Don't use Highlighter Yellow as a solid block behind body text, or on more than one or two things per screen.",
+      "Don't fill a destructive button with red; outline it.",
+      "Don't use grey or black shadows, or neutral greys that lose the warm cast.",
+      "Don't set controls or data in the serif, except writing-line inputs.",
+      "Don't title-case interface copy or capitalise domain terms in the interface."
     ]
   }
 }
