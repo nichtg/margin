@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { expectNoAxeViolations, finishTransitions, settleLanding } from './support';
 
 const widths = [
@@ -66,4 +66,79 @@ test('a link to a section of the landing page stays on it', async ({ page, baseU
 
   await expect(page).toHaveURL(`${baseURL}/#how-it-works`);
   await expect(page.getByRole('link', { name: 'Open Margin' })).toHaveAttribute('href', '/app');
+});
+
+test.describe('the editor section', () => {
+  const editorDemo = (page: Page) => page.locator('#editor [aria-hidden="true"]').filter({ hasText: '(a) and (b) merged' });
+  const runningInDemo = (page: Page) =>
+    editorDemo(page).evaluate((demo) =>
+      document
+        .getAnimations()
+        .filter((a) => a.effect instanceof KeyframeEffect && a.effect.target && demo.contains(a.effect.target))
+        .map((a) => ({ playState: a.playState, iterations: a.effect!.getComputedTiming().iterations })),
+    );
+
+  async function playsThenRestsOnTheEdit(page: Page): Promise<void> {
+    await editorDemo(page).scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await runningInDemo(page)).filter((a) => a.playState === 'running').length).toBeGreaterThan(0);
+    for (const { iterations } of await runningInDemo(page)) expect(iterations).toBeGreaterThanOrEqual(2);
+    for (const { iterations } of await runningInDemo(page)) expect(iterations).toBeLessThanOrEqual(3);
+    await expect
+      .poll(async () => (await runningInDemo(page)).filter((a) => a.playState === 'running').length, { timeout: 40_000 })
+      .toBe(0);
+    await expect(page.getByText('(a) and (b) merged')).toHaveCSS('opacity', '1');
+  }
+
+  for (const width of [320, 1440]) {
+    test(`fits its heading on one line at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+      const heading = page.getByRole('region', { name: 'Wrong split? Fix it.' }).getByRole('heading', { level: 2 });
+
+      const { height, lineHeight } = await heading.evaluate((h) => ({
+        height: h.getBoundingClientRect().height,
+        lineHeight: parseFloat(getComputedStyle(h).lineHeight),
+      }));
+      expect(height).toBeLessThan(lineHeight * 1.5);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+  }
+
+  test('plays its demo a few times each time it comes into view, then rests on the edit', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+
+    await playsThenRestsOnTheEdit(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await playsThenRestsOnTheEdit(page);
+  });
+
+  for (const width of [375, 820, 1440]) {
+    test(`shows no demo text below 11px at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+
+      const sizes = await editorDemo(page).evaluate((demo) =>
+        [...demo.querySelectorAll('*')]
+          .filter((el) => [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim()))
+          .map((el) => ({ text: el.textContent!.trim(), px: parseFloat(getComputedStyle(el).fontSize) })),
+      );
+      expect(sizes.length).toBeGreaterThan(0);
+      expect(sizes.filter((s) => s.px < 10.99)).toEqual([]);
+    });
+  }
+
+  test.describe('with reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' });
+
+    test('shows the edit, still', async ({ page }) => {
+      await page.goto('/');
+      await editorDemo(page).scrollIntoViewIfNeeded();
+      await finishTransitions(page);
+
+      expect((await runningInDemo(page)).filter((a) => a.playState === 'running')).toEqual([]);
+      await expect(page.getByText('(a) and (b) merged')).toHaveCSS('opacity', '1');
+    });
+  });
 });

@@ -8,14 +8,14 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `Nav.svelte` | Sticky nav: brand mark, section links, the "Open Margin" call to action. |
 | `Hero.svelte` | Headline, lede, call to action and the before/after paper with its toggle; owns the before/after mode and when it flips. |
 | `Features.svelte` | The four feature cards. |
-| `EditorSection.svelte` | The editor: heading, list of edits and an aside, beside `EditorDemo`. |
+| `EditorSection.svelte` | "Wrong split? Fix it.": three verb-led ruled rows (Drag, Merge or split, Discard), each with a drawn gesture glyph, beside `EditorDemo`. |
 | `HowItWorks.svelte` | The three steps: Drop, Edit (optional), Download. |
 | `Faq.svelte` | Common questions as `<details>` disclosures. |
 | `FinalCta.svelte` | Closing headline and call to action. |
 | `Footer.svelte` | Name, GitHub link and the privacy line. |
 | `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code (`SOURCE_CODE`). |
 | `PaperPage.svelte` | First page of the synthetic paper or its Worksheet, blocks sliding between the two. |
-| `EditorDemo.svelte` | Looping picture of the editor: drag a Question's end down, then merge Sub-parts. |
+| `EditorDemo.svelte` | Picture of the editor: drag a Question's end down, then merge Sub-parts; plays twice each time it comes into view, then rests on the edit. |
 | `paper.ts` | Types for `paper.json`. |
 | `reveal.ts` | Svelte action: fades an element in the first time it scrolls into view. |
 
@@ -36,4 +36,4 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 - Reduced motion: no loops, the edited state or Worksheet shown still.
 - Yellow highlighter stroke is the one deliberate yellow outside a selected Question: brand signature.
 - Copy claims only what Margin backs up (`tests/ui/landing.test.ts` bans phrases).
-- Before/after flips every few seconds until the visitor picks a side. Editor demo plays only while on screen.
+- Before/after flips every few seconds until the visitor picks a side. Editor demo plays twice each time it scrolls into view (WCAG 2.2.2): its resting styles are the edited state, and each run eases back to the start, so every run ends on the edit and reduced motion needs no override. At 40rem and below the demo widens into the page padding so its text stays at least 11px.
