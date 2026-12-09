@@ -11,6 +11,7 @@ UI tests: server-side render or pure helpers; no browser.
 | `phone.test.ts` | Phone paper picker, preview line, drop button, set-up card. |
 | `previewPapers.test.ts` | Which papers the preview can show, start paper, picker groups. |
 | `landing.test.ts` | Landing page wording; banned claims. |
+| `readyToWrite.test.ts` | The desk's two pages: which Questions fit with a quarter or half page of Working Space, ruled lined or grid. |
 | `landingSections.test.ts` | Each landing section renders on its own, and the page is exactly its sections in order. |
 | `visualSystem.test.ts` | Token contrast (WCAG 2.2 AA), no CSS comments, no hard-coded colours, hover only in `@media (hover: hover)`, no `outline: none`. |
 | `landingPaper.test.ts` | `src/ui/landing/paper.json` matches the script's output (`npm run landing:paper` updates it). |
