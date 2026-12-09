@@ -220,7 +220,7 @@
     }
     .desk {
       left: 0;
-      max-width: 26rem;
+      max-width: 25rem;
     }
     .paper-note {
       right: 20px;
