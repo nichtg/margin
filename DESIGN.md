@@ -291,6 +291,7 @@ Pressable objects: a lip on hover, a press into the paper.
 - **Press:** Pressed Paper with the inset shadow. *Direction:* move down 2px.
 - **Disabled:** Pressed Paper, Pencil Grey text, no shadow, not-allowed cursor.
 - **Focus:** 2px Bound Black outline, offset 2px.
+- **Landing buttons** (scoped to the landing page; the tool's buttons above are unchanged): primary rests on solid Bound Black with the faint top highlight and no outer shadow, never a gradient, so its colour can ease. Hover fades to Bound Black Deep over `--base` (240ms) on `--ease-out` and back over about 320ms on a gentler curve, adding `e2`; nothing lifts. Press goes to Bound Black Deep with an inset shadow. Reduced motion keeps the colour fade only (no `e2`). Tested in `tests/ui/visualSystem.test.ts` and `e2e/landing.spec.ts`.
 
 ### Segmented control
 - **Style:** Pressed Paper track with 3px padding; options 34px tall (44px on narrow screens), 7px corners, transparent with Pencil Grey text.
@@ -336,6 +337,7 @@ Pressable objects: a lip on hover, a press into the paper.
 
 ### Navigation (top bar)
 - The "M" mark and the serif "Margin" wordmark on the left, the Rule Set chip, actions on the right (secondary "Add PDFs", primary "Download worksheets"). Landing nav is sticky, 72px, Desk Cream at 88% with a 10px blur and a Faint Rule underline.
+- *Landing nav:* links to Features, How it works and FAQ, then "Make a worksheet" (shortened visually to "Make one" at 360px and below; the accessible name stays). While the hero's own "Make a worksheet" is on screen it is an ink outline: transparent face, a 1px border of Bound Black at 75% on Desk Cream (at least 3:1) plus a 0.5px inset ring, Bound Black text, a 6% Bound Black wash on hover. Once the hero's button scrolls under the nav (an observer with a top margin of the nav's 72px) it fades to the solid landing primary over `--base`, so only one solid black button is in view near the top. Without JavaScript it stays the outline. The "M" is centred by its ink, measured from the loaded font, not its advance box.
 - *Direction (tool):* grain on Cover Cream, no shadow, and a stitched hem 5px above the bottom border.
 
 ## Do's and Don'ts

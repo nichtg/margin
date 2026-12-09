@@ -96,4 +96,29 @@ describe('the landing page', () => {
     const footer = html.match(/<footer\b.*?<\/footer>/s)?.[0] ?? '';
     expect(footer).toMatch(/href="https:\/\/github\.com\/nichtg\/margin"/);
   });
+
+  describe('frame', () => {
+    const textOf = (markup: string) => markup.replace(/<!--.*?-->/gs, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const nav = html.match(/<nav\b.*?<\/nav>/s)?.[0] ?? '';
+    const links = [...nav.matchAll(/<a\b([^>]*)>(.*?)<\/a>/gs)].map(([, attrs, inner]) => ({ attrs, inner }));
+
+    it('links the nav to Features, How it works and FAQ, then the tool', () => {
+      expect(links.slice(0, 3).map((l) => textOf(l.inner))).toEqual(['Features', 'How it works', 'FAQ']);
+      expect(links).toHaveLength(4);
+      expect(links[3].attrs).toContain('href="/app"');
+      const spoken = links[3].inner.replace(/<(\w+)[^>]*aria-hidden="true"[^>]*>.*?<\/\1>/gs, '');
+      expect(textOf(spoken)).toBe('Make a worksheet');
+    });
+
+    it('closes with "Your next paper, with room to think." and a call to action', () => {
+      const final = html.match(/<section\b[^>]*class="final\b.*?<\/section>/s)?.[0] ?? '';
+      expect(textOf(final)).toBe('Your next paper, with room to think. Make a worksheet');
+      expect(final).toContain('href="/app"');
+    });
+
+    it('says only "Margin · Open source on GitHub" in the footer', () => {
+      const footer = html.match(/<footer\b.*?<\/footer>/s)?.[0] ?? '';
+      expect(textOf(footer)).toBe('Margin · Open source on GitHub');
+    });
+  });
 });

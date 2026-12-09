@@ -5,7 +5,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | File | Purpose |
 | --- | --- |
 | `Landing.svelte` | The page: composes the sections in order and owns the page width and the shared `h2` style. |
-| `Nav.svelte` | Sticky nav: brand mark, section links, the "Open Margin" call to action. |
+| `Nav.svelte` | Sticky nav: brand mark, section links, the "Make a worksheet" call to action (an outline while the hero's is on screen, solid after). |
 | `Hero.svelte` | Headline with its highlighter, lede, call to action and the annotated page; owns the before/after mode and when it flips. |
 | `AnnotatedPage.svelte` | The hero's Worksheet page on its stack, the Source PDF / Worksheet toggle and the four margin notes (the "Features" target), with their marks, brace and leaders. |
 | `marginNotes.ts` | The margin notes' copy and where their marks, brace and leaders sit, in PDF points. |
@@ -19,8 +19,9 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `desk.ts` | The two desk pages laid out from `paper.json` (printed: a quarter page each, lined; tablet: half a page, grid), the objects' sizes in mm, and where a page point lands on the desk. |
 | `Faq.svelte` | Common questions as ruled `<details>` disclosures. |
 | `FinalCta.svelte` | Closing headline and call to action. |
-| `Footer.svelte` | Name, GitHub link and the privacy line. |
-| `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code (`SOURCE_CODE`). |
+| `Footer.svelte` | Name and GitHub link. |
+| `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code (`SOURCE_CODE`); the hero call to action's id (`HERO_CTA_ID`) the nav watches. |
+| `centreInk.ts` | Svelte action: moves a glyph so its ink, measured from the loaded font, sits on its tile's centre (the "M" mark). |
 | `PaperPage.svelte` | First page of the synthetic paper or its Worksheet, blocks sliding between the two. |
 | `EditorDemo.svelte` | Looping picture of the editor: drag a Question's end down, then merge Sub-parts. |
 | `paper.ts` | Types for `paper.json`, and the page geometry the hero shares (block heights, Worksheet positions, shown height). |
@@ -43,6 +44,8 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 - Positions in PDF points; `PaperPage` scales by a `--pt` custom property (`100cqw / page width`; page is a size container).
 - Reduced motion: no loops, the edited state or Worksheet shown still; FAQ items toggle natively.
 - `unfold` keeps `<details open>` through the closing run and marks it `.closing`, so style the open chevron with `[open]:not(.closing)`. Its `toggle` listener follows items the browser opens itself (find-in-page). Answers fade in after 15% of the 240ms run and fade out by 60% of it.
+- Landing buttons are styled in `Landing.svelte` under `.landing`, not in `app.css`: solid Bound Black at rest, colour eased on hover, shadow only on hover and press, never lifting. The tool's buttons are unchanged.
+- Flat Desk Rule: no landing rule casts a resting shadow; pages use a 1px Ruled Edge outline (`tests/ui/visualSystem.test.ts`).
 - Yellow highlighter stroke is the one deliberate yellow outside a selected Question: brand signature.
 - The desk is one SVG at 1 unit = 1 mm, so the A4 sheet (210×297) and the tablet (180×250) keep their true relative size. The objects draw themselves at the origin and rotate about their own centre; the section places them, so the narrow stack can lay the same objects out again. Strokes use `vector-effect: non-scaling-stroke` to stay hairline at any size. Frame colour comes from the section's `--desk-frame`.
 - At 52rem and below the desk hides and the stack shows: a view 162mm wide (about 2.4px a mm on a phone), the sheet bleeding off the right edge and the tablet set down over its foot, faded out with a mask. The stack clips only sideways (`overflow-x: clip`) and keeps 24px below the drawing so the tablet note's third line at 320 is not cut. The desk and the stack share one container and the same two notes (read once; the notes move by CSS), each with its own SVG; a hidden element would never scroll into view to be revealed.
