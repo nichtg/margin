@@ -15,7 +15,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `Tablet.svelte` | SVG: an 11-inch tablet showing the Worksheet page, with its stylus. |
 | `DeskWorksheet.svelte` | SVG: one desk page in PDF points: the paper's text, its lined or grid Working Space and the handwriting. |
 | `desk.ts` | The two desk pages laid out from `paper.json` (printed: a quarter page each, lined; tablet: half a page, grid), the objects' sizes in mm, and where a page point lands on the desk. |
-| `Faq.svelte` | Common questions as `<details>` disclosures. |
+| `Faq.svelte` | Common questions as ruled `<details>` disclosures. |
 | `FinalCta.svelte` | Closing headline and call to action. |
 | `Footer.svelte` | Name, GitHub link and the privacy line. |
 | `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code (`SOURCE_CODE`). |
@@ -23,6 +23,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `EditorDemo.svelte` | Looping picture of the editor: drag a Question's end down, then merge Sub-parts. |
 | `paper.ts` | Types for `paper.json`. |
 | `reveal.ts` | Svelte action: fades an element in the first time it scrolls into view. |
+| `unfold.ts` | Svelte action: animates a `<details>` open and shut with the Web Animations API, keeping native keys. |
 
 `paper.json` (generated, not listed above): the synthetic paper and its Worksheet. Regenerate with `npm run landing:paper` (`../../../scripts/landingPaper.ts`).
 
@@ -38,7 +39,8 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 - The shared `h2` rule is `:global(.landing h2)`, not `.landing :global(h2)`: Svelte 5 scopes later selector parts with `:where()`, so the latter would tie with sections' own `.x h2` overrides and win by source order.
 - `.reveal` hidden state is added by the action, so no-JS and SSR show everything.
 - Positions in PDF points; `PaperPage` scales by a `--pt` custom property (`100cqw / page width`; page is a size container).
-- Reduced motion: no loops, the edited state or Worksheet shown still.
+- Reduced motion: no loops, the edited state or Worksheet shown still; FAQ items toggle natively.
+- `unfold` keeps `<details open>` through the closing run and marks it `.closing`, so style the open chevron with `[open]:not(.closing)`. Its `toggle` listener follows items the browser opens itself (find-in-page). Answers fade in after 15% of the 240ms run and fade out by 60% of it.
 - Yellow highlighter stroke is the one deliberate yellow outside a selected Question: brand signature.
 - The desk is one SVG at 1 unit = 1 mm, so the A4 sheet (210×297) and the tablet (180×250) keep their true relative size. The objects draw themselves at the origin and rotate about their own centre; the section places them, so the narrow stack can lay the same objects out again. Strokes use `vector-effect: non-scaling-stroke` to stay hairline at any size. Frame colour comes from the section's `--desk-frame`.
 - Desk notes are positioned with container query units: the scene's width is `100cqw` minus the two note columns and gaps, times the Working Space's height as a fraction of the view's width.

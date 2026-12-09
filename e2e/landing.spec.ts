@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { expectNoAxeViolations, finishTransitions, settleLanding } from './support';
 
 const widths = [
@@ -86,6 +86,63 @@ test('a link to a section of the landing page stays on it', async ({ page, baseU
 
   await expect(page).toHaveURL(`${baseURL}/#how-it-works`);
   await expect(page.getByRole('link', { name: 'Open Margin' })).toHaveAttribute('href', '/app');
+});
+
+test.describe('the FAQ', () => {
+  const item = (page: Page) => page.locator('#faq details').filter({ hasText: 'Is it free?' });
+  const answer = (page: Page) => page.getByText('Yes. Margin is free and open source');
+
+  test('an item opens and closes with Enter and Space', async ({ page }) => {
+    await page.goto('/');
+    const summary = item(page).locator('summary');
+
+    for (const key of ['Enter', ' ']) {
+      await summary.press(key);
+      await finishTransitions(page);
+      await expect(item(page)).toHaveAttribute('open');
+      await expect(answer(page)).toBeVisible();
+
+      await summary.press(key);
+      await finishTransitions(page);
+      await expect(item(page)).not.toHaveAttribute('open');
+      await expect(answer(page)).toBeHidden();
+    }
+  });
+
+  test('an item grows through the heights between closed and open', async ({ page }) => {
+    await page.goto('/');
+    const details = item(page);
+    await details.scrollIntoViewIfNeeded();
+    const closed = await details.evaluate((el) => el.getBoundingClientRect().height);
+
+    const partway = await details.evaluate(async (el) => {
+      el.querySelector('summary')!.click();
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      return el.getBoundingClientRect().height;
+    });
+    await finishTransitions(page);
+    const open = await details.evaluate((el) => el.getBoundingClientRect().height);
+
+    expect(partway).toBeGreaterThan(closed);
+    expect(partway).toBeLessThan(open);
+  });
+
+  test.describe('with reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' });
+
+    test('an item opens at once', async ({ page }) => {
+      await page.goto('/');
+
+      const opened = await item(page).evaluate((el) => {
+        el.querySelector('summary')!.click();
+        const animations = el.getAnimations().length + el.querySelector('p')!.getAnimations().length;
+        return { open: (el as HTMLDetailsElement).open, animations };
+      });
+
+      expect(opened).toEqual({ open: true, animations: 0 });
+      await expect(answer(page)).toBeVisible();
+    });
+  });
 });
 
 test('How it works puts its heading beside the steps on a desktop and above them on a phone', async ({ page }) => {
