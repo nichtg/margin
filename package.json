@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:e2e:linux": "node scripts/e2eLinux.ts",
     "lint": "eslint .",
     "landing:paper": "vitest run tests/ui/landingPaper.test.ts --update",
     "sample:paper": "vitest run tests/ui/samplePaper.test.ts --update",

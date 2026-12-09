@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import JSZip from 'jszip';
 import { passwordProtect, truncate } from '../tests/fixtures/fileIssues';
 import { makeSourcePdf } from '../tests/fixtures/sourcePdf';
-import { expectNoAxeViolations } from './support';
+import { expectButtonLabelsInOneRun, expectNoAxeViolations } from './support';
 
 const paper = () =>
   makeSourcePdf({
@@ -53,16 +53,19 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
   await expect(page.getByRole('heading', { name: 'This paper is a scan' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Pages of Scanned midterm.pdf' }).getByRole('img', { name: 'Page 2 of 2' })).toBeVisible();
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   await batch.getByRole('button', { name: /Locked final\.pdf/ }).click();
   await expect(page.getByRole('heading', { name: 'This PDF has a password' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add the unlocked copy', exact: true })).toBeVisible();
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   await page.getByRole('button', { name: 'Remove from batch' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Removed' })).toContainText('Removed Locked final.pdf.');
   await expect(batch.getByRole('status')).toHaveText(/2 ready\s*2 to check\s*1 can’t open/);
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(batch.getByRole('status')).toHaveText(/2 ready\s*2 to check\s*2 can’t open/);
   await expect(page.getByRole('heading', { name: 'This PDF has a password' })).toBeVisible();
@@ -98,6 +101,7 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
   const picker = mode.getByRole('combobox', { name: 'Paper to preview' });
   await expect(picker.getByRole('option')).toHaveText(['CS2040 AY23-24 Sem 1.pdf', 'Unlocked final.pdf', 'Tutorial 4.pdf', 'CS2040 AY22-23 Sem 2.pdf']);
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
   await picker.selectOption({ label: 'CS2040 AY23-24 Sem 1.pdf' });
   await expect(readout).toHaveText('Finds 1 question');
   await picker.selectOption({ label: 'Tutorial 4.pdf' });

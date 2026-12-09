@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { encodeShareLink } from '../src/ruleSets/codec';
 import { starterRuleSets } from '../src/ruleSets/starters';
 import { makeSourcePdf } from '../tests/fixtures/sourcePdf';
-import { expectNoAxeViolations } from './support';
+import { expectButtonLabelsInOneRun, expectNoAxeViolations } from './support';
 
 const paperWith = (questions: number) =>
   makeSourcePdf({
@@ -29,6 +29,7 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   const dialog = page.getByRole('dialog', { name: 'A rule set was shared with you' });
   await expect(dialog).toBeVisible();
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   await dialog.getByRole('button', { name: 'Save my copy' }).click();
   await expect(dialog).toHaveCount(0);
@@ -41,6 +42,7 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await page.getByRole('button', { name: 'Rule set: CS2040 Tutorials' }).click();
   await expect(page.getByRole('menu', { name: 'Rule sets' })).toBeVisible();
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
   await page.getByRole('menuitem', { name: 'Duplicate', exact: true }).click();
   const mode = page.getByRole('main', { name: 'Edit “CS2040 Tutorials (copy)”' });
   await expect(mode).toBeVisible();
@@ -48,6 +50,7 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expect(mode.getByRole('img', { name: 'Sample paper, page 2 of 2' })).toBeVisible();
   await expect(readout(page)).toHaveText('Finds 5 questions · 7 sub-parts');
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   await mode.getByRole('button', { name: /^Sub-parts/ }).click();
   await mode.getByRole('button', { name: '(a)', exact: true }).click();
@@ -57,6 +60,7 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await mode.getByRole('textbox', { name: 'Label words' }).fill('Question');
   await expect(readout(page)).toHaveText('Finds 5 questions');
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   const source = mode.getByRole('group', { name: 'Preview on' });
   await expect(source.getByRole('button', { name: 'Sample paper' })).toHaveAttribute('aria-pressed', 'true');
@@ -64,6 +68,7 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expect(mode.getByRole('heading', { name: 'Preview on one of your PDFs' })).toBeVisible();
   await expect(readout(page)).toHaveCount(0);
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), mode.getByRole('button', { name: 'Choose a PDF…' }).click()]);
   await chooser.setFiles([pdf('MA1521 Tutorial 3.pdf', await paperWith(3))]);
@@ -71,6 +76,7 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expect(readout(page)).toHaveText('Finds 3 questions');
   await expect(mode.getByText('Only for this preview. It isn’t added to your batch.')).toBeVisible();
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   const [another] = await Promise.all([page.waitForEvent('filechooser'), mode.getByRole('button', { name: 'Choose another…' }).click()]);
   await another.setFiles([pdf('Tutorial 4.pdf', await notes())]);
@@ -92,6 +98,7 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expect(confirm).toBeVisible();
   await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused();
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
   await confirm.getByRole('button', { name: 'Delete' }).click();
   await expect(confirm).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Rule set: Question N' })).toBeVisible();
@@ -125,6 +132,7 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expect.poll(async () => Number(await topBand.inputValue())).toBeGreaterThan(18);
   await expect.poll(async () => Number(await topBand.inputValue())).toBeLessThan(22);
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   await fresh.getByRole('button', { name: 'Cancel' }).click();
   await expect(fresh).toHaveCount(0);

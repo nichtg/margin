@@ -1,6 +1,6 @@
 # scripts
 
-Generators for committed assets. Run by hand when the source changes; never at build time.
+Generators for committed assets, run by hand when the source changes and never at build time, plus the checks below that run outside `npm test`.
 
 | File | Purpose |
 | --- | --- |
@@ -11,6 +11,7 @@ Generators for committed assets. Run by hand when the source changes; never at b
 | `png.ts` | Encodes and decodes 8-bit RGB PNGs (unfiltered rows only). |
 | `samplePaper.ts` | Builds the sample paper Rule Set mode previews on → `src/ui/ruleSets/samplePaper.generated.ts` (base64). Run `npm run sample:paper`. |
 | `checkBundleBudget.ts` | CI step after the build: fails when the tool's entry chunk and its preloads in `dist/app.html` pass `BUDGET_KB`. Run `node scripts/checkBundleBudget.ts`. |
+| `e2eLinux.ts` | Runs the Playwright journeys on Linux, as CI does: the official Playwright image for the installed version, a fresh `npm ci` and build inside it, results in `test-results/`. Run `npm run test:e2e:linux` (needs Docker), with Playwright arguments after `--`. |
 | `make_label_examples.py` | Renders the label-style mock-ups in `docs/label-examples/` for the hover help. Run `python scripts/make_label_examples.py docs/label-examples` (Windows fonts, Pillow). |
 
 ## Connects

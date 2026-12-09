@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { makeSourcePdf } from '../tests/fixtures/sourcePdf';
 import { readVisibleText } from '../tests/support/visibleText';
-import { dropFiles, expectNoAxeViolations } from './support';
+import { dropFiles, expectButtonLabelsInOneRun, expectNoAxeViolations } from './support';
 
 const calculus = () =>
   makeSourcePdf({
@@ -31,6 +31,7 @@ test('journey 1: drop one paper and download its worksheet, then change the work
   await expect(page.getByRole('heading', { name: 'Make worksheets' })).toBeVisible();
   await expect(page.getByText('Your PDFs are never sent to us.')).toBeVisible();
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   await page.getByRole('radio', { name: 'Own page' }).click();
   await expect(page.getByRole('radio', { name: 'Own page' })).toHaveAttribute('aria-checked', 'true');
@@ -43,6 +44,7 @@ test('journey 1: drop one paper and download its worksheet, then change the work
   await expect(settings.getByRole('status')).toHaveText('Applies to this worksheet. Changing a setting rebuilds it.');
   await expect(settings.getByRole('radio', { name: 'Own page' })).toHaveAttribute('aria-checked', 'true');
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   const ownPage = await downloadWorksheet(page);
   expect(ownPage.name).toBe('calculus.pdf');

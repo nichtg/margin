@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { SAMPLE_PAPER } from '../src/ui/landing/links';
-import { expectNoAxeViolations } from './support';
+import { expectButtonLabelsInOneRun, expectNoAxeViolations } from './support';
 
 test('the sample address puts the sample paper in the Batch, processed like a dropped file, and a reload does not add it twice', async ({ page, baseURL }) => {
   await page.goto(SAMPLE_PAPER);
@@ -14,6 +14,7 @@ test('the sample address puts the sample paper in the Batch, processed like a dr
   expect(file.suggestedFilename()).toBe('sample-paper.pdf');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Make worksheets' })).toBeVisible();

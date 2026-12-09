@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { allStylesheets, componentStylesheets, contrast, type CssRule, cssRules, mix, root, rootTokens } from '../support/css';
+import { allStylesheets, componentStylesheets, contrast, type CssRule, cssRules, globalStylesheet, mix, root, rootTokens } from '../support/css';
 
 const tokens = rootTokens();
 
@@ -184,6 +184,32 @@ describe('the landing page follows the Flat Desk Rule', () => {
     expect(outline, 'Nav.svelte sets --outline as a color-mix of two tokens').not.toBeNull();
     const [, ink, weight, paper] = outline!;
     expect(contrast(mix(colour(ink), colour(paper), Number(weight) / 100), colour('--bg'))).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('landing components keep clear of the tool\'s global classes', () => {
+  const SHARED = ['btn', 'sr-only'];
+  const landingFolder = join(root, 'src', 'ui', 'landing');
+  const components = readdirSync(landingFolder).filter((name) => name.endsWith('.svelte'));
+
+  const styledAlone = new Set(
+    cssRules(globalStylesheet()).flatMap((r) =>
+      r.selector
+        .split(/[\s,>+~]+/)
+        .map((compound) => /^\.([\w-]+)(?::.*)?$/.exec(compound)?.[1])
+        .filter((name): name is string => name !== undefined),
+    ),
+  );
+
+  function classesUsed(markup: string): string[] {
+    const attributes = [...markup.matchAll(/\bclass="([^"]*)"/g)].flatMap((m) => m[1].replace(/\{[^}]*\}/g, ' ').split(/\s+/));
+    const directives = [...markup.matchAll(/\bclass:([\w-]+)/g)].map((m) => m[1]);
+    return [...attributes, ...directives].filter(Boolean);
+  }
+
+  it.each(components)(`%s takes from app.css only the classes it shares (${SHARED.join(', ')})`, (name) => {
+    const markup = readFileSync(join(landingFolder, name), 'utf8');
+    expect(classesUsed(markup).filter((c) => styledAlone.has(c) && !SHARED.includes(c))).toEqual([]);
   });
 });
 

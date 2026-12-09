@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { expectNoAxeViolations, finishTransitions, settleLanding } from './support';
+import { expectButtonLabelsInOneRun, expectNoAxeViolations, finishTransitions, settleLanding } from './support';
 import { SAMPLE_PAPER } from '../src/ui/landing/links';
 
 const widths = [
@@ -18,6 +18,7 @@ for (const [name, width, height] of widths) {
 
     await settleLanding(page);
     await expectNoAxeViolations(page);
+    await expectButtonLabelsInOneRun(page);
   });
 }
 
@@ -209,19 +210,6 @@ test.describe('the frame', () => {
     await expect.poll(() => fill(cta)).toBe(transparent);
   });
 
-  test('spaces the nav call to action\'s words like ordinary text', async ({ page }) => {
-    await page.goto('/');
-    const { drawn, typeset } = await navCta(page).evaluate((a) => {
-      const label = document.createRange();
-      label.selectNodeContents(a);
-      const pen = document.createElement('canvas').getContext('2d')!;
-      const style = getComputedStyle(a);
-      pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      return { drawn: label.getBoundingClientRect().width, typeset: pen.measureText('Make a worksheet').width };
-    });
-    expect(Math.abs(drawn - typeset)).toBeLessThan(1);
-  });
-
   test('says "Make one" in the nav on the narrowest screens, still named "Make a worksheet"', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/');
@@ -233,6 +221,7 @@ test.describe('the frame', () => {
         .join(' '),
     );
     expect(shown).toBe('Make one');
+    await expectButtonLabelsInOneRun(page);
   });
 
   test('hovering a primary button leaves it where it was', async ({ page }) => {
