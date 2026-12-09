@@ -11,7 +11,7 @@ Browser journeys (Playwright, Chromium) against the built site served by `vite p
 | `handMarking.spec.ts` | 5: drops a scan beside a readable paper, marks two Questions by hand (click, then keyboard), renames one, downloads both. | Scan moves from To check to Ready, Question buttons appear and rename, ZIP holds both Worksheets; axe. |
 | `phone.spec.ts` | 6: at 375×740 with touch: opens the settings sheet, changes a setting, downloads, then manages a larger batch. | Two-row top bar, 44px touch targets, sheet focus return, read-only preview at full height, chip menu leaves New/Edit to larger screens, Undo toast covers no action; axe. |
 | `landing.spec.ts` | Reads the landing page on phone, tablet and desktop; switches the before/after; uses every call to action. | axe at 375/820/1440, no horizontal overflow, How it works beside or above its heading, calls to action open `/app`, reduced motion runs no animations, section links stay on the page, the desk's notes sit either side of its drawing at 1440; Editor heading on one line, demo stops after its plays and rests on the edit, demo text at least 11px. |
-| `support.ts` | Shared helpers. | `dropFiles` (real drag-and-drop events), `finishTransitions` (wait out finite animations), `expectNoAxeViolations` (WCAG 2.2 AA after `finishTransitions`; names each failing element and why), `settleLanding` (stop loops, reveal sections). |
+| `support.ts` | Shared helpers. | `dropFiles` (real drag-and-drop events), `finishTransitions` (wait out finite animations), `expectNoAxeViolations` (WCAG 2.2 AA after `finishTransitions`; names each failing element and why), `settleLanding` (stop loops, reveal sections, play demos to their end). |
 
 ## Connects
 
