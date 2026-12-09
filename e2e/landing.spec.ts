@@ -273,6 +273,24 @@ test.describe('the frame', () => {
   });
 });
 
+for (const [width, gap] of [
+  [1440, 112],
+  [832, 72],
+  [390, 72],
+] as const) {
+  test(`at ${width} the sections are ${gap}px apart`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const gaps = await page.locator('main > section').evaluateAll((sections) =>
+      sections.slice(1, -1).map((section) => {
+        const above = section.previousElementSibling as HTMLElement;
+        return { id: section.id, gap: (section as HTMLElement).offsetTop - (above.offsetTop + above.offsetHeight) };
+      }),
+    );
+    for (const section of gaps) expect(Math.abs(section.gap - gap), section.id).toBeLessThanOrEqual(1);
+  });
+}
+
 test.describe('the editor section', () => {
   const editorDemo = (page: Page) => page.locator('#editor [aria-hidden="true"]').filter({ hasText: '(a) and (b) merged' });
   const runningInDemo = (page: Page) =>
