@@ -4,7 +4,6 @@ import { render } from 'svelte/server';
 import Landing from '../../src/ui/landing/Landing.svelte';
 import EditorSection from '../../src/ui/landing/EditorSection.svelte';
 import Faq from '../../src/ui/landing/Faq.svelte';
-import Features from '../../src/ui/landing/Features.svelte';
 import FinalCta from '../../src/ui/landing/FinalCta.svelte';
 import Footer from '../../src/ui/landing/Footer.svelte';
 import Hero from '../../src/ui/landing/Hero.svelte';
@@ -21,7 +20,6 @@ describe('the landing page sections', () => {
   const sections = [
     ['nav', Nav, /^<header class="nav\b/],
     ['hero', Hero, /^<section class="hero\b/],
-    ['features', Features, /^<section id="features"/],
     ['editor', EditorSection, /^<section id="editor"/],
     ['how it works', HowItWorks, /^<section id="how"/],
     ['FAQ', Faq, /^<section id="faq"/],
