@@ -337,6 +337,33 @@ test.describe('the editor section', () => {
     await playsThenRestsOnTheEdit(page);
   });
 
+  test('starts each play with the stray lines muted, as before the edit', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await editorDemo(page).scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await runningInDemo(page)).filter((a) => a.playState === 'running').length).toBeGreaterThan(0);
+
+    const { muted, lineColours } = await editorDemo(page).evaluate((demo) => {
+      for (const animation of document.getAnimations()) {
+        const target = (animation.effect as KeyframeEffect).target;
+        if (target && demo.contains(target)) {
+          animation.pause();
+          animation.currentTime = 0;
+        }
+      }
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--muted)';
+      demo.append(probe);
+      const muted = getComputedStyle(probe).color;
+      probe.remove();
+      const lineColours = [...demo.querySelectorAll('span')]
+        .filter((el) => el.childElementCount === 0 && el.textContent!.trim())
+        .map((el) => getComputedStyle(el).color);
+      return { muted, lineColours };
+    });
+    expect(lineColours).toContain(muted);
+  });
+
   for (const width of [375, 820, 1440]) {
     test(`shows no demo text below 11px at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
