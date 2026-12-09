@@ -12,8 +12,8 @@
   <Nav />
   <main>
     <Hero />
-    <EditorSection />
     <HowItWorks />
+    <EditorSection />
     <Faq />
     <FinalCta />
   </main>
