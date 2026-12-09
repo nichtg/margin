@@ -15,6 +15,17 @@
     y: TABLET.screen.y + workingSpaceTop(tabletPage) * TABLET.screen.mmPerPt,
   });
   const levelWith = (deskY: number) => (deskY - VIEW.y) / VIEW.width;
+
+  const STACK = { width: 162, sheetAt: { x: 8, y: 30 }, tabletAt: { x: 52, y: 240 } };
+  const STACK_PENCIL = { at: { x: 10, y: 292 }, angle: -26 };
+  const STACK_FADE_FROM = STACK.tabletAt.y + 96;
+  const STACK_HEIGHT = STACK_FADE_FROM + 22;
+  const STACK_PAPER_WORKING_SPACE = sheetPointOnDesk(STACK.sheetAt, {
+    x: SHEET.width,
+    y: workingSpaceTop(printedPage) * SHEET.mmPerPt,
+  });
+  const STACK_SHEET_FOOT = STACK.sheetAt.y + SHEET.height + 9;
+  const percentOf = (value: number, whole: number) => `${(value / whole) * 100}%`;
 </script>
 
 <section id="ready" class="ready" aria-labelledby="ready-title">
@@ -23,23 +34,51 @@
     <p class="line" use:reveal={1}>Print it, or open it on a tablet. You choose how much room each question gets, and how it’s ruled.</p>
   </div>
 
-  <div class="desk" use:reveal={2}>
-    <p class="note paper-note" style:--level={levelWith(paperWorkingSpace.y)}>
-      <strong>Printed on A4</strong>
-      Lined, a quarter page each.
-    </p>
-    <svg class="scene" viewBox="{VIEW.x} {VIEW.y} {VIEW.width} {VIEW.height}" aria-hidden="true" focusable="false">
-      <g transform="translate({SHEET_AT.x} {SHEET_AT.y})">
-        <PrintedSheet pencilAt={PENCIL.at} pencilAngle={PENCIL.angle} />
-      </g>
-      <g transform="translate({TABLET_AT.x} {TABLET_AT.y})">
-        <Tablet />
-      </g>
-    </svg>
-    <p class="note tablet-note" style:--level={levelWith(tabletWorkingSpace.y)}>
-      <strong>On a tablet</strong>
-      Grid, half a page each.
-    </p>
+  <div class="drawing" use:reveal={2}>
+    <div class="desk" style:--stack-ratio="{STACK.width} / {STACK_HEIGHT}">
+      <p class="note paper-note" style:--level={levelWith(paperWorkingSpace.y)}>
+        <strong>Printed on A4</strong>
+        Lined, a quarter page each.
+      </p>
+      <svg class="scene" viewBox="{VIEW.x} {VIEW.y} {VIEW.width} {VIEW.height}" aria-hidden="true" focusable="false">
+        <g transform="translate({SHEET_AT.x} {SHEET_AT.y})">
+          <PrintedSheet pencilAt={PENCIL.at} pencilAngle={PENCIL.angle} />
+        </g>
+        <g transform="translate({TABLET_AT.x} {TABLET_AT.y})">
+          <Tablet />
+        </g>
+      </svg>
+      <svg class="stack-scene" viewBox="0 0 {STACK.width} {STACK_HEIGHT}" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="stack-fade" gradientUnits="userSpaceOnUse" x1="0" y1={STACK_FADE_FROM} x2="0" y2={STACK_HEIGHT}>
+            <stop offset="0" stop-color="#fff" />
+            <stop offset="1" stop-color="#000" />
+          </linearGradient>
+          <mask id="stack-fade-mask" maskUnits="userSpaceOnUse" x="-40" y="-40" width={STACK.width + 120} height={STACK_HEIGHT + 80}>
+            <rect x="-40" y="-40" width={STACK.width + 120} height={STACK_HEIGHT + 80} fill="url(#stack-fade)" />
+          </mask>
+        </defs>
+        <g mask="url(#stack-fade-mask)">
+          <g transform="translate({STACK.sheetAt.x} {STACK.sheetAt.y})">
+            <PrintedSheet pencilAt={STACK_PENCIL.at} pencilAngle={STACK_PENCIL.angle} />
+          </g>
+          <g transform="translate({STACK.tabletAt.x} {STACK.tabletAt.y})">
+            <Tablet />
+          </g>
+        </g>
+        <path class="tick" d="M{STACK.width - 26} 24 L{STACK.width - 38} {STACK_PAPER_WORKING_SPACE.y + 4}" />
+        <path class="tick" d="M{STACK.tabletAt.x - 3} {STACK_SHEET_FOOT + 24} L{STACK.tabletAt.x + 26} {STACK_SHEET_FOOT + 18}" />
+      </svg>
+      <p
+        class="note tablet-note"
+        style:--level={levelWith(tabletWorkingSpace.y)}
+        style:--stack-top={percentOf(STACK_SHEET_FOOT, STACK_HEIGHT)}
+        style:--stack-width={percentOf(STACK.tabletAt.x - 3, STACK.width)}
+      >
+        <strong>On a tablet</strong>
+        Grid, half a page each.
+      </p>
+    </div>
   </div>
 </section>
 
@@ -107,6 +146,10 @@
     margin-left: auto;
   }
 
+  .stack-scene {
+    display: none;
+  }
+
   @media (max-width: 52rem) {
     .ready {
       margin-top: 72px;
@@ -115,23 +158,79 @@
       grid-template-columns: 1fr;
       gap: 12px;
     }
+    .drawing {
+      margin: 28px -32px 0;
+      padding: 0 32px 24px;
+      overflow-x: clip;
+    }
     .desk {
-      grid-template-columns: 1fr 1fr;
-      gap: 16px var(--desk-gap);
-      margin-top: 32px;
+      display: block;
+      position: relative;
+      left: -3rem;
+      max-width: 23rem;
+      aspect-ratio: var(--stack-ratio);
+      margin: 0 auto;
     }
     .scene {
-      grid-column: 1 / -1;
-      grid-row: 1;
+      display: none;
+    }
+    .stack-scene {
+      display: block;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    .tick {
+      fill: none;
+      stroke: color-mix(in srgb, var(--control) 80%, transparent);
+      stroke-width: 1;
+      stroke-dasharray: 3 3;
+      vector-effect: non-scaling-stroke;
     }
     .note {
+      position: absolute;
       margin: 0;
+      font-size: 14px;
+    }
+    .note strong {
+      font-size: 17px;
+      white-space: nowrap;
     }
     .note::after {
       display: none;
     }
     .paper-note {
-      text-align: left;
+      top: 0;
+      right: 0;
+      width: 52%;
+    }
+    .tablet-note {
+      top: var(--stack-top);
+      left: 0;
+      width: var(--stack-width);
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .drawing {
+      margin-inline: -20px;
+      padding-inline: 0;
+    }
+    .desk {
+      left: 0;
+      max-width: 26rem;
+    }
+    .paper-note {
+      right: 20px;
+    }
+    .tablet-note {
+      left: 20px;
+      width: calc(var(--stack-width) - 20px);
+    }
+    .note strong {
+      font-size: 16px;
     }
   }
 </style>
