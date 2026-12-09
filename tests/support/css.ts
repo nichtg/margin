@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
-export const root = join(__dirname, '..', '..');
+export const root = join(import.meta.dirname, '..', '..');
 
 export interface Stylesheet {
   path: string;
@@ -81,12 +81,21 @@ function channel(c: number): number {
   return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
 }
 
+function channels(hex: string): number[] {
+  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+}
+
 function luminance(hex: string): number {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const [r, g, b] = channels(hex);
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 }
 
 export function contrast(a: string, b: string): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
+}
+
+export function mix(a: string, b: string, weightOfA: number): string {
+  const [ca, cb] = [a, b].map(channels);
+  return `#${ca.map((c, i) => Math.round(c * weightOfA + cb[i] * (1 - weightOfA)).toString(16).padStart(2, '0')).join('')}`;
 }

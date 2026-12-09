@@ -5,6 +5,7 @@
     "lib": ["es2023", "dom", "dom.iterable", "webworker"],
     "types": ["vite/client", "node"],
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "allowJs": false,
     "checkJs": false
