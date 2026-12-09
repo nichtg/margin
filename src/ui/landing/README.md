@@ -9,7 +9,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `Hero.svelte` | Headline, lede, call to action and the before/after paper with its toggle; owns the before/after mode and when it flips. |
 | `Features.svelte` | The four feature cards. |
 | `EditorSection.svelte` | "Wrong split? Fix it.": three verb-led ruled rows (Drag, Merge or split, Discard), each with a drawn gesture glyph, beside `EditorDemo`. |
-| `HowItWorks.svelte` | The three steps: Drop, Edit (optional), Download. |
+| `HowItWorks.svelte` | The three steps, Drop, Edit (optional) and Download, as rows ruled like a notepad, right after the hero. |
 | `Faq.svelte` | Common questions as `<details>` disclosures. |
 | `FinalCta.svelte` | Closing headline and call to action. |
 | `Footer.svelte` | Name, GitHub link and the privacy line. |

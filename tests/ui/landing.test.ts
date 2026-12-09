@@ -31,6 +31,11 @@ describe('the landing page', () => {
     expect(text).toContain(`${title} ${body}`);
   });
 
+  it('explains how it works directly after the hero', () => {
+    const firstHeading = html.match(/<h2\b[^>]*>(.*?)<\/h2>/s)?.[1];
+    expect(firstHeading).toBe('How it works');
+  });
+
   it('explains how it works in three steps, with Edit optional', () => {
     expect(text).toContain('Drop One paper or a whole folder of PDFs.');
     expect(text).toMatch(/Edit optional Fix any question Margin split wrong\./);
