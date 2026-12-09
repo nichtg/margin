@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { allStylesheets, componentStylesheets, contrast, cssRules, root, rootTokens } from '../support/css';
+import { allStylesheets, componentStylesheets, contrast, type CssRule, cssRules, mix, root, rootTokens } from '../support/css';
 
 const tokens = rootTokens();
 
@@ -115,6 +115,75 @@ describe('interaction styles', () => {
     const everything = reduced.find((r) => r.selector.startsWith('*'));
     expect(everything?.body).toMatch(/transition-duration:\s*1ms !important/);
     expect(everything?.body).toMatch(/animation-iteration-count:\s*1 !important/);
+  });
+});
+
+describe('the landing page follows the Flat Desk Rule', () => {
+  const landingRules = componentStylesheets()
+    .filter((s) => s.path.startsWith('src/ui/landing/'))
+    .flatMap(cssRules);
+
+  function declarations(rule: CssRule, property: string): string[] {
+    return [...rule.body.matchAll(new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`, 'g'))].map((m) => m[1].trim());
+  }
+
+  function castsShadow(value: string): boolean {
+    const layers = [''];
+    let depth = 0;
+    for (const ch of value) {
+      depth += ch === '(' ? 1 : ch === ')' ? -1 : 0;
+      if (ch === ',' && depth === 0) layers.push('');
+      else layers[layers.length - 1] += ch;
+    }
+    return layers
+      .map((layer) => layer.trim())
+      .some((layer) => layer !== 'none' && layer !== 'var(--inset)' && !layer.startsWith('inset'));
+  }
+
+  const answersTheHand = /:hover|:focus|:active/;
+  const buttonRule = (r: CssRule) => /\.btn\b/.test(r.selector);
+
+  it('casts no shadow at rest', () => {
+    const resting = landingRules.filter(
+      (r) => !answersTheHand.test(r.selector) && declarations(r, 'box-shadow').some(castsShadow),
+    );
+    expect(resting.map((r) => `${r.path}: ${r.selector}`)).toEqual([]);
+  });
+
+  it('rests its primary button on solid Bound Black, so the hover can fade', () => {
+    const resting = landingRules.filter((r) => buttonRule(r) && !answersTheHand.test(r.selector));
+    const backgrounds = resting.flatMap((r) => [...declarations(r, 'background'), ...declarations(r, 'background-color')]);
+    expect(backgrounds).toContain('var(--accent)');
+    expect(backgrounds.filter((b) => /gradient/.test(b))).toEqual([]);
+  });
+
+  it('keeps its buttons still on hover', () => {
+    const lifting = landingRules.filter(
+      (r) => /:hover/.test(r.selector) && (buttonRule(r) || /button/.test(r.selector)) &&
+        [...declarations(r, 'transform'), ...declarations(r, 'translate')].some((v) => v !== 'none'),
+    );
+    expect(lifting.map((r) => `${r.path}: ${r.selector}`)).toEqual([]);
+  });
+
+  const PAGE_CORNER = '3px';
+  const MARK_CORNERS = '4px 9px 9px 4px';
+  const onTheScale = /^(0|50%|999px|var\(--radius(-xs|-sm|-lg)?\))$/;
+
+  it('takes its corners from the radius scale, the page corner and the mark', () => {
+    const offScale = landingRules.flatMap((r) =>
+      declarations(r, 'border-radius')
+        .filter((value) => value !== MARK_CORNERS && !value.split(/\s+/).every((c) => c === PAGE_CORNER || onTheScale.test(c)))
+        .map((value) => `${r.path}: ${r.selector} { border-radius: ${value} }`),
+    );
+    expect(offScale).toEqual([]);
+  });
+
+  it('draws the nav call to action\'s outline at 3:1 on --bg', () => {
+    const nav = componentStylesheets().find((s) => s.path === 'src/ui/landing/Nav.svelte')!;
+    const outline = /--outline:\s*color-mix\(in srgb, var\((--[\w-]+)\) (\d+)%, var\((--[\w-]+)\)\)/.exec(nav.css);
+    expect(outline, 'Nav.svelte sets --outline as a color-mix of two tokens').not.toBeNull();
+    const [, ink, weight, paper] = outline!;
+    expect(contrast(mix(colour(ink), colour(paper), Number(weight) / 100), colour('--bg'))).toBeGreaterThanOrEqual(3);
   });
 });
 

@@ -225,7 +225,7 @@
     min-height: 0;
     padding: 0 16px;
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--radius-xs);
     background: transparent;
     box-shadow: none;
     color: var(--muted);
@@ -253,7 +253,7 @@
     left: 3px;
     width: calc(50% - 3px);
     background: var(--accent);
-    border-radius: 7px;
+    border-radius: var(--radius-xs);
     transition: transform var(--slow) var(--ease-out);
   }
   .toggle.right .knob {
