@@ -10,6 +10,7 @@ import Footer from '../../src/ui/landing/Footer.svelte';
 import Hero from '../../src/ui/landing/Hero.svelte';
 import HowItWorks from '../../src/ui/landing/HowItWorks.svelte';
 import Nav from '../../src/ui/landing/Nav.svelte';
+import ReadyToWrite from '../../src/ui/landing/ReadyToWrite.svelte';
 
 const markup = (component: Component) =>
   render(component)
@@ -22,6 +23,7 @@ describe('the landing page sections', () => {
     ['nav', Nav, /^<header class="nav\b/],
     ['hero', Hero, /^<section class="hero\b/],
     ['how it works', HowItWorks, /^<section id="how"/],
+    ['ready to write on', ReadyToWrite, /^<section id="ready"/],
     ['features', Features, /^<section id="features"/],
     ['editor', EditorSection, /^<section id="editor"/],
     ['FAQ', Faq, /^<section id="faq"/],

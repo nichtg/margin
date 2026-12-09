@@ -52,6 +52,16 @@ describe('the landing page', () => {
     expect(text).not.toContain("Margin never changes what's on the page itself");
   });
 
+  it('shows the worksheet ready to write on, printed or on a tablet', () => {
+    expect(text).toContain(
+      "Ready to write on Print it, or open it on a tablet. You choose how much room each question gets, and how it's ruled.",
+    );
+    expect(text).toContain('Printed on A4 Lined, a quarter page each.');
+    expect(text).toContain('On a tablet Grid, half a page each.');
+    expect(text.split('Printed on A4')).toHaveLength(2);
+    expect(text.split('On a tablet Grid')).toHaveLength(2);
+  });
+
   it.each([
     ['Is it free?', 'Yes. Margin is free and open source, and there is no account to make.'],
     [

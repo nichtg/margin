@@ -244,6 +244,8 @@ An 8px rhythm (`spacing.half` 4px for tight pairs, then 8, 16, 24, 32, 40, 48, 6
 
 The landing page is a centred column, at most 72rem wide, with 32px side padding.
 
+**True-scale desk (landing).** "Ready to write on" shows the Worksheet on a desk seen from above, in one drawing where 1 unit = 1mm: a printed A4 sheet (210×297mm, −2.2°, lined Working Space a quarter page per Question, 20pt pitch) with a pencil, and an 11-inch tablet (about 180×250mm, 12mm corners, 9mm bezel, +1.8°, screen showing the page 162mm wide, grid Working Space half a page per Question, 16pt grid) with a stylus. Because both share the scale, the A4 sheet is visibly larger than the tablet. Both pages are laid out from the generated landing paper with the renderer's rule, and italic-serif handwriting sits on the rules in Question 1 (a)'s Working Space. Line frames only, hairline strokes at any size (`non-scaling-stroke`), no fills beyond paper, no shadows, no hover. Above 52rem the desk spans the content width as note | scene | note (11.5rem note columns, 24px gap); each margin note sits level with its page's first Working Space over a 48px dashed tick. The drawing is decorative (hidden); the notes are real text, read once.
+
 ## Elevation & Depth
 
 *Direction:* **flat, depth for state.** Surfaces are drawn, not stacked: at rest no card, page, top bar or button casts a shadow. Panels are outlined regions on the desk (see Shapes). Shadow is reserved for three moments: a hover lift on buttons and cards, the inset of a press, and dialogs. Today's code still gives buttons a resting `e1` shadow and dialogs `e3`; the button rest shadow is what goes.
