@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
-export const root = join(__dirname, '..', '..');
+export const root = join(import.meta.dirname, '..', '..');
 
 export interface Stylesheet {
   path: string;

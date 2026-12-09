@@ -14,4 +14,5 @@ UI tests: server-side render or pure helpers; no browser.
 | `landingSections.test.ts` | Each landing section renders on its own, and the page is exactly its sections in order. |
 | `visualSystem.test.ts` | Token contrast (WCAG 2.2 AA), no CSS comments, no hard-coded colours, hover only in `@media (hover: hover)`, no `outline: none`. |
 | `landingPaper.test.ts` | `src/ui/landing/paper.json` matches the script's output (`npm run landing:paper` updates it). |
+| `linkPreview.test.ts` | Landing page title, description and Open Graph/Twitter tags; `public/link-preview.png` matches the script (`npm run link:preview` redraws it). |
 | `samplePaper.test.ts` | Sample paper module matches the script; what the starters find on it (`npm run sample:paper` updates it). |
