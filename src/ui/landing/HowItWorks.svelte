@@ -28,7 +28,6 @@
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
-    box-shadow: var(--e2);
     text-align: center;
   }
   ol {
@@ -73,7 +72,6 @@
     color: var(--accent);
     font: 600 16px/1 var(--font-display);
     margin-bottom: 12px;
-    box-shadow: var(--e1);
   }
   .opt {
     margin-left: 8px;

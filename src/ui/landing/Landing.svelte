@@ -46,4 +46,44 @@
       margin-bottom: 32px;
     }
   }
+  .landing :global(.btn) {
+    --settle: 320ms cubic-bezier(0.33, 0, 0.2, 1);
+    background: var(--accent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent-ink) 14%, transparent);
+    transition:
+      background-color var(--settle),
+      border-color var(--settle),
+      color var(--settle),
+      box-shadow var(--settle);
+  }
+  .landing :global(.btn:active:not(:disabled)) {
+    background: var(--accent-hover);
+    box-shadow: var(--inset);
+    transition-duration: var(--fast);
+  }
+
+  @media (hover: hover) {
+    .landing :global(.btn:hover:not(:disabled)) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--accent-ink) 14%, transparent),
+        var(--e2);
+      transform: none;
+      transition-duration: var(--base);
+      transition-timing-function: var(--ease-out);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .landing :global(.btn) {
+      transition-property: background-color, border-color, color !important;
+      transition-duration: var(--base) !important;
+    }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: reduce) {
+    .landing :global(.btn:hover:not(:disabled)) {
+      box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent-ink) 14%, transparent);
+    }
+  }
 </style>

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Icon from '../Icon.svelte';
-  import { TOOL } from './links';
+  import { HERO_CTA_ID, TOOL } from './links';
   import PaperPage from './PaperPage.svelte';
 
   let mode = $state<'source' | 'worksheet'>('source');
@@ -32,7 +32,7 @@
     <h1 id="hero-title" class="rise" style:--i="1">Room to think, under <span class="hl">every&nbsp;question.</span></h1>
     <p class="lede rise" style:--i="2">Margin turns past-year papers and tutorials into worksheets with working space under each question.</p>
     <div class="cta rise" style:--i="3">
-      <a class="btn" href={TOOL}>Make a worksheet <Icon name="arrow-right" size={18} /></a>
+      <a class="btn" id={HERO_CTA_ID} href={TOOL}>Make a worksheet <Icon name="arrow-right" size={18} /></a>
       <span class="private"><Icon name="lock" size={16} />Free, no account. We never see your PDFs.</span>
     </div>
   </div>
@@ -134,10 +134,9 @@
     position: absolute;
     inset: 0;
     background: var(--paper);
-    border-radius: 4px;
-    box-shadow:
-      var(--e1),
-      0 0 0 1px var(--shadow-tint);
+    border-radius: 3px;
+    outline: 1px solid var(--line-strong);
+    outline-offset: -1px;
   }
   .b1 {
     transform: rotate(3deg) translate(12px, 4px);
@@ -158,7 +157,6 @@
     background: var(--raised);
     border: 1px solid var(--line);
     border-radius: 999px;
-    box-shadow: var(--e2);
   }
   .pill button {
     position: relative;
@@ -191,7 +189,6 @@
     width: calc(50% - 4px);
     background: var(--accent);
     border-radius: 999px;
-    box-shadow: var(--e1);
     transition: transform var(--slow) var(--ease-out);
   }
   .pill.right .knob {

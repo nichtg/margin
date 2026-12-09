@@ -5,15 +5,16 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | File | Purpose |
 | --- | --- |
 | `Landing.svelte` | The page: composes the sections in order and owns the page width and the shared `h2` style. |
-| `Nav.svelte` | Sticky nav: brand mark, section links, the "Open Margin" call to action. |
+| `Nav.svelte` | Sticky nav: brand mark, section links, the "Make a worksheet" call to action (an outline while the hero's is on screen, solid after). |
 | `Hero.svelte` | Headline, lede, call to action and the before/after paper with its toggle; owns the before/after mode and when it flips. |
 | `Features.svelte` | The four feature cards. |
 | `EditorSection.svelte` | The editor: heading, list of edits and an aside, beside `EditorDemo`. |
 | `HowItWorks.svelte` | The three steps: Drop, Edit (optional), Download. |
 | `Faq.svelte` | Common questions as `<details>` disclosures. |
 | `FinalCta.svelte` | Closing headline and call to action. |
-| `Footer.svelte` | Name, GitHub link and the privacy line. |
-| `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code (`SOURCE_CODE`). |
+| `Footer.svelte` | Name and GitHub link. |
+| `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code (`SOURCE_CODE`); the hero call to action's id (`HERO_CTA_ID`) the nav watches. |
+| `centreInk.ts` | Svelte action: moves a glyph so its ink, measured from the loaded font, sits on its tile's centre (the "M" mark). |
 | `PaperPage.svelte` | First page of the synthetic paper or its Worksheet, blocks sliding between the two. |
 | `EditorDemo.svelte` | Looping picture of the editor: drag a Question's end down, then merge Sub-parts. |
 | `paper.ts` | Types for `paper.json`. |
@@ -34,6 +35,8 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 - `.reveal` hidden state is added by the action, so no-JS and SSR show everything.
 - Positions in PDF points; `PaperPage` scales by a `--pt` custom property (`100cqw / page width`; page is a size container).
 - Reduced motion: no loops, the edited state or Worksheet shown still.
+- Landing buttons are styled in `Landing.svelte` under `.landing`, not in `app.css`: solid Bound Black at rest, colour eased on hover, shadow only on hover and press, never lifting. The tool's buttons are unchanged.
+- Flat Desk Rule: no landing rule casts a resting shadow; pages use a 1px Ruled Edge outline (`tests/ui/visualSystem.test.ts`).
 - Yellow highlighter stroke is the one deliberate yellow outside a selected Question: brand signature.
 - Copy claims only what Margin backs up (`tests/ui/landing.test.ts` bans phrases).
 - Before/after flips every few seconds until the visitor picks a side. Editor demo plays only while on screen.

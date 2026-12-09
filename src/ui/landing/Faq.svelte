@@ -44,7 +44,6 @@
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    box-shadow: var(--e1);
   }
   details + details {
     border-top: 1px solid var(--line);

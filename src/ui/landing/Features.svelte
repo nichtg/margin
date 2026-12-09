@@ -33,7 +33,6 @@
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    box-shadow: var(--e1);
   }
   .ficon {
     display: grid;
