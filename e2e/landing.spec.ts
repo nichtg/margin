@@ -54,6 +54,7 @@ test('the desk sets a note beside each page on a desktop', async ({ page }) => {
   const drawing = desk.locator('svg').first();
   await expect(drawing).toHaveAttribute('aria-hidden', 'true');
   const scene = (await drawing.boundingBox())!;
+  await expect(desk.locator('svg.stack-scene')).toBeHidden();
   const paperNote = (await desk.getByText('Printed on A4', { exact: true }).boundingBox())!;
   const tabletNote = (await desk.getByText('On a tablet', { exact: true }).boundingBox())!;
 
@@ -63,6 +64,47 @@ test('the desk sets a note beside each page on a desktop', async ({ page }) => {
     expect(note.y).toBeGreaterThan(scene.y);
     expect(note.y).toBeLessThan(scene.y + scene.height / 2);
   }
+});
+
+for (const width of [320, 360, 390, 414, 600, 768]) {
+  test(`at ${width} the desk is stacked down the page, its tablet note inside the section`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const desk = page.locator('#ready');
+    await desk.scrollIntoViewIfNeeded();
+    await finishTransitions(page);
+
+    await expect(desk.locator('svg.stack-scene')).toBeVisible();
+    await expect(desk.locator('svg.scene')).toBeHidden();
+    const tabletNote = (await desk.getByText('Grid, half a page each.').boundingBox())!;
+    const section = (await desk.boundingBox())!;
+    expect(tabletNote.y + tabletNote.height).toBeLessThanOrEqual(section.y + section.height);
+    const title = desk.getByText('On a tablet', { exact: true });
+    const titleBox = (await title.boundingBox())!;
+    const titleLine = await title.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+    expect(titleBox.height).toBeLessThan(titleLine * 1.5);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}
+
+test('on a phone the stacked sheet reads at phone scale and the section stays about a screen tall', async ({ page }) => {
+  const heights: number[] = [];
+  for (const width of [390, 414]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    heights.push((await page.locator('#ready').boundingBox())!.height);
+  }
+  expect(heights[0]).toBeGreaterThan(950);
+  expect(heights[0]).toBeLessThan(1060);
+  expect(heights[1]).toBeLessThan(1060);
+
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto('/');
+  const pxPerMm = await page.locator('#ready svg.stack-scene').evaluate((svg) => svg.getBoundingClientRect().width / 162);
+  expect(pxPerMm).toBeGreaterThan(2.2);
+  expect(pxPerMm).toBeLessThan(2.6);
 });
 
 for (const width of [1024, 1312, 1440]) {

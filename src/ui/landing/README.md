@@ -12,7 +12,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `highlighter.ts` | Svelte action: measures the headline highlighter's band from the loaded font. |
 | `EditorSection.svelte` | The editor: heading, list of edits and an aside, beside `EditorDemo`. |
 | `HowItWorks.svelte` | The three steps, Drop, Edit (optional) and Download, as rows ruled like a notepad, right after the hero. |
-| `ReadyToWrite.svelte` | "Ready to write on": heading row, then the desk drawing between its two margin notes, each level with its page's first Working Space. |
+| `ReadyToWrite.svelte` | "Ready to write on": heading row, then the desk drawing between its two margin notes, each level with its page's first Working Space; at 52rem and below, the same objects stacked down the page instead. |
 | `PrintedSheet.svelte` | SVG: the printed A4 Worksheet page, a little askew, with a pencil (placed by the caller). |
 | `Tablet.svelte` | SVG: an 11-inch tablet showing the Worksheet page, with its stylus. |
 | `DeskWorksheet.svelte` | SVG: one desk page in PDF points: the paper's text, its lined or grid Working Space and the handwriting. |
@@ -45,6 +45,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 - `unfold` keeps `<details open>` through the closing run and marks it `.closing`, so style the open chevron with `[open]:not(.closing)`. Its `toggle` listener follows items the browser opens itself (find-in-page). Answers fade in after 15% of the 240ms run and fade out by 60% of it.
 - Yellow highlighter stroke is the one deliberate yellow outside a selected Question: brand signature.
 - The desk is one SVG at 1 unit = 1 mm, so the A4 sheet (210×297) and the tablet (180×250) keep their true relative size. The objects draw themselves at the origin and rotate about their own centre; the section places them, so the narrow stack can lay the same objects out again. Strokes use `vector-effect: non-scaling-stroke` to stay hairline at any size. Frame colour comes from the section's `--desk-frame`.
+- At 52rem and below the desk hides and the stack shows: a view 162mm wide (about 2.4px a mm on a phone), the sheet bleeding off the right edge and the tablet set down over its foot, faded out with a mask. The stack clips only sideways (`overflow-x: clip`) and keeps 24px below the drawing so the tablet note's third line at 320 is not cut. The desk and the stack share one container and the same two notes (read once; the notes move by CSS), each with its own SVG; a hidden element would never scroll into view to be revealed.
 - Desk notes are positioned with container query units: the scene's width is `100cqw` minus the two note columns and gaps, times the Working Space's height as a fraction of the view's width.
 - Copy claims only what Margin backs up (`tests/ui/landing.test.ts` bans phrases).
 - Before/after flips every few seconds until the visitor picks a side. Editor demo plays only while on screen.
