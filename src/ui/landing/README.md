@@ -10,7 +10,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `Features.svelte` | The four feature cards. |
 | `EditorSection.svelte` | The editor: heading, list of edits and an aside, beside `EditorDemo`. |
 | `HowItWorks.svelte` | The three steps: Drop, Edit (optional), Download. |
-| `Faq.svelte` | Common questions as `<details>` disclosures. |
+| `Faq.svelte` | Common questions as ruled `<details>` disclosures. |
 | `FinalCta.svelte` | Closing headline and call to action. |
 | `Footer.svelte` | Name, GitHub link and the privacy line. |
 | `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code (`SOURCE_CODE`). |
@@ -18,6 +18,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `EditorDemo.svelte` | Looping picture of the editor: drag a Question's end down, then merge Sub-parts. |
 | `paper.ts` | Types for `paper.json`. |
 | `reveal.ts` | Svelte action: fades an element in the first time it scrolls into view. |
+| `unfold.ts` | Svelte action: animates a `<details>` open and shut with the Web Animations API, keeping native keys. |
 
 `paper.json` (generated, not listed above): the synthetic paper and its Worksheet. Regenerate with `npm run landing:paper` (`../../../scripts/landingPaper.ts`).
 
@@ -33,7 +34,8 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 - The shared `h2` rule is `:global(.landing h2)`, not `.landing :global(h2)`: Svelte 5 scopes later selector parts with `:where()`, so the latter would tie with sections' own `.x h2` overrides and win by source order.
 - `.reveal` hidden state is added by the action, so no-JS and SSR show everything.
 - Positions in PDF points; `PaperPage` scales by a `--pt` custom property (`100cqw / page width`; page is a size container).
-- Reduced motion: no loops, the edited state or Worksheet shown still.
+- Reduced motion: no loops, the edited state or Worksheet shown still; FAQ items toggle natively.
+- `unfold` keeps `<details open>` through the closing run and marks it `.closing`, so style the open chevron with `[open]:not(.closing)`. Its `toggle` listener follows items the browser opens itself (find-in-page). Answers fade in after 15% of the 240ms run and fade out by 60% of it.
 - Yellow highlighter stroke is the one deliberate yellow outside a selected Question: brand signature.
 - Copy claims only what Margin backs up (`tests/ui/landing.test.ts` bans phrases).
 - Before/after flips every few seconds until the visitor picks a side. Editor demo plays only while on screen.
