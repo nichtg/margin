@@ -87,3 +87,23 @@ test('a link to a section of the landing page stays on it', async ({ page, baseU
   await expect(page).toHaveURL(`${baseURL}/#how-it-works`);
   await expect(page.getByRole('link', { name: 'Open Margin' })).toHaveAttribute('href', '/app');
 });
+
+test('How it works puts its heading beside the steps on a desktop and above them on a phone', async ({ page }) => {
+  const how = page.locator('#how');
+  const heading = how.getByRole('heading', { name: 'How it works' });
+  const steps = how.getByRole('listitem');
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await settleLanding(page);
+  await expect(steps).toHaveCount(3);
+  const [h, first, last] = [await heading.boundingBox(), await steps.first().boundingBox(), await steps.last().boundingBox()];
+  expect(h!.x + h!.width).toBeLessThan(first!.x);
+  expect(last!.y).toBeGreaterThan(first!.y + first!.height - 1);
+
+  await page.setViewportSize({ width: 375, height: 740 });
+  await settleLanding(page);
+  const [hp, firstP] = [await heading.boundingBox(), await steps.first().boundingBox()];
+  expect(hp!.y + hp!.height).toBeLessThanOrEqual(firstP!.y);
+  expect(firstP!.x + firstP!.width).toBeLessThanOrEqual(375);
+});

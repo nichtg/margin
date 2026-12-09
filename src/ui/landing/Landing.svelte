@@ -14,10 +14,10 @@
   <Nav />
   <main>
     <Hero />
-    <Features />
-    <EditorSection />
     <HowItWorks />
     <ReadyToWrite />
+    <Features />
+    <EditorSection />
     <Faq />
     <FinalCta />
   </main>

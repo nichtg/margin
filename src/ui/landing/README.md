@@ -9,7 +9,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `Hero.svelte` | Headline, lede, call to action and the before/after paper with its toggle; owns the before/after mode and when it flips. |
 | `Features.svelte` | The four feature cards. |
 | `EditorSection.svelte` | The editor: heading, list of edits and an aside, beside `EditorDemo`. |
-| `HowItWorks.svelte` | The three steps: Drop, Edit (optional), Download. |
+| `HowItWorks.svelte` | The three steps, Drop, Edit (optional) and Download, as rows ruled like a notepad, right after the hero. |
 | `ReadyToWrite.svelte` | "Ready to write on": heading row, then the desk drawing between its two margin notes, each level with its page's first Working Space. |
 | `PrintedSheet.svelte` | SVG: the printed A4 Worksheet page, a little askew, with a pencil (placed by the caller). |
 | `Tablet.svelte` | SVG: an 11-inch tablet showing the Worksheet page, with its stylus. |

@@ -22,10 +22,10 @@ describe('the landing page sections', () => {
   const sections = [
     ['nav', Nav, /^<header class="nav\b/],
     ['hero', Hero, /^<section class="hero\b/],
-    ['features', Features, /^<section id="features"/],
-    ['editor', EditorSection, /^<section id="editor"/],
     ['how it works', HowItWorks, /^<section id="how"/],
     ['ready to write on', ReadyToWrite, /^<section id="ready"/],
+    ['features', Features, /^<section id="features"/],
+    ['editor', EditorSection, /^<section id="editor"/],
     ['FAQ', Faq, /^<section id="faq"/],
     ['final call to action', FinalCta, /^<section class="final\b/],
     ['footer', Footer, /^<footer\b/],
