@@ -3,7 +3,7 @@
   import Icon from '../Icon.svelte';
   import AnnotatedPage from './AnnotatedPage.svelte';
   import { highlighter } from './highlighter';
-  import { HERO_CTA_ID, TOOL } from './links';
+  import { HERO_CTA_ID, SAMPLE_PAPER, TOOL } from './links';
   import type { PaperMode } from './paper';
 
   const FIRST_FLIP_MS = 2800;
@@ -46,6 +46,7 @@
       <a class="btn" id={HERO_CTA_ID} href={TOOL}>Make a worksheet <Icon name="arrow-right" size={18} /></a>
       <span class="private"><Icon name="lock" size={16} />Free, no account.</span>
     </div>
+    <p class="try rise" style:--i="3"><a href={SAMPLE_PAPER}>Try it with a sample paper</a></p>
   </div>
 
   <div class="stage rise" style:--i="1">
@@ -136,6 +137,26 @@
     align-items: center;
     margin-top: 32px;
     flex-wrap: wrap;
+  }
+  .try {
+    margin: 16px 0 0;
+    font-size: 15px;
+    line-height: 24px;
+  }
+  .try a {
+    display: inline-block;
+    padding: 10px 0;
+    margin: -10px 0;
+    color: var(--ink);
+    text-underline-offset: 3px;
+    text-decoration-color: var(--line-strong);
+    border-radius: var(--radius-xs);
+    transition: text-decoration-color var(--fast);
+  }
+  @media (hover: hover) {
+    .try a:hover {
+      text-decoration-color: currentColor;
+    }
   }
   .private {
     display: inline-flex;

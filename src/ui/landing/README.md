@@ -6,7 +6,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | --- | --- |
 | `Landing.svelte` | The page: composes the sections in order and owns the page width and the shared `h2` style. |
 | `Nav.svelte` | Sticky nav: brand mark, section links, the "Make a worksheet" call to action (an outline while the hero's is on screen, solid after). |
-| `Hero.svelte` | Headline with its highlighter, lede, call to action and the annotated page; owns the before/after mode and when it flips. |
+| `Hero.svelte` | Headline with its highlighter, lede, call to action, the sample link and the annotated page; owns the before/after mode and when it flips. |
 | `AnnotatedPage.svelte` | The hero's Worksheet page on its stack, the Source PDF / Worksheet toggle and the four margin notes (the "Features" target), with their marks, brace and leaders. |
 | `marginNotes.ts` | The margin notes' copy and where their marks, brace and leaders sit, in PDF points. |
 | `highlighter.ts` | Svelte action: measures the headline highlighter's band from the loaded font. |
@@ -20,7 +20,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `Faq.svelte` | Common questions as ruled `<details>` disclosures. |
 | `FinalCta.svelte` | Closing headline and call to action. |
 | `Footer.svelte` | Name and GitHub link. |
-| `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code (`SOURCE_CODE`); the hero call to action's id (`HERO_CTA_ID`) the nav watches. |
+| `links.ts` | Where the landing page links go: the tool (`TOOL`), the tool with the sample paper (`SAMPLE_PAPER`) and the source code (`SOURCE_CODE`); the hero call to action's id (`HERO_CTA_ID`) the nav watches. |
 | `centreInk.ts` | Svelte action: moves a glyph so its ink, measured from the loaded font, sits on its tile's centre (the "M" mark). Only the ink comes from the canvas, measured at 1000px because canvas rounds ink bounds to whole pixels; the advance and the baseline are read from layout, which rounds font metrics differently per platform (Linux put the baseline 0.7px off the font's own metrics). |
 | `PaperPage.svelte` | First page of the synthetic paper or its Worksheet, blocks sliding between the two. |
 | `EditorDemo.svelte` | Picture of the editor: drag a Question's end down, then merge Sub-parts; plays twice each time it comes into view, then rests on the edit. |
