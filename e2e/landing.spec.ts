@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoAxeViolations, finishTransitions, settleLanding } from './support';
+import { SAMPLE_PAPER } from '../src/ui/landing/links';
 
 const widths = [
   ['phone', 375, 740],
@@ -224,3 +225,36 @@ test('How it works puts its heading beside the steps on a desktop and above them
   expect(hp!.y + hp!.height).toBeLessThanOrEqual(firstP!.y);
   expect(firstP!.x + firstP!.width).toBeLessThanOrEqual(375);
 });
+
+test('the sample link under the hero button opens the tool with the sample paper in the Batch', async ({ page, baseURL }) => {
+  await page.goto('/');
+  const cta = page.locator('#top').getByRole('link', { name: 'Make a worksheet' });
+  const sample = page.locator('#top').getByRole('link', { name: 'Try it with a sample paper' });
+  await expect(sample).toHaveAttribute('href', SAMPLE_PAPER);
+  const [ctaBox, sampleBox] = [(await cta.boundingBox())!, (await sample.boundingBox())!];
+  expect(sampleBox.y).toBeGreaterThanOrEqual(ctaBox.y + ctaBox.height);
+
+  await sample.click();
+
+  await expect(page).toHaveURL(`${baseURL}/app`);
+  await expect(page.getByRole('heading', { name: 'sample-paper.pdf' })).toBeVisible();
+});
+
+for (const [width, height, grows] of [
+  [1440, 900, 0],
+  [390, 844, 16 + 24],
+] as const) {
+  test(`at ${width} the sample link adds ${grows}px to the hero, with a 44px tap target`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    const hero = page.locator('#top');
+    const sample = hero.getByRole('link', { name: 'Try it with a sample paper' });
+    await finishTransitions(page);
+
+    expect((await sample.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const withLink = (await hero.boundingBox())!.height;
+    await sample.evaluate((link) => link.parentElement!.remove());
+    const withoutLink = (await hero.boundingBox())!.height;
+    expect(withLink - withoutLink).toBeCloseTo(grows, 0);
+  });
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import Landing from '../../src/ui/landing/Landing.svelte';
+import { SAMPLE_PAPER } from '../../src/ui/landing/links';
 import { BANNED_PHRASES, says } from '../support/bannedPhrases';
 
 const html = render(Landing).body;
@@ -85,6 +86,12 @@ describe('the landing page', () => {
     const ctas = [...html.matchAll(/<a\b[^>]*class="[^"]*\bbtn\b[^"]*"[^>]*>/g)].map((m) => m[0]);
     expect(ctas.length).toBeGreaterThanOrEqual(3);
     for (const cta of ctas) expect(cta).toContain('href="/app"');
+  });
+
+  it('offers the sample paper as a quiet link, not a call to action', () => {
+    const sample = [...html.matchAll(/<a\b[^>]*>(.*?)<\/a>/gs)].find((m) => m[1].includes('Try it with a sample paper'));
+    expect(sample?.[0]).toContain(`href="${SAMPLE_PAPER}"`);
+    expect(sample?.[0]).not.toMatch(/class="[^"]*\bbtn\b/);
   });
 
   it('has no drop zone and no file picker', () => {

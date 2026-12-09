@@ -6,7 +6,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | --- | --- |
 | `Landing.svelte` | The page: composes the sections in order and owns the page width and the shared `h2` style. |
 | `Nav.svelte` | Sticky nav: brand mark, section links, the "Open Margin" call to action. |
-| `Hero.svelte` | Headline with its highlighter, lede, call to action and the annotated page; owns the before/after mode and when it flips. |
+| `Hero.svelte` | Headline with its highlighter, lede, call to action, the sample link and the annotated page; owns the before/after mode and when it flips. |
 | `AnnotatedPage.svelte` | The hero's Worksheet page on its stack, the Source PDF / Worksheet toggle and the four margin notes (the "Features" target), with their marks, brace and leaders. |
 | `marginNotes.ts` | The margin notes' copy and where their marks, brace and leaders sit, in PDF points. |
 | `highlighter.ts` | Svelte action: measures the headline highlighter's band from the loaded font. |
@@ -20,7 +20,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `Faq.svelte` | Common questions as ruled `<details>` disclosures. |
 | `FinalCta.svelte` | Closing headline and call to action. |
 | `Footer.svelte` | Name, GitHub link and the privacy line. |
-| `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code (`SOURCE_CODE`). |
+| `links.ts` | Where the landing page links go: the tool (`TOOL`), the tool with the sample paper (`SAMPLE_PAPER`) and the source code (`SOURCE_CODE`). |
 | `PaperPage.svelte` | First page of the synthetic paper or its Worksheet, blocks sliding between the two. |
 | `EditorDemo.svelte` | Looping picture of the editor: drag a Question's end down, then merge Sub-parts. |
 | `paper.ts` | Types for `paper.json`, and the page geometry the hero shares (block heights, Worksheet positions, shown height). |
