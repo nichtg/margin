@@ -21,7 +21,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `FinalCta.svelte` | Closing headline and call to action. |
 | `Footer.svelte` | Name and GitHub link. |
 | `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code (`SOURCE_CODE`); the hero call to action's id (`HERO_CTA_ID`) the nav watches. |
-| `centreInk.ts` | Svelte action: moves a glyph so its ink, measured from the loaded font, sits on its tile's centre (the "M" mark). |
+| `centreInk.ts` | Svelte action: moves a glyph so its ink, measured from the loaded font, sits on its tile's centre (the "M" mark). Only the ink comes from the canvas, measured at 1000px because canvas rounds ink bounds to whole pixels; the advance and the baseline are read from layout, which rounds font metrics differently per platform (Linux put the baseline 0.7px off the font's own metrics). |
 | `PaperPage.svelte` | First page of the synthetic paper or its Worksheet, blocks sliding between the two. |
 | `EditorDemo.svelte` | Looping picture of the editor: drag a Question's end down, then merge Sub-parts. |
 | `paper.ts` | Types for `paper.json`, and the page geometry the hero shares (block heights, Worksheet positions, shown height). |

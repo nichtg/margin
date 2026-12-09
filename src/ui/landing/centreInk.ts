@@ -1,8 +1,17 @@
-const MEASURING_SIZE_PX = 100;
+const MEASURING_SIZE_PX = 1000;
 
 interface Offset {
   x: number;
   y: number;
+}
+
+function baselineFromTop(glyph: HTMLElement): number {
+  const probe = document.createElement('span');
+  probe.style.cssText = 'display: inline-block; width: 0; height: 0; vertical-align: baseline';
+  glyph.append(probe);
+  const baseline = probe.getBoundingClientRect().top - glyph.getBoundingClientRect().top;
+  probe.remove();
+  return baseline;
 }
 
 function inkOffset(glyph: HTMLElement): Offset | undefined {
@@ -13,14 +22,12 @@ function inkOffset(glyph: HTMLElement): Offset | undefined {
   const metrics = pen.measureText(glyph.textContent ?? '');
   const px = (measured: number) => (measured / MEASURING_SIZE_PX) * parseFloat(style.fontSize);
 
+  const box = glyph.getBoundingClientRect();
   const inkCentreX = (px(metrics.actualBoundingBoxRight) - px(metrics.actualBoundingBoxLeft)) / 2;
-  const lineHeight = glyph.getBoundingClientRect().height;
-  const fontAscent = px(metrics.fontBoundingBoxAscent);
-  const fontDescent = px(metrics.fontBoundingBoxDescent);
-  const baseline = (lineHeight - fontAscent - fontDescent) / 2 + fontAscent;
-  const inkCentreY = baseline - (px(metrics.actualBoundingBoxAscent) - px(metrics.actualBoundingBoxDescent)) / 2;
+  const inkCentreY =
+    baselineFromTop(glyph) - (px(metrics.actualBoundingBoxAscent) - px(metrics.actualBoundingBoxDescent)) / 2;
 
-  return { x: px(metrics.width) / 2 - inkCentreX, y: lineHeight / 2 - inkCentreY };
+  return { x: box.width / 2 - inkCentreX, y: box.height / 2 - inkCentreY };
 }
 
 export function centreInk(glyph: HTMLElement) {
