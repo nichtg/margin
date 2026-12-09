@@ -19,6 +19,14 @@ const FIRST_PRINTABLE = 32;
 const LAST_PRINTABLE = 126;
 const SID_OFFSET = 31;
 const SPECIAL_SIDS: Record<string, number> = { "'": 104, '²': 164 };
+const BYTE = { escape: 12, shortInt: 28, longInt: 29, real: 30, fixed: 255, lastDictOperator: 21, firstCharStringNumber: 32 } as const;
+const CHAR_STRING = { callSubr: 10, return: 11, callGlobalSubr: 29, hintMask: 19, counterMask: 20 } as const;
+const SMALL_NUMBER = { oneByteMax: 246, positiveMax: 250, oneByteBias: 139, twoByteBias: 108, firstPositive: 247, firstNegative: 251 } as const;
+const SUBR_BIAS = [
+  { below: 1240, bias: 107 },
+  { below: 33900, bias: 1131 },
+] as const;
+const LARGEST_SUBR_BIAS = 32768;
 const DICT = { charset: 15, charStrings: 17, priv: 18, subrs: 19, defaultWidth: 20, nominalWidth: 21 } as const;
 
 type Range = [number, number];
@@ -73,12 +81,12 @@ function readDict(cff: Buffer, [from, to]: Range): Record<number, number[]> {
   const dict: Record<number, number[]> = {};
   let operands: number[] = [];
   for (let at = from; at < to; ) {
-    const b = cff[at];
-    if (b <= 21) {
-      const op = b === 12 ? ESCAPED + cff[at + 1] : b;
+    const byte = cff[at];
+    if (byte <= BYTE.lastDictOperator) {
+      const op = byte === BYTE.escape ? ESCAPED + cff[at + 1] : byte;
       dict[op] = operands;
       operands = [];
-      at += b === 12 ? 2 : 1;
+      at += byte === BYTE.escape ? 2 : 1;
     } else {
       const [value, size] = readDictNumber(cff, at);
       operands.push(value);
@@ -89,10 +97,10 @@ function readDict(cff: Buffer, [from, to]: Range): Record<number, number[]> {
 }
 
 function readDictNumber(cff: Buffer, at: number): [number, number] {
-  const b = cff[at];
-  if (b === 28) return [cff.readInt16BE(at + 1), 3];
-  if (b === 29) return [cff.readInt32BE(at + 1), 5];
-  if (b === 30) return [0, realLength(cff, at)];
+  const byte = cff[at];
+  if (byte === BYTE.shortInt) return [cff.readInt16BE(at + 1), 3];
+  if (byte === BYTE.longInt) return [cff.readInt32BE(at + 1), 5];
+  if (byte === BYTE.real) return [0, realLength(cff, at)];
   return readSmallNumber(cff, at);
 }
 
@@ -103,10 +111,10 @@ function realLength(cff: Buffer, at: number): number {
 }
 
 function readSmallNumber(code: Buffer, at: number): [number, number] {
-  const b = code[at];
-  if (b <= 246) return [b - 139, 1];
-  if (b <= 250) return [(b - 247) * 256 + code[at + 1] + 108, 2];
-  return [-(b - 251) * 256 - code[at + 1] - 108, 2];
+  const byte = code[at];
+  if (byte <= SMALL_NUMBER.oneByteMax) return [byte - SMALL_NUMBER.oneByteBias, 1];
+  if (byte <= SMALL_NUMBER.positiveMax) return [(byte - SMALL_NUMBER.firstPositive) * 256 + code[at + 1] + SMALL_NUMBER.twoByteBias, 2];
+  return [-(byte - SMALL_NUMBER.firstNegative) * 256 - code[at + 1] - SMALL_NUMBER.twoByteBias, 2];
 }
 
 function readCharset(cff: Buffer, at: number, glyphCount: number): number[] {
@@ -174,7 +182,7 @@ interface Machine {
   program: Program;
 }
 
-const subrBias = (subrs: Buffer[]) => (subrs.length < 1240 ? 107 : subrs.length < 33900 ? 1131 : 32768);
+const subrBias = (subrs: Buffer[]) => SUBR_BIAS.find(({ below }) => subrs.length < below)?.bias ?? LARGEST_SUBR_BIAS;
 
 function runCharString(charString: Buffer, program: Program): Glyph {
   const machine: Machine = { stack: [], stems: 0, width: null, done: false, outline: new Outline(), program };
@@ -185,31 +193,31 @@ function runCharString(charString: Buffer, program: Program): Glyph {
 
 function execute(code: Buffer, machine: Machine): void {
   for (let at = 0; at < code.length && !machine.done; ) {
-    const b = code[at];
-    if (b === 28 || b >= 32) {
+    const byte = code[at];
+    if (byte === BYTE.shortInt || byte >= BYTE.firstCharStringNumber) {
       const [value, size] = readCharStringNumber(code, at);
       machine.stack.push(value);
       at += size;
       continue;
     }
-    if (b === 11) return;
-    const op = b === 12 ? ESCAPED + code[at + 1] : b;
-    at += b === 12 ? 2 : 1;
-    if (op === 10 || op === 29) callSubr(op, machine);
-    else if (op === 19 || op === 20) at += hintMask(machine);
+    if (byte === CHAR_STRING.return) return;
+    const op = byte === BYTE.escape ? ESCAPED + code[at + 1] : byte;
+    at += byte === BYTE.escape ? 2 : 1;
+    if (op === CHAR_STRING.callSubr || op === CHAR_STRING.callGlobalSubr) callSubr(op, machine);
+    else if (op === CHAR_STRING.hintMask || op === CHAR_STRING.counterMask) at += hintMask(machine);
     else runOperator(op, machine);
   }
 }
 
 function readCharStringNumber(code: Buffer, at: number): [number, number] {
-  const b = code[at];
-  if (b === 28) return [code.readInt16BE(at + 1), 3];
-  if (b === 255) return [code.readInt32BE(at + 1) / 65536, 5];
+  const byte = code[at];
+  if (byte === BYTE.shortInt) return [code.readInt16BE(at + 1), 3];
+  if (byte === BYTE.fixed) return [code.readInt32BE(at + 1) / 65536, 5];
   return readSmallNumber(code, at);
 }
 
 function callSubr(op: number, machine: Machine): void {
-  const subrs = op === 10 ? machine.program.localSubrs : machine.program.globalSubrs;
+  const subrs = op === CHAR_STRING.callSubr ? machine.program.localSubrs : machine.program.globalSubrs;
   execute(subrs[machine.stack.pop()! + subrBias(subrs)], machine);
 }
 

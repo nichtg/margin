@@ -1,3 +1,5 @@
+import { measureInEm, onceFontsLoad } from './fontMeasure';
+
 const MEASURING_SIZE_PX = 1000;
 
 interface Offset {
@@ -15,28 +17,20 @@ function baselineFromTop(glyph: HTMLElement): number {
 }
 
 function inkOffset(glyph: HTMLElement): Offset | undefined {
-  const pen = document.createElement('canvas').getContext('2d');
-  if (!pen) return;
-  const style = getComputedStyle(glyph);
-  pen.font = `${style.fontStyle} ${style.fontWeight} ${MEASURING_SIZE_PX}px ${style.fontFamily}`;
-  const metrics = pen.measureText(glyph.textContent ?? '');
-  const px = (measured: number) => (measured / MEASURING_SIZE_PX) * parseFloat(style.fontSize);
+  const ink = measureInEm(glyph, glyph.textContent ?? '', MEASURING_SIZE_PX);
+  if (!ink) return;
+  const px = (em: number) => em * parseFloat(getComputedStyle(glyph).fontSize);
 
   const box = glyph.getBoundingClientRect();
-  const inkCentreX = (px(metrics.actualBoundingBoxRight) - px(metrics.actualBoundingBoxLeft)) / 2;
-  const inkCentreY =
-    baselineFromTop(glyph) - (px(metrics.actualBoundingBoxAscent) - px(metrics.actualBoundingBoxDescent)) / 2;
+  const inkCentreX = (px(ink.right) - px(ink.left)) / 2;
+  const inkCentreY = baselineFromTop(glyph) - (px(ink.ascent) - px(ink.descent)) / 2;
 
   return { x: box.width / 2 - inkCentreX, y: box.height / 2 - inkCentreY };
 }
 
 export function centreInk(glyph: HTMLElement) {
-  let live = true;
-  const apply = () => {
-    if (!live) return;
+  return onceFontsLoad(() => {
     const offset = inkOffset(glyph);
     if (offset) glyph.style.translate = `${offset.x}px ${offset.y}px`;
-  };
-  document.fonts?.ready.then(apply);
-  return { destroy: () => (live = false) };
+  });
 }
