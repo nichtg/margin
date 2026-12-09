@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import Landing from '../../src/ui/landing/Landing.svelte';
+import { BANNED_PHRASES, says } from '../support/bannedPhrases';
 
 const html = render(Landing).body;
 
@@ -54,12 +55,9 @@ describe('the landing page', () => {
     expect(text).toContain(`${question} ${answer}`);
   });
 
-  it.each(['never leave your device', 'no upload', 'serverless', 'seconds?', 'minutes?', 'instant(ly)?', 'fast', 'quick(ly)?', 'speedy'])(
-    'never says "%s"',
-    (phrase) => {
-      expect(text).not.toMatch(new RegExp(String.raw`\b${phrase}\b`, 'i'));
-    },
-  );
+  it.each(BANNED_PHRASES)('never says "%s"', (phrase) => {
+    expect(says(text, phrase)).toBe(false);
+  });
 
   it('sends every call to action to the tool', () => {
     const ctas = [...html.matchAll(/<a\b[^>]*class="[^"]*\bbtn\b[^"]*"[^>]*>/g)].map((m) => m[0]);
