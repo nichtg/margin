@@ -49,7 +49,7 @@
     flex: none;
     width: 8px;
     height: 8px;
-    border-radius: 2px;
+    border-radius: 0;
     background: var(--accent);
   }
   .aside {

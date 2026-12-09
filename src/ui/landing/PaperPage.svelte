@@ -71,7 +71,7 @@
     box-sizing: border-box;
     background: var(--ws-pattern);
     border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
-    border-radius: 5px;
+    border-radius: var(--radius-xs);
     transition:
       height var(--slow) var(--ease-out),
       opacity var(--base);
