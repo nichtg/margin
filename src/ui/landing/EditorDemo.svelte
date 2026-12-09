@@ -53,7 +53,8 @@
 
 <style>
   .demo {
-    --loop: 9s;
+    --run: 9s;
+    --runs: 2;
     display: grid;
     place-items: center;
     padding: var(--space-4) var(--space-3);
@@ -111,12 +112,9 @@
     border: 1px dashed color-mix(in srgb, var(--accent) 40%, transparent);
     border-radius: 3px;
   }
-  .stray {
-    color: var(--muted);
-  }
   .frame {
     position: absolute;
-    inset: 0 0 calc(var(--cut) * var(--pt));
+    inset: 0;
     border-radius: var(--radius-xs);
     outline: 1.5px solid var(--accent);
     background: color-mix(in srgb, var(--highlight) 28%, transparent);
@@ -137,7 +135,7 @@
     border-radius: 999px;
     background: var(--accent);
     color: var(--accent-ink);
-    font: 500 10px/14px var(--font-ui);
+    font: 500 11px/14px var(--font-ui);
     white-space: nowrap;
   }
   .cursor {
@@ -162,102 +160,80 @@
     color: var(--ink);
     font: 500 11px/16px var(--font-ui);
     white-space: nowrap;
+  }
+
+  .ws-a {
+    height: 0;
+    margin-block: 0;
     opacity: 0;
   }
 
-  .play .frame {
-    animation: drag var(--loop) var(--ease-out) infinite;
-  }
-  .play .stray {
-    animation: take var(--loop) var(--ease-out) infinite;
-  }
-  .play .ws-a {
-    animation: merge var(--loop) var(--ease-out) infinite;
-  }
-  .play .merged {
-    animation: tag var(--loop) var(--ease-out) infinite;
+  @media (prefers-reduced-motion: no-preference) {
+    .play .frame {
+      animation: drag var(--run) var(--ease-out) var(--runs);
+    }
+    .play .stray {
+      animation: take var(--run) var(--ease-out) var(--runs);
+    }
+    .play .ws-a {
+      animation: merge var(--run) var(--ease-out) var(--runs);
+    }
+    .play .merged {
+      animation: tag var(--run) var(--ease-out) var(--runs);
+    }
   }
   @keyframes drag {
-    0%,
-    10% {
+    8%,
+    16% {
       bottom: calc(var(--cut) * var(--pt));
     }
-    32%,
-    88% {
+    38% {
       bottom: 0;
-    }
-    100% {
-      bottom: calc(var(--cut) * var(--pt));
     }
   }
   @keyframes take {
-    0%,
-    14% {
+    8%,
+    20% {
       color: var(--muted);
     }
-    30%,
-    88% {
+    36% {
       color: var(--ink);
-    }
-    100% {
-      color: var(--muted);
     }
   }
   @keyframes merge {
-    0%,
-    46% {
+    8%,
+    52% {
       height: 26px;
       margin-top: 4px;
       margin-bottom: 6px;
       opacity: 1;
     }
-    58%,
-    88% {
+    64% {
       height: 0;
       margin-top: 0;
       margin-bottom: 0;
       opacity: 0;
     }
-    100% {
-      height: 26px;
-      margin-top: 4px;
-      margin-bottom: 6px;
-      opacity: 1;
-    }
   }
   @keyframes tag {
-    0%,
-    52% {
+    6%,
+    58% {
       opacity: 0;
       transform: translateY(4px);
     }
-    60%,
-    86% {
+    66% {
       opacity: 1;
       transform: none;
     }
-    94%,
-    100% {
-      opacity: 0;
-    }
   }
 
+  @media (max-width: 40rem) {
+    .demo {
+      margin-inline: -8px;
+      padding-inline: 4px;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
-    .demo .frame {
-      bottom: 0;
-      animation: none;
-    }
-    .demo .stray {
-      color: var(--ink);
-      animation: none;
-    }
-    .demo .ws-a {
-      display: none;
-    }
-    .demo .merged {
-      opacity: 1;
-      animation: none;
-    }
     .cursor {
       display: none;
     }

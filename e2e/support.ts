@@ -45,4 +45,7 @@ export async function settleLanding(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Worksheet' }).click();
   for (const section of await page.locator('.reveal').all()) await section.scrollIntoViewIfNeeded();
   await expect(page.locator('.reveal:not(.in)')).toHaveCount(0);
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations()) if (animation instanceof CSSAnimation) animation.finish();
+  });
 }

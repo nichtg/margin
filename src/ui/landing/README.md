@@ -10,7 +10,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `AnnotatedPage.svelte` | The hero's Worksheet page on its stack, the Source PDF / Worksheet toggle and the four margin notes (the "Features" target), with their marks, brace and leaders. |
 | `marginNotes.ts` | The margin notes' copy and where their marks, brace and leaders sit, in PDF points. |
 | `highlighter.ts` | Svelte action: measures the headline highlighter's band from the loaded font. |
-| `EditorSection.svelte` | The editor: heading, list of edits and an aside, beside `EditorDemo`. |
+| `EditorSection.svelte` | "Wrong split? Fix it.": three verb-led ruled rows (Drag, Merge or split, Discard), each with a drawn gesture glyph, beside `EditorDemo`. |
 | `HowItWorks.svelte` | The three steps, Drop, Edit (optional) and Download, as rows ruled like a notepad, right after the hero. |
 | `ReadyToWrite.svelte` | "Ready to write on": heading row, then the desk drawing between its two margin notes, each level with its page's first Working Space. |
 | `PrintedSheet.svelte` | SVG: the printed A4 Worksheet page, a little askew, with a pencil (placed by the caller). |
@@ -23,7 +23,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code (`SOURCE_CODE`); the hero call to action's id (`HERO_CTA_ID`) the nav watches. |
 | `centreInk.ts` | Svelte action: moves a glyph so its ink, measured from the loaded font, sits on its tile's centre (the "M" mark). Only the ink comes from the canvas, measured at 1000px because canvas rounds ink bounds to whole pixels; the advance and the baseline are read from layout, which rounds font metrics differently per platform (Linux put the baseline 0.7px off the font's own metrics). |
 | `PaperPage.svelte` | First page of the synthetic paper or its Worksheet, blocks sliding between the two. |
-| `EditorDemo.svelte` | Looping picture of the editor: drag a Question's end down, then merge Sub-parts. |
+| `EditorDemo.svelte` | Picture of the editor: drag a Question's end down, then merge Sub-parts; plays twice each time it comes into view, then rests on the edit. |
 | `paper.ts` | Types for `paper.json`, and the page geometry the hero shares (block heights, Worksheet positions, shown height). |
 | `reveal.ts` | Svelte action: fades an element in the first time it scrolls into view. |
 | `unfold.ts` | Svelte action: animates a `<details>` open and shut with the Web Animations API, keeping native keys. |
@@ -50,4 +50,4 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 - The desk is one SVG at 1 unit = 1 mm, so the A4 sheet (210×297) and the tablet (180×250) keep their true relative size. The objects draw themselves at the origin and rotate about their own centre; the section places them, so the narrow stack can lay the same objects out again. Strokes use `vector-effect: non-scaling-stroke` to stay hairline at any size. Frame colour comes from the section's `--desk-frame`.
 - Desk notes are positioned with container query units: the scene's width is `100cqw` minus the two note columns and gaps, times the Working Space's height as a fraction of the view's width.
 - Copy claims only what Margin backs up (`tests/ui/landing.test.ts` bans phrases).
-- Before/after flips every few seconds until the visitor picks a side. Editor demo plays only while on screen.
+- Before/after flips every few seconds until the visitor picks a side. Editor demo plays twice each time it scrolls into view (WCAG 2.2.2): its resting styles are the edited state, and each run eases back to the start, so every run ends on the edit and reduced motion needs no override. At 40rem and below the demo widens into the page padding so its text stays at least 11px.

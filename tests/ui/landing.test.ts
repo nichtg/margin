@@ -49,6 +49,16 @@ describe('the landing page', () => {
     expect(text).toContain('Download Print it, or write on it on your tablet.');
   });
 
+  it('says a wrong split is fixable, with one verb-led row per fix', () => {
+    const editor = html.match(/<section id="editor".*?<\/section>/s)?.[0] ?? '';
+    expect(editor).toMatch(/aria-labelledby="editor-title"/);
+    expect(editor).toMatch(/<h2 id="editor-title"[^>]*>Wrong split\? Fix it\.<\/h2>/);
+    expect(text).toContain('Drag where a question starts or ends');
+    expect(text).toContain('Merge or split sub-parts');
+    expect(text).toContain("Discard anything that isn't a question");
+    expect(text).not.toContain("Margin never changes what's on the page itself");
+  });
+
   it('shows the worksheet ready to write on, printed or on a tablet', () => {
     expect(text).toContain(
       "Ready to write on Print it, or open it on a tablet. You choose how much room each question gets, and how it's ruled.",
