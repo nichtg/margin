@@ -22,3 +22,7 @@ export interface PaperLine {
 }
 
 export const paper = generated as LandingPaper;
+
+export function blockHeight(block: PaperBlock): number {
+  return block.source.bottom - block.source.top;
+}

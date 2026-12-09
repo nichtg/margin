@@ -45,6 +45,26 @@ test('the before/after can be switched by hand', async ({ page }) => {
   await expect(worksheet).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('the desk sets a note beside each page on a desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const desk = page.locator('#ready');
+  await desk.scrollIntoViewIfNeeded();
+
+  const drawing = desk.locator('svg').first();
+  await expect(drawing).toHaveAttribute('aria-hidden', 'true');
+  const scene = (await drawing.boundingBox())!;
+  const paperNote = (await desk.getByText('Printed on A4', { exact: true }).boundingBox())!;
+  const tabletNote = (await desk.getByText('On a tablet', { exact: true }).boundingBox())!;
+
+  expect(paperNote.x + paperNote.width).toBeLessThanOrEqual(scene.x);
+  expect(tabletNote.x).toBeGreaterThanOrEqual(scene.x + scene.width);
+  for (const note of [paperNote, tabletNote]) {
+    expect(note.y).toBeGreaterThan(scene.y);
+    expect(note.y).toBeLessThan(scene.y + scene.height / 2);
+  }
+});
+
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 

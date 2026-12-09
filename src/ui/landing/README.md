@@ -10,6 +10,11 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `Features.svelte` | The four feature cards. |
 | `EditorSection.svelte` | The editor: heading, list of edits and an aside, beside `EditorDemo`. |
 | `HowItWorks.svelte` | The three steps, Drop, Edit (optional) and Download, as rows ruled like a notepad, right after the hero. |
+| `ReadyToWrite.svelte` | "Ready to write on": heading row, then the desk drawing between its two margin notes, each level with its page's first Working Space. |
+| `PrintedSheet.svelte` | SVG: the printed A4 Worksheet page, a little askew, with a pencil (placed by the caller). |
+| `Tablet.svelte` | SVG: an 11-inch tablet showing the Worksheet page, with its stylus. |
+| `DeskWorksheet.svelte` | SVG: one desk page in PDF points: the paper's text, its lined or grid Working Space and the handwriting. |
+| `desk.ts` | The two desk pages laid out from `paper.json` (printed: a quarter page each, lined; tablet: half a page, grid), the objects' sizes in mm, and where a page point lands on the desk. |
 | `Faq.svelte` | Common questions as ruled `<details>` disclosures. |
 | `FinalCta.svelte` | Closing headline and call to action. |
 | `Footer.svelte` | Name and GitHub link. |
@@ -40,5 +45,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 - Landing buttons are styled in `Landing.svelte` under `.landing`, not in `app.css`: solid Bound Black at rest, colour eased on hover, shadow only on hover and press, never lifting. The tool's buttons are unchanged.
 - Flat Desk Rule: no landing rule casts a resting shadow; pages use a 1px Ruled Edge outline (`tests/ui/visualSystem.test.ts`).
 - Yellow highlighter stroke is the one deliberate yellow outside a selected Question: brand signature.
+- The desk is one SVG at 1 unit = 1 mm, so the A4 sheet (210×297) and the tablet (180×250) keep their true relative size. The objects draw themselves at the origin and rotate about their own centre; the section places them, so the narrow stack can lay the same objects out again. Strokes use `vector-effect: non-scaling-stroke` to stay hairline at any size. Frame colour comes from the section's `--desk-frame`.
+- Desk notes are positioned with container query units: the scene's width is `100cqw` minus the two note columns and gaps, times the Working Space's height as a fraction of the view's width.
 - Copy claims only what Margin backs up (`tests/ui/landing.test.ts` bans phrases).
 - Before/after flips every few seconds until the visitor picks a side. Editor demo plays only while on screen.

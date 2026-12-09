@@ -7,6 +7,7 @@
   import Hero from './Hero.svelte';
   import HowItWorks from './HowItWorks.svelte';
   import Nav from './Nav.svelte';
+  import ReadyToWrite from './ReadyToWrite.svelte';
 </script>
 
 <div class="landing">
@@ -14,6 +15,7 @@
   <main>
     <Hero />
     <HowItWorks />
+    <ReadyToWrite />
     <Features />
     <EditorSection />
     <Faq />
