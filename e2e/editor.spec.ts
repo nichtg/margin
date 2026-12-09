@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { makeSourcePdf } from '../tests/fixtures/sourcePdf';
 import { readVisibleText } from '../tests/support/visibleText';
-import { dropFiles, expectNoAxeViolations } from './support';
+import { dropFiles, expectButtonLabelsInOneRun, expectNoAxeViolations } from './support';
 
 const A4_HEIGHT = 841.89;
 
@@ -102,6 +102,7 @@ test('journey 4: move a boundary, split, promote, merge and leave out, then chec
   const end = page.getByRole('slider', { name: 'End of Question 2' });
   await expect(end).toBeVisible();
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   await end.scrollIntoViewIfNeeded();
   const sheet = await page.locator('[data-page="1"]').boundingBox();
@@ -120,6 +121,7 @@ test('journey 4: move a boundary, split, promote, merge and leave out, then chec
     'Sketch the graph.',
   ]);
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   const start = page.getByRole('slider', { name: 'Start of Question 2' });
   await start.focus();
@@ -132,6 +134,7 @@ test('journey 4: move a boundary, split, promote, merge and leave out, then chec
   const cut = page.getByRole('slider', { name: 'Where to split Question 1' });
   await cut.focus();
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
 
@@ -164,6 +167,7 @@ test('journey 4: move a boundary, split, promote, merge and leave out, then chec
   const marker = page.getByRole('button', { name: 'Make this a question: Question 7', exact: true });
   await expect(marker).toHaveText('+ Make this a question');
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   await marker.focus();
   await page.keyboard.press('Enter');
@@ -181,6 +185,7 @@ test('journey 4: move a boundary, split, promote, merge and leave out, then chec
   await expect(panel.getByRole('switch', { name: 'Split at (c)' })).toBeChecked();
   await expect(panel.getByRole('switch', { name: 'Split at sub-parts' })).not.toBeChecked();
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
   promoted = await worksheetLines(page);
   expect([at('Define a queue.').page, at('Define a queue.').y - at('Define a stack.').y]).toEqual([at('Define a stack.').page, 30]);
   expect(at('Compare them.').page !== at('Define a queue.').page || at('Compare them.').y - at('Define a queue.').y > 30).toBe(true);

@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { passwordProtect, truncate } from '../tests/fixtures/fileIssues';
 import { makeSourcePdf } from '../tests/fixtures/sourcePdf';
 import { readVisibleText } from '../tests/support/visibleText';
-import { expectNoAxeViolations } from './support';
+import { expectButtonLabelsInOneRun, expectNoAxeViolations } from './support';
 
 test.use({ viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true });
 
@@ -45,6 +45,7 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   await expect(page.getByRole('heading', { name: 'Add PDFs' })).toBeVisible();
   await expectTouchTargets(page);
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   await choosePdfs(page, [{ name: 'calculus.pdf', bytes: await twoQuestions() }]);
   const download = page.getByRole('button', { name: 'Download worksheet', exact: true });
@@ -62,6 +63,7 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   await expect(page.getByText('Working space: ½ page, blank · cover page kept')).toBeVisible();
   await expectTouchTargets(page);
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   await settings.click();
   const sheet = page.getByRole('dialog', { name: 'Batch settings' });
@@ -74,6 +76,7 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   await expect(sheet.getByRole('status')).toHaveText('Applies to this worksheet. Changing a setting rebuilds it.');
   await expectTouchTargets(page);
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
   await sheet.getByRole('radio', { name: 'Own page' }).click();
   await expect(sheet.getByRole('radio', { name: 'Own page' })).toHaveAttribute('aria-checked', 'true');
   await sheet.getByRole('button', { name: 'Done' }).click();
@@ -94,6 +97,7 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   await expect(menu.getByRole('menuitem', { name: 'Import', exact: true })).not.toHaveAttribute('aria-disabled', 'true');
   await expect(menu.getByRole('menuitem', { name: 'Copy share link', exact: true })).not.toHaveAttribute('aria-disabled', 'true');
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   await menu.getByRole('menuitem', { name: 'Duplicate', exact: true }).click();
   const mode = page.getByRole('main', { name: 'Edit “Question N (copy)”' });
@@ -101,6 +105,7 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   const back = mode.getByRole('button', { name: 'Back' });
   expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
   await back.click();
   await expect(mode).toHaveCount(0);
   await expect(chip).toBeVisible();
@@ -118,6 +123,7 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   await picker.selectOption({ label: 'Locked final.pdf · Can’t open' });
   await expect(page.getByRole('heading', { name: 'This PDF has a password' })).toBeVisible();
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   await page.getByRole('button', { name: 'Remove from batch' }).click();
   const toast = page.getByRole('status').filter({ hasText: 'Removed' });
@@ -132,6 +138,7 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   }
   await expectTouchTargets(page);
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
   await toast.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('heading', { name: 'This PDF has a password' })).toBeVisible();
 });

@@ -49,3 +49,19 @@ export async function settleLanding(page: Page): Promise<void> {
     for (const animation of document.getAnimations()) if (animation instanceof CSSAnimation) animation.finish();
   });
 }
+
+export async function expectButtonLabelsInOneRun(page: Page): Promise<void> {
+  const split = await page.evaluate(() => {
+    const laidOutWithText = (node: ChildNode) => {
+      if (!node.textContent?.trim()) return false;
+      if (!(node instanceof Element)) return true;
+      const style = getComputedStyle(node);
+      return style.display !== 'none' && style.position !== 'absolute' && style.position !== 'fixed';
+    };
+    return [...document.querySelectorAll<HTMLElement>('.btn')]
+      .filter((button) => button.checkVisibility() && getComputedStyle(button).display.endsWith('flex'))
+      .filter((button) => [...button.childNodes].filter(laidOutWithText).length > 1)
+      .map((button) => button.textContent?.trim());
+  });
+  expect(split, 'buttons whose words sit in separate flex items').toEqual([]);
+}

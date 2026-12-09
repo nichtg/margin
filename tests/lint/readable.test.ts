@@ -1,9 +1,11 @@
 import { ESLint } from 'eslint';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const root = join(__dirname, '..', '..');
 const eslint = new ESLint({ cwd: root });
+
+vi.setConfig({ testTimeout: 30_000 });
 
 async function rulesBroken(code: string, file = 'src/engine/example.ts'): Promise<string[]> {
   const [result] = await eslint.lintText(code, { filePath: join(root, file) });

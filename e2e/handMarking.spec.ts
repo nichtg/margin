@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import JSZip from 'jszip';
 import { makeSourcePdf } from '../tests/fixtures/sourcePdf';
-import { dropFiles, expectNoAxeViolations } from './support';
+import { dropFiles, expectButtonLabelsInOneRun, expectNoAxeViolations } from './support';
 
 const paper = () => makeSourcePdf({ pages: [{ lines: [{ text: 'Question 1', x: 72, y: 100 }, { text: 'Find the derivative.', x: 72, y: 130 }] }] });
 const scanPage = { images: [{ x: 0, y: 0, width: 595, height: 842 }] };
@@ -25,6 +25,7 @@ test('journey 5: mark questions by hand on a scanned paper, then it moves to Rea
   const line = page.getByRole('slider', { name: 'Where to mark a question' });
   await expect(line).toBeVisible();
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   const sheet = (await page.locator('[data-page="1"]').boundingBox())!;
   await page.mouse.click(sheet.x + sheet.width / 2, sheet.y + sheet.height * 0.1);
@@ -46,6 +47,7 @@ test('journey 5: mark questions by hand on a scanned paper, then it moves to Rea
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Question 3', exact: true })).toBeVisible();
   await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   await expect(page.getByRole('button', { name: 'Download 2 worksheets' })).toBeEnabled();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download 2 worksheets' }).click()]);
