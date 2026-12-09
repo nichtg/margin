@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { brace, bracket, leaders, marks, NOTES_LEFT, notes, PAGE_WIDTH, SPREAD_HEIGHT, STACK_ROOM, workingSpace } from './marginNotes';
-  import { type PaperMode, shownHeight } from './paper';
+  import { brace, bracket, leaders, marks, NOTES_LEFT, notes, SPREAD_HEIGHT, STACK_ROOM, workingSpace } from './marginNotes';
+  import { PAGE_WIDTH, type PaperMode, shownHeight } from './paper';
   import PaperPage from './PaperPage.svelte';
 
   let { mode, onpick }: { mode: PaperMode; onpick: (choice: PaperMode) => void } = $props();

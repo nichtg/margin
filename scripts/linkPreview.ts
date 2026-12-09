@@ -1,6 +1,6 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { LandingPaper, PaperBlock } from '../src/ui/landing/paper';
+import { blockHeight, lineBaseline, PAGE_HEIGHT, PAGE_WIDTH, paper, type PaperBlock } from '../src/ui/landing/paper.ts';
 import { encodePng, type RgbImage } from './png.ts';
 import { Canvas, hex, rectangle, roundedRectangle, type Box, type Contour, type Rgb } from './raster.ts';
 import { readCffFont, UNITS_PER_EM, type Font } from './cffFont.ts';
@@ -41,7 +41,6 @@ const WORKING_SPACE_INSET_PT = 36;
 const WORKING_SPACE_GAP_PT = 4;
 const RULE_PITCH_PX = 14;
 const RULE_OPACITY = 0.14;
-const ASCENT_EM = 0.8;
 
 interface Fonts {
   regular: Font;
@@ -61,25 +60,21 @@ interface PlacedText {
   baseline: number;
 }
 
-interface Caption {
-  caption: string;
-  left: number;
-}
 
 export function makeLinkPreview(): RgbImage {
-  const paper: LandingPaper = JSON.parse(readFileSync(join(repo, 'src', 'ui', 'landing', 'paper.json'), 'utf8'));
   const fonts = loadFonts();
   const canvas = new Canvas(WIDTH, HEIGHT, DESK_CREAM);
-  const scale = PAGE_WIDTH_PX / paper.pageSize[0];
+  const scale = PAGE_WIDTH_PX / PAGE_WIDTH;
   const sourceLeft = MARGIN_PX;
   const worksheetLeft = WIDTH - MARGIN_PX - PAGE_WIDTH_PX;
 
   drawWordmark(canvas, fonts);
-  drawCaption(canvas, { font: fonts.italic, size: CAPTION_PX, colour: PENCIL_GREY }, { caption: 'Past-year paper', left: sourceLeft });
-  drawCaption(canvas, { font: fonts.italic, size: CAPTION_PX, colour: PENCIL_GREY }, { caption: 'Worksheet', left: worksheetLeft });
+  const caption = { font: fonts.italic, size: CAPTION_PX, colour: PENCIL_GREY };
+  drawText(canvas, caption, { text: 'Past-year paper', left: sourceLeft, baseline: CAPTION_BASELINE_PX });
+  drawText(canvas, caption, { text: 'Worksheet', left: worksheetLeft, baseline: CAPTION_BASELINE_PX });
   drawArrow(canvas, sourceLeft + PAGE_WIDTH_PX, worksheetLeft);
 
-  const page = (left: number) => ({ left, top: PAGE_TOP_PX, width: PAGE_WIDTH_PX, height: paper.pageSize[1] * scale });
+  const page = (left: number) => ({ left, top: PAGE_TOP_PX, width: PAGE_WIDTH_PX, height: PAGE_HEIGHT * scale });
   drawPage(canvas, page(sourceLeft));
   drawPage(canvas, page(worksheetLeft));
   for (const block of paper.blocks) {
@@ -130,10 +125,6 @@ function capHeight(font: Font): number {
   return Math.max(...ys) / UNITS_PER_EM;
 }
 
-function drawCaption(canvas: Canvas, text: Text, { caption, left }: Caption): void {
-  drawText(canvas, text, { text: caption, left, baseline: CAPTION_BASELINE_PX });
-}
-
 function drawArrow(canvas: Canvas, sourceRight: number, worksheetLeft: number): void {
   const from = sourceRight + ARROW.gap;
   const to = worksheetLeft - ARROW.gap;
@@ -157,23 +148,23 @@ function drawPage(canvas: Canvas, page: Box): void {
   canvas.fill([roundedRectangle({ left: page.left + 1, top: page.top + 1, width: page.width - 2, height: page.height - 2 }, corners)], PAGE_WHITE);
 }
 
-interface PlacedBlock {
+interface BlockOnPreview {
   block: PaperBlock;
   left: number;
   top: number;
   scale: number;
 }
 
-function drawBlock(canvas: Canvas, fonts: Fonts, { block, left, top, scale }: PlacedBlock): void {
+function drawBlock(canvas: Canvas, fonts: Fonts, { block, left, top, scale }: BlockOnPreview): void {
   for (const line of block.lines) {
     const text = { font: line.bold ? fonts.bold : fonts.regular, size: line.size * scale, colour: NOTEBOOK_INK };
-    drawText(canvas, text, { text: line.text, left: left + line.x * scale, baseline: top + (line.top + line.size * ASCENT_EM) * scale });
+    drawText(canvas, text, { text: line.text, left: left + line.x * scale, baseline: top + lineBaseline(line) * scale });
   }
 }
 
-function drawWorkingSpace(canvas: Canvas, { block, left, top, scale }: PlacedBlock): void {
+function drawWorkingSpace(canvas: Canvas, { block, left, top, scale }: BlockOnPreview): void {
   if (block.workingSpace === 0) return;
-  const spaceTop = top + (block.source.bottom - block.source.top + WORKING_SPACE_GAP_PT) * scale;
+  const spaceTop = top + (blockHeight(block) + WORKING_SPACE_GAP_PT) * scale;
   const spaceBottom = spaceTop + (block.workingSpace - 2 * WORKING_SPACE_GAP_PT) * scale;
   const spaceLeft = left + WORKING_SPACE_INSET_PT * scale;
   const spaceWidth = PAGE_WIDTH_PX - 2 * WORKING_SPACE_INSET_PT * scale;
