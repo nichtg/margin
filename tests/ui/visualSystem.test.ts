@@ -11,6 +11,12 @@ function colour(name: string): string {
   return value!;
 }
 
+function mixed(top: string, under: string, amount: number): string {
+  const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const [a, b] = [channels(top), channels(under)];
+  return `#${a.map((c, i) => Math.round(c * amount + b[i] * (1 - amount)).toString(16).padStart(2, '0')).join('')}`;
+}
+
 const surfaces = ['--bg', '--surface', '--raised', '--sunken', '--paper'];
 
 function pairs(foregrounds: string[], backgrounds: string[]): [string, string][] {
@@ -27,6 +33,12 @@ describe('colour tokens meet WCAG 2.2 AA contrast', () => {
     ['--ink', '--highlight'],
   ])('text in %s on %s reaches 4.5:1', (fg, bg) => {
     expect(contrast(colour(fg), colour(bg))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('text in --ink on the headline highlighter (a 56-62% Highlighter Yellow wash over --bg) reaches 4.5:1', () => {
+    for (const wash of [0.56, 0.62]) {
+      expect(contrast(colour('--ink'), mixed(colour('--highlight'), colour('--bg'), wash))).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it.each(pairs(['--control', '--accent', '--ok', '--warn', '--danger'], surfaces))(

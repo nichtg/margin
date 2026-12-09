@@ -23,6 +23,20 @@ export interface PaperLine {
 
 export const paper = generated as LandingPaper;
 
-export function blockHeight(block: PaperBlock): number {
-  return block.source.bottom - block.source.top;
-}
+export type PaperMode = 'source' | 'worksheet';
+
+const [, PAGE_HEIGHT] = paper.pageSize;
+const FOOT_MARGIN_PT = 36;
+
+export const blockHeight = (block: PaperBlock) => block.source.bottom - block.source.top;
+
+export const worksheetTop = (block: PaperBlock) => (block.worksheet.page - 1) * PAGE_HEIGHT + block.worksheet.top;
+
+export const shownHeight = Math.min(
+  PAGE_HEIGHT,
+  FOOT_MARGIN_PT +
+    Math.max(
+      ...paper.blocks.map((block) => block.source.bottom),
+      ...paper.blocks.filter((block) => block.worksheet.page === 1).map((block) => worksheetTop(block) + blockHeight(block) + block.workingSpace),
+    ),
+);

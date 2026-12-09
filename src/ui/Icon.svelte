@@ -1,8 +1,5 @@
 <script lang="ts" module>
   export type IconName =
-    | 'space'
-    | 'device'
-    | 'stack'
     | 'tune'
     | 'lock'
     | 'arrow-right'
@@ -50,20 +47,7 @@
   aria-hidden="true"
   focusable="false"
 >
-  {#if name === 'space'}
-    <rect x="5" y="3" width="14" height="18" rx="2" />
-    <path d="M8.5 7h7M8.5 10h4.5" />
-    <rect x="8.5" y="13" width="7" height="4.5" rx="1" stroke-dasharray="1.5 1.5" />
-  {:else if name === 'device'}
-    <rect x="3" y="4" width="18" height="12" rx="2" />
-    <path d="M2 20h20" />
-    <rect x="9.5" y="9.5" width="5" height="3.5" rx="0.75" />
-    <path d="M10.5 9.5V8.25a1.5 1.5 0 0 1 3 0V9.5" />
-  {:else if name === 'stack'}
-    <path d="M12 3 3 7.5l9 4.5 9-4.5z" />
-    <path d="m3 12 9 4.5 9-4.5" />
-    <path d="m3 16.5 9 4.5 9-4.5" />
-  {:else if name === 'tune'}
+  {#if name === 'tune'}
     <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" />
     <circle cx="15" cy="6" r="2" />
     <circle cx="9" cy="12" r="2" />

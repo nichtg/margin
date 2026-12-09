@@ -182,7 +182,7 @@ A warm, paper-and-ink palette: everything is cream, brown-grey ink, or the one y
 - **Cover Cream on Black** (`bound-black-ink`): text and icons on Bound Black.
 
 ### Secondary
-- **Highlighter Yellow** (`highlighter-yellow`): the highlighter pen. Marks the one thing that matters right now: the selected Question's heading on the page, the open paper's edge in the Batch, the focus underline on a writing-line input, the landing headline sweep. Used as a wash (about 35–45% mixed with transparent) on text, never as a solid fill behind body copy.
+- **Highlighter Yellow** (`highlighter-yellow`): the highlighter pen. Marks the one thing that matters right now: the selected Question's heading on the page, the open paper's edge in the Batch, the focus underline on a writing-line input, the landing headline. Used as a wash (about 35–45% mixed with transparent) on text, never as a solid fill behind body copy. *Exception:* the landing headline's "every question." takes a chisel-tip band at about 60% wash (56–62%), full height from just above cap height to just under the baseline, behind the ink; it wipes in left to right (drawn still under reduced motion), and ink on it keeps 4.5:1.
 - **Ribbon Wash** (`ribbon-wash`): a pale yellow for soft selected backgrounds.
 
 ### Neutral
@@ -245,6 +245,13 @@ An 8px rhythm (`spacing.half` 4px for tight pairs, then 8, 16, 24, 32, 40, 48, 6
 The landing page is a centred column, at most 72rem wide, with 32px side padding.
 
 **True-scale desk (landing).** "Ready to write on" shows the Worksheet on a desk seen from above, in one drawing where 1 unit = 1mm: a printed A4 sheet (210×297mm, −2.2°, lined Working Space a quarter page per Question, 20pt pitch) with a pencil, and an 11-inch tablet (about 180×250mm, 12mm corners, 9mm bezel, +1.8°, screen showing the page 162mm wide, grid Working Space half a page per Question, 16pt grid) with a stylus. Because both share the scale, the A4 sheet is visibly larger than the tablet. Both pages are laid out from the generated landing paper with the renderer's rule, and italic-serif handwriting sits on the rules in Question 1 (a)'s Working Space. Line frames only, hairline strokes at any size (`non-scaling-stroke`), no fills beyond paper, no shadows, no hover. Above 52rem the desk spans the content width as note | scene | note (11.5rem note columns, 24px gap); each margin note sits level with its page's first Working Space over a 48px dashed tick. The drawing is decorative (hidden); the notes are real text, read once.
+
+### Landing pattern: the annotated hero
+The hero shows a Worksheet page and writes the features as margin notes beside it, instead of feature cards.
+- **The page:** about 600px wide at 1440 (text at least 11px), a 1px Ruled Edge outline with 3px corners and no shadow, on a stack of two straight offset outlines. An italic serif caption ("tutorial-3.pdf, page 1") sits under it, beside the Source PDF / Worksheet segmented control (no shadow, no press movement). It flips at 2.8s, then every 5.2s, until the visitor picks a side.
+- **The notes:** numbered italic serif notes (title 500 18px, body 15px) in the right margin. Spot notes carry a numbered circle on the page and a dashed Graphite leader to the note; the Working Space note adds a Warn Ochre bracket in Worksheet mode. Notes about the whole Worksheet hang off one solid brace down the page's right edge on short ticks, with no page marker.
+- **Wide (above 82rem):** copy | page | notes; the hero may run to 86rem while the sections below stay at 72rem. **Medium (52–82rem):** the copy above the annotated page. **Narrow (52rem and below):** the page cropped to Question 1 with faded right and bottom edges, the toggle under it, then the notes as a ruled numbered list, the whole-Worksheet notes under an italic "About the whole worksheet".
+- Marks, brace and leaders are decorative (hidden from assistive technology); the note text is real text in reading order.
 
 ## Elevation & Depth
 

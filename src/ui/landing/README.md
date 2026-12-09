@@ -6,8 +6,10 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | --- | --- |
 | `Landing.svelte` | The page: composes the sections in order and owns the page width and the shared `h2` style. |
 | `Nav.svelte` | Sticky nav: brand mark, section links, the "Open Margin" call to action. |
-| `Hero.svelte` | Headline, lede, call to action and the before/after paper with its toggle; owns the before/after mode and when it flips. |
-| `Features.svelte` | The four feature cards. |
+| `Hero.svelte` | Headline with its highlighter, lede, call to action and the annotated page; owns the before/after mode and when it flips. |
+| `AnnotatedPage.svelte` | The hero's Worksheet page on its stack, the Source PDF / Worksheet toggle and the four margin notes (the "Features" target), with their marks, brace and leaders. |
+| `marginNotes.ts` | The margin notes' copy and where their marks, brace and leaders sit, in PDF points. |
+| `highlighter.ts` | Svelte action: measures the headline highlighter's band from the loaded font. |
 | `EditorSection.svelte` | The editor: heading, list of edits and an aside, beside `EditorDemo`. |
 | `HowItWorks.svelte` | The three steps, Drop, Edit (optional) and Download, as rows ruled like a notepad, right after the hero. |
 | `ReadyToWrite.svelte` | "Ready to write on": heading row, then the desk drawing between its two margin notes, each level with its page's first Working Space. |
@@ -21,7 +23,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `links.ts` | Where the landing page links go: the tool (`TOOL`) and the source code (`SOURCE_CODE`). |
 | `PaperPage.svelte` | First page of the synthetic paper or its Worksheet, blocks sliding between the two. |
 | `EditorDemo.svelte` | Looping picture of the editor: drag a Question's end down, then merge Sub-parts. |
-| `paper.ts` | Types for `paper.json`. |
+| `paper.ts` | Types for `paper.json`, and the page geometry the hero shares (block heights, Worksheet positions, shown height). |
 | `reveal.ts` | Svelte action: fades an element in the first time it scrolls into view. |
 | `unfold.ts` | Svelte action: animates a `<details>` open and shut with the Web Animations API, keeping native keys. |
 

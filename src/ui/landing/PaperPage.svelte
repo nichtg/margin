@@ -1,28 +1,18 @@
 <script lang="ts">
-  import { paper } from './paper';
+  import { blockHeight, paper, type PaperMode, shownHeight, worksheetTop } from './paper';
 
-  let { mode }: { mode: 'source' | 'worksheet' } = $props();
+  let { mode }: { mode: PaperMode } = $props();
 
-  const [width, height] = paper.pageSize;
-  const worksheetTop = (b: (typeof paper.blocks)[number]) => (b.worksheet.page - 1) * height + b.worksheet.top;
-  const BOTTOM_MARGIN = 36;
-  const trimmed = Math.min(
-    height,
-    BOTTOM_MARGIN +
-      Math.max(
-        ...paper.blocks.map((b) => b.source.bottom),
-        ...paper.blocks.filter((b) => b.worksheet.page === 1).map((b) => worksheetTop(b) + b.source.bottom - b.source.top + b.workingSpace),
-      ),
-  );
+  const [width] = paper.pageSize;
 </script>
 
-<div class="page" class:worksheet={mode === 'worksheet'} style:--w={width} style:--h={trimmed} aria-hidden="true">
+<div class="page" class:worksheet={mode === 'worksheet'} style:--w={width} style:--h={shownHeight} aria-hidden="true">
   {#each paper.blocks as block, i (i)}
     <div
       class="block"
       style:--src={block.source.top}
       style:--out={worksheetTop(block)}
-      style:--tall={block.source.bottom - block.source.top}
+      style:--tall={blockHeight(block)}
       style:--space={block.workingSpace}
       style:--d={i}
     >
@@ -43,10 +33,9 @@
     overflow: hidden;
     background: var(--paper);
     color: var(--ink);
-    border-radius: 4px;
-    box-shadow:
-      var(--e2),
-      0 0 0 1px var(--shadow-tint);
+    border-radius: 3px;
+    outline: 1px solid var(--line-strong);
+    outline-offset: -1px;
     font-family: var(--font-display);
   }
   .block {
