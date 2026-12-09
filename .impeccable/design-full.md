@@ -1,6 +1,6 @@
 ---
 name: Margin
-description: Past-year papers turned into Worksheets with room to think, under every Question.
+description: Past-year papers and Tutorials turned into Worksheets with room to think, under every Question.
 colors:
   desk-cream: "#f3efe6"
   cover-cream: "#faf7f1"
