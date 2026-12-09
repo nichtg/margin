@@ -2,7 +2,8 @@
 
 <script lang="ts">
   import DeskWorksheet from './DeskWorksheet.svelte';
-  import { PAGE_W, PAGE_H, TABLET, tabletPage } from './desk';
+  import { TABLET, tabletPage } from './desk';
+  import { PAGE_HEIGHT, PAGE_WIDTH } from './paper';
 
   const STYLUS_GAP_MM = 2.5;
   const STYLUS_FROM_TOP_MM = 46;
@@ -11,7 +12,7 @@
 
 <g transform="rotate({TABLET.angle} {TABLET.width / 2} {TABLET.height / 2})">
   <rect class="body" width={TABLET.width} height={TABLET.height} rx={TABLET.radius} />
-  <svg x={screen.x} y={screen.y} width={screen.width} height={screen.height} viewBox="0 0 {PAGE_W} {PAGE_H}">
+  <svg x={screen.x} y={screen.y} width={screen.width} height={screen.height} viewBox="0 0 {PAGE_WIDTH} {PAGE_HEIGHT}">
     <DeskWorksheet page={tabletPage} />
   </svg>
   <rect class="glass" x={screen.x} y={screen.y} width={screen.width} height={screen.height} rx="2" />

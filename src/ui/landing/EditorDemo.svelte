@@ -192,7 +192,7 @@
     }
   }
   @keyframes take {
-    8%,
+    0%,
     20% {
       color: var(--muted);
     }

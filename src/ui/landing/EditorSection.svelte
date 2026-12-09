@@ -49,6 +49,7 @@
     grid-template-columns: 1fr 1.1fr;
     gap: 64px;
     align-items: center;
+    margin-top: 112px;
   }
   .fixes h2 {
     text-align: left;
@@ -121,6 +122,7 @@
     .showcase {
       grid-template-columns: 1fr;
       gap: 32px;
+      margin-top: 72px;
     }
   }
   @media (max-width: 40rem) {

@@ -10,6 +10,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `AnnotatedPage.svelte` | The hero's Worksheet page on its stack, the Source PDF / Worksheet toggle and the four margin notes (the "Features" target), with their marks, brace and leaders. |
 | `marginNotes.ts` | The margin notes' copy and where their marks, brace and leaders sit, in PDF points. |
 | `highlighter.ts` | Svelte action: measures the headline highlighter's band from the loaded font. |
+| `fontMeasure.ts` | Measures text ink in em with a canvas, and runs a step once the fonts have loaded, for `highlighter.ts` and `centreInk.ts`. |
 | `EditorSection.svelte` | "Wrong split? Fix it.": three verb-led ruled rows (Drag, Merge or split, Discard), each with a drawn gesture glyph, beside `EditorDemo`. |
 | `HowItWorks.svelte` | The three steps, Drop, Edit (optional) and Download, as rows ruled like a notepad, right after the hero. |
 | `ReadyToWrite.svelte` | "Ready to write on": heading row, then the desk drawing between its two margin notes, each level with its page's first Working Space; at 52rem and below, the same objects stacked down the page instead. |
@@ -24,7 +25,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `centreInk.ts` | Svelte action: moves a glyph so its ink, measured from the loaded font, sits on its tile's centre (the "M" mark). Only the ink comes from the canvas, measured at 1000px because canvas rounds ink bounds to whole pixels; the advance and the baseline are read from layout, which rounds font metrics differently per platform (Linux put the baseline 0.7px off the font's own metrics). |
 | `PaperPage.svelte` | First page of the synthetic paper or its Worksheet, blocks sliding between the two. |
 | `EditorDemo.svelte` | Picture of the editor: drag a Question's end down, then merge Sub-parts; plays twice each time it comes into view, then rests on the edit. |
-| `paper.ts` | Types for `paper.json`, and the page geometry the hero shares (block heights, Worksheet positions, shown height). |
+| `paper.ts` | Types for `paper.json`, and the page geometry the landing and link preview share (page size, foot margin, line baselines, block heights, Worksheet positions, shown height). |
 | `reveal.ts` | Svelte action: fades an element in the first time it scrolls into view. |
 | `unfold.ts` | Svelte action: animates a `<details>` open and shut with the Web Animations API, keeping native keys. |
 

@@ -91,14 +91,10 @@
   @media (max-width: 52rem) {
     .faq {
       grid-template-columns: 1fr;
+      margin-top: 72px;
     }
     .faq h2 {
       padding-top: 0;
-    }
-  }
-  @media (max-width: 40rem) {
-    .faq {
-      margin-top: 64px;
     }
   }
 </style>

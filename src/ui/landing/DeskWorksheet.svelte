@@ -1,8 +1,8 @@
 <svelte:options namespace="svg" />
 
 <script lang="ts">
-  import { blockHeight } from './paper';
-  import { PAGE_W, PAGE_H, type DeskPage } from './desk';
+  import { blockHeight, lineBaseline, PAGE_HEIGHT, PAGE_WIDTH } from './paper';
+  import type { DeskPage } from './desk';
 
   let { page }: { page: DeskPage } = $props();
 
@@ -12,22 +12,21 @@
   const HAND_LEFT_PT = 84;
   const HAND_INDENT_PT = 18;
   const HAND_ABOVE_RULE_PT = 3;
-  const CAP_HEIGHT = 0.8;
 
   const left = WORKING_SPACE_INSET_PT;
-  const right = PAGE_W - WORKING_SPACE_INSET_PT;
+  const right = PAGE_WIDTH - WORKING_SPACE_INSET_PT;
   const pitch = $derived(page.ruling === 'lined' ? LINE_PITCH_PT : GRID_PITCH_PT);
   const range = (n: number) => Array.from({ length: n }, (_, i) => i);
   const handwrittenIn = $derived(page.placed.findIndex((p) => p.space > 0));
 </script>
 
-<rect class="sheet" width={PAGE_W} height={PAGE_H} />
+<rect class="sheet" width={PAGE_WIDTH} height={PAGE_HEIGHT} />
 {#each page.placed as placed, i (i)}
   {@const top = blockHeight(placed.block)}
   {@const rows = Math.floor(placed.space / pitch)}
   <g transform="translate(0 {placed.top})">
     {#each placed.block.lines as line, j (j)}
-      <text class="type" class:bold={line.bold} x={line.x} y={line.top + line.size * CAP_HEIGHT} font-size={line.size}>{line.text}</text>
+      <text class="type" class:bold={line.bold} x={line.x} y={lineBaseline(line)} font-size={line.size}>{line.text}</text>
     {/each}
     {#if placed.space > 0 && page.ruling === 'lined'}
       {#each range(rows) as r (r)}

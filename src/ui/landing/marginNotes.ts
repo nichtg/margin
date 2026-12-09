@@ -1,4 +1,4 @@
-import { blockHeight, paper, type PaperBlock, type PaperMode, shownHeight, worksheetTop } from './paper';
+import { blockHeight, PAGE_WIDTH, paper, type PaperBlock, type PaperMode, shownHeight, worksheetTop } from './paper';
 
 export interface MarginNote {
   title: string;
@@ -22,10 +22,11 @@ export interface Leader {
   wholePage: boolean;
 }
 
-export const PAGE_WIDTH = paper.pageSize[0];
+const NOTES_FROM_PAGE = 64;
+const ROOM_BELOW_PAGE = 72;
 export const STACK_ROOM = 40;
-export const NOTES_LEFT = PAGE_WIDTH + 64;
-export const SPREAD_HEIGHT = STACK_ROOM + shownHeight + 72;
+export const NOTES_LEFT = PAGE_WIDTH + NOTES_FROM_PAGE;
+export const SPREAD_HEIGHT = STACK_ROOM + shownHeight + ROOM_BELOW_PAGE;
 
 const WORKING_SPACE_INSET = 4;
 const WORKING_SPACE_GAP = 8;

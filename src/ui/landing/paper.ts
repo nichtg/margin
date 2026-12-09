@@ -1,4 +1,4 @@
-import generated from './paper.json';
+import generated from './paper.json' with { type: 'json' };
 
 export interface LandingPaper {
   pageSize: [number, number];
@@ -25,8 +25,11 @@ export const paper = generated as LandingPaper;
 
 export type PaperMode = 'source' | 'worksheet';
 
-const [, PAGE_HEIGHT] = paper.pageSize;
-const FOOT_MARGIN_PT = 36;
+export const [PAGE_WIDTH, PAGE_HEIGHT] = paper.pageSize;
+export const FOOT_MARGIN_PT = 36;
+const BASELINE_FROM_TOP_EM = 0.8;
+
+export const lineBaseline = (line: PaperLine) => line.top + line.size * BASELINE_FROM_TOP_EM;
 
 export const blockHeight = (block: PaperBlock) => block.source.bottom - block.source.top;
 

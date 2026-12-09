@@ -1,7 +1,7 @@
 <script lang="ts">
   import PrintedSheet from './PrintedSheet.svelte';
   import Tablet from './Tablet.svelte';
-  import { printedPage, SHEET, sheetPointOnDesk, TABLET, tabletPage, tabletPointOnDesk, workingSpaceTop } from './desk';
+  import { firstWorkingSpaceTop, pointOnDesk, printedPage, SHEET, TABLET, tabletPage } from './desk';
   import { reveal } from './reveal';
 
   const VIEW = { x: -16, y: -4, width: 474, height: 318 };
@@ -9,22 +9,25 @@
   const TABLET_AT = { x: 238, y: 26 };
   const PENCIL = { at: { x: 34, y: 280 }, angle: -11 };
 
-  const paperWorkingSpace = sheetPointOnDesk(SHEET_AT, { x: 0, y: workingSpaceTop(printedPage) * SHEET.mmPerPt });
-  const tabletWorkingSpace = tabletPointOnDesk(TABLET_AT, {
+  const paperWorkingSpace = pointOnDesk(SHEET, SHEET_AT, { x: 0, y: firstWorkingSpaceTop(printedPage) * SHEET.mmPerPt });
+  const tabletWorkingSpace = pointOnDesk(TABLET, TABLET_AT, {
     x: TABLET.width,
-    y: TABLET.screen.y + workingSpaceTop(tabletPage) * TABLET.screen.mmPerPt,
+    y: TABLET.screen.y + firstWorkingSpaceTop(tabletPage) * TABLET.screen.mmPerPt,
   });
   const levelWith = (deskY: number) => (deskY - VIEW.y) / VIEW.width;
 
   const STACK = { width: 162, sheetAt: { x: 8, y: 30 }, tabletAt: { x: 52, y: 240 } };
   const STACK_PENCIL = { at: { x: 10, y: 292 }, angle: -26 };
-  const STACK_FADE_FROM = STACK.tabletAt.y + 96;
-  const STACK_HEIGHT = STACK_FADE_FROM + 22;
-  const STACK_PAPER_WORKING_SPACE = sheetPointOnDesk(STACK.sheetAt, {
+  const FADE_DOWN_TABLET_MM = 96;
+  const FADE_LENGTH_MM = 22;
+  const TABLET_NOTE_BELOW_SHEET_MM = 9;
+  const STACK_FADE_FROM = STACK.tabletAt.y + FADE_DOWN_TABLET_MM;
+  const STACK_HEIGHT = STACK_FADE_FROM + FADE_LENGTH_MM;
+  const STACK_PAPER_WORKING_SPACE = pointOnDesk(SHEET, STACK.sheetAt, {
     x: SHEET.width,
-    y: workingSpaceTop(printedPage) * SHEET.mmPerPt,
+    y: firstWorkingSpaceTop(printedPage) * SHEET.mmPerPt,
   });
-  const STACK_SHEET_FOOT = STACK.sheetAt.y + SHEET.height + 9;
+  const STACK_SHEET_FOOT = STACK.sheetAt.y + SHEET.height + TABLET_NOTE_BELOW_SHEET_MM;
   const percentOf = (value: number, whole: number) => `${(value / whole) * 100}%`;
 </script>
 

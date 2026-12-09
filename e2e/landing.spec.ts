@@ -273,6 +273,24 @@ test.describe('the frame', () => {
   });
 });
 
+for (const [width, gap] of [
+  [1440, 112],
+  [832, 72],
+  [390, 72],
+] as const) {
+  test(`at ${width} the sections are ${gap}px apart`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const gaps = await page.locator('main > section').evaluateAll((sections) =>
+      sections.slice(1, -1).map((section) => {
+        const above = section.previousElementSibling as HTMLElement;
+        return { id: section.id, gap: (section as HTMLElement).offsetTop - (above.offsetTop + above.offsetHeight) };
+      }),
+    );
+    for (const section of gaps) expect(Math.abs(section.gap - gap), section.id).toBeLessThanOrEqual(1);
+  });
+}
+
 test.describe('the editor section', () => {
   const editorDemo = (page: Page) => page.locator('#editor [aria-hidden="true"]').filter({ hasText: '(a) and (b) merged' });
   const runningInDemo = (page: Page) =>
@@ -317,6 +335,33 @@ test.describe('the editor section', () => {
     await playsThenRestsOnTheEdit(page);
     await page.evaluate(() => window.scrollTo(0, 0));
     await playsThenRestsOnTheEdit(page);
+  });
+
+  test('starts each play with the stray lines muted, as before the edit', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await editorDemo(page).scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await runningInDemo(page)).filter((a) => a.playState === 'running').length).toBeGreaterThan(0);
+
+    const { muted, lineColours } = await editorDemo(page).evaluate((demo) => {
+      for (const animation of document.getAnimations()) {
+        const target = (animation.effect as KeyframeEffect).target;
+        if (target && demo.contains(target)) {
+          animation.pause();
+          animation.currentTime = 0;
+        }
+      }
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--muted)';
+      demo.append(probe);
+      const muted = getComputedStyle(probe).color;
+      probe.remove();
+      const lineColours = [...demo.querySelectorAll('span')]
+        .filter((el) => el.childElementCount === 0 && el.textContent!.trim())
+        .map((el) => getComputedStyle(el).color);
+      return { muted, lineColours };
+    });
+    expect(lineColours).toContain(muted);
   });
 
   for (const width of [375, 820, 1440]) {
