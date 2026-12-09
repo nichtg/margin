@@ -24,7 +24,7 @@
     <a href="#how">How it works</a>
     <a href="#faq">FAQ</a>
     <a class="btn small cta" class:solid href={TOOL}
-      >Make<span class="long"> a worksheet</span><span class="short" aria-hidden="true"> one</span></a
+      ><span class="cta-words">Make <span class="long">a worksheet</span><span class="short" aria-hidden="true">one</span></span></a
     >
   </nav>
 </header>

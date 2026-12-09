@@ -209,12 +209,25 @@ test.describe('the frame', () => {
     await expect.poll(() => fill(cta)).toBe(transparent);
   });
 
+  test('spaces the nav call to action\'s words like ordinary text', async ({ page }) => {
+    await page.goto('/');
+    const { drawn, typeset } = await navCta(page).evaluate((a) => {
+      const label = document.createRange();
+      label.selectNodeContents(a);
+      const pen = document.createElement('canvas').getContext('2d')!;
+      const style = getComputedStyle(a);
+      pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      return { drawn: label.getBoundingClientRect().width, typeset: pen.measureText('Make a worksheet').width };
+    });
+    expect(Math.abs(drawn - typeset)).toBeLessThan(1);
+  });
+
   test('says "Make one" in the nav on the narrowest screens, still named "Make a worksheet"', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/');
     await expect(navCta(page)).toBeVisible();
     const shown = await navCta(page).evaluate((a) =>
-      [...a.childNodes]
+      [...a.querySelector('.cta-words')!.childNodes]
         .filter((node) => !(node instanceof Element) || node.getBoundingClientRect().width > 1)
         .map((node) => node.textContent?.trim())
         .join(' '),
