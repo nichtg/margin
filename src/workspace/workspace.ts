@@ -2,7 +2,7 @@ import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem, typ
 import { hasEdits } from '../engine/editorEdits';
 import type { BuildRequest, BuildResult, EditorEdits, QuestionId, RuleSet, WorksheetOptions } from '../engine';
 import { optionsFrom } from '../ruleSets/starters';
-import { FAILURES, ROW_STATUSES, STATUS_WORDS, downloadCaption, rerunMessage, type Failure, type PaperStatus, type RowStatus } from './words';
+import { FAILURES, ROW_STATUSES, STATUS_WORDS, downloadCaption, rerunMessage, startOverWords, type Failure, type PaperStatus, type RowStatus } from './words';
 
 export type BuildWorksheet = (sourcePdf: Uint8Array, request: BuildRequest) => Promise<BuildResult>;
 
@@ -84,6 +84,7 @@ export interface WorkspaceState {
   removed: { name: string } | null;
   rebuilding: number;
   rerun: PendingRerun | null;
+  startOver: readonly string[] | null;
   message: string | null;
 }
 
@@ -140,6 +141,7 @@ export class Workspace {
   #zipping = false;
   #zipFailed = false;
   #rerun: PendingRerun | null = null;
+  #askingStartOver = false;
   #message: string | null = null;
   #removed: Removal[] = [];
   #undoClock: UndoClock | null = null;
@@ -260,7 +262,31 @@ export class Workspace {
 
   cancel(): void {
     if (!this.#run) return;
-    this.#run.abort.abort();
+    this.#clearBatch();
+  }
+
+  askStartOver(): void {
+    if (!this.#opened) return;
+    this.#askingStartOver = true;
+    this.#changed();
+  }
+
+  keepWorking(): void {
+    this.#askingStartOver = false;
+    this.#changed();
+  }
+
+  startOver(): void {
+    this.#askingStartOver = false;
+    this.#rerun = null;
+    this.#message = null;
+    this.#refusal = null;
+    this.#zipFailed = false;
+    this.#clearBatch();
+  }
+
+  #clearBatch(): void {
+    this.#run?.abort.abort();
     this.#run = null;
     this.#forgetRemoved();
     this.#rows = [];
@@ -496,6 +522,7 @@ export class Workspace {
     const counts = { ready: 0, finding: 0, 'needs-check': 0, 'cant-open': 0 };
     for (const row of rows) counts[ROW_STATUSES[row.status].status]++;
     const run = this.#run;
+    const edited = rows.some((r) => hasEdits(r.edits));
     const lastRemoved = this.#removed.at(-1);
     return {
       screen: this.#opened ? 'workspace' : 'setup',
@@ -508,11 +535,12 @@ export class Workspace {
       selection: this.#selection,
       download: this.#downloadPlan(),
       refusal: this.#refusal,
-      hasEdits: rows.some((r) => hasEdits(r.edits)),
+      hasEdits: edited,
       canUndoEdit: this.#selection.paper !== null && !!rows[this.#selection.paper] && this.#historyOf(rows[this.#selection.paper]).length > 0,
       removed: lastRemoved ? { name: lastRemoved.row.name } : null,
       rebuilding: rows.filter((r) => r.rebuilding).length,
       rerun: this.#rerun,
+      startOver: this.#askingStartOver ? startOverWords(rows.length, edited) : null,
       message: this.#message,
     };
   }

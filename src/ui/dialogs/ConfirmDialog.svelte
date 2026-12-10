@@ -3,14 +3,15 @@
 
   interface Props {
     title: string;
-    body: string;
+    body: string | readonly string[];
     confirm: string;
+    cancel?: string;
     danger?: boolean;
     onconfirm: () => void;
     oncancel: () => void;
   }
 
-  let { title, body, confirm, danger = false, onconfirm, oncancel }: Props = $props();
+  let { title, body, confirm, cancel = 'Cancel', danger = false, onconfirm, oncancel }: Props = $props();
   let cancelButton = $state<HTMLButtonElement | null>(null);
   let confirmed = false;
 </script>
@@ -20,9 +21,13 @@
     <AlertDialog.Overlay class="scrim" />
     <AlertDialog.Content class="dialog" onOpenAutoFocus={(e) => (e.preventDefault(), cancelButton?.focus())}>
       <AlertDialog.Title class="dialog-title">{title}</AlertDialog.Title>
-      <AlertDialog.Description class="dialog-body">{body}</AlertDialog.Description>
+      <AlertDialog.Description class="dialog-body">
+        {#each typeof body === 'string' ? [body] : body as paragraph (paragraph)}
+          <p>{paragraph}</p>
+        {/each}
+      </AlertDialog.Description>
       <div class="dialog-acts">
-        <AlertDialog.Cancel bind:ref={cancelButton}>Cancel</AlertDialog.Cancel>
+        <AlertDialog.Cancel bind:ref={cancelButton}>{cancel}</AlertDialog.Cancel>
         <AlertDialog.Action class={danger ? 'danger' : 'btn'} onclick={() => ((confirmed = true), onconfirm())}>{confirm}</AlertDialog.Action>
       </div>
     </AlertDialog.Content>

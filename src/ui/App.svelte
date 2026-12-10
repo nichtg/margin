@@ -69,6 +69,24 @@
     if (workspace.state.selection.view !== 'source') workspace.showView('source');
   }
 
+  const EDITOR_ENTRY = { margin: 'editor' };
+  const inEditor = $derived($workspace.screen === 'workspace');
+
+  $effect(() => {
+    if (inEditor && history.state?.margin !== EDITOR_ENTRY.margin) history.pushState(EDITOR_ENTRY, '', location.href);
+  });
+
+  function askBeforeGoingBack() {
+    if (!inEditor) return;
+    history.pushState(EDITOR_ENTRY, '', location.href);
+    workspace.askStartOver();
+  }
+
+  function startOver() {
+    workspace.startOver();
+    history.back();
+  }
+
   onMount(async () => {
     const replace = (url: string) => history.replaceState(history.state, '', url);
     if (receiveSampleRequest({ href: location.href, replace })) void workspace.add([samplePaperSource]);
@@ -137,7 +155,7 @@
   }
 
   function warnBeforeLeaving(event: BeforeUnloadEvent) {
-    if (!workspace.state.hasEdits) return;
+    if (workspace.state.rows.length === 0) return;
     event.preventDefault();
     event.returnValue = '';
   }
@@ -145,7 +163,7 @@
   onDestroy(() => engine.terminate());
 </script>
 
-<svelte:window onbeforeunload={warnBeforeLeaving} onkeydown={undoEditByShortcut} />
+<svelte:window onbeforeunload={warnBeforeLeaving} onpopstate={askBeforeGoingBack} onkeydown={undoEditByShortcut} />
 
 {#snippet panelChip()}
   <span class="chip-slot" bind:this={chipSlot}>
@@ -341,6 +359,18 @@
       selected={row?.id ?? null}
     />
   {/key}
+{/if}
+
+{#if $workspace.startOver}
+  <ConfirmDialog
+    title="Start over?"
+    body={$workspace.startOver}
+    cancel="Keep working"
+    confirm="Clear and go back"
+    danger
+    onconfirm={startOver}
+    oncancel={() => workspace.keepWorking()}
+  />
 {/if}
 
 {#if $workspace.rerun}

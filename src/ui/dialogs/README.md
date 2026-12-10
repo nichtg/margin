@@ -4,7 +4,7 @@ Shared modal pieces on Bits UI.
 
 | File | Purpose |
 | --- | --- |
-| `ConfirmDialog.svelte` | Alert dialog with Cancel and a confirm action: Delete rule set, re-run that drops edits. |
+| `ConfirmDialog.svelte` | Alert dialog with Cancel (or another safe label) and a confirm action; the body is one paragraph or several: Delete rule set, re-run that drops edits, Start over. |
 | `Sheet.svelte` | Phone bottom sheet: drag handle, Done, focus back to its trigger. |
 
 ## Connects
