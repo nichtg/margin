@@ -150,7 +150,7 @@
     }
   }
   :global(.rs-menu) {
-    z-index: 60;
+    z-index: 80;
     width: 288px;
     max-height: min(70vh, 560px);
     overflow: auto;
@@ -207,7 +207,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 71;
+    z-index: 81;
     width: 100%;
     max-height: 85dvh;
     padding: var(--space-1) var(--space-1) calc(12px + env(safe-area-inset-bottom));
@@ -222,7 +222,7 @@
     }
   }
   :global(.rs-scrim) {
-    z-index: 70;
+    z-index: 80;
   }
   .tick {
     width: 16px;

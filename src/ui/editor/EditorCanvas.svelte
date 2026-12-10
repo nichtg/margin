@@ -3,7 +3,7 @@
   import type { Edge } from '../../engine/boundaries';
   import type { PagePosition, Plan, QuestionId, RejectedCandidate } from '../../engine/types';
   import SourcePages from '../workspace/SourcePages.svelte';
-  import { editorOverlays, markPoint, markTarget, nudge, positionText, questionEdges, splitPoint, type EdgeHandle, type Tool } from './editor';
+  import { editorOverlays, markPoint, markTarget, nudge, positionText, questionEdges, type EdgeHandle, type Tool } from './editor';
 
   interface Props {
     source: BatchSource;
@@ -14,25 +14,21 @@
     onpages?: (count: number) => void;
     tool?: Tool;
     onmove?: (id: QuestionId, edge: Edge, to: PagePosition) => boolean;
-    onsplit?: (id: QuestionId, at: PagePosition) => void;
     onmark?: (at: PagePosition) => void;
     onmarkpart?: (id: QuestionId, at: PagePosition) => void;
     onpromote?: (candidate: RejectedCandidate) => void;
   }
 
-  let { source, plan, selected, onselect, zoom, onpages, tool = 'select', onmove, onsplit, onmark, onmarkpart, onpromote }: Props = $props();
+  let { source, plan, selected, onselect, zoom, onpages, tool = 'select', onmove, onmark, onmarkpart, onpromote }: Props = $props();
 
   const question = $derived(plan.questions.find((q) => q.id === selected) ?? null);
   const handles = $derived(tool === 'move' && question ? questionEdges(question) : []);
 
   let movingEdge = $state.raw<{ edge: Edge; at: PagePosition } | null>(null);
-  let cutAt = $state.raw<PagePosition | null>(null);
-  const splitLine = $derived(tool === 'split' && question ? (cutAt ?? splitPoint(question)) : null);
 
   $effect(() => {
     void [plan, selected, tool];
     movingEdge = null;
-    cutAt = null;
   });
 
   let markAt = $state.raw<PagePosition | null>(null);
@@ -102,26 +98,12 @@
     commit(h.edge, at);
   }
 
-  function splitKeys(event: KeyboardEvent, at: PagePosition, heights: number[]) {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      if (question) onsplit?.(question.id, at);
-      return;
-    }
-    const by = step(event);
-    if (!by) return;
-    event.preventDefault();
-    cutAt = nudge(at, by, heights);
-  }
-
-  function followPointer(event: PointerEvent, id: QuestionId | null, heights: number[]) {
-    if (tool === 'split' && id !== null && id === selected) cutAt = positionUnder(event, heights);
+  function followPointer(event: PointerEvent, heights: number[]) {
     if (tool === 'mark') markAt = positionUnder(event, heights);
   }
 
   function pick(event: MouseEvent, id: QuestionId, heights: number[]) {
     if (tool === 'mark' && event.detail > 0) mark(positionUnder(event, heights));
-    else if (tool === 'split' && id === selected && event.detail > 0) onsplit?.(id, positionUnder(event, heights));
     else onselect(id);
   }
 
@@ -136,7 +118,7 @@
     <div
       class="pad"
       data-keep-selection
-      onpointermove={(e) => followPointer(e, null, heights)}
+      onpointermove={(e) => followPointer(e, heights)}
       onclick={(e) => mark(positionUnder(e, heights))}
     ></div>
   {/if}
@@ -148,14 +130,15 @@
         class:sel={box.id === selected}
         class:discarded={box.discarded}
         style:top={pct(box.top)}
-        style:height={pct(box.bottom - box.top)}
-        aria-label={box.label}
+        style:height={box.discarded ? undefined : pct(box.bottom - box.top)}
+        aria-label={box.discarded ? `${box.label}, not a question` : box.label}
         aria-pressed={box.id === selected}
         tabindex={box.first ? 0 : -1}
         onclick={(e) => pick(e, box.id, heights)}
-        onpointermove={(e) => followPointer(e, box.id, heights)}
+        onpointermove={(e) => followPointer(e, heights)}
       >
         <span class="tag" aria-hidden="true">{box.label}</span>
+        {#if box.discarded}<span class="why" aria-hidden="true">Not a question</span>{/if}
       </button>
     {:else if box.kind === 'sub-part'}
       <div class="part" class:merged={box.merged} style:top={pct(box.top)} style:height={pct(box.bottom - box.top)} aria-hidden="true">
@@ -206,28 +189,6 @@
       </div>
     {/if}
   {/each}
-  {#if question && splitLine?.page === page}
-    {@const at = splitLine}
-    <div
-      class="line cut"
-      data-keep-selection
-      style:top={pct(at.top / heights[page - 1])}
-      role="slider"
-      tabindex="0"
-      aria-label="Where to split {question.labelText}"
-      aria-keyshortcuts="Enter"
-      aria-orientation="vertical"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={percentThrough(at, heights)}
-      aria-valuetext={positionText(at, heights)}
-      onkeydown={(e) => splitKeys(e, at, heights)}
-      onpointermove={(e) => followPointer(e, question.id, heights)}
-      onclick={() => onsplit?.(question.id, at)}
-    >
-      <span class="grip" aria-hidden="true">Split here</span>
-    </div>
-  {/if}
   {#if tool === 'mark' && heights.length}
     {@const at = markLine(heights)}
     {#if at.page === page}
@@ -245,7 +206,7 @@
         aria-valuenow={percentThrough(at, heights)}
         aria-valuetext={positionText(at, heights)}
         onkeydown={(e) => markKeys(e, at, heights)}
-        onpointermove={(e) => followPointer(e, null, heights)}
+        onpointermove={(e) => followPointer(e, heights)}
         onclick={() => mark(at)}
       >
         <span class="grip" aria-hidden="true">{markName(at) === 'sub-part' ? 'Sub-part starts here' : 'Question starts here'}</span>
@@ -294,8 +255,14 @@
     z-index: 1;
   }
   .q.discarded {
-    border-style: dotted;
+    height: 24px;
+    margin-top: -1px;
+    border-style: dashed;
+    border-color: var(--line-strong);
     background: var(--overlay-muted);
+  }
+  .q.discarded.sel {
+    border: 2px solid var(--accent);
   }
   .q:focus-visible {
     outline-offset: 1px;
@@ -314,6 +281,15 @@
   }
   .q.discarded .tag {
     background: var(--ink-2);
+    text-decoration: line-through;
+  }
+  .why {
+    position: absolute;
+    top: 0;
+    right: var(--space-1);
+    font: 500 11px/20px var(--font-ui);
+    color: var(--ink-2);
+    white-space: nowrap;
   }
   .part {
     position: absolute;

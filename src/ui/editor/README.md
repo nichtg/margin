@@ -1,19 +1,19 @@
 # editor
 
-The Editor on a Source PDF: Questions drawn over its pages, tools to move, split, promote and mark, and the selected Question's panel.
+The Editor on a Source PDF: Questions drawn over its pages, tools to move, promote and mark, and the selected Question's panel with its Question toolbar.
 
 | File | Purpose |
 | --- | --- |
-| `editor.ts` | Helpers: overlay boxes, page range text, warnings, status line, zoom steps, tools, shortcut check, edge handles, nudges, split and mark points. All pure except the shortcut check, which looks for an open dialog in `document`. |
-| `EditorCanvas.svelte` | Source PDF pages with Question buttons, Sub-part lines, skipped matches ("Make this a question"), Move/Split/Mark sliders. |
-| `QuestionPanel.svelte` | Selected Question: name (editable when marked by hand), pages, warnings, Sub-part split switches, "Not a question". |
-| `ToolButton.svelte` | Toolbar button with a Bits tooltip naming the tool and its shortcut key. |
+| `editor.ts` | Helpers: overlay boxes, page range text, warnings, status line, zoom steps, tools and the Question toolbar's keys, shortcut check, edge handles, nudges, mark points. All pure except the shortcut check, which looks for an open dialog in `document`. |
+| `EditorCanvas.svelte` | Source PDF pages with Question buttons, Sub-part lines, skipped matches ("Make this a question"), a struck-through strip for each "Not a question", Move/Mark sliders. |
+| `QuestionPanel.svelte` | Selected Question: name (editable when marked by hand), pages, warnings, the Question toolbar (Move M, Split S, Merge, Undo, a quieter "Not a question"), a switch per Sub-part boundary, "Make it a question again". |
+| `ToolButton.svelte` | Icon toolbar button (zoom) with a Bits tooltip naming it and its shortcut key. |
 
 ## Connects
 
 - Hosted by `../workspace/PageCanvas.svelte` (toolbar, zoom, tool state, shortcuts) and `../workspace/PaperPanel.svelte` (panel).
 - Draws pages through `../workspace/SourcePages.svelte` → `PdfPages.svelte` with an `overlay` snippet.
-- Edits made with `editQuestion`, `moveBoundary`, `splitQuestion`, `promoteCandidate`, `markQuestion`… in `App.svelte`, imported from engine files directly.
+- Edits made with `editQuestion`, `moveBoundary`, `promoteCandidate`, `markQuestion`… in `App.svelte`, imported from engine files directly.
 
 ## Why and gotchas
 
@@ -23,7 +23,10 @@ The Editor on a Source PDF: Questions drawn over its pages, tools to move, split
 - Handles: 24px bands (axe target size) with a 2px rule. Arrows move 8pt (about a line), Shift 80pt (a tenth of a page).
 - A handle shows where it was dragged until the rebuilt Plan puts it there; a refused move snaps back.
 - Mark line position kept through rebuilds, so marks follow each other down the paper.
-- Mark questions tool only where Margin found no Questions.
+- Mark questions tool only where Margin found no Questions; Q or its button turns it on and off.
+- Split and Merge only set whether a Question's Sub-parts share Working Space (`subPartSplits`); they never add, remove or join Questions. Undo is disabled until the panel is given `onundo`.
+- Shortcut labels (`kbd`) hide under `(hover: none) and (pointer: coarse)`, not by width; `aria-keyshortcuts` stays. A scoped `kbd` style needs its own copy of that rule, since it outranks the global one in `app.css`.
+- A "Not a question" is drawn as a 24px strip where it starts, its name struck through; selecting it shows "Make it a question again".
 - Elements with `data-keep-selection` don't clear the selection on canvas click.
 - Bits tooltip content has no `role=tooltip`: e2e finds it by `[data-tooltip-content]`.
 - Yellow `--highlight` marks only the selected Question. A merged Sub-part line is dashed (shares the Working Space before it).

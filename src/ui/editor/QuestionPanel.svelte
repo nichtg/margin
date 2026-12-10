@@ -1,27 +1,42 @@
 <script lang="ts">
-  import { Switch } from 'bits-ui';
+  import { Switch, Toolbar } from 'bits-ui';
   import type { Plan, PlannedQuestion } from '../../engine/types';
   import Icon from '../Icon.svelte';
-  import { pageRange, questionWarnings } from './editor';
+  import { isShortcut, pageRange, QUESTION_KEYS, questionWarnings } from './editor';
 
   interface Props {
     plan: Plan;
     question: PlannedQuestion;
     rebuilding: boolean;
+    moving: boolean;
+    onmove: () => void;
     onsubparts: (splits: Record<number, boolean>) => void;
     ondiscard: (discarded: boolean) => void;
     onback: () => void;
     onrename?: (name: string) => void;
+    onundo?: () => void;
   }
 
-  let { plan, question, rebuilding, onsubparts, ondiscard, onback, onrename }: Props = $props();
+  let { plan, question, rebuilding, moving, onmove, onsubparts, ondiscard, onback, onrename, onundo }: Props = $props();
 
   const uid = $props.id();
   const warnings = $derived(questionWarnings(plan, question));
   const boundaries = $derived(question.subParts.map((s, k) => ({ ...s, k })).slice(1));
-  const allSplit = $derived(boundaries.every((b) => b.split));
-  const splitAll = (split: boolean) => onsubparts(Object.fromEntries(boundaries.map((b) => [b.k, split])));
+  const canSplit = $derived(boundaries.some((b) => !b.split));
+  const canMerge = $derived(boundaries.some((b) => b.split));
+  const setEvery = (split: boolean) => onsubparts(Object.fromEntries(boundaries.map((b) => [b.k, split])));
+
+  function onkey(e: KeyboardEvent) {
+    if (question.discarded || !isShortcut(e)) return;
+    const key = e.key.toUpperCase();
+    if (key === QUESTION_KEYS.move) onmove();
+    else if (key === QUESTION_KEYS.split && canSplit && !rebuilding) setEvery(true);
+    else return;
+    e.preventDefault();
+  }
 </script>
+
+<svelte:window onkeydown={onkey} />
 
 <div class="band">
   <button type="button" class="back" aria-label="Back to batch settings" aria-keyshortcuts="Escape" onclick={onback}>
@@ -59,32 +74,49 @@
     <button type="button" disabled={rebuilding} onclick={() => ondiscard(false)}>Make it a question again</button>
   </div>
 {:else}
+  <Toolbar.Root aria-label="Question tools">
+    {#snippet child({ props: bar })}
+      <div {...bar} class="actions">
+        {@render action('Move', 'move-v', onmove, { keys: QUESTION_KEYS.move, pressed: moving })}
+        {@render action('Split', 'scissors', () => setEvery(true), { keys: QUESTION_KEYS.split, disabled: !canSplit || rebuilding })}
+        {@render action('Merge', 'merge', () => setEvery(false), { disabled: !canMerge || rebuilding })}
+        {@render action('Undo', 'undo', () => onundo?.(), { disabled: !onundo || rebuilding })}
+        <Toolbar.Button disabled={rebuilding}>
+          {#snippet child({ props })}
+            <button {...props} type="button" class="tertiary" onclick={() => ondiscard(true)}>Not a question</button>
+          {/snippet}
+        </Toolbar.Button>
+      </div>
+    {/snippet}
+  </Toolbar.Root>
   <div class="group">
-    {#if question.subParts.length}
-      <Switch.Root class="row" aria-labelledby="{uid}-split" checked={allSplit} disabled={rebuilding} onCheckedChange={splitAll}>
-        <span id="{uid}-split">Split at sub-parts</span>
-        <span class="f-switch" class:on={allSplit} aria-hidden="true"></span>
-      </Switch.Root>
-      {#if boundaries.length > 1}
-        <div class="boundaries" role="group" aria-labelledby="{uid}-split">
-          {#each boundaries as b (b.k)}
-            <Switch.Root class="row" aria-labelledby="{uid}-at-{b.k}" checked={b.split} disabled={rebuilding} onCheckedChange={(split) => onsubparts({ [b.k]: split })}>
-              <span id="{uid}-at-{b.k}">Split at {b.label}</span>
-              <span class="f-switch" class:on={b.split} aria-hidden="true"></span>
-            </Switch.Root>
-          {/each}
-        </div>
-      {/if}
+    {#if boundaries.length > 1}
+      <div class="boundaries" role="group" aria-label="Sub-parts">
+        {#each boundaries as b (b.k)}
+          <Switch.Root class="row" aria-labelledby="{uid}-at-{b.k}" checked={b.split} disabled={rebuilding} onCheckedChange={(split) => onsubparts({ [b.k]: split })}>
+            <span id="{uid}-at-{b.k}">Split at {b.label}</span>
+            <span class="f-switch" class:on={b.split} aria-hidden="true"></span>
+          </Switch.Root>
+        {/each}
+      </div>
     {/if}
-    <p class="hint">Move <kbd>M</kbd> changes where it starts or ends. Split <kbd>S</kbd> cuts it in two.</p>
+    <p class="hint">Move <kbd>{QUESTION_KEYS.move}</kbd> changes where it starts or ends. Split <kbd>{QUESTION_KEYS.split}</kbd> gives each sub-part its own working space; Merge makes them share one.</p>
     {#if question.byHand}
       <p class="hint">With Mark questions <kbd>Q</kbd> on, click inside this question where a sub-part starts.</p>
     {/if}
   </div>
-  <div class="discard">
-    <button type="button" class="tertiary" disabled={rebuilding} onclick={() => ondiscard(true)}><Icon name="trash" size={16} />Not a question</button>
-  </div>
 {/if}
+
+{#snippet action(label: string, icon: 'move-v' | 'scissors' | 'merge' | 'undo', onclick: () => void, state: { keys?: string; pressed?: boolean; disabled?: boolean })}
+  <Toolbar.Button disabled={state.disabled}>
+    {#snippet child({ props })}
+      <button {...props} type="button" class="act" class:on={state.pressed} aria-pressed={state.pressed} aria-keyshortcuts={state.keys} {onclick}>
+        <Icon name={icon} size={16} />{label}
+        {#if state.keys}<kbd aria-hidden="true">{state.keys}</kbd>{/if}
+      </button>
+    {/snippet}
+  </Toolbar.Button>
+{/snippet}
 
 <style>
   .band {
@@ -267,31 +299,62 @@
     text-align: center;
     box-sizing: border-box;
   }
-  .discard {
-    padding: var(--space-2) var(--space-1);
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-half);
+    padding: 0 var(--space-2) var(--space-2);
+  }
+  .act {
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 10px;
+    box-shadow: none;
+    font-size: 13px;
+  }
+  .act kbd {
+    margin-left: 2px;
+  }
+  .act.on {
+    background: var(--sunken);
+    border-color: var(--ink-2);
+    box-shadow: var(--inset);
+  }
+  @media (hover: hover) {
+    .act:hover:not(:disabled) {
+      box-shadow: none;
+      transform: none;
+    }
+    .act.on:hover {
+      background: var(--sunken);
+      box-shadow: var(--inset);
+    }
   }
   .tertiary {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    height: 36px;
-    min-height: 0;
+    min-height: 36px;
+    margin-left: auto;
     padding: 0 var(--space-1);
     border: 0;
     background: transparent;
     box-shadow: none;
     color: var(--muted);
-    font: 500 14px/1 var(--font-ui);
+    font: 500 13px/1 var(--font-ui);
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 3px;
   }
   @media (hover: hover) {
     .tertiary:hover:not(:disabled) {
-      color: var(--danger);
-      background: var(--danger-soft);
+      color: var(--ink);
+      background: transparent;
       box-shadow: none;
       transform: none;
     }
   }
-  .tertiary:focus-visible {
-    color: var(--danger);
+  @media (hover: none) and (pointer: coarse) {
+    kbd {
+      display: none;
+    }
   }
 </style>

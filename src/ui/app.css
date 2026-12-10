@@ -620,3 +620,8 @@ details > summary {
   background: color-mix(in srgb, var(--surface) 16%, transparent);
   font: 500 11px/14px var(--font-ui);
 }
+@media (hover: none) and (pointer: coarse) {
+  kbd {
+    display: none;
+  }
+}
