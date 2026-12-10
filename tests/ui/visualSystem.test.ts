@@ -7,6 +7,8 @@ const tokens = rootTokens();
 
 function colour(name: string): string {
   const value = tokens.get(name);
+  const alias = /^var\((--[\w-]+)\)$/.exec(value ?? '');
+  if (alias) return colour(alias[1]);
   expect(value, `${name} is a #rrggbb colour token`).toMatch(/^#[0-9a-f]{6}$/i);
   return value!;
 }
@@ -28,8 +30,8 @@ describe('colour tokens meet WCAG 2.2 AA contrast', () => {
     ...pairs(['--ink', '--ink-2', '--muted', '--danger', '--warn-ink', '--ok'], surfaces),
     ['--accent-ink', '--accent'],
     ['--accent-ink', '--accent-hover'],
-    ['--graphite-ink', '--graphite'],
-    ['--graphite-ink', '--graphite-hover'],
+    ['--btn-ink', '--btn-bg'],
+    ['--btn-ink', '--btn-bg-hover'],
     ['--danger', '--danger-soft'],
     ['--warn-ink', '--warn-soft'],
     ['--ink', '--highlight'],
@@ -43,7 +45,7 @@ describe('colour tokens meet WCAG 2.2 AA contrast', () => {
     }
   });
 
-  it.each(pairs(['--control', '--accent', '--graphite', '--ok', '--warn', '--danger'], surfaces))(
+  it.each(pairs(['--control', '--accent', '--btn-bg', '--ok', '--warn', '--danger'], surfaces))(
     'control boundary or status mark in %s on %s reaches 3:1',
     (fg, bg) => {
       expect(contrast(colour(fg), colour(bg))).toBeGreaterThanOrEqual(3);
@@ -124,6 +126,17 @@ function declarations(rule: CssRule, property: string): string[] {
   return [...rule.body.matchAll(new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`, 'g'))].map((m) => m[1].trim());
 }
 
+function shadowLayers(value: string): string[] {
+  const layers = [''];
+  let depth = 0;
+  for (const ch of value) {
+    depth += ch === '(' ? 1 : ch === ')' ? -1 : 0;
+    if (ch === ',' && depth === 0) layers.push('');
+    else layers[layers.length - 1] += ch;
+  }
+  return layers.map((layer) => layer.trim());
+}
+
 function fills(rule: CssRule): string[] {
   return [...declarations(rule, 'background'), ...declarations(rule, 'background-color')];
 }
@@ -138,12 +151,38 @@ describe('the tool\'s main buttons are Graphite', () => {
 
   it('rest on a solid Graphite fill with Cover Cream text', () => {
     const resting = toolRules.find((r) => r.path === 'src/ui/app.css' && r.selector === '.btn' && fills(r).length > 0)!;
-    expect(fills(resting)).toEqual(['var(--graphite)']);
-    expect(declarations(resting, 'color')).toEqual(['var(--graphite-ink)']);
+    expect(fills(resting)).toEqual(['var(--btn-bg)']);
+    expect(declarations(resting, 'color')).toEqual(['var(--btn-ink)']);
+    expect(tokens.get('--btn-bg')).toBe('var(--ink-2)');
   });
 
   it('take every fill, at rest, hovered or pressed, from Graphite and never from the old black', () => {
-    expect(mainButtonFills.filter(({ fill }) => !/^var\(--graphite(-hover)?\)$/.test(fill))).toEqual([]);
+    expect(mainButtonFills.filter(({ fill }) => !/^var\(--btn-bg(-hover)?\)$/.test(fill))).toEqual([]);
+  });
+});
+
+describe('the tool\'s buttons rest flat, on a pressed-paper edge', () => {
+  const PRESSED_PAPER_EDGE = /^0 2px 0 /;
+  const edge = (shadow: string) => shadowLayers(shadow).find((layer) => PRESSED_PAPER_EDGE.test(layer) || layer === 'var(--press-edge)');
+  const toolRules = allStylesheets()
+    .filter((s) => !s.path.startsWith('src/ui/landing/'))
+    .flatMap(cssRules);
+  const resting = (selector: string) =>
+    toolRules.find((r) => r.selector.replace(/\s+/g, ' ') === selector && !r.atRules.length && declarations(r, 'box-shadow').length > 0);
+
+  it('keeps the press edge in one token, two pixels of Rule Strong below the button', () => {
+    expect(tokens.get('--press-edge')).toBe('0 2px 0 var(--line-strong)');
+  });
+
+  it.each(['button, .btn', '.btn', 'button.danger', ':global(.chip)'])('%s casts no elevation at rest, only the press edge', (selector) => {
+    const [shadow] = declarations(resting(selector)!, 'box-shadow');
+    expect(shadow).not.toMatch(/var\(--e\d\)/);
+    expect(edge(shadow), shadow).toBeDefined();
+  });
+
+  it('draws the main button\'s edge in Notebook Ink and the destructive button\'s in rust', () => {
+    expect(edge(declarations(resting('.btn')!, 'box-shadow')[0])).toBe('0 2px 0 var(--btn-edge)');
+    expect(edge(declarations(resting('button.danger')!, 'box-shadow')[0])).toMatch(/^0 2px 0 color-mix\(in srgb, var\(--danger\)/);
   });
 });
 
@@ -153,16 +192,7 @@ describe('the landing page follows the Flat Desk Rule', () => {
     .flatMap(cssRules);
 
   function castsShadow(value: string): boolean {
-    const layers = [''];
-    let depth = 0;
-    for (const ch of value) {
-      depth += ch === '(' ? 1 : ch === ')' ? -1 : 0;
-      if (ch === ',' && depth === 0) layers.push('');
-      else layers[layers.length - 1] += ch;
-    }
-    return layers
-      .map((layer) => layer.trim())
-      .some((layer) => layer !== 'none' && layer !== 'var(--inset)' && !layer.startsWith('inset'));
+    return shadowLayers(value).some((layer) => layer !== 'none' && layer !== 'var(--inset)' && !layer.startsWith('inset'));
   }
 
   const answersTheHand = /:hover|:focus|:active/;

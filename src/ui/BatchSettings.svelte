@@ -106,7 +106,7 @@
     color: var(--ink-2);
     font: 500 14px/1.1 var(--font-ui);
     white-space: normal;
-    box-shadow: 0 2px 0 var(--line-strong);
+    box-shadow: var(--press-edge);
   }
   .batch :global(.tile) {
     flex-direction: column;
@@ -126,7 +126,7 @@
     .batch :global(.key:hover:not(:disabled)) {
       border-color: var(--ink-2);
       background: var(--paper);
-      box-shadow: 0 2px 0 var(--line-strong);
+      box-shadow: var(--press-edge);
       transform: none;
     }
     .batch :global(.key[aria-checked='true']:hover:not(:disabled)) {

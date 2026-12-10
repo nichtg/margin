@@ -32,7 +32,8 @@ Svelte 5 components and styles for the landing page and the tool.
 - Tokens only: components never hard-code colours (`tests/ui/visualSystem.test.ts` fails). New colour → token in `app.css`.
 - `:hover` only inside `@media (hover: hover)`; tapped controls on phones don't stay highlighted.
 - Never `outline: none`; no `@font-face` or `@import`: system fonts only.
-- Plain `<button>` is the soft secondary button; `.btn` is primary, on Graphite (`--graphite*`), never Bound Black (`--accent`). `button.danger` is a destructive button at Cancel's weight: solid Danger Wash with Danger Rust text.
+- Plain `<button>` is the soft secondary button; `.btn` is primary, on Soft Ink (`--btn-*` tokens alias `--ink-2`, `--accent-ink`, `--ink`), never Bound Black (`--accent`). `button.danger` is a destructive button at Cancel's weight: solid Danger Wash with Danger Rust text.
+- Calm, flat depth: buttons and the rule set chip rest on a 2px pressed-paper edge (`--press-edge`; Notebook Ink under `.btn`, rust under `button.danger`), never an elevation. Elevation (`--e2`) shows only on hover.
 - Phone = `@media (max-width: 40rem)`. JS `MediaQuery` only where CSS can't do it. Every phone-visible control ≥ 44px (e2e sweep fails otherwise).
 - Touch screens hide tooltips: anything a tooltip says must also be visible text.
 - Bits UI portals dialogs, menus, tooltips: their classes are global in `app.css`. Don't name a component class `.sheet` etc.; the global rule still applies.

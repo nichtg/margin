@@ -94,19 +94,19 @@
     background: var(--raised);
     color: var(--ink);
     font: 14px/1 var(--font-ui);
-    box-shadow: var(--e1);
+    box-shadow: var(--press-edge);
     transition:
       box-shadow var(--fast),
       border-color var(--fast);
   }
   :global(.chip[aria-expanded='true']) {
     border-color: var(--control);
-    box-shadow: var(--e2);
+    box-shadow: var(--press-edge), var(--e2);
   }
   @media (hover: hover) {
     :global(.chip:hover) {
       border-color: var(--control);
-      box-shadow: var(--e2);
+      box-shadow: var(--press-edge), var(--e2);
     }
   }
   :global(.chip .icon) {
@@ -124,12 +124,12 @@
     padding: 0 12px 0 14px;
     border-radius: var(--radius-sm);
     background: var(--paper);
-    box-shadow: 0 2px 0 var(--line-strong);
+    box-shadow: var(--press-edge);
     font: 600 15px/1 var(--font-ui);
   }
   :global(.chip.picker[aria-expanded='true']) {
     border-color: var(--ink-2);
-    box-shadow: 0 2px 0 var(--line-strong);
+    box-shadow: var(--press-edge);
   }
   .chip-name {
     overflow: hidden;
