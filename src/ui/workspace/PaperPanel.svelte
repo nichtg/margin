@@ -1,9 +1,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { QuestionEdit, QuestionId, WorksheetOptions } from '../../engine';
-  import type { Edge, StepDirection } from '../../engine/boundaries';
   import { LOOKS_RIGHT, plural, STATUS_WORDS, type Row } from '../../workspace';
-  import { rejectedReason } from '../editor/editor';
+  import { rejectedReason, type QuestionToolbar } from '../editor/editor';
   import QuestionPanel from '../editor/QuestionPanel.svelte';
   import Icon from '../Icon.svelte';
   import SettingsGroup from './SettingsGroup.svelte';
@@ -15,20 +14,15 @@
     rebuilding: number;
     onoptions: (options: WorksheetOptions) => void;
     ruleSet: Snippet;
-    moving: boolean;
-    onmove: () => void;
+    toolbar: QuestionToolbar;
     downloadNote: string | null;
     question: QuestionId | null;
     onselect: (question: QuestionId | null) => void;
     onedit: (question: QuestionId, change: QuestionEdit) => void;
     onrename?: (question: QuestionId, name: string) => void;
-    canStep: (edge: Edge, direction: StepDirection) => boolean;
-    onstep: (edge: Edge, direction: StepDirection) => void;
-    onundo?: () => void;
-    onlooksright: () => void;
   }
 
-  let { row, options, worksheets, rebuilding, onoptions, ruleSet, moving, onmove, downloadNote, question, onselect, onedit, onrename, canStep, onstep, onundo, onlooksright }: Props = $props();
+  let { row, options, worksheets, rebuilding, onoptions, ruleSet, toolbar, downloadNote, question, onselect, onedit, onrename }: Props = $props();
 
   const plan = $derived(row.item?.plan ?? null);
   const selected = $derived(plan?.layout ? (plan.questions.find((q) => q.id === question) ?? null) : null);
@@ -40,15 +34,11 @@
       {plan}
       question={selected}
       rebuilding={row.rebuilding}
-      {moving}
-      {onmove}
-      {canStep}
-      {onstep}
+      {toolbar}
       onsubparts={(subPartSplits) => onedit(selected.id, { subPartSplits })}
       ondiscard={(discarded) => onedit(selected.id, { discarded })}
       onback={() => onselect(null)}
       onrename={(name) => onrename?.(selected.id, name)}
-      {onundo}
     />
     {@render looksRight()}
     {#if downloadNote}
@@ -95,7 +85,7 @@
     <div class="check" role="group" aria-labelledby="looks-right-status">
       <p><span class="dot warn" aria-hidden="true"></span><strong id="looks-right-status">{STATUS_WORDS['needs-check'].label}</strong></p>
       <p class="muted">{LOOKS_RIGHT.hint}</p>
-      <button type="button" disabled={row.rebuilding} onclick={onlooksright}>{LOOKS_RIGHT.label}</button>
+      <button type="button" disabled={row.rebuilding} onclick={toolbar.onlooksright}>{LOOKS_RIGHT.label}</button>
     </div>
   {/if}
 {/snippet}

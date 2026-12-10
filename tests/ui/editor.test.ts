@@ -212,7 +212,8 @@ describe('the selected question’s panel', () => {
       keys: /aria-keyshortcuts="([^"]+)"/.exec(attributes)?.[1] ?? null,
       disabled: /\sdisabled/.test(attributes),
     }));
-  const props = { rebuilding: false, moving: false, onmove: () => {}, onsubparts: () => {}, ondiscard: () => {}, onback: () => {} };
+  const tools = { moving: false, onmove: () => {}, canStep: () => true, onstep: () => {}, onlooksright: () => {} };
+  const props = { rebuilding: false, toolbar: tools, onsubparts: () => {}, ondiscard: () => {}, onback: () => {} };
   const panel = (q: PlannedQuestion, plan = planWith([q])) => render(QuestionPanel, { props: { ...props, plan, question: q } }).body;
   const threeParts = (splits: boolean[]) =>
     question('3', {
@@ -245,7 +246,7 @@ describe('the selected question’s panel', () => {
 
   it('turns Undo on only when the paper has a change to step back from', () => {
     const undo = (onundo?: () => void) =>
-      actions(render(QuestionPanel, { props: { ...props, onundo, plan: planWith([question('1')]), question: question('1') } }).body).find((a) => a.name === 'Undo')?.disabled;
+      actions(render(QuestionPanel, { props: { ...props, toolbar: { ...tools, onundo }, plan: planWith([question('1')]), question: question('1') } }).body).find((a) => a.name === 'Undo')?.disabled;
 
     expect(undo()).toBe(true);
     expect(undo(() => {})).toBe(false);
@@ -253,14 +254,14 @@ describe('the selected question’s panel', () => {
 
   it('shows Move pressed while the student moves the question’s edges', () => {
     const pressed = (moving: boolean) =>
-      /aria-pressed="(\w+)"[^>]*>\s*(?:<[^>]+>\s*)*Move/.exec(toolbar(render(QuestionPanel, { props: { ...props, moving, plan: planWith([question('1')]), question: question('1') } }).body))?.[1];
+      /aria-pressed="(\w+)"[^>]*>\s*(?:<[^>]+>\s*)*Move/.exec(toolbar(render(QuestionPanel, { props: { ...props, toolbar: { ...tools, moving }, plan: planWith([question('1')]), question: question('1') } }).body))?.[1];
 
     expect(pressed(false)).toBe('false');
     expect(pressed(true)).toBe('true');
   });
 
   it('while moving, offers Earlier and Later for where the question starts and ends', () => {
-    const html = render(QuestionPanel, { props: { ...props, moving: true, canStep: () => true, onstep: () => {}, plan: planWith([question('1')]), question: question('1') } }).body;
+    const html = render(QuestionPanel, { props: { ...props, toolbar: { ...tools, moving: true }, plan: planWith([question('1')]), question: question('1') } }).body;
 
     expect(visibleText(html)).toContain('Move where Question 1 starts or ends Each tap moves the edge one block. Starts Earlier Later Ends Earlier Later');
     expect(visibleText(panel(question('1')))).not.toContain('Earlier');
@@ -338,15 +339,11 @@ describe('Looks right in the editor', () => {
         rebuilding: 0,
         onoptions: () => {},
         ruleSet,
-        canStep: () => true,
-        onstep: () => {},
-        moving: false,
-        onmove: () => {},
+        toolbar: { moving: false, onmove: () => {}, canStep: () => true, onstep: () => {}, onlooksright: () => {} },
         downloadNote: null,
         question,
         onselect: () => {},
         onedit: () => {},
-        onlooksright: () => {},
       },
     }).body;
   const looksRight = (html: string) => /<button[^>]*>\s*Looks right\s*<\/button>/.test(html);

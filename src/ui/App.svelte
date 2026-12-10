@@ -9,7 +9,7 @@
   import { EngineClient } from '../worker/engineClient';
   import { RuleSetMenu, Workspace } from '../workspace';
   import ConfirmDialog from './dialogs/ConfirmDialog.svelte';
-  import { isUndoShortcut, type Tool } from './editor/editor';
+  import { isUndoShortcut, type QuestionToolbar, type Tool } from './editor/editor';
   import QuestionDock from './editor/QuestionDock.svelte';
   import { download, takeFiles } from './files';
   import { browserLibrary, browserStore } from './ruleSets/browserLibrary';
@@ -168,6 +168,17 @@
     void workspace.applyEdits(open, edits);
     workspace.selectQuestion(id);
   }
+
+  const toolbar: QuestionToolbar = $derived({
+    moving: tool === 'move',
+    onmove: toggleMove,
+    canStep,
+    onstep: step,
+    onundo: $workspace.canUndoEdit && open !== null ? () => workspace.undoEdit(open) : undefined,
+    onlooksright: () => {
+      if (open !== null) workspace.looksRight(open);
+    },
+  });
 
   function undoEditByShortcut(event: KeyboardEvent) {
     if (open === null || workspace.state.removed || !isUndoShortcut(event)) return;
@@ -336,17 +347,12 @@
           rebuilding={$workspace.rebuilding}
           onoptions={setOptions}
           ruleSet={panelChip}
-          moving={tool === 'move'}
-          onmove={toggleMove}
+          {toolbar}
           downloadNote={single ? downloadNote : null}
           question={$workspace.selection.question}
           onselect={(q) => workspace.selectQuestion(q)}
           onedit={edit}
           onrename={rename}
-          {canStep}
-          onstep={step}
-          onundo={$workspace.canUndoEdit ? () => workspace.undoEdit(open) : undefined}
-          onlooksright={() => workspace.looksRight(open)}
         />
         {#if plan?.questions.length}
           <div class="qdock-slot" bind:clientHeight={dockHeight}>
@@ -354,16 +360,11 @@
               {plan}
               question={selected}
               rebuilding={row.rebuilding}
-              moving={tool === 'move'}
-              onmove={toggleMove}
-              {canStep}
-              onstep={step}
+              {toolbar}
               onsubparts={(subPartSplits) => selected && edit(selected.id, { subPartSplits })}
               ondiscard={(discarded) => selected && edit(selected.id, { discarded })}
               onselect={(q) => workspace.selectQuestion(q)}
-              onundo={$workspace.canUndoEdit ? () => workspace.undoEdit(open) : undefined}
               needsCheck={row.status === 'worksheet-needs-check'}
-              onlooksright={() => workspace.looksRight(open)}
             />
           </div>
         {/if}

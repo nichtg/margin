@@ -1,40 +1,32 @@
 <script lang="ts">
   import { Switch, Toolbar } from 'bits-ui';
   import type { Plan, PlannedQuestion } from '../../engine/types';
-  import type { Edge, StepDirection } from '../../engine/boundaries';
   import Icon from '../Icon.svelte';
   import EdgeSteps from './EdgeSteps.svelte';
-  import { isShortcut, pageRange, QUESTION_KEYS, questionWarnings, splitsAtEvery, subPartBoundaries, UNDO_KEYS } from './editor';
+  import { isShortcut, pageRange, QUESTION_KEYS, questionWarnings, subPartActions, UNDO_KEYS, type QuestionToolbar } from './editor';
 
   interface Props {
     plan: Plan;
     question: PlannedQuestion;
     rebuilding: boolean;
-    moving: boolean;
-    onmove: () => void;
+    toolbar: QuestionToolbar;
     onsubparts: (splits: Record<number, boolean>) => void;
     ondiscard: (discarded: boolean) => void;
     onback: () => void;
     onrename?: (name: string) => void;
-    onundo?: () => void;
-    canStep?: (edge: Edge, direction: StepDirection) => boolean;
-    onstep?: (edge: Edge, direction: StepDirection) => void;
   }
 
-  let { plan, question, rebuilding, moving, onmove, onsubparts, ondiscard, onback, onrename, onundo, canStep, onstep }: Props = $props();
+  let { plan, question, rebuilding, toolbar, onsubparts, ondiscard, onback, onrename }: Props = $props();
 
   const uid = $props.id();
   const warnings = $derived(questionWarnings(plan, question));
-  const boundaries = $derived(subPartBoundaries(question));
-  const canSplit = $derived(boundaries.some((b) => !b.split));
-  const canMerge = $derived(boundaries.some((b) => b.split));
-  const setEvery = (split: boolean) => onsubparts(splitsAtEvery(question, split));
+  const subParts = $derived(subPartActions(question));
 
   function onkey(e: KeyboardEvent) {
     if (question.discarded || !isShortcut(e)) return;
     const key = e.key.toUpperCase();
-    if (key === QUESTION_KEYS.move) onmove();
-    else if (key === QUESTION_KEYS.split && canSplit && !rebuilding) setEvery(true);
+    if (key === QUESTION_KEYS.move) toolbar.onmove();
+    else if (key === QUESTION_KEYS.split && subParts.canSplit && !rebuilding) onsubparts(subParts.splitAll);
     else return;
     e.preventDefault();
   }
@@ -81,10 +73,10 @@
   <Toolbar.Root aria-label="Question tools">
     {#snippet child({ props: bar })}
       <div {...bar} class="actions">
-        {@render action('Move', 'move-v', onmove, { keys: QUESTION_KEYS.move, pressed: moving })}
-        {@render action('Split', 'scissors', () => setEvery(true), { keys: QUESTION_KEYS.split, disabled: !canSplit || rebuilding })}
-        {@render action('Merge', 'merge', () => setEvery(false), { disabled: !canMerge || rebuilding })}
-        {@render action('Undo', 'undo', () => onundo?.(), { shortcut: UNDO_KEYS, disabled: !onundo || rebuilding })}
+        {@render action('Move', 'move-v', toolbar.onmove, { keys: QUESTION_KEYS.move, pressed: toolbar.moving })}
+        {@render action('Split', 'scissors', () => onsubparts(subParts.splitAll), { keys: QUESTION_KEYS.split, disabled: !subParts.canSplit || rebuilding })}
+        {@render action('Merge', 'merge', () => onsubparts(subParts.mergeAll), { disabled: !subParts.canMerge || rebuilding })}
+        {@render action('Undo', 'undo', () => toolbar.onundo?.(), { shortcut: UNDO_KEYS, disabled: !toolbar.onundo || rebuilding })}
         <Toolbar.Button disabled={rebuilding}>
           {#snippet child({ props })}
             <button {...props} type="button" class="tertiary" onclick={() => ondiscard(true)}>Not a question</button>
@@ -94,12 +86,12 @@
     {/snippet}
   </Toolbar.Root>
   <div class="group">
-    {#if moving && canStep && onstep}
-      <div class="steps"><EdgeSteps name={question.labelText} disabled={rebuilding} {canStep} {onstep} /></div>
+    {#if toolbar.moving}
+      <div class="steps"><EdgeSteps name={question.labelText} disabled={rebuilding} canStep={toolbar.canStep} onstep={toolbar.onstep} /></div>
     {/if}
-    {#if boundaries.length > 1}
+    {#if subParts.boundaries.length > 1}
       <div class="boundaries" role="group" aria-label="Sub-parts">
-        {#each boundaries as b (b.subPartIndex)}
+        {#each subParts.boundaries as b (b.subPartIndex)}
           <Switch.Root class="row" aria-labelledby="{uid}-at-{b.subPartIndex}" checked={b.split} disabled={rebuilding} onCheckedChange={(split) => onsubparts({ [b.subPartIndex]: split })}>
             <span id="{uid}-at-{b.subPartIndex}">Split at {b.label}</span>
             <span class="f-switch" class:on={b.split} aria-hidden="true"></span>

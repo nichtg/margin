@@ -137,7 +137,8 @@ const threeParts = question('2', {
 });
 
 describe('the Question toolbar docked on a phone', () => {
-  const props = { rebuilding: false, moving: false, onmove: noop, onstep: noop, canStep: () => true, onsubparts: noop, ondiscard: noop, onselect: noop };
+  const toolbar = { moving: false, onmove: noop, onstep: noop, canStep: () => true, onlooksright: noop };
+  const props = { rebuilding: false, toolbar, onsubparts: noop, ondiscard: noop, onselect: noop };
   const dock = (selected: PlannedQuestion | null, change: Record<string, unknown> = {}) =>
     render(QuestionDock, { props: { ...props, plan: plan('ok', { questions: [question('1'), threeParts, question('3')] }), question: selected, ...change } }).body;
   const buttons = (html: string) =>
@@ -162,7 +163,7 @@ describe('the Question toolbar docked on a phone', () => {
   });
 
   it('while moving, offers Earlier and Later for where the Question starts and ends, one block per tap', () => {
-    const html = dock(threeParts, { moving: true, canStep: (edge: string, direction: string) => !(edge === 'start' && direction === 'earlier') });
+    const html = dock(threeParts, { toolbar: { ...toolbar, moving: true, canStep: (edge: string, direction: string) => !(edge === 'start' && direction === 'earlier') } });
     const text = visibleText(html);
     const offered = buttons(html);
 
@@ -184,7 +185,7 @@ describe('the Question toolbar docked on a phone', () => {
   });
 
   it('offers Looks right on a paper that needs a check', () => {
-    expect(buttons(dock(threeParts, { needsCheck: true, onlooksright: noop })).map(({ name }) => name)).toContain('Looks right');
+    expect(buttons(dock(threeParts, { needsCheck: true })).map(({ name }) => name)).toContain('Looks right');
     expect(buttons(dock(threeParts)).map(({ name }) => name)).not.toContain('Looks right');
   });
 

@@ -4,7 +4,7 @@ The Editor on a Source PDF: Questions drawn over its pages, tools to move, promo
 
 | File | Purpose |
 | --- | --- |
-| `editor.ts` | Helpers: overlay boxes, page range text, warnings, status line, zoom steps, tools and the Question toolbar's keys, Sub-part boundaries and splits, shortcut checks (single keys and Ctrl/⌘+Z), edge handles, nudges, mark points. All pure except the shortcut check, which looks for an open dialog in `document`. |
+| `editor.ts` | Helpers: overlay boxes, page range text, warnings, status line, zoom steps, tools, the Question toolbar's keys and its shape (`QuestionToolbar`, shared by panel and dock), Sub-part actions (`subPartActions`: boundaries, Split and Merge), shortcut checks (single keys and Ctrl/⌘+Z), edge handles, nudges, mark points. All pure except the shortcut check, which looks for an open dialog in `document`. |
 | `EditorCanvas.svelte` | Source PDF pages with Question buttons, Sub-part lines, skipped matches ("Make this a question"), a struck-through strip for each "Not a question", Move/Mark sliders. |
 | `QuestionPanel.svelte` | Selected Question: name (editable when marked by hand), pages, warnings, the Question toolbar (Move M, Split S, Merge, Undo, a quieter "Not a question"), a switch per Sub-part boundary, "Make it a question again". |
 | `QuestionDock.svelte` | Phones: the Question toolbar docked at the bottom. The selected Question's name and Sub-part count open its Sub-part list (with Previous and Next question); "Not a question" or "Make it a question again"; Move opens Earlier and Later; Split, Merge, Undo; Looks right on a paper that needs a check (the paper panel is hidden on phones). |

@@ -1,4 +1,4 @@
-import { endOf, framesOf, questionAround, samePosition, startOf, type Edge } from '../../engine/boundaries';
+import { endOf, framesOf, questionAround, samePosition, startOf, type Edge, type StepDirection } from '../../engine/boundaries';
 import { plural } from '../../workspace/words';
 import type { PagePosition, Plan, PlannedQuestion, QuestionId, Region, RejectedCandidate, RejectedReason } from '../../engine/types';
 
@@ -116,10 +116,30 @@ export type Tool = 'select' | 'move' | 'mark';
 
 export const QUESTION_KEYS = { move: 'M', split: 'S' } as const;
 
-export const subPartBoundaries = (q: PlannedQuestion) => q.subParts.map((subPart, subPartIndex) => ({ ...subPart, subPartIndex })).slice(1);
+export interface QuestionToolbar {
+  moving: boolean;
+  onmove: () => void;
+  canStep: (edge: Edge, direction: StepDirection) => boolean;
+  onstep: (edge: Edge, direction: StepDirection) => void;
+  onundo?: () => void;
+  onlooksright: () => void;
+}
 
-export const splitsAtEvery = (q: PlannedQuestion, split: boolean): Record<number, boolean> =>
+const subPartBoundaries = (q: PlannedQuestion) => q.subParts.map((subPart, subPartIndex) => ({ ...subPart, subPartIndex })).slice(1);
+
+const splitsAtEvery = (q: PlannedQuestion, split: boolean): Record<number, boolean> =>
   Object.fromEntries(subPartBoundaries(q).map((boundary) => [boundary.subPartIndex, split]));
+
+export function subPartActions(q: PlannedQuestion) {
+  const boundaries = subPartBoundaries(q);
+  return {
+    boundaries,
+    canSplit: boundaries.some((b) => !b.split),
+    canMerge: boundaries.some((b) => b.split),
+    splitAll: splitsAtEvery(q, true),
+    mergeAll: splitsAtEvery(q, false),
+  };
+}
 
 const UNDO_KEY = 'Z';
 
