@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildWorksheet, editQuestion, hasEdits, moveBoundary, nextQuestionId, splitQuestion, type EditorEdits, type Plan } from '../../src/engine';
+import { buildWorksheet, editQuestion, hasEdits, moveBoundary, nextQuestionId, splitQuestion, stepBoundary, type EditorEdits, type Plan } from '../../src/engine';
+import { readPdfGraphics } from '../../src/pdf/readPdfGraphics';
 import { readVisibleText } from '../support/visibleText';
 import { makeSourcePdf } from '../fixtures/sourcePdf';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
@@ -202,3 +203,71 @@ describe('splitting a Question in two', () => {
   });
 });
 
+
+describe('moving an edge one block per tap', () => {
+  it('Earlier on an end hands the Question’s last block to the next Question', async () => {
+    const { plan } = await build({});
+    const { worksheetPdf } = await build(stepBoundary(plan, {}, { id: 'd1', edge: 'end', direction: 'earlier' }), plan);
+
+    expect((await pagesOf(worksheetPdf)).slice(0, 2)).toEqual([
+      ['Question 1', 'Find the derivative.'],
+      ['Then find its roots.', 'Question 2', 'Sketch the graph.', 'Label both axes.'],
+    ]);
+  });
+
+  it('Later on a start hands the Question’s first block to the Question before', async () => {
+    const { plan } = await build({});
+    const { worksheetPdf } = await build(stepBoundary(plan, {}, { id: 'd2', edge: 'start', direction: 'later' }), plan);
+
+    expect((await pagesOf(worksheetPdf)).slice(0, 2)).toEqual([
+      ['Question 1', 'Find the derivative.', 'Then find its roots.', 'Question 2'],
+      ['Sketch the graph.', 'Label both axes.'],
+    ]);
+  });
+
+  it('steps across a page break, one block each tap', async () => {
+    const { plan } = await build({});
+    const once = stepBoundary(plan, {}, { id: 'd2', edge: 'end', direction: 'earlier' });
+    const oncePlan = (await build(once, plan)).plan;
+    const twice = await build(stepBoundary(oncePlan, once, { id: 'd2', edge: 'end', direction: 'earlier' }), oncePlan);
+
+    expect((await pagesOf(twice.worksheetPdf)).slice(1, 3)).toEqual([['Question 2'], ['Sketch the graph.', 'Label both axes.', 'Question 3', '(a) State the rule.']]);
+  });
+
+  it('Later on the last end takes in the next block left out of the Worksheet', async () => {
+    const { plan } = await build({});
+    const shortened = stepBoundary(plan, {}, { id: 'd3', edge: 'end', direction: 'earlier' });
+    const shortPlan = (await build(shortened, plan)).plan;
+    const { worksheetPdf } = await build(stepBoundary(shortPlan, shortened, { id: 'd3', edge: 'end', direction: 'later' }), shortPlan);
+
+    expect(await pagesOf(worksheetPdf)).toEqual(await pagesOf((await build({})).worksheetPdf));
+  });
+
+  it('refuses a step that would leave a Question empty, or that has no block to go to', async () => {
+    const { plan } = await build({});
+    const once = stepBoundary(plan, {}, { id: 'd1', edge: 'end', direction: 'earlier' });
+    const oncePlan = (await build(once, plan)).plan;
+    const twice = stepBoundary(oncePlan, once, { id: 'd1', edge: 'end', direction: 'earlier' });
+    const { plan: twicePlan, worksheetPdf } = await build(twice, oncePlan);
+
+    expect((await pagesOf(worksheetPdf))[0]).toEqual(['Question 1']);
+    expect(stepBoundary(twicePlan, twice, { id: 'd1', edge: 'end', direction: 'earlier' })).toBe(twice);
+    expect(stepBoundary(plan, once, { id: 'd3', edge: 'end', direction: 'later' })).toBe(once);
+  });
+
+  it('keeps each Question’s Working Space after its last content', async () => {
+    const lined = { ...options, workingSpaceStyle: 'lined' as const };
+    const { plan } = await buildWorksheet(await sourcePdf(), { ruleSet, options: lined, edits: {} });
+    const edits = stepBoundary(plan, {}, { id: 'd1', edge: 'end', direction: 'earlier' });
+    const { worksheetPdf } = await buildWorksheet(await sourcePdf(), { ruleSet, options: lined, edits, previousPlan: plan });
+    const text = await readVisibleText(worksheetPdf!);
+    const graphics = await readPdfGraphics(worksheetPdf!);
+
+    for (const [i, { items }] of text.slice(0, 2).entries()) {
+      const lastContent = Math.max(...items.map((item) => item.y));
+      const ruled = graphics[i].graphics.filter((g) => g.kind === 'path');
+      expect(ruled.length).toBeGreaterThan(0);
+      expect(Math.min(...ruled.map((g) => g.top))).toBeGreaterThan(lastContent);
+    }
+  });
+});

@@ -1,8 +1,10 @@
 <script lang="ts">
   import { Switch, Toolbar } from 'bits-ui';
   import type { Plan, PlannedQuestion } from '../../engine/types';
+  import type { Edge, StepDirection } from '../../engine/boundaries';
   import Icon from '../Icon.svelte';
-  import { isShortcut, pageRange, QUESTION_KEYS, questionWarnings, UNDO_KEYS } from './editor';
+  import EdgeSteps from './EdgeSteps.svelte';
+  import { isShortcut, pageRange, QUESTION_KEYS, questionWarnings, splitsAtEvery, subPartBoundaries, UNDO_KEYS } from './editor';
 
   interface Props {
     plan: Plan;
@@ -15,16 +17,18 @@
     onback: () => void;
     onrename?: (name: string) => void;
     onundo?: () => void;
+    canStep?: (edge: Edge, direction: StepDirection) => boolean;
+    onstep?: (edge: Edge, direction: StepDirection) => void;
   }
 
-  let { plan, question, rebuilding, moving, onmove, onsubparts, ondiscard, onback, onrename, onundo }: Props = $props();
+  let { plan, question, rebuilding, moving, onmove, onsubparts, ondiscard, onback, onrename, onundo, canStep, onstep }: Props = $props();
 
   const uid = $props.id();
   const warnings = $derived(questionWarnings(plan, question));
-  const boundaries = $derived(question.subParts.map((s, k) => ({ ...s, k })).slice(1));
+  const boundaries = $derived(subPartBoundaries(question));
   const canSplit = $derived(boundaries.some((b) => !b.split));
   const canMerge = $derived(boundaries.some((b) => b.split));
-  const setEvery = (split: boolean) => onsubparts(Object.fromEntries(boundaries.map((b) => [b.k, split])));
+  const setEvery = (split: boolean) => onsubparts(splitsAtEvery(question, split));
 
   function onkey(e: KeyboardEvent) {
     if (question.discarded || !isShortcut(e)) return;
@@ -90,6 +94,9 @@
     {/snippet}
   </Toolbar.Root>
   <div class="group">
+    {#if moving && canStep && onstep}
+      <div class="steps"><EdgeSteps name={question.labelText} disabled={rebuilding} {canStep} {onstep} /></div>
+    {/if}
     {#if boundaries.length > 1}
       <div class="boundaries" role="group" aria-label="Sub-parts">
         {#each boundaries as b (b.k)}
@@ -279,6 +286,9 @@
     margin-top: calc(-1 * var(--space-1));
     padding-left: var(--space-2);
     border-left: 1px solid var(--line);
+  }
+  .steps {
+    align-self: stretch;
   }
   .hint {
     margin: 0;

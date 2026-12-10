@@ -30,7 +30,9 @@
     | 'monitor'
     | 'open-in'
     | 'merge'
-    | 'undo';
+    | 'undo'
+    | 'arrow-up'
+    | 'arrow-down';
 </script>
 
 <script lang="ts">
@@ -135,6 +137,10 @@
   {:else if name === 'undo'}
     <path d="M9 14 4 9l5-5" />
     <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+  {:else if name === 'arrow-up'}
+    <path d="M12 19V5M6 11l6-6 6 6" />
+  {:else if name === 'arrow-down'}
+    <path d="M12 5v14M6 13l6 6 6-6" />
   {/if}
 </svg>
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
-  import { moveBoundary, nextQuestionId, promoteCandidate, type Edge } from '../engine/boundaries';
+  import { moveBoundary, nextQuestionId, promoteCandidate, stepBoundary, type Edge, type StepDirection } from '../engine/boundaries';
   import { markQuestion, markSubPart, renameQuestion } from '../engine/handMarks';
   import { editQuestion } from '../engine/editorEdits';
   import type { PagePosition, QuestionEdit, QuestionId, RejectedCandidate, WorksheetOptions } from '../engine';
@@ -10,6 +10,7 @@
   import { RuleSetMenu, Workspace } from '../workspace';
   import ConfirmDialog from './dialogs/ConfirmDialog.svelte';
   import { isUndoShortcut, type Tool } from './editor/editor';
+  import QuestionDock from './editor/QuestionDock.svelte';
   import { download, takeFiles } from './files';
   import { browserLibrary, browserStore } from './ruleSets/browserLibrary';
   import { previewPapers } from './ruleSets/previewPapers';
@@ -53,6 +54,8 @@
   let chipSlot = $state<HTMLElement>();
   let settingsOpen = $state(false);
   let tool = $state<Tool>('select');
+  let follow = $state<Edge | null>(null);
+  let dockHeight = $state(0);
 
   $effect(() => {
     if ($menu.editing || $menu.dialog) settingsOpen = false;
@@ -65,6 +68,7 @@
   }
 
   function toggleMove() {
+    follow = null;
     tool = tool === 'move' ? 'select' : 'move';
     if (workspace.state.selection.view !== 'source') workspace.showView('source');
   }
@@ -97,6 +101,8 @@
   const row = $derived(open === null ? null : $workspace.rows[open]);
   const downloadNote = $derived($workspace.download.disabledReason ?? $workspace.download.skipLine);
   const single = $derived($workspace.rows.length === 1);
+  const plan = $derived(row?.item?.plan?.layout && row.status !== 'cant-open' ? row.item.plan : null);
+  const selected = $derived(plan?.questions.find((q) => q.id === $workspace.selection.question) ?? null);
 
   let replaceInput = $state<HTMLInputElement>();
   function replaceOpenPaper(event: Event) {
@@ -108,6 +114,21 @@
     const plan = row?.item?.plan;
     if (!row || !plan || open === null) return;
     void workspace.applyEdits(open, editQuestion(plan, row.edits, question, change));
+  }
+
+  function stepped(edge: Edge, direction: StepDirection) {
+    if (!row || !plan || !selected) return null;
+    const edits = stepBoundary(plan, row.edits, { id: selected.id, edge, direction });
+    return edits === row.edits ? null : edits;
+  }
+
+  const canStep = (edge: Edge, direction: StepDirection) => stepped(edge, direction) !== null;
+
+  function step(edge: Edge, direction: StepDirection) {
+    const edits = stepped(edge, direction);
+    if (!edits || open === null) return;
+    follow = edge;
+    void workspace.applyEdits(open, edits);
   }
 
   function move(question: QuestionId, edge: Edge, to: PagePosition): boolean {
@@ -248,7 +269,7 @@
       <DownloadBar download={$workspace.download} ondownload={() => workspace.download()} notice={$workspace.removed ? undoToast : undefined} />
     {/if}
   {:else}
-    <div class="work" class:single>
+    <div class="work" class:single style:--dock-height="{dockHeight}px">
       {#if !single}
         <BatchList
           rows={$workspace.rows}
@@ -289,6 +310,7 @@
             onmark={mark}
             onmarkpart={markPart}
             onpromote={promote}
+            {follow}
             onfailure={{
               replace: () => replaceInput?.click(),
               remove: () => workspace.remove(open),
@@ -321,9 +343,30 @@
           onselect={(q) => workspace.selectQuestion(q)}
           onedit={edit}
           onrename={rename}
+          {canStep}
+          onstep={step}
           onundo={$workspace.canUndoEdit ? () => workspace.undoEdit(open) : undefined}
           onlooksright={() => workspace.looksRight(open)}
         />
+        {#if plan?.questions.length}
+          <div class="qdock-slot" bind:clientHeight={dockHeight}>
+            <QuestionDock
+              {plan}
+              question={selected}
+              rebuilding={row.rebuilding}
+              moving={tool === 'move'}
+              onmove={toggleMove}
+              {canStep}
+              onstep={step}
+              onsubparts={(subPartSplits) => selected && edit(selected.id, { subPartSplits })}
+              ondiscard={(discarded) => selected && edit(selected.id, { discarded })}
+              onselect={(q) => workspace.selectQuestion(q)}
+              onundo={$workspace.canUndoEdit ? () => workspace.undoEdit(open) : undefined}
+              unconfirmed={row.status === 'unconfirmed'}
+              onlooksright={() => workspace.looksRight(open)}
+            />
+          </div>
+        {/if}
       {/if}
     </div>
   {/if}
@@ -396,6 +439,9 @@
   }
   .chip-slot {
     display: contents;
+  }
+  .qdock-slot {
+    display: none;
   }
   .work {
     flex: 1;
@@ -493,6 +539,17 @@
     .work > :global(.files),
     .work > :global(.inspector) {
       display: none;
+    }
+    .work {
+      padding-bottom: var(--dock-height);
+    }
+    .qdock-slot {
+      display: block;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 3;
     }
     .middle > :global(.zipbar),
     .dock {

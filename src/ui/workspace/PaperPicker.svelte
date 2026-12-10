@@ -20,42 +20,55 @@
   const row = $derived(open === null ? null : rows[open]);
   const shown = $derived((['ready', 'finding', 'needs-check', 'cant-open'] as const).filter((s) => s === 'ready' || counts[s] > 0));
   const canOpen = (r: Row) => r.status !== 'waiting' && r.status !== 'working';
+  const uid = $props.id();
+  let listOpen = $state(false);
+
+  function pick(paper: number) {
+    listOpen = false;
+    onopen(paper);
+  }
 </script>
 
-<div class="picker">
-  {#if rows.length > 1}
-    <div class="head">
-      <span class="label">Batch · {rows.length} PDFs</span>
-      <p class="counts">
-        {#each shown as s (s)}
-          <span class="c"><span class="dot {STATUS_WORDS[s].dot}" aria-hidden="true"></span>{STATUS_WORDS[s].count(counts[s])}</span>
-        {/each}
-      </p>
-    </div>
-    {#if row && open !== null}
-      <label class="pk">
-        <span class="dot {ROW_STATUSES[row.status].dot}" aria-hidden="true"></span>
-        <span class="text">
-          <span class="name"><FileName name={row.name} /></span>
-          <span class="note {row.failure ? row.status : ''}">{row.note}</span>
-        </span>
-        <span class="pos">{open + 1} of {rows.length}</span>
-        <Icon name="chevron-down" size={18} />
-        <select aria-label="Paper" value={open} onchange={(e) => onopen(Number(e.currentTarget.value))}>
-          {#each groups as group (group.status)}
-            <optgroup label={group.heading}>
-              {#each group.rows as i (rows[i].id)}
-                <option value={i} disabled={!canOpen(rows[i])}>{rows[i].name} · {ROW_STATUSES[rows[i].status].label}</option>
-              {/each}
-            </optgroup>
+<section class="picker" aria-label="Batch">
+  {#if rows.length > 1 && row && open !== null}
+    <button type="button" class="pk" aria-expanded={listOpen} aria-controls="{uid}-papers" onclick={() => (listOpen = !listOpen)}>
+      <span class="dot {ROW_STATUSES[row.status].dot}" aria-hidden="true"></span>
+      <span class="text">
+        <span class="name"><FileName name={row.name} /></span>
+        <span class="counts">
+          <span>Batch · {rows.length} PDFs</span>
+          {#each shown as s (s)}
+            <span class="c">· {STATUS_WORDS[s].count(counts[s])}</span>
           {/each}
-        </select>
-      </label>
+        </span>
+      </span>
+      <span class="pos">{open + 1} of {rows.length}</span>
+      <Icon name="chevron-down" size={18} />
+    </button>
+    {#if listOpen}
+      <div class="papers" id="{uid}-papers">
+        {#each groups as group (group.status)}
+          {#if groups.length > 1}<h3 class="label">{group.heading}</h3>{/if}
+          <ul>
+            {#each group.rows as i (rows[i].id)}
+              <li>
+                <button type="button" class:on={open === i} aria-current={open === i} disabled={!canOpen(rows[i])} onclick={() => pick(i)}>
+                  <span class="dot {ROW_STATUSES[rows[i].status].dot}" role="img" aria-label={ROW_STATUSES[rows[i].status].label}></span>
+                  <span class="text">
+                    <span class="name"><FileName name={rows[i].name} /></span>
+                    <span class="note {rows[i].failure ? rows[i].status : ''}">{rows[i].note}</span>
+                  </span>
+                </button>
+              </li>
+            {/each}
+          </ul>
+        {/each}
+      </div>
     {/if}
   {/if}
   {#if downloadNote}<p class="skip">{downloadNote}</p>{/if}
   <p class="sum"><Icon name="tune" size={16} /><span>Working space: {settingsSummary(options)}</span></p>
-</div>
+</section>
 
 <style>
   .picker {
@@ -69,46 +82,22 @@
       display: block;
     }
   }
-  .head {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 2px var(--space-1);
-    margin-bottom: var(--space-1);
-  }
-  .counts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-half) 12px;
-    margin: 0;
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-  }
-  .c {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
   .pk {
-    position: relative;
     display: flex;
     align-items: center;
     gap: 12px;
+    width: 100%;
     min-height: 60px;
     padding: var(--space-1) 12px var(--space-1) var(--space-2);
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-sm);
     background: var(--raised);
-    box-shadow: var(--e1);
+    box-shadow: none;
     box-sizing: border-box;
+    text-align: left;
   }
-  .pk:has(select:focus-visible) {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-  .pk:active {
-    background: var(--sunken);
+  .pk[aria-expanded='true'] :global(.icon) {
+    transform: rotate(180deg);
   }
   .text {
     flex: 1;
@@ -119,9 +108,23 @@
   .name {
     font: 500 15px/20px var(--font-ui);
   }
+  .counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-half);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .c {
+    white-space: nowrap;
+  }
   .note {
     font-size: 13px;
     line-height: 18px;
+    font-weight: 400;
     color: var(--muted);
   }
   .note.cant-open {
@@ -133,21 +136,48 @@
   .pos {
     flex: none;
     font-size: 13px;
+    font-weight: 400;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
   .pk :global(.icon) {
     flex: none;
     color: var(--muted);
+    transition: transform var(--base);
   }
-  .pk select {
-    position: absolute;
-    inset: 0;
+  .papers {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-half);
+    margin-top: var(--space-1);
+  }
+  .label {
+    margin: var(--space-1) 0 0;
+  }
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  ul button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     width: 100%;
-    height: 100%;
-    opacity: 0;
-    font-size: 16px;
-    cursor: pointer;
+    min-height: 52px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    box-shadow: none;
+    text-align: left;
+  }
+  ul button.on {
+    background: var(--sunken);
+    box-shadow: var(--inset);
   }
   .skip {
     margin: var(--space-1) 0 0;
