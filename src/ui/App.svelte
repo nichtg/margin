@@ -140,7 +140,7 @@
   </span>
 {/snippet}
 {#snippet setupChip()}
-  <RuleSetChip {menu} name={$workspace.ruleSet.name} kind="big" />
+  <RuleSetChip {menu} name={$workspace.ruleSet.name} kind="picker" />
 {/snippet}
 {#snippet settingsSheet()}
   <SettingsSheet options={$workspace.options} worksheets={$workspace.download.included} rebuilding={$workspace.rebuilding} onchange={setOptions} />
@@ -177,6 +177,7 @@
     <SetupCard
       ruleSet={$workspace.ruleSet}
       chip={setupChip}
+      onedit={() => menu.edit()}
       options={$workspace.options}
       onoptions={setOptions}
       refusal={$workspace.refusal}

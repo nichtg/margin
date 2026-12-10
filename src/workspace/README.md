@@ -29,4 +29,5 @@ Tool state, between files dropped and Worksheets downloaded. Plain TypeScript st
 - A Worksheet made from hand-marks means Ready, even when detection found nothing.
 - Menu tracks which library entry a Rule Set came from by object identity (`WeakMap`), so the current entry only moves once a re-run really applies.
 - Share Link cleared from the address bar after reading, so a reload doesn't offer it again. Same for `#sample`, so a reload doesn't add the sample paper twice. `#sample` must never start with the Share Link key (`rule-set=`), or the landing page would forward it as one.
+- Duplicate, or Edit on a starter, makes "<name> (copy)" and chooses it with `workspace.setRuleSet`: same rules, so no re-run and no re-run message. Edit then opens the copy; cancelling keeps it.
 - Remembering the last-used Rule Set is a nicety: storage that refuses is ignored.

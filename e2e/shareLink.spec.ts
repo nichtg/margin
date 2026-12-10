@@ -55,6 +55,9 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);
   await page.getByRole('menuitem', { name: 'Duplicate', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Made “CS2040 Tutorials (copy)”.' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Rule set: CS2040 Tutorials (copy)' })).toBeVisible();
+  await page.getByRole('button', { name: 'Edit rule set' }).click();
   const mode = page.getByRole('main', { name: 'Edit “CS2040 Tutorials (copy)”' });
   await expect(mode).toBeVisible();
   await expect(mode.getByRole('img', { name: 'Sample paper, page 1 of 2' })).toBeVisible();
@@ -101,7 +104,7 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await mode.getByRole('button', { name: 'Done' }).click();
   await expect(mode).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Rule set: CS2040 Tutorials (copy)' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Choose files' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Choose PDFs' })).toBeVisible();
   await expect(page.getByRole('complementary', { name: 'Batch' })).toHaveCount(0);
 
   await fromChip(page, 'Rule set: CS2040 Tutorials (copy)', 'Delete');

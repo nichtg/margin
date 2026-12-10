@@ -33,8 +33,14 @@ test('journey 1: drop one paper and download its worksheet, then change the work
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);
 
+  const tiles = page.getByRole('button', { name: /Working space ½ page Style Blank Cover page Kept Change/ });
+  await tiles.click();
   await page.getByRole('radio', { name: 'Own page' }).click();
   await expect(page.getByRole('radio', { name: 'Own page' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('button', { name: /Working space/ })).toHaveCount(0);
+  await expectNoAxeViolations(page);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('button', { name: /Working space Own page/ })).toBeFocused();
 
   await dropFiles(page, [{ name: 'calculus.pdf', bytes: await calculus() }]);
 
