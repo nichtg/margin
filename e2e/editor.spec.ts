@@ -66,13 +66,13 @@ test('journey 4: move a boundary, split, promote, merge and leave out, then chec
 
   await page.goto('/app');
   await dropFiles(page, await papers());
-  await expect(page.getByRole('complementary', { name: 'Batch' }).getByRole('status')).toHaveText(/2 ready/);
+  await expect(page.getByRole('heading', { name: '2 papers · 2 ready' })).toBeVisible();
   await page.reload();
   expect(asked).toEqual([]);
 
   await dropFiles(page, await papers());
+  await page.getByRole('button', { name: 'Open tutorial.pdf' }).click();
   const batch = page.getByRole('complementary', { name: 'Batch' });
-  await batch.getByRole('button', { name: /tutorial\.pdf/ }).click();
   await page.getByRole('button', { name: 'Source PDF' }).click();
   expect((await worksheetLines(page)).map((l) => l.text)).toContain('Formula sheet');
 

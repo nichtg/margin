@@ -9,7 +9,7 @@ Tool state, between files dropped and Worksheets downloaded. Plain TypeScript st
 | `ruleSetMenu.ts` | `RuleSetMenu`: the chip menu's library actions, import and delete dialogs, Rule Set mode entry and exit, last-used id. |
 | `shareLinkArrival.ts` | Forwards Share Links from the landing page; decodes one on arrival and clears it from the address bar. |
 | `sampleArrival.ts` | Sees the sample address (`/app#sample`) on arrival and clears it from the address bar; `App.svelte` then adds the sample paper to the Batch. |
-| `words.ts` | Every status and failure word: the four statuses (Ready, Finding questions, Needs a check, Can’t open) with their counts and dots, how each row status shows, failure cards and their actions. |
+| `words.ts` | Every status and failure word: the four statuses (Ready, Finding questions, Needs a check, Can’t open) with their counts and dots, how each row status shows, failure cards and their actions; Working Space amounts, the re-run message and the download caption. |
 
 ## Connects
 
@@ -22,7 +22,9 @@ Tool state, between files dropped and Worksheets downloaded. Plain TypeScript st
 - Store contract (`subscribe` + `state`): components use `$workspace`. State is an immutable snapshot, rebuilt on each change.
 - `#batchSettings` is replaced, never mutated, on each change. `#builtWith` records the settings and edits object each row was built with; a row is stale when either differs (reference compare). Anything that builds a row must record it, or the stale loop builds it again.
 - One sequential rebuild loop. Edits or settings changed mid-rebuild leave the row stale, so it builds once more with the newest.
-- Re-run with another Rule Set gives every row a **new id**, so in-flight rebuilds can't land on re-run rows. Drops all edits; asks first when there are any.
+- Screens: `setup` until a paper is opened (papers listed or not), then `workspace`. A finished Batch never opens a paper on its own; removing every paper goes back to `setup`.
+- Re-run with another Rule Set gives every row a **new id**, so in-flight rebuilds can't land on re-run rows. Drops all edits; asks first only in the Editor with edits, never on the set-up card. Leaves a message saying how many papers run again, and the new Working Space when the Rule Set's default changes it.
+- Download takes every Ready paper whatever the others' states, even while the Batch still finds questions.
 - `setOptions` before any drop only sets the first Batch's settings; after, every Worksheet rebuilds.
 - Undo timer lives in the model (`UNDO_MS`); tests fake `setTimeout`, `clearTimeout`, `Date`.
 - Failure reason from typed `InvalidReason`, never by comparing messages.

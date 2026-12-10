@@ -26,7 +26,7 @@ async function downloadWorksheet(page: Page): Promise<{ name: string; pages: str
   return { name: download.suggestedFilename(), pages: pages.map((p) => p.items.map((i) => i.text)) };
 }
 
-test('journey 1: drop one paper and download its worksheet, then change the working space', async ({ page }) => {
+test('journey 1: drop one paper and download its worksheet from the set-up card, then open it and change the working space', async ({ page }) => {
   await page.goto('/app');
   await expect(page.getByRole('heading', { name: 'Make worksheets' })).toBeVisible();
   await expect(page.getByText('Your PDFs are never sent to us.')).toBeVisible();
@@ -38,11 +38,10 @@ test('journey 1: drop one paper and download its worksheet, then change the work
 
   await dropFiles(page, [{ name: 'calculus.pdf', bytes: await calculus() }]);
 
-  await expect(page.getByRole('img', { name: /^Page 1 of / })).toBeVisible();
-  await expect(page.getByRole('complementary', { name: 'Batch' })).toHaveCount(0);
-  const settings = page.getByRole('region', { name: 'Batch settings' });
-  await expect(settings.getByRole('status')).toHaveText('Applies to this worksheet. Changing a setting rebuilds it.');
-  await expect(settings.getByRole('radio', { name: 'Own page' })).toHaveAttribute('aria-checked', 'true');
+  const open = page.getByRole('button', { name: 'Open calculus.pdf' });
+  await expect(open).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Make worksheets' })).toBeVisible();
+  await expect(page.locator('#download-why')).toHaveText('1 worksheet as a PDF.');
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);
 
@@ -52,6 +51,15 @@ test('journey 1: drop one paper and download its worksheet, then change the work
     ['Question 1', 'Find the derivative of x squared.'],
     ['Question 2', 'Integrate sin x.'],
   ]);
+
+  await open.click();
+  await expect(page.getByRole('img', { name: /^Page 1 of / })).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Batch' })).toHaveCount(0);
+  const settings = page.getByRole('region', { name: 'Batch settings' });
+  await expect(settings.getByRole('status')).toHaveText('Applies to this worksheet. Changing a setting rebuilds it.');
+  await expect(settings.getByRole('radio', { name: 'Own page' })).toHaveAttribute('aria-checked', 'true');
+  await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   await settings.getByRole('radio', { name: '¼ page' }).click();
   await expect(settings.getByRole('status')).toHaveText('Applies to this worksheet. Changing a setting rebuilds it.');

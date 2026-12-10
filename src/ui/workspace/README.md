@@ -5,9 +5,10 @@ The tool's screens around the Workspace model: set-up, progress, batch list, pag
 | File | Purpose |
 | --- | --- |
 | `TopBar.svelte` | Brand, rule set chip, Add PDFs, Download; phone Settings button. |
-| `SetupCard.svelte` | Three steps before the first drop: rule set, Working Space, PDFs. |
+| `SetupCard.svelte` | The set-up card: rule set, Working Space, then the drop area, or the Batch list in its place once papers are added. |
 | `DropZone.svelte` | Drop area with Choose files; one big button on phones. |
-| `ProgressCard.svelte` | Batch progress; finished papers open straight away. |
+| `SetupBatch.svelte` | The set-up card's Batch list: paper count and a count per status, Add PDFs, one row per paper with Open or Check and ×, the re-run message; drops anywhere on the page add papers. |
+| `DownloadBar.svelte` | The set-up card's Download with a count-only caption, pinned to the bottom of the viewport once papers are listed. |
 | `BatchList.svelte` | Papers grouped by status, counts, download note. |
 | `PaperPicker.svelte` | Phones: the batch list as one native select, plus settings summary. |
 | `PageCanvas.svelte` | Middle canvas: Worksheet/Source PDF toggle, tools, zoom, shortcuts, status bar, failure card. |
@@ -31,7 +32,9 @@ The tool's screens around the Workspace model: set-up, progress, batch list, pag
 
 ## Why and gotchas
 
-- One element with id `download-why` per screen (progress card, batch list, or panel when single); `aria-describedby` on Download needs it. Hidden phone panels keep it in the DOM.
+- One element with id `download-why` per screen (download bar on the set-up card, batch list, or panel when single); `aria-describedby` on Download needs it. Hidden phone panels keep it in the DOM.
+- The set-up card stays the screen until the student presses Open or Check; nothing moves to the Editor on its own. Removing every paper is the only way back from the Editor.
+- Set-up rows: the action column is a fixed width (104 px, 86 px below 600 px), so Open and Check line up whether or not a row has one. Names cut short with an ellipsis; the full name is in the title.
 - Batch of one folds the batch list away; its pages fill the canvas.
 - Phones: read-only preview at full height (page scrolls, not a box); toolbar tools hidden; Undo toast and ZIP bar docked above the canvas so they never cover an action.
 - Toast and ZIP bar docked in the flow, never over content. Undo toast pauses its clock on hover or focus; polite status, not an alert.

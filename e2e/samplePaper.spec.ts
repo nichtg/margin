@@ -6,8 +6,7 @@ test('the sample address puts the sample paper in the Batch, processed like a dr
   await page.goto(SAMPLE_PAPER);
 
   await expect(page).toHaveURL(`${baseURL}/app`);
-  await expect(page.getByRole('heading', { name: 'sample-paper.pdf' })).toBeVisible();
-  await expect(page.getByRole('img', { name: /^Page 1 of / })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open sample-paper.pdf' })).toBeVisible();
   const download = page.getByRole('button', { name: 'Download worksheet', exact: true });
   await expect(download).toBeEnabled();
   const [file] = await Promise.all([page.waitForEvent('download'), download.click()]);
@@ -18,5 +17,5 @@ test('the sample address puts the sample paper in the Batch, processed like a dr
 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Make worksheets' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'sample-paper.pdf' })).toHaveCount(0);
+  await expect(page.getByText('sample-paper.pdf')).toHaveCount(0);
 });

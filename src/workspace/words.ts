@@ -1,3 +1,5 @@
+import type { WorkingSpaceAmount } from '../engine';
+
 export type PaperStatus = 'ready' | 'finding' | 'needs-check' | 'cant-open';
 
 export type DotClass = '' | 'busy' | 'warn' | 'bad';
@@ -97,3 +99,23 @@ export const FAILURES: Record<Failure, FailureWords> = {
     others: [REMOVE],
   },
 };
+
+export const WORKING_SPACE_WORDS: Record<WorkingSpaceAmount, string> = {
+  quarter: '¼ page',
+  half: '½ page',
+  full: 'Full',
+  page: 'Own page',
+};
+
+const papersWord = (n: number) => `${n} ${n === 1 ? 'paper' : 'papers'}`;
+
+export function rerunMessage(papers: number, ruleSetName: string, newWorkingSpace: WorkingSpaceAmount | null): string {
+  const sentences = [`Running ${papersWord(papers)} again with ${ruleSetName}.`];
+  if (newWorkingSpace) sentences.push(`Working space is now ${WORKING_SPACE_WORDS[newWorkingSpace]}.`);
+  return sentences.join(' ');
+}
+
+export function downloadCaption(worksheets: number): string {
+  if (worksheets === 0) return 'Nothing to download yet.';
+  return worksheets === 1 ? '1 worksheet as a PDF.' : `${worksheets} worksheets as a ZIP.`;
+}

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import type { Plan } from '../../src/engine';
 import BatchList from '../../src/ui/workspace/BatchList.svelte';
-import ProgressCard from '../../src/ui/workspace/ProgressCard.svelte';
 import SetupCard from '../../src/ui/workspace/SetupCard.svelte';
 import TopBar from '../../src/ui/workspace/TopBar.svelte';
 import { Workspace, type Row } from '../../src/workspace';
@@ -67,23 +66,6 @@ describe('the set-up card', () => {
       props: { ruleSet: questionNRuleSet, options: defaultOptions, onoptions: noop, refusal: 'That’s 101 files.', onfiles: noop },
     }).body;
     expect(visibleText(refused)).toContain('That’s 101 files.');
-  });
-});
-
-describe('the progress card', () => {
-  it('reads "Finding questions… N of M" with a bar filled to the papers done, and lets a finished paper open', async () => {
-    const state = await workspaceWith({ 'a.pdf': 'ok', 'b.pdf': 'hold', 'c.pdf': 'hold' });
-    const html = render(ProgressCard, {
-      props: { rows: state.rows as Row[], progress: state.progress!, downloadReason: state.download.disabledReason, onopen: noop, oncancel: noop },
-    }).body;
-    const text = visibleText(html);
-
-    expect(text).toContain('Finding questions… 1 of 3');
-    expect(html).toMatch(/role="progressbar"[^>]*aria-valuenow="1"/);
-    expect(html).toContain('scaleX(0.3333333333333333)');
-    expect(text).toMatch(/a\.pdf .* Open/);
-    expect(text).toContain('Download turns on when all 3 papers are done.');
-    expect(text).toContain('Cancel');
   });
 });
 

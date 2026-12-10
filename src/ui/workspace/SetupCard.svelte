@@ -9,13 +9,14 @@
   interface Props {
     ruleSet: RuleSet;
     chip?: Snippet;
+    batch?: Snippet;
     options: WorksheetOptions;
     onoptions: (options: WorksheetOptions) => void;
     refusal: string | null;
     onfiles: (files: File[]) => void;
   }
 
-  let { ruleSet, chip, options, onoptions, refusal, onfiles }: Props = $props();
+  let { ruleSet, chip, batch, options, onoptions, refusal, onfiles }: Props = $props();
 </script>
 
 <main class="setup">
@@ -47,7 +48,11 @@
       <span class="num" aria-hidden="true">3</span>
       <div class="sbody">
         <h2 class="shead"><span class="wide-only">Drop PDFs</span><span class="phone-only">Add PDFs</span></h2>
-        <DropZone {onfiles} />
+        {#if batch}
+          {@render batch()}
+        {:else}
+          <DropZone {onfiles} />
+        {/if}
         {#if refusal}
           <p class="refusal" role="alert">{refusal}</p>
         {/if}

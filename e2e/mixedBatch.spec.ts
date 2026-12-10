@@ -43,13 +43,22 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
     pdf('CS2040 AY22-23 Sem 2.pdf', await paper()),
   ]);
 
+  await expect(page.getByRole('heading', { name: '6 papers · 2 ready · 2 need a check · 2 can’t open' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Open / })).toHaveCount(2);
+  await expect(page.getByRole('button', { name: /^Check / })).toHaveCount(2);
+  await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(6);
+  await expect(page.getByRole('button', { name: /^(Open|Check) (Locked final|Torn tutorial)\.pdf/ })).toHaveCount(0);
+  await expect(page.locator('#download-why')).toHaveText('2 worksheets as a ZIP.');
+  await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
+
+  await page.getByRole('button', { name: 'Check Scanned midterm.pdf' }).click();
   const batch = page.getByRole('complementary', { name: 'Batch' });
   await expect(batch.getByRole('status')).toHaveText(/2 ready\s*2 need a check\s*2 can’t open/);
   await expect(batch.getByRole('heading', { level: 3 })).toHaveText(['Needs a check', 'Can’t open', 'Ready']);
   await expect(page.getByRole('button', { name: 'Download 2 of 6' })).toBeVisible();
   await expect(batch.getByText('Download skips 2 papers until their questions are marked, and 2 files Margin can’t open.')).toBeVisible();
 
-  await batch.getByRole('button', { name: /Scanned midterm\.pdf/ }).click();
   await expect(page.getByRole('heading', { name: 'This paper is a scan' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Pages of Scanned midterm.pdf' }).getByRole('img', { name: 'Page 2 of 2' })).toBeVisible();
   await expectNoAxeViolations(page);
