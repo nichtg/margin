@@ -28,7 +28,9 @@
     | 'arrow-left'
     | 'grip'
     | 'monitor'
-    | 'open-in';
+    | 'open-in'
+    | 'merge'
+    | 'undo';
 </script>
 
 <script lang="ts">
@@ -128,6 +130,11 @@
   {:else if name === 'open-in'}
     <path d="M14 3h7v7M10 14 21 3" />
     <path d="M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" />
+  {:else if name === 'merge'}
+    <path d="M8 4v4a4 4 0 0 0 4 4 4 4 0 0 0 4-4V4M12 12v8" />
+  {:else if name === 'undo'}
+    <path d="M9 14 4 9l5-5" />
+    <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
   {/if}
 </svg>
 
