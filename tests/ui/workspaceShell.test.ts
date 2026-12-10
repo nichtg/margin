@@ -120,7 +120,7 @@ describe('the top bar and batch list', () => {
     expect(visibleText(bar)).toContain('Download 2 of 3');
     expect(bar).toContain('aria-describedby="download-why"');
     expect(visibleText(list)).toContain('2 ready 1 needs a check');
-    expect(list).toMatch(/id="download-why"[^>]*>Download skips 1 paper until its questions are marked\./);
+    expect(list).toMatch(/id="download-why"[^>]*>Download skips 1 paper that needs a check\./);
   });
 
   it("says what each paper's status dot means to screen readers, in the four status words only", async () => {

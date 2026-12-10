@@ -9,7 +9,7 @@
   import { EngineClient } from '../worker/engineClient';
   import { RuleSetMenu, Workspace } from '../workspace';
   import ConfirmDialog from './dialogs/ConfirmDialog.svelte';
-  import type { Tool } from './editor/editor';
+  import { isUndoShortcut, type Tool } from './editor/editor';
   import { download, takeFiles } from './files';
   import { browserLibrary, browserStore } from './ruleSets/browserLibrary';
   import { previewPapers } from './ruleSets/previewPapers';
@@ -148,6 +148,12 @@
     workspace.selectQuestion(id);
   }
 
+  function undoEditByShortcut(event: KeyboardEvent) {
+    if (open === null || workspace.state.removed || !isUndoShortcut(event)) return;
+    event.preventDefault();
+    void workspace.undoEdit(open);
+  }
+
   function warnBeforeLeaving(event: BeforeUnloadEvent) {
     if (workspace.state.rows.length === 0) return;
     event.preventDefault();
@@ -157,7 +163,7 @@
   onDestroy(() => engine.terminate());
 </script>
 
-<svelte:window onbeforeunload={warnBeforeLeaving} onpopstate={askBeforeGoingBack} />
+<svelte:window onbeforeunload={warnBeforeLeaving} onpopstate={askBeforeGoingBack} onkeydown={undoEditByShortcut} />
 
 {#snippet panelChip()}
   <span class="chip-slot" bind:this={chipSlot}>
@@ -315,6 +321,8 @@
           onselect={(q) => workspace.selectQuestion(q)}
           onedit={edit}
           onrename={rename}
+          onundo={$workspace.canUndoEdit ? () => workspace.undoEdit(open) : undefined}
+          onlooksright={() => workspace.looksRight(open)}
         />
       {/if}
     </div>

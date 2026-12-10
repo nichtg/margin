@@ -8,7 +8,7 @@ UI tests: server-side render or pure helpers; no browser.
 | `setupBatch.test.ts` | The set-up card's Batch list (heading counts, Open / Check / × per status, names in titles, re-run message) and its download bar (count-only caption, quiet until a paper is Ready). |
 | `failures.test.ts` | Batch list groups, failure cards, Remove and ZIP messages. |
 | `batchSettings.test.ts` | Batch settings radios and switch; the panel's settings group, rule set first. |
-| `editor.test.ts` | Editor overlays (a "Not a question" as a strip), page ranges, status line, zoom, handles, mark helpers, Question panel and its toolbar wording. |
+| `editor.test.ts` | Editor overlays (a "Not a question" as a strip), page ranges, status line, zoom, handles, mark helpers, Question panel and its toolbar wording (Undo on only with a change to undo), Looks right in the paper panel. |
 | `phone.test.ts` | Phone paper picker, preview line, drop button, set-up card. |
 | `previewPapers.test.ts` | Which papers the preview can show, start paper, picker groups. |
 | `landing.test.ts` | Landing page wording; banned claims; where its links go. |
