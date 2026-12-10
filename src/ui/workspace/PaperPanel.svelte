@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { QuestionEdit, QuestionId, WorksheetOptions } from '../../engine';
-  import type { Row } from '../../workspace';
+  import { LOOKS_RIGHT, STATUS_WORDS, type Row } from '../../workspace';
   import { rejectedReason } from '../editor/editor';
   import QuestionPanel from '../editor/QuestionPanel.svelte';
   import Icon from '../Icon.svelte';
@@ -21,9 +21,11 @@
     onselect: (question: QuestionId | null) => void;
     onedit: (question: QuestionId, change: QuestionEdit) => void;
     onrename?: (question: QuestionId, name: string) => void;
+    onundo?: () => void;
+    onlooksright: () => void;
   }
 
-  let { row, options, worksheets, rebuilding, onoptions, ruleSet, moving, onmove, downloadNote, question, onselect, onedit, onrename }: Props = $props();
+  let { row, options, worksheets, rebuilding, onoptions, ruleSet, moving, onmove, downloadNote, question, onselect, onedit, onrename, onundo, onlooksright }: Props = $props();
 
   const plan = $derived(row.item?.plan ?? null);
   const selected = $derived(plan?.layout ? (plan.questions.find((q) => q.id === question) ?? null) : null);
@@ -41,7 +43,9 @@
       ondiscard={(discarded) => onedit(selected.id, { discarded })}
       onback={() => onselect(null)}
       onrename={(name) => onrename?.(selected.id, name)}
+      {onundo}
     />
+    {@render looksRight()}
     {#if downloadNote}
       <p class="sr-only" id="download-why">{downloadNote}</p>
     {/if}
@@ -53,6 +57,7 @@
     </div>
     <div class="group">
       <p class="note">{row.note}</p>
+      {@render looksRight()}
       {#if downloadNote}
         <p class="muted" id="download-why">{downloadNote}</p>
       {/if}
@@ -79,6 +84,16 @@
     {/if}
   </aside>
 {/if}
+
+{#snippet looksRight()}
+  {#if row.status === 'unconfirmed'}
+    <div class="check" role="group" aria-labelledby="looks-right-status">
+      <p><span class="dot warn" aria-hidden="true"></span><strong id="looks-right-status">{STATUS_WORDS['needs-check'].label}</strong></p>
+      <p class="muted">{LOOKS_RIGHT.hint}</p>
+      <button type="button" disabled={row.rebuilding} onclick={onlooksright}>{LOOKS_RIGHT.label}</button>
+    </div>
+  {/if}
+{/snippet}
 
 <style>
   .inspector {
@@ -124,6 +139,28 @@
     border-radius: var(--radius-sm);
     font-size: 13px;
     line-height: 20px;
+  }
+  .check {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    margin: 0 var(--space-2) var(--space-2);
+    padding: 12px;
+    background: var(--warn-soft);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .group .check {
+    margin: 0;
+  }
+  .check p {
+    margin: 0;
+  }
+  .check strong {
+    color: var(--warn-ink);
+    font-weight: 600;
   }
   .hint-select {
     display: flex;

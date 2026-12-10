@@ -4,7 +4,7 @@ The Editor on a Source PDF: Questions drawn over its pages, tools to move, promo
 
 | File | Purpose |
 | --- | --- |
-| `editor.ts` | Helpers: overlay boxes, page range text, warnings, status line, zoom steps, tools and the Question toolbar's keys, shortcut check, edge handles, nudges, mark points. All pure except the shortcut check, which looks for an open dialog in `document`. |
+| `editor.ts` | Helpers: overlay boxes, page range text, warnings, status line, zoom steps, tools and the Question toolbar's keys, shortcut checks (single keys and Ctrl/⌘+Z), edge handles, nudges, mark points. All pure except the shortcut check, which looks for an open dialog in `document`. |
 | `EditorCanvas.svelte` | Source PDF pages with Question buttons, Sub-part lines, skipped matches ("Make this a question"), a struck-through strip for each "Not a question", Move/Mark sliders. |
 | `QuestionPanel.svelte` | Selected Question: name (editable when marked by hand), pages, warnings, the Question toolbar (Move M, Split S, Merge, Undo, a quieter "Not a question"), a switch per Sub-part boundary, "Make it a question again". |
 | `ToolButton.svelte` | Icon toolbar button (zoom) with a Bits tooltip naming it and its shortcut key. |
@@ -24,7 +24,7 @@ The Editor on a Source PDF: Questions drawn over its pages, tools to move, promo
 - A handle shows where it was dragged until the rebuilt Plan puts it there; a refused move snaps back.
 - Mark line position kept through rebuilds, so marks follow each other down the paper.
 - Mark questions tool only where Margin found no Questions; Q or its button turns it on and off.
-- Split and Merge only set whether a Question's Sub-parts share Working Space (`subPartSplits`); they never add, remove or join Questions. Undo is disabled until the panel is given `onundo`.
+- Split and Merge only set whether a Question's Sub-parts share Working Space (`subPartSplits`); they never add, remove or join Questions. Undo is disabled until the panel is given `onundo` (only while the open paper has a change to undo). Ctrl/⌘+Z (`isUndoShortcut`) undoes the open paper's last change from `App.svelte`, but only when no removal is waiting: then `UndoToast` takes it.
 - Shortcut labels (`kbd`) hide under `(hover: none) and (pointer: coarse)`, not by width; `aria-keyshortcuts` stays. A scoped `kbd` style needs its own copy of that rule, since it outranks the global one in `app.css`.
 - A "Not a question" is drawn as a 24px strip where it starts, its name struck through; selecting it shows "Make it a question again".
 - Elements with `data-keep-selection` don't clear the selection on canvas click.

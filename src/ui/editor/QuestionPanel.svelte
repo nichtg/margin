@@ -2,7 +2,7 @@
   import { Switch, Toolbar } from 'bits-ui';
   import type { Plan, PlannedQuestion } from '../../engine/types';
   import Icon from '../Icon.svelte';
-  import { isShortcut, pageRange, QUESTION_KEYS, questionWarnings } from './editor';
+  import { isShortcut, pageRange, QUESTION_KEYS, questionWarnings, UNDO_KEYS } from './editor';
 
   interface Props {
     plan: Plan;
@@ -80,7 +80,7 @@
         {@render action('Move', 'move-v', onmove, { keys: QUESTION_KEYS.move, pressed: moving })}
         {@render action('Split', 'scissors', () => setEvery(true), { keys: QUESTION_KEYS.split, disabled: !canSplit || rebuilding })}
         {@render action('Merge', 'merge', () => setEvery(false), { disabled: !canMerge || rebuilding })}
-        {@render action('Undo', 'undo', () => onundo?.(), { disabled: !onundo || rebuilding })}
+        {@render action('Undo', 'undo', () => onundo?.(), { shortcut: UNDO_KEYS, disabled: !onundo || rebuilding })}
         <Toolbar.Button disabled={rebuilding}>
           {#snippet child({ props })}
             <button {...props} type="button" class="tertiary" onclick={() => ondiscard(true)}>Not a question</button>
@@ -107,10 +107,10 @@
   </div>
 {/if}
 
-{#snippet action(label: string, icon: 'move-v' | 'scissors' | 'merge' | 'undo', onclick: () => void, state: { keys?: string; pressed?: boolean; disabled?: boolean })}
+{#snippet action(label: string, icon: 'move-v' | 'scissors' | 'merge' | 'undo', onclick: () => void, state: { keys?: string; shortcut?: string; pressed?: boolean; disabled?: boolean })}
   <Toolbar.Button disabled={state.disabled}>
     {#snippet child({ props })}
-      <button {...props} type="button" class="act" class:on={state.pressed} aria-pressed={state.pressed} aria-keyshortcuts={state.keys} {onclick}>
+      <button {...props} type="button" class="act" class:on={state.pressed} aria-pressed={state.pressed} aria-keyshortcuts={state.keys ?? state.shortcut} {onclick}>
         <Icon name={icon} size={16} />{label}
         {#if state.keys}<kbd aria-hidden="true">{state.keys}</kbd>{/if}
       </button>

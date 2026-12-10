@@ -26,6 +26,11 @@ function shown(status: PaperStatus) {
   return { status, label: STATUS_WORDS[status].label, dot: STATUS_WORDS[status].dot };
 }
 
+export const LOOKS_RIGHT = {
+  label: 'Looks right',
+  hint: 'Look over the worksheet. If its questions are right, mark it ready to download.',
+};
+
 export type Failure = 'unreadable' | 'no-questions' | 'password' | 'damaged' | 'not-pdf' | 'unknown';
 
 export type FailureAction = 'mark' | 'replace' | 'other-rule-set' | 'remove';

@@ -115,11 +115,22 @@ export type Tool = 'select' | 'move' | 'mark';
 
 export const QUESTION_KEYS = { move: 'M', split: 'S' } as const;
 
+export const UNDO_KEYS = 'Control+Z Meta+Z';
+
 const DIALOG = '[role="dialog"], [role="alertdialog"]';
 const TYPING_OR_MENU = `input, textarea, select, [contenteditable], ${DIALOG}, [role="menu"]`;
 
 export function isShortcut(e: KeyboardEvent): boolean {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return false;
+  return awayFromTypingAndDialogs(e);
+}
+
+export function isUndoShortcut(e: KeyboardEvent): boolean {
+  const undoKeys = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'z';
+  return !e.defaultPrevented && undoKeys && awayFromTypingAndDialogs(e);
+}
+
+function awayFromTypingAndDialogs(e: KeyboardEvent): boolean {
   const target = e.target instanceof Element ? e.target : null;
   return !target?.closest(TYPING_OR_MENU) && !document.querySelector(DIALOG);
 }
