@@ -18,6 +18,11 @@
   --accent-soft: #f3e8b8;
   --highlight: #f5d76e;
 
+  --graphite: #4a443a;
+  --graphite-hover: #413c33;
+  --graphite-ink: #faf7f1;
+  --graphite-edge: #23201b;
+
   --ok: #38714b;
   --warn: #9a6a08;
   --warn-ink: #7a5206;
@@ -148,24 +153,26 @@ button:active {
 .btn {
   height: 44px;
   padding: 0 20px;
-  border-color: var(--accent-hover);
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--accent) 90%, white), var(--accent));
-  color: var(--accent-ink);
+  border-color: var(--graphite-edge);
+  background: var(--graphite);
+  color: var(--graphite-ink);
   font-size: 15px;
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.14),
     var(--e1);
 }
 .btn:active {
-  background: var(--accent-hover);
+  background: var(--graphite-hover);
   box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.3);
   transform: none;
 }
-.btn.danger,
 button.danger {
-  background: var(--raised);
+  background: var(--danger-soft);
   color: var(--danger);
   border-color: color-mix(in srgb, var(--danger) 45%, var(--line-strong));
+}
+button.danger:active {
+  background: color-mix(in srgb, var(--danger) 14%, var(--danger-soft));
 }
 .btn.small {
   height: 36px;
@@ -192,15 +199,14 @@ button[aria-disabled='true'],
     transform: translateY(-1px);
   }
   .btn:hover:not(:disabled) {
-    background: var(--accent-hover);
-    border-color: var(--accent-hover);
+    background: var(--graphite-hover);
+    border-color: var(--graphite-edge);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.1),
       var(--e2);
   }
-  .btn.danger:hover:not(:disabled),
   button.danger:hover:not(:disabled) {
-    background: var(--danger-soft);
+    background: color-mix(in srgb, var(--danger) 9%, var(--danger-soft));
     border-color: var(--danger);
   }
   a:hover {
