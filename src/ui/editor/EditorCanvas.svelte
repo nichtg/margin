@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import type { BatchSource } from '../../batch';
   import type { Edge } from '../../engine/boundaries';
   import type { PagePosition, Plan, QuestionId, RejectedCandidate } from '../../engine/types';
@@ -17,9 +18,20 @@
     onmark?: (at: PagePosition) => void;
     onmarkpart?: (id: QuestionId, at: PagePosition) => void;
     onpromote?: (candidate: RejectedCandidate) => void;
+    follow?: Edge | null;
   }
 
-  let { source, plan, selected, onselect, zoom, onpages, tool = 'select', onmove, onmark, onmarkpart, onpromote }: Props = $props();
+  let { source, plan, selected, onselect, zoom, onpages, tool = 'select', onmove, onmark, onmarkpart, onpromote, follow = null }: Props = $props();
+
+  let host = $state<HTMLElement>();
+
+  const showEdge = (edge: Edge) => host?.querySelector(`[data-edge="${edge}"]`)?.scrollIntoView({ block: 'center' });
+
+  $effect(() => {
+    void plan;
+    const edge = follow;
+    if (edge) void tick().then(() => showEdge(edge));
+  });
 
   const question = $derived(plan.questions.find((q) => q.id === selected) ?? null);
   const handles = $derived(tool === 'move' && question ? questionEdges(question) : []);
@@ -71,6 +83,7 @@
   let dragging: Edge | null = null;
 
   function startDrag(event: PointerEvent, edge: Edge) {
+    if (event.pointerType === 'touch') return;
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     dragging = edge;
     event.preventDefault();
@@ -170,6 +183,7 @@
       <div
         class="line edge"
         data-keep-selection
+        data-edge={h.edge}
         style:top={pct(at.top / heights[page - 1])}
         role="slider"
         tabindex="0"
@@ -215,11 +229,16 @@
   {/if}
 {/snippet}
 
-{#key source}
-  <SourcePages {source} {zoom} overlay={regions} {onpages} />
-{/key}
+<div class="host" bind:this={host}>
+  {#key source}
+    <SourcePages {source} {zoom} overlay={regions} {onpages} />
+  {/key}
+</div>
 
 <style>
+  .host {
+    display: contents;
+  }
   .q {
     position: absolute;
     left: 0;
@@ -318,6 +337,12 @@
   }
   .edge {
     cursor: ns-resize;
+  }
+  @media (pointer: coarse) {
+    .edge {
+      touch-action: auto;
+      cursor: default;
+    }
   }
   .cut {
     cursor: pointer;

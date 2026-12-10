@@ -96,6 +96,52 @@ export interface BoundaryMove {
   to: PagePosition;
 }
 
+export type StepDirection = 'earlier' | 'later';
+
+export interface EdgeStep {
+  id: QuestionId;
+  edge: Edge;
+  direction: StepDirection;
+}
+
+export function stepBoundary(plan: Plan, edits: EditorEdits, { id, edge, direction }: EdgeStep): EditorEdits {
+  const i = plan.questions.findIndex((q) => q.id === id);
+  if (i < 0 || !plan.layout) return edits;
+  const question = plan.questions[i];
+  const next = plan.questions[i + 1];
+  const from = edge === 'start' ? startOf(question) : next ? startOf(next) : endOf(question);
+  const to = (direction === 'earlier' ? blockBefore : blockAfter)(printedBlocks(plan.layout), from);
+  return to ? moveBoundary(plan, edits, { id, edge, to }) : edits;
+}
+
+type Block = Band & { page: number };
+
+function printedBlocks(layout: PlanLayout): Block[] {
+  return framesOf(layout).flatMap((frame) => {
+    const blocks: Block[] = [];
+    for (const mark of [...frame.marks].sort((a, b) => a.top - b.top)) {
+      const last = blocks.at(-1);
+      if (last && mark.top <= last.bottom) last.bottom = Math.max(last.bottom, mark.bottom);
+      else blocks.push({ page: frame.page, top: mark.top, bottom: mark.bottom });
+    }
+    return blocks;
+  });
+}
+
+const topOf = (block: Block): PagePosition => ({ page: block.page, top: block.top });
+
+function blockBefore(blocks: Block[], from: PagePosition): PagePosition | null {
+  const block = blocks.findLast((b) => isBefore(topOf(b), from));
+  return block ? topOf(block) : null;
+}
+
+function blockAfter(blocks: Block[], from: PagePosition): PagePosition | null {
+  const k = blocks.findIndex((b) => !isBefore(topOf(b), from));
+  if (k < 0) return null;
+  const following = blocks[k + 1];
+  return following ? topOf(following) : { page: blocks[k].page, top: blocks[k].bottom };
+}
+
 export interface QuestionSplit {
   id: QuestionId;
   at: PagePosition;

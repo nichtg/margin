@@ -16,6 +16,6 @@ Engine tests, all through `buildWorksheet` (the public seam) unless noted.
 | `workingSpace.test.ts` | Working Space amount and style on the page. |
 | `worksheetLayout.test.ts` | Worksheet page layout: margins, blocks per page, wide pages scaled. |
 | `editorEdits.test.ts` | Question ids stable through rebuilds; discard (folds into the Question before), Sub-part splits that never change the Questions; edits re-applied afresh; `editQuestion`, `hasEdits`. |
-| `boundaries.test.ts` | Moving starts and ends, shared boundaries, splitting a Question. |
+| `boundaries.test.ts` | Moving starts and ends, shared boundaries, splitting a Question; Earlier and Later one block per tap, Working Space still after the last content. |
 | `promote.test.ts` | Making a skipped label match a Question. |
 | `handMarking.test.ts` | Marking Questions and Sub-parts by hand on scans and no-Questions papers; numbering; renaming. |

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { QuestionEdit, QuestionId, WorksheetOptions } from '../../engine';
+  import type { Edge, StepDirection } from '../../engine/boundaries';
   import type { Row } from '../../workspace';
   import { rejectedReason } from '../editor/editor';
   import QuestionPanel from '../editor/QuestionPanel.svelte';
@@ -21,9 +22,11 @@
     onselect: (question: QuestionId | null) => void;
     onedit: (question: QuestionId, change: QuestionEdit) => void;
     onrename?: (question: QuestionId, name: string) => void;
+    canStep: (edge: Edge, direction: StepDirection) => boolean;
+    onstep: (edge: Edge, direction: StepDirection) => void;
   }
 
-  let { row, options, worksheets, rebuilding, onoptions, ruleSet, moving, onmove, downloadNote, question, onselect, onedit, onrename }: Props = $props();
+  let { row, options, worksheets, rebuilding, onoptions, ruleSet, moving, onmove, downloadNote, question, onselect, onedit, onrename, canStep, onstep }: Props = $props();
 
   const plan = $derived(row.item?.plan ?? null);
   const selected = $derived(plan?.layout ? (plan.questions.find((q) => q.id === question) ?? null) : null);
@@ -37,6 +40,8 @@
       rebuilding={row.rebuilding}
       {moving}
       {onmove}
+      {canStep}
+      {onstep}
       onsubparts={(subPartSplits) => onedit(selected.id, { subPartSplits })}
       ondiscard={(discarded) => onedit(selected.id, { discarded })}
       onback={() => onselect(null)}

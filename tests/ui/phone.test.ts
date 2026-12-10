@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
-import type { BuildResult, Plan, WorksheetOptions } from '../../src/engine';
+import type { BuildResult, Plan, PlannedQuestion, WorksheetOptions } from '../../src/engine';
+import QuestionDock from '../../src/ui/editor/QuestionDock.svelte';
 import DropZone from '../../src/ui/workspace/DropZone.svelte';
 import PageCanvas from '../../src/ui/workspace/PageCanvas.svelte';
 import PaperPicker from '../../src/ui/workspace/PaperPicker.svelte';
@@ -27,6 +28,7 @@ const plan = (status: Plan['status'], extra: Partial<Plan> = {}): Plan => ({
 const outcomes: Record<string, BuildResult> = {
   'Midterm.pdf': { plan: plan('ok'), worksheetPdf: new Uint8Array([1]) },
   'Final.pdf': { plan: plan('ok'), worksheetPdf: new Uint8Array([1]) },
+  'Scan.pdf': { plan: plan('unreadable', { layout: { pageSize: [600, 800], printed: [[], []], bands: [{ top: 0, bottom: 800 }, { top: 0, bottom: 800 }] } }), worksheetPdf: null },
   'Locked quiz.pdf': { plan: plan('invalid', { invalidReason: 'password' }), worksheetPdf: null },
 };
 
@@ -63,32 +65,42 @@ describe('the phone paper picker', () => {
     );
   });
 
-  it('folds a batch into one "Paper" select with the counts and what Download skips', async () => {
+  it('folds a batch behind one button that names the open paper and the counts, with the list closed', async () => {
     const state = await batch(['Midterm.pdf', 'Final.pdf', 'Locked quiz.pdf']);
     const html = picker(state);
     const text = visibleText(html);
 
-    expect(text).toMatch(/^Batch · 3 PDFs 2 ready 1 can’t open/);
-    expect(html).toContain('aria-label="Paper"');
-    expect(text).toContain('Locked quiz.pdf · Can’t open');
+    expect(text).toMatch(/^Midterm\.pdf Batch · 3 PDFs · 2 ready · 1 can’t open 1 of 3/);
+    expect(html).toMatch(/<button[^>]*aria-expanded="false"/);
+    expect(text).not.toContain('Final.pdf');
     expect(text).toContain(state.download.skipLine as string);
   });
 
-  it('shows no select for a batch of one', async () => {
+  it('shows no batch button for a batch of one', async () => {
     const html = picker(await batch(['Midterm.pdf']));
 
-    expect(html).not.toContain('aria-label="Paper"');
+    expect(html).not.toContain('aria-expanded');
   });
 });
 
 describe('the phone preview', () => {
-  it('says the editor needs a tablet or computer', async () => {
-    const state = await batch(['Midterm.pdf']);
-    const html = render(PageCanvas, {
-      props: { row: state.rows[0] as Row, view: 'worksheet', ruleSetName: 'Question N', readyCount: 1, question: null, onview: noop, onselect: noop, ondownload: noop, onfailure: {} },
-    }).body;
+  const canvas = (row: Row) =>
+    visibleText(
+      render(PageCanvas, {
+        props: { row, view: 'source', ruleSetName: 'Question N', readyCount: 1, question: null, onview: noop, onselect: noop, ondownload: noop, onfailure: {} },
+      }).body,
+    );
 
-    expect(visibleText(html)).toContain('Open Margin on a tablet or computer to use the editor.');
+  it('no longer sends the student to a larger screen to edit', async () => {
+    const state = await batch(['Midterm.pdf']);
+
+    expect(canvas(state.rows[0] as Row)).not.toContain('tablet or computer');
+  });
+
+  it('says marking Questions by hand needs a tablet or computer', async () => {
+    const state = await batch(['Scan.pdf']);
+
+    expect(canvas(state.rows[0] as Row)).toContain('Open Margin on a tablet or computer to mark questions by hand.');
   });
 });
 
@@ -105,5 +117,73 @@ describe('the set-up card on a phone', () => {
     const html = render(SetupCard, { props: { ruleSet: questionNRuleSet, options: defaultOptions, onoptions: noop, onedit: noop, refusal: null, onfiles: noop } }).body;
 
     expect(visibleText(html)).toContain('Editing rule sets needs a larger screen');
+  });
+});
+
+const question = (number: string, change: Partial<PlannedQuestion> = {}): PlannedQuestion => ({
+  id: `d${number}`,
+  number,
+  labelText: `Question ${number}`,
+  regions: [{ page: 1, top: 100 * Number(number), bottom: 100 * Number(number) + 90 }],
+  kind: 'plain',
+  subParts: [],
+  discarded: false,
+  ...change,
+});
+
+const threeParts = question('2', {
+  kind: 'structured',
+  subParts: ['(a)', '(b)', '(c)'].map((label, k) => ({ label, page: 1 + k, top: 100, regions: [{ page: 1 + k, top: 100, bottom: 130 }], split: k === 1 })),
+});
+
+describe('the Question toolbar docked on a phone', () => {
+  const props = { rebuilding: false, moving: false, onmove: noop, onstep: noop, canStep: () => true, onsubparts: noop, ondiscard: noop, onselect: noop };
+  const dock = (selected: PlannedQuestion | null, change: Record<string, unknown> = {}) =>
+    render(QuestionDock, { props: { ...props, plan: plan('ok', { questions: [question('1'), threeParts, question('3')] }), question: selected, ...change } }).body;
+  const buttons = (html: string) =>
+    [...html.matchAll(/<button([^>]*)>(.*?)<\/button>/gs)].map(([, attributes, content]) => ({
+      name: visibleText(content.replace(/<kbd[^>]*aria-hidden="true"[^>]*>.*?<\/kbd>/gs, '')),
+      expanded: /aria-expanded="(\w+)"/.exec(attributes)?.[1] ?? null,
+      disabled: /\sdisabled/.test(attributes),
+    }));
+
+  it('names the selected Question with its Sub-part count, and offers Move, Split, Merge, Undo and “Not a question”', () => {
+    const html = dock(threeParts);
+
+    expect(buttons(html).map(({ name }) => name)).toEqual(['Question 2 3 sub-parts', 'Not a question', 'Move', 'Split', 'Merge', 'Undo']);
+    expect(html).toMatch(/aria-label="Question toolbar"/);
+  });
+
+  it('keeps the Sub-part list closed until the screen is known to be 600px or wider', () => {
+    const html = dock(threeParts);
+
+    expect(buttons(html)[0].expanded).toBe('false');
+    expect(html).not.toContain('aria-label="Sub-parts"');
+  });
+
+  it('while moving, offers Earlier and Later for where the Question starts and ends, one block per tap', () => {
+    const html = dock(threeParts, { moving: true, canStep: (edge: string, direction: string) => !(edge === 'start' && direction === 'earlier') });
+    const text = visibleText(html);
+    const offered = buttons(html);
+
+    expect(text).toContain('Move where Question 2 starts or ends Each tap moves the edge one block.');
+    expect(offered.filter(({ name }) => /^(Earlier|Later|Done)$/.test(name)).map(({ name, disabled }) => [name, disabled])).toEqual([
+      ['Earlier', true],
+      ['Later', false],
+      ['Earlier', false],
+      ['Later', false],
+      ['Done', false],
+    ]);
+  });
+
+  it('offers “Make it a question again” for a Question marked not a question', () => {
+    const text = visibleText(dock(question('3', { discarded: true })));
+
+    expect(text).toContain('Question 3 · not a question');
+    expect(text).toContain('Make it a question again');
+  });
+
+  it('asks the student to tap a Question when none is selected', () => {
+    expect(visibleText(dock(null))).toBe('Tap a question on the source PDF to change it.');
   });
 });

@@ -28,9 +28,10 @@
     onmark?: (at: PagePosition) => void;
     onmarkpart?: (id: QuestionId, at: PagePosition) => void;
     onpromote?: (candidate: RejectedCandidate) => void;
+    follow?: Edge | null;
   }
 
-  let { row, view, question, ruleSetName, readyCount, onview, onselect, ondownload, onfailure, tool = $bindable('select'), onmove, onmark, onmarkpart, onpromote }: Props = $props();
+  let { row, view, question, ruleSetName, readyCount, onview, onselect, ondownload, onfailure, tool = $bindable('select'), onmove, onmark, onmarkpart, onpromote, follow = null }: Props = $props();
 
   const plan = $derived(row.item?.plan ?? null);
   const worksheet = $derived(row.item?.worksheetPdf ?? null);
@@ -114,8 +115,7 @@
     <Toolbar.Root aria-label="Editor tools" bind:ref={toolbar}>
       {#snippet child({ props: bar })}
         <div {...bar} class="tools">
-          {#if !phone.current}
-            <div class="seg" role="group" aria-label="Show">
+          <div class="seg" role="group" aria-label="Show">
               <Toolbar.Button disabled={!worksheet}>
                 {#snippet child({ props })}
                   <button {...props} class:on={view === 'worksheet'} aria-pressed={view === 'worksheet'} onclick={() => onview('worksheet')}>Worksheet</button>
@@ -127,6 +127,7 @@
                 {/snippet}
               </Toolbar.Button>
             </div>
+          {#if !phone.current}
             {#if markable}
               <span class="divider edit-only"></span>
               <div class="toolset edit-only">
@@ -174,7 +175,7 @@
   <div class="canvas" tabindex="0" role="region" aria-label="Pages" bind:this={canvas} onscroll={track} onclick={clear}>
     {#if view === 'source' && plan && canEdit}
       <div class:dim={row.rebuilding}>
-        <EditorCanvas source={row.source} {plan} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} {tool} {onmove} {onmark} {onmarkpart} {onpromote} />
+        <EditorCanvas source={row.source} {plan} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} {tool} {onmove} {onmark} {onmarkpart} {onpromote} {follow} />
       </div>
     {:else if view === 'source' && toCheck}
       {#key row.source}
@@ -201,7 +202,7 @@
     {:else}
       <span>{row.note}</span>
     {/if}
-    {#if row.status !== 'cant-open'}<span class="phone-only">Open Margin on a tablet or computer to use the editor.</span>{/if}
+    {#if markable}<span class="phone-only">Open Margin on a tablet or computer to mark questions by hand.</span>{/if}
   </div>
 </section>
 
@@ -341,7 +342,6 @@
     .editor {
       flex: none;
     }
-    .seg,
     .edit-only {
       display: none;
     }

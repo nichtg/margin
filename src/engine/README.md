@@ -19,7 +19,7 @@ Source PDF + Rule Set + editor edits → Plan (what Margin found) + Worksheet PD
 | `subParts.ts` | Finds Sub-part markers and the Question kind (plain, structured, mcq). |
 | `questionKinds.ts` | Name and Split Policy setting per Question kind. |
 | `editorEdits.ts` | Applies EditorEdits to detected Questions; `editQuestion`, `hasEdits`. PDF-free. |
-| `boundaries.ts` | Moved starts/ends and added Questions: `placeQuestions`, `moveBoundary`, `splitQuestion`, `promoteCandidate`, `nextQuestionId`. PDF-free. |
+| `boundaries.ts` | Moved starts/ends and added Questions: `placeQuestions`, `moveBoundary`, `stepBoundary` (one block per tap), `splitQuestion`, `promoteCandidate`, `nextQuestionId`. PDF-free. |
 | `handMarks.ts` | Hand-marking: `markQuestion`, `markSubPart`, `renameQuestion`, numbering in page order. PDF-free. |
 | `workingSpacePieces.ts` | Splits a Question into pieces that each get Working Space (one per run of merged Sub-parts). |
 | `renderWorksheet.ts` | Lays blocks onto Worksheet pages with pdf-lib; draws lined or grid Working Space. |
@@ -40,6 +40,7 @@ Source PDF + Rule Set + editor edits → Plan (what Margin found) + Worksheet PD
 - `subPartSplits` keyed by index of the Sub-part **after** the boundary (1 = between first and second). Indices refer to Sub-parts after any re-cut.
 - An added Question takes kind and Sub-parts from its parent **as detected**, not as cut by the same edits; otherwise the second half of a split loses its Sub-parts.
 - Every openable paper's Plan has `layout` (unreadable: whole pages are bands), so hand-marked Questions rebuild without detection. `status` keeps what detection found (`unreadable`, `no-questions`) even once hand-marks make a Worksheet.
+- A block is a run of printed marks on a page whose tops and bottoms overlap; tightly set lines of a paragraph make one block. `stepBoundary` moves an edge to the next block's top (the last block's bottom at the end of the paper), through `moveBoundary`, so the same refusals apply.
 - Moved ends are trimmed to content: a handle dropped in blank space snaps back to the last line.
 - Ignore Zones: Question Labels never count as repeated header or footer. Auto leaves a zone off a page where it would cut unrepeated content.
 - Label tops sit about one font size above the baseline; descenders a quarter of it below. Glyph boxes are estimates.

@@ -248,6 +248,13 @@ describe('the selected question’s panel', () => {
     expect(pressed(true)).toBe('true');
   });
 
+  it('while moving, offers Earlier and Later for where the question starts and ends', () => {
+    const html = render(QuestionPanel, { props: { ...props, moving: true, canStep: () => true, onstep: () => {}, plan: planWith([question('1')]), question: question('1') } }).body;
+
+    expect(visibleText(html)).toContain('Move where Question 1 starts or ends Each tap moves the edge one block. Starts Earlier Later Ends Earlier Later');
+    expect(visibleText(panel(question('1')))).not.toContain('Earlier');
+  });
+
   it('offers Split only while some sub-parts share working space, and Merge only while some have their own', () => {
     const offered = (q: PlannedQuestion) => Object.fromEntries(actions(panel(q)).map(({ name, disabled }) => [name, !disabled]));
 

@@ -115,6 +115,11 @@ export type Tool = 'select' | 'move' | 'mark';
 
 export const QUESTION_KEYS = { move: 'M', split: 'S' } as const;
 
+export const subPartBoundaries = (q: PlannedQuestion) => q.subParts.map((subPart, k) => ({ ...subPart, k })).slice(1);
+
+export const splitsAtEvery = (q: PlannedQuestion, split: boolean): Record<number, boolean> =>
+  Object.fromEntries(subPartBoundaries(q).map((boundary) => [boundary.k, split]));
+
 const DIALOG = '[role="dialog"], [role="alertdialog"]';
 const TYPING_OR_MENU = `input, textarea, select, [contenteditable], ${DIALOG}, [role="menu"]`;
 

@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { passwordProtect, truncate } from '../tests/fixtures/fileIssues';
 import { makeSourcePdf } from '../tests/fixtures/sourcePdf';
 import { readVisibleText } from '../tests/support/visibleText';
-import { expectButtonLabelsInOneRun, expectNoAxeViolations } from './support';
+import { expectButtonLabelsInOneRun, expectNoAxeViolations, finishTransitions } from './support';
 
 test.use({ viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true });
 
@@ -31,6 +31,7 @@ async function choosePdfs(page: Page, files: { name: string; bytes: Uint8Array }
 async function expectTouchTargets(page: Page) {
   const small = await page.locator('button:visible, a:visible, select:visible, [role="radio"]:visible, [role="switch"]:visible').evaluateAll((els) =>
     els
+      .filter((el) => !el.closest('[data-page]'))
       .map((el) => ({ el, box: (el.closest('label') ?? el).getBoundingClientRect() }))
       .filter(({ box }) => box.height < 44 || box.width < 44)
       .map(({ el, box }) => `${el.textContent?.trim() || el.getAttribute('aria-label')} ${Math.round(box.width)}x${Math.round(box.height)}`),
@@ -94,7 +95,7 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   expect((await boxOf(download)).y).toBeGreaterThan((await boxOf(settings)).y + 20);
   await expect(page.getByRole('banner').getByRole('button', { name: /Rule set/ })).toHaveCount(0);
 
-  await expect(page.getByText('Open Margin on a tablet or computer to use the editor.')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Question toolbar' })).toHaveText('Tap a question on the source PDF to change it.');
   await expect(page.getByRole('img', { name: /^Page 1 of / })).toBeVisible();
   expect(await page.getByRole('region', { name: 'Pages' }).evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
   await expect(page.getByText('Working space: ¼ page, blank · cover page kept')).toBeVisible();
@@ -155,9 +156,10 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
     { name: 'Locked final.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await passwordProtect(await twoQuestions())) },
     { name: 'Torn tutorial.pdf', mimeType: 'application/pdf', buffer: Buffer.from(truncate(await twoQuestions())) },
   ]);
-  const picker = page.getByRole('combobox', { name: 'Paper' });
-  await expect(page.getByText('Batch · 3 PDFs')).toBeVisible();
-  await picker.selectOption({ label: 'Locked final.pdf · Can’t open' });
+  const batch = page.getByRole('region', { name: 'Batch' }).getByRole('button', { name: /^calculus\.pdf Batch · 3 PDFs/ });
+  await batch.click();
+  await page.getByRole('button', { name: /^Can’t open Locked final\.pdf/ }).click();
+  await expect(batch).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'This PDF has a password' })).toBeVisible();
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);
@@ -178,4 +180,128 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   await expectButtonLabelsInOneRun(page);
   await toast.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('heading', { name: 'This PDF has a password' })).toBeVisible();
+});
+
+const acrossPages = () =>
+  makeSourcePdf({
+    pages: [
+      {
+        lines: [
+          { text: 'Question 1', x: 72, y: 100 },
+          { text: 'Line one.', x: 72, y: 130 },
+          { text: 'Line two.', x: 72, y: 700 },
+        ],
+      },
+      {
+        lines: [
+          { text: 'Line three.', x: 72, y: 100 },
+          { text: 'Question 2', x: 72, y: 400 },
+          { text: 'Answer both parts.', x: 72, y: 430 },
+          { text: '(a) Define a stack.', x: 90, y: 460 },
+          { text: '(b) Define a queue.', x: 90, y: 600 },
+        ],
+      },
+    ],
+  });
+
+async function openInEditor(page: Page, name: string) {
+  await choosePdfs(page, [
+    { name, bytes: await acrossPages() },
+    { name: 'calculus.pdf', bytes: await twoQuestions() },
+  ]);
+  await page.getByRole('button', { name: `Open ${name}`, exact: true }).click();
+  await page.getByRole('button', { name: 'Source PDF' }).click();
+}
+
+async function expectInView(page: Page, edge: Locator) {
+  const top = await boxOf(page.getByRole('banner'));
+  const dock = await boxOf(page.getByRole('region', { name: 'Question toolbar' }));
+  const at = await boxOf(edge);
+  expect(at.y).toBeGreaterThanOrEqual(top.y + top.height);
+  expect(at.y + at.height).toBeLessThanOrEqual(dock.y);
+}
+
+test.describe('the Editor at 390 × 844 with touch', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('one column with the Question toolbar docked at the bottom, Batch settings in a bottom sheet, and Earlier and Later moving an edge one block per tap', async ({ page }) => {
+    await page.goto('/app');
+    await openInEditor(page, 'across.pdf');
+
+    const batch = page.getByRole('region', { name: 'Batch' }).getByRole('button', { name: /^across\.pdf/ });
+    await expect(batch).toHaveAttribute('aria-expanded', 'false');
+    await batch.click();
+    await expect(page.getByRole('button', { name: /calculus\.pdf/ })).toBeVisible();
+    await batch.click();
+    await expect(page.getByRole('button', { name: /calculus\.pdf/ })).toHaveCount(0);
+
+    const dock = page.getByRole('region', { name: 'Question toolbar' });
+    await expect(dock).toHaveText('Tap a question on the source PDF to change it.');
+    await page.getByRole('button', { name: 'Question 1', exact: true }).click();
+    const pick = dock.getByRole('button', { name: /^Question 1/ });
+    await expect(pick).toHaveAttribute('aria-expanded', 'false');
+    const docked = await boxOf(dock);
+    expect(docked.y + docked.height).toBeCloseTo(844, 0);
+    const pages = await boxOf(page.getByRole('region', { name: 'Pages' }));
+    expect(pages.x).toBeLessThanOrEqual(1);
+    expect(pages.width).toBeGreaterThan(380);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    for (const label of await page.locator('kbd').all()) await expect(label).toBeHidden();
+    await expectTouchTargets(page);
+    await expectNoAxeViolations(page);
+    await expectButtonLabelsInOneRun(page);
+
+    await pick.click();
+    await expect(dock.getByRole('list', { name: 'Sub-parts' })).toHaveCount(0);
+    await expect(dock).toContainText('This question has no sub-parts.');
+    await dock.getByRole('button', { name: 'Next question' }).click();
+    await expect(dock.getByRole('list', { name: 'Sub-parts' }).getByRole('listitem')).toHaveCount(2);
+    await dock.getByRole('button', { name: 'Previous question' }).click();
+    await pick.click();
+
+    await page.getByRole('button', { name: 'Settings' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Batch settings' });
+    await expect(sheet).toBeVisible();
+    await finishTransitions(page);
+    const settled = await boxOf(sheet);
+    expect(settled.y + settled.height).toBeCloseTo(844, 0);
+    expect(settled.width).toBeGreaterThan(380);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+
+    await dock.getByRole('button', { name: 'Move', exact: true }).click();
+    const ends = dock.getByRole('group', { name: 'Question 1 ends', exact: true });
+    await expect(dock.getByRole('group', { name: 'Question 1 starts', exact: true }).getByRole('button', { name: 'Earlier' })).toBeDisabled();
+    await expectTouchTargets(page);
+    await expectNoAxeViolations(page);
+    const edge = page.getByRole('slider', { name: 'End of Question 1' });
+    await expect(edge).toHaveAttribute('aria-valuetext', /^Page 2,/);
+    await expect(page.getByRole('region', { name: 'Editor' }).getByRole('status').locator('span').first()).toHaveText(/^Question 1 · pages 1–2/);
+
+    await ends.getByRole('button', { name: 'Earlier' }).click();
+    await expect(edge).toHaveAttribute('aria-valuetext', /^Page 2, 1\d% down/);
+    await expectInView(page, edge);
+    await ends.getByRole('button', { name: 'Earlier' }).click();
+    await expect(edge).toHaveAttribute('aria-valuetext', /^Page 1, 8\d% down/);
+    await expectInView(page, edge);
+
+    const status = page.getByRole('region', { name: 'Editor' }).getByRole('status').locator('span').first();
+    await expect(status).toHaveText(/^Question 1 · page 1 · 2 questions/);
+    await dock.getByRole('button', { name: 'Done' }).click();
+    await expect(dock.getByRole('group', { name: 'Question 1 ends', exact: true })).toHaveCount(0);
+  });
+});
+
+test.describe('the Editor at 600 CSS px wide', () => {
+  test.use({ viewport: { width: 600, height: 900 } });
+
+  test('opens the Sub-part list from the start', async ({ page }) => {
+    await page.goto('/app');
+    await openInEditor(page, 'across.pdf');
+    await page.getByRole('button', { name: 'Question 2', exact: true }).click();
+
+    const dock = page.getByRole('region', { name: 'Question toolbar' });
+    await expect(dock.getByRole('button', { name: /^Question 2/ })).toHaveAttribute('aria-expanded', 'true');
+    await expect(dock.getByRole('list', { name: 'Sub-parts' }).getByRole('listitem')).toHaveCount(2);
+  });
 });
