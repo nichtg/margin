@@ -8,6 +8,7 @@ Rule Sets: the starters, the student's library, validation, and Share Link / Rul
 | `library.ts` | `RuleSetLibrary` over a key-value store: list, get, create, save, copy, import, remove, unique names. |
 | `validate.ts` | `validateRuleSet`: every check before save, each error tied to a field path. |
 | `shape.ts` | Checks a decoded value has the fields and types of a Rule Set. |
+| `workingSpaceWords.ts` | Working Space amounts as the student sees them, in their order; shared by validation and the tool. |
 | `codec.ts` | Share Link (`#rule-set=1…`) and Rule Set File (`.margin.json`) encode/decode, with format migrations. |
 
 ## Connects
@@ -27,4 +28,4 @@ Rule Sets: the starters, the student's library, validation, and Share Link / Rul
 - Advanced pattern compiled with the engine's flags (`u`), less `g`; error text keeps the browser's reason without its prefix.
 - Manual Ignore Zones must leave `MIN_CONTENT_FRACTION` of the page for Questions.
 - File names: characters file systems refuse become `-`; trailing dots dropped.
-- `validate.ts` lists every Working Space amount in a record, so adding one to the type fails to compile until it is validated.
+- `WORKING_SPACE_WORDS` names every Working Space amount in a record, so adding one to the type fails to compile until it has words; validation and the choices both read it.
