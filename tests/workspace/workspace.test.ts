@@ -1120,3 +1120,97 @@ describe('Workspace: questions marked by hand', () => {
     expect(current().rows[0]).toMatchObject({ status: 'needs-check', failure: 'no-questions' });
   });
 });
+
+describe('Workspace: start over', () => {
+  async function editorOpen(names: string[]) {
+    const gate = gatedBuild();
+    const setup = workspaceWith(gate);
+    const running = setup.workspace.add(names.map((n) => paper(n)));
+    for (const name of names) await gate.finish(name);
+    await running;
+    setup.workspace.open(0);
+    return { ...setup, gate };
+  }
+
+  it('asks in the Editor, saying how many papers it clears', async () => {
+    const { workspace, current } = await editorOpen(['a.pdf', 'b.pdf']);
+
+    workspace.askStartOver();
+
+    expect(current().startOver).toEqual(['This clears 2 papers.', 'Download your worksheets first to keep them.']);
+  });
+
+  it('says 1 paper and mentions edits when the Editor has changes', async () => {
+    const { workspace, current, gate } = await editorOpen(['a.pdf']);
+    const rebuild = workspace.applyEdits(0, { questions: { d2: { discarded: true } } });
+    await gate.finish('a.pdf');
+    await rebuild;
+
+    workspace.askStartOver();
+
+    expect(current().startOver).toEqual(['This clears 1 paper and your edits.', 'Download your worksheets first to keep them.']);
+  });
+
+  it('does not ask on the set-up card', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('a.pdf')]);
+    await gate.finish('a.pdf');
+    await running;
+
+    workspace.askStartOver();
+
+    expect(current().startOver).toBeNull();
+  });
+
+  it('Keep working closes the question and leaves the Batch as it was', async () => {
+    const { workspace, current } = await editorOpen(['a.pdf', 'b.pdf']);
+    workspace.askStartOver();
+
+    workspace.keepWorking();
+
+    expect(current().startOver).toBeNull();
+    expect(current().screen).toBe('workspace');
+    expect(current().rows).toHaveLength(2);
+  });
+
+  it('clears the Batch, selection and Undo, and returns to the empty set-up card', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    try {
+      const { workspace, current } = await editorOpen(['a.pdf', 'b.pdf', 'c.pdf']);
+      workspace.selectQuestion('d1');
+      workspace.remove(2);
+      workspace.askStartOver();
+
+      workspace.startOver();
+
+      expect(current().screen).toBe('setup');
+      expect(current().rows).toEqual([]);
+      expect(current().selection).toEqual({ paper: null, question: null, view: 'worksheet' });
+      expect(current().removed).toBeNull();
+      expect(current().startOver).toBeNull();
+      expect(current().hasEdits).toBe(false);
+      workspace.undo();
+      expect(current().rows).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('stops a Batch still finding questions', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('a.pdf'), paper('b.pdf')]);
+    await gate.finish('a.pdf');
+    workspace.open(0);
+    workspace.askStartOver();
+
+    workspace.startOver();
+    await gate.finish('b.pdf');
+    await running;
+
+    expect(current().rows).toEqual([]);
+    expect(current().progress).toBeNull();
+    expect(current().screen).toBe('setup');
+  });
+});
