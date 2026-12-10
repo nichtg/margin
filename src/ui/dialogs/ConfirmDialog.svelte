@@ -23,7 +23,7 @@
       <AlertDialog.Description class="dialog-body">{body}</AlertDialog.Description>
       <div class="dialog-acts">
         <AlertDialog.Cancel bind:ref={cancelButton}>Cancel</AlertDialog.Cancel>
-        <AlertDialog.Action class={danger ? 'btn danger' : 'btn'} onclick={() => ((confirmed = true), onconfirm())}>{confirm}</AlertDialog.Action>
+        <AlertDialog.Action class={danger ? 'danger' : 'btn'} onclick={() => ((confirmed = true), onconfirm())}>{confirm}</AlertDialog.Action>
       </div>
     </AlertDialog.Content>
   </AlertDialog.Portal>

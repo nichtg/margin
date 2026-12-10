@@ -13,7 +13,7 @@ UI tests: server-side render or pure helpers; no browser.
 | `landing.test.ts` | Landing page wording; banned claims; where its links go. |
 | `readyToWrite.test.ts` | The desk's two pages: which Questions fit with a quarter or half page of Working Space, ruled lined or grid. |
 | `landingSections.test.ts` | Each landing section renders on its own, and the page is exactly its sections in order. |
-| `visualSystem.test.ts` | Token contrast (WCAG 2.2 AA), no CSS comments, no hard-coded colours, hover only in `@media (hover: hover)`, no `outline: none`; landing components use no global `app.css` class but `btn` and `sr-only`, so a generic name like `.label` never leaks in. |
+| `visualSystem.test.ts` | Token contrast (WCAG 2.2 AA, Graphite and Danger Wash / Danger Rust included); the tool's main buttons (`.btn`) fill only from Graphite, no CSS comments, no hard-coded colours, hover only in `@media (hover: hover)`, no `outline: none`; landing components use no global `app.css` class but `btn` and `sr-only`, so a generic name like `.label` never leaks in. |
 | `landingPaper.test.ts` | `src/ui/landing/paper.json` matches the script's output (`npm run landing:paper` updates it). |
 | `linkPreview.test.ts` | Landing page title, description and Open Graph/Twitter tags; `public/link-preview.png` matches the script (`npm run link:preview` redraws it). |
 | `samplePaper.test.ts` | Sample paper module matches the script; what the starters find on it (`npm run sample:paper` updates it). |

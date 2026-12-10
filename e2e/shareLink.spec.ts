@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { encodeShareLink } from '../src/ruleSets/codec';
 import { starterRuleSets } from '../src/ruleSets/starters';
 import { makeSourcePdf } from '../tests/fixtures/sourcePdf';
@@ -13,6 +13,17 @@ const notes = () => makeSourcePdf({ pages: [{ lines: [{ text: 'Tutorial 4: Graph
 const pdf = (name: string, bytes: Uint8Array) => ({ name, mimeType: 'application/pdf', buffer: Buffer.from(bytes) });
 
 const readout = (page: Page) => page.getByRole('status').filter({ hasText: /^Finds/ });
+
+const DANGER_WASH = 'rgb(246, 227, 220)';
+const DANGER_RUST = 'rgb(163, 54, 31)';
+
+async function buttonLook(button: Locator) {
+  return button.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const { height, paddingLeft, paddingRight, fontWeight, fontSize, boxShadow, backgroundColor, color } = style;
+    return { weight: { height, paddingLeft, paddingRight, fontWeight, fontSize, boxShadow }, backgroundColor, color };
+  });
+}
 
 async function fromChip(page: Page, chip: string, item: 'New' | 'Duplicate' | 'Delete') {
   await page.getByRole('button', { name: chip }).click();
@@ -99,6 +110,11 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused();
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);
+  await page.mouse.move(0, 0);
+  const cancelLook = await buttonLook(confirm.getByRole('button', { name: 'Cancel' }));
+  const deleteLook = await buttonLook(confirm.getByRole('button', { name: 'Delete' }));
+  expect(deleteLook.weight).toEqual(cancelLook.weight);
+  expect(deleteLook).toMatchObject({ backgroundColor: DANGER_WASH, color: DANGER_RUST });
   await confirm.getByRole('button', { name: 'Delete' }).click();
   await expect(confirm).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Rule set: Question N' })).toBeVisible();

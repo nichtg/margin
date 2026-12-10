@@ -14,6 +14,6 @@ Shared modal pieces on Bits UI.
 
 ## Why and gotchas
 
-- Cancel takes focus first, so Enter never discards work. Escape and Cancel both cancel; confirm closing the dialog must not count as cancel.
+- Cancel takes focus first, so Enter never discards work. With `danger` the confirm is a plain `button.danger` (Cancel's height, padding and weight), not `.btn`. Escape and Cancel both cancel; confirm closing the dialog must not count as cancel.
 - Sheet: dragged past a third of its height and let go, it closes. Done, Escape and scrim close without dragging.
 - Focus returns to the trigger: pass Bits trigger props through the `trigger` snippet.
