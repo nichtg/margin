@@ -26,7 +26,7 @@ Tool state, between files dropped and Worksheets downloaded. Plain TypeScript st
 - Re-run with another Rule Set gives every row a **new id**, so in-flight rebuilds can't land on re-run rows. Drops all edits; asks first only in the Editor with edits, never on the set-up card. Leaves a message saying how many papers run again, and the new Working Space when the Rule Set's default changes it.
 - Download takes every Ready paper whatever the others' states, even while the Batch still finds questions.
 - `setOptions` before any drop only sets the first Batch's settings; after, every Worksheet rebuilds.
-- Undo timer lives in the model (`UNDO_MS`); tests fake `setTimeout`, `clearTimeout`, `Date`.
+- Removals stack up: Undo restores one at a time, last first, each at its old place. One Undo timer (`UNDO_MS`) runs from the latest removal; when it runs out, every removed paper is forgotten. Re-run and a new first drop forget them too. The timer lives in the model; tests fake `setTimeout`, `clearTimeout`, `Date`.
 - Failure reason from typed `InvalidReason`, never by comparing messages.
 - A Worksheet made from hand-marks means Ready, even when detection found nothing.
 - Menu tracks which library entry a Rule Set came from by object identity (`WeakMap`), so the current entry only moves once a re-run really applies.

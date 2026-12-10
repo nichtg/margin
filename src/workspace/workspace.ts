@@ -107,6 +107,17 @@ interface BatchRun {
   building: Settings | null;
 }
 
+interface Removal {
+  row: Row;
+  index: number;
+}
+
+interface UndoClock {
+  left: number;
+  since: number;
+  timer?: ReturnType<typeof setTimeout>;
+}
+
 const NOTHING_SELECTED: Selection = { paper: null, question: null, view: 'worksheet' };
 
 export class Workspace {
@@ -127,7 +138,8 @@ export class Workspace {
   #zipFailed = false;
   #rerun: PendingRerun | null = null;
   #message: string | null = null;
-  #removed: { row: Row; index: number; left: number; since: number; timer?: ReturnType<typeof setTimeout> } | null = null;
+  #removed: Removal[] = [];
+  #undoClock: UndoClock | null = null;
   #state: WorkspaceState;
 
   constructor(deps: WorkspaceDeps) {
@@ -264,14 +276,15 @@ export class Workspace {
   remove(paper: number): void {
     const row = this.#rows[paper];
     if (!row || row.status === 'waiting' || row.status === 'working') return;
-    this.#forgetRemoved();
     const wasOpen = this.#selection.paper === paper;
     const listed = groupRows(this.#rows).flatMap((group) => group.rows);
     const at = listed.indexOf(paper);
     const open = wasOpen ? (listed[at + 1] ?? listed[at - 1]) : this.#selection.paper;
     const openRow = open === null || open === undefined ? null : this.#rows[open];
     this.#rows = this.#rows.filter((r) => r.id !== row.id);
-    this.#removed = { row, index: paper, left: UNDO_MS, since: 0 };
+    this.#removed = [...this.#removed, { row, index: paper }];
+    clearTimeout(this.#undoClock?.timer);
+    this.#undoClock = { left: UNDO_MS, since: 0 };
     this.#startUndoClock();
     if (this.#rows.length === 0) {
       this.#opened = false;
@@ -284,9 +297,10 @@ export class Workspace {
   }
 
   undo(): void {
-    const removed = this.#removed;
+    const removed = this.#removed.at(-1);
     if (!removed) return;
-    this.#forgetRemoved();
+    this.#removed = this.#removed.slice(0, -1);
+    if (this.#removed.length === 0) this.#forgetRemoved();
     const index = Math.min(removed.index, this.#rows.length);
     this.#rows = [...this.#rows.slice(0, index), removed.row, ...this.#rows.slice(index)];
     if (this.#opened) this.#open(index);
@@ -295,15 +309,15 @@ export class Workspace {
   }
 
   pauseUndo(): void {
-    const removed = this.#removed;
-    if (!removed?.timer) return;
-    clearTimeout(removed.timer);
-    removed.timer = undefined;
-    removed.left -= Date.now() - removed.since;
+    const clock = this.#undoClock;
+    if (!clock?.timer) return;
+    clearTimeout(clock.timer);
+    clock.timer = undefined;
+    clock.left -= Date.now() - clock.since;
   }
 
   resumeUndo(): void {
-    if (this.#removed && !this.#removed.timer) this.#startUndoClock();
+    if (this.#undoClock && !this.#undoClock.timer) this.#startUndoClock();
   }
 
   dismissUndo(): void {
@@ -312,14 +326,15 @@ export class Workspace {
   }
 
   #startUndoClock(): void {
-    const removed = this.#removed!;
-    removed.since = Date.now();
-    removed.timer = setTimeout(() => this.dismissUndo(), removed.left);
+    const clock = this.#undoClock!;
+    clock.since = Date.now();
+    clock.timer = setTimeout(() => this.dismissUndo(), clock.left);
   }
 
   #forgetRemoved(): void {
-    clearTimeout(this.#removed?.timer);
-    this.#removed = null;
+    clearTimeout(this.#undoClock?.timer);
+    this.#undoClock = null;
+    this.#removed = [];
   }
 
   selectQuestion(question: string | null): void {
@@ -439,6 +454,7 @@ export class Workspace {
     const counts = { ready: 0, finding: 0, 'needs-check': 0, 'cant-open': 0 };
     for (const row of rows) counts[ROW_STATUSES[row.status].status]++;
     const run = this.#run;
+    const lastRemoved = this.#removed.at(-1);
     return {
       screen: this.#opened ? 'workspace' : 'setup',
       ruleSet: this.#ruleSet,
@@ -451,7 +467,7 @@ export class Workspace {
       download: this.#downloadPlan(),
       refusal: this.#refusal,
       hasEdits: rows.some((r) => hasEdits(r.edits)),
-      removed: this.#removed && { name: this.#removed.row.name },
+      removed: lastRemoved ? { name: lastRemoved.row.name } : null,
       rebuilding: rows.filter((r) => r.rebuilding).length,
       rerun: this.#rerun,
       message: this.#message,
