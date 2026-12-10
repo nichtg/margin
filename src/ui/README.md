@@ -6,6 +6,7 @@ Svelte 5 components and styles for the landing page and the tool.
 | --- | --- |
 | `App.svelte` | The tool: builds the Workspace and rule set menu, wires worker and downloads, lays out top bar, batch list, canvas, panel; Rule Set mode over it. |
 | `app.css` | Design tokens and global classes (buttons, form controls, dots, dialogs, sheets, tooltips, reveal). |
+| `breakpoints.ts` | `MEDIA`: every width the tool's layout changes at, by name. |
 | `BatchSettings.svelte` | Working Space amount, style, keep-cover-page switch; selected options pressed into the paper. Used in the set-up card, side panel and phone sheet. |
 | `Icon.svelte` | Inline stroke icon set; `IconName` type. Decorative: label the control holding one. |
 | `PrivacyNote.svelte` | The privacy line where files are handed over. |
@@ -16,7 +17,7 @@ Svelte 5 components and styles for the landing page and the tool.
 
 | Folder | Holds |
 | --- | --- |
-| `workspace/` | Tool screens: top bar, set-up, progress, batch list, canvas, panels, cards, toasts. |
+| `workspace/` | Tool screens: top bar, set-up, batch list, canvas, panels, cards, toasts. |
 | `editor/` | Editor on the Source PDF: overlays, handles, tools, question panel. |
 | `ruleSets/` | Rule Set mode: fields, preview, sample paper, library storage. |
 | `dialogs/` | Shared confirm dialog and phone bottom sheet. |
@@ -32,13 +33,15 @@ Svelte 5 components and styles for the landing page and the tool.
 - Tokens only: components never hard-code colours (`tests/ui/visualSystem.test.ts` fails). New colour → token in `app.css`.
 - `:hover` only inside `@media (hover: hover)`; tapped controls on phones don't stay highlighted.
 - Never `outline: none`; no `@font-face` or `@import`: system fonts only.
-- Plain `<button>` is the soft secondary button; `.btn` is primary, on Graphite (`--graphite*`), never Bound Black (`--accent`). `button.danger` is a destructive button at Cancel's weight: solid Danger Wash with Danger Rust text.
-- Phone = `@media (max-width: 40rem)`. JS `MediaQuery` only where CSS can't do it. Every phone-visible control ≥ 44px (e2e sweep fails otherwise).
+- Plain `<button>` is the soft secondary button; `.btn` is primary, on Soft Ink (`--btn-*` tokens alias `--ink-2`, `--accent-ink`, `--ink`), never Bound Black (`--accent`). `button.danger` is a destructive button at Cancel's weight: solid Danger Wash with Danger Rust text.
+- Calm, flat depth: buttons and the rule set chip rest on a 2px pressed-paper edge (`--press-edge`; Notebook Ink under `.btn`, rust under `button.danger`), never an elevation. Elevation (`--e2`) shows only on hover.
+- Breakpoints live in `breakpoints.ts` (`MEDIA`): Phone = `(max-width: 40rem)`; small screen = `(width < 37.5rem)` (600px) and its opposite `(width >= 37.5rem)`; narrow Editor = `(max-width: 56.25rem)` (one column with the docked Question toolbar, phones and portrait tablets). CSS can't import, so stylesheets spell the same queries out and `tests/ui/visualSystem.test.ts` fails on any other width. JS `MediaQuery` only where CSS can't do it, always from `MEDIA`. Every phone-visible control ≥ 44px (e2e sweep fails otherwise).
 - Touch screens hide tooltips: anything a tooltip says must also be visible text.
 - Bits UI portals dialogs, menus, tooltips: their classes are global in `app.css`. Don't name a component class `.sheet` etc.; the global rule still applies.
 - axe flags contrast even on `aria-hidden` text: dim with `--muted`, never `opacity`.
+- Text drawn by CSS (`content`) gets empty alternative text (`content: '·' / ''`), so screen readers hear the same words as on screen.
 - Display serifs default to old-style figures; the `font` shorthand resets `font-variant`, so it is set everywhere.
-- The Batch lives only in this page: `beforeunload` asks whenever it has a paper. Opening the Editor pushes one history entry; the browser's Back pushes it again and asks "Start over?", and Clear and go back drops it with `history.back()`.
+- The Batch lives only in this page: `beforeunload` asks whenever it has a paper. Opening the Editor pushes one history entry; the browser's Back pushes it again and asks "Start over?". Leaving the Editor any other way (Clear and go back, or removing every paper) drops the entry with `history.back()`, so the next Back leaves the tool. After Clear and go back, focus lands on Choose PDFs.
 - A `.svelte` file imported from `.ts` needs a `<script lang="ts">` block, or svelte-check fails with "implicitly has an 'any' type".
 - Files are LF; Python's default text mode on Windows writes CRLF.
 - `takeFiles` clears the input, so choosing the same file again fires another change.

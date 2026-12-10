@@ -43,7 +43,7 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
     pdf('CS2040 AY22-23 Sem 2.pdf', await paper()),
   ]);
 
-  await expect(page.getByRole('heading', { name: '6 papers · 2 ready · 2 need a check · 2 can’t open' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '6 papers 2 ready 2 need a check 2 can’t open' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Open / })).toHaveCount(2);
   await expect(page.getByRole('button', { name: /^Check / })).toHaveCount(2);
   await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(6);

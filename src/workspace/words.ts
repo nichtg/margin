@@ -1,4 +1,9 @@
 import type { WorkingSpaceAmount } from '../engine';
+import { WORKING_SPACE_WORDS } from '../ruleSets/workingSpaceWords';
+
+export { WORKING_SPACE_WORDS };
+
+export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export type PaperStatus = 'ready' | 'finding' | 'needs-check' | 'cant-open';
 
@@ -7,17 +12,17 @@ export type DotClass = '' | 'busy' | 'warn' | 'bad';
 export const STATUS_WORDS: Record<PaperStatus, { label: string; count: (n: number) => string; dot: DotClass }> = {
   ready: { label: 'Ready', count: (n) => `${n} ready`, dot: '' },
   finding: { label: 'Finding questions', count: (n) => `${n} finding questions`, dot: 'busy' },
-  'needs-check': { label: 'Needs a check', count: (n) => `${n} ${n === 1 ? 'needs' : 'need'} a check`, dot: 'warn' },
+  'needs-check': { label: 'Needs a check', count: (n) => `${plural(n, 'needs', 'need')} a check`, dot: 'warn' },
   'cant-open': { label: 'Can’t open', count: (n) => `${n} can’t open`, dot: 'bad' },
 };
 
-export type RowStatus = 'waiting' | 'working' | 'ready' | 'unconfirmed' | 'needs-check' | 'cant-open';
+export type RowStatus = 'waiting' | 'working' | 'ready' | 'worksheet-needs-check' | 'needs-check' | 'cant-open';
 
 export const ROW_STATUSES: Record<RowStatus, { status: PaperStatus; label: string; dot: DotClass }> = {
   waiting: shown('finding'),
   working: shown('finding'),
   ready: shown('ready'),
-  unconfirmed: shown('needs-check'),
+  'worksheet-needs-check': shown('needs-check'),
   'needs-check': shown('needs-check'),
   'cant-open': shown('cant-open'),
 };
@@ -105,14 +110,7 @@ export const FAILURES: Record<Failure, FailureWords> = {
   },
 };
 
-export const WORKING_SPACE_WORDS: Record<WorkingSpaceAmount, string> = {
-  quarter: '¼ page',
-  half: '½ page',
-  full: 'Full',
-  page: 'Own page',
-};
-
-const papersWord = (n: number) => `${n} ${n === 1 ? 'paper' : 'papers'}`;
+const papersWord = (n: number) => plural(n, 'paper', 'papers');
 
 export function rerunMessage(papers: number, ruleSetName: string, newWorkingSpace: WorkingSpaceAmount | null): string {
   const sentences = [`Running ${papersWord(papers)} again with ${ruleSetName}.`];

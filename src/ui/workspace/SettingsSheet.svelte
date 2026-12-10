@@ -31,7 +31,7 @@
   .set-btn {
     display: none;
   }
-  @media (max-width: 40rem) {
+  @media (max-width: 56.25rem) {
     .set-btn {
       display: inline-flex;
       height: 44px;

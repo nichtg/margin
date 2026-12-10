@@ -216,7 +216,7 @@ describe('Workspace: statuses and counts', () => {
 
     expect(current().rows.map((r) => [r.status, r.failure, r.note])).toEqual([
       ['ready', null, '2 questions'],
-      ['unconfirmed', null, 'Two columns'],
+      ['worksheet-needs-check', null, 'Two columns'],
       ['needs-check', 'unreadable', 'No text Margin can read.'],
       ['needs-check', 'no-questions', 'No questions found'],
       ['cant-open', 'password', 'Password-protected'],
@@ -1132,7 +1132,7 @@ describe('Workspace: questions marked by hand', () => {
     await rebuild;
 
     expect(gate.requests[2].request).toMatchObject({ edits: mark, previousPlan: { status: 'unreadable' } });
-    expect(current().rows[0]).toMatchObject({ status: 'unconfirmed', failure: null, note: '2 questions · marked by hand' });
+    expect(current().rows[0]).toMatchObject({ status: 'worksheet-needs-check', failure: null, note: '2 questions · marked by hand' });
     expect(current().counts).toEqual({ ready: 1, finding: 0, 'needs-check': 1, 'cant-open': 0 });
     expect(current().download.label).toBe('Download 1 of 2');
 
@@ -1154,7 +1154,7 @@ describe('Workspace: questions marked by hand', () => {
     const marking = workspace.applyEdits(0, mark);
     await gate.finish('none.pdf', { plan: marked('no-questions', 1), worksheetPdf: new Uint8Array([3]) });
     await marking;
-    expect(current().rows[0]).toMatchObject({ status: 'unconfirmed', note: '1 question · marked by hand' });
+    expect(current().rows[0]).toMatchObject({ status: 'worksheet-needs-check', note: '1 question · marked by hand' });
 
     const unmarking = workspace.applyEdits(0, {});
     await gate.finish('none.pdf', { plan: marked('no-questions', 0), worksheetPdf: null });

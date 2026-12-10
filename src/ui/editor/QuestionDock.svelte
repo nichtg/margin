@@ -1,50 +1,41 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
-  import type { Edge, StepDirection } from '../../engine/boundaries';
   import type { Plan, PlannedQuestion, QuestionId } from '../../engine/types';
-  import { LOOKS_RIGHT, STATUS_WORDS } from '../../workspace';
+  import { LOOKS_RIGHT, plural, STATUS_WORDS } from '../../workspace';
+  import { MEDIA } from '../breakpoints';
   import Icon from '../Icon.svelte';
   import EdgeSteps from './EdgeSteps.svelte';
-  import { QUESTION_KEYS, splitsAtEvery, subPartBoundaries } from './editor';
+  import { QUESTION_KEYS, subPartActions, type QuestionToolbar } from './editor';
 
   interface Props {
     plan: Plan;
     question: PlannedQuestion | null;
     rebuilding: boolean;
-    moving: boolean;
-    onmove: () => void;
-    canStep: (edge: Edge, direction: StepDirection) => boolean;
-    onstep: (edge: Edge, direction: StepDirection) => void;
+    toolbar: QuestionToolbar;
     onsubparts: (splits: Record<number, boolean>) => void;
     ondiscard: (discarded: boolean) => void;
     onselect: (question: QuestionId) => void;
-    onundo?: () => void;
-    unconfirmed?: boolean;
-    onlooksright?: () => void;
+    needsCheck?: boolean;
   }
 
-  let { plan, question, rebuilding, moving, onmove, canStep, onstep, onsubparts, ondiscard, onselect, onundo, unconfirmed = false, onlooksright }: Props = $props();
+  let { plan, question, rebuilding, toolbar, onsubparts, ondiscard, onselect, needsCheck = false }: Props = $props();
 
-  const SUB_PART_LIST_OPEN_FROM = 'min-width: 600px';
   const uid = $props.id();
-  let listOpen = $state(untrack(() => new MediaQuery(SUB_PART_LIST_OPEN_FROM).current));
+  let listOpen = $state(untrack(() => new MediaQuery(MEDIA.notSmallScreen).current));
 
   const at = $derived(question ? plan.questions.findIndex((q) => q.id === question.id) : -1);
   const previous = $derived(plan.questions[at - 1] ?? null);
   const next = $derived(plan.questions[at + 1] ?? null);
-  const boundaries = $derived(question ? subPartBoundaries(question) : []);
-  const canSplit = $derived(boundaries.some((b) => !b.split));
-  const canMerge = $derived(boundaries.some((b) => b.split));
-  const subPartCount = $derived(question?.subParts.length ? `${question.subParts.length} sub-part${question.subParts.length === 1 ? '' : 's'}` : 'No sub-parts');
-  const setEvery = (split: boolean) => question && onsubparts(splitsAtEvery(question, split));
+  const subParts = $derived(question ? subPartActions(question) : null);
+  const subPartCount = $derived(question?.subParts.length ? plural(question.subParts.length, 'sub-part', 'sub-parts') : 'No sub-parts');
 </script>
 
 <section class="qdock" aria-label="Question toolbar">
-  {#if unconfirmed && onlooksright}
+  {#if needsCheck}
     <div class="check">
       <p><span class="dot warn" aria-hidden="true"></span>{STATUS_WORDS['needs-check'].label}</p>
-      <button type="button" disabled={rebuilding} onclick={onlooksright}>{LOOKS_RIGHT.label}</button>
+      <button type="button" disabled={rebuilding} onclick={toolbar.onlooksright}>{LOOKS_RIGHT.label}</button>
     </div>
   {/if}
   {#if !question}
@@ -86,27 +77,27 @@
         </div>
       </div>
     {/if}
-    {#if moving}
+    {#if toolbar.moving}
       <div class="panel">
-        <EdgeSteps name={question.labelText} disabled={rebuilding} {canStep} {onstep} />
-        <div class="foot"><button type="button" class="btn" onclick={onmove}>Done</button></div>
+        <EdgeSteps name={question.labelText} disabled={rebuilding} canStep={toolbar.canStep} onstep={toolbar.onstep} />
+        <div class="foot"><button type="button" class="btn" onclick={toolbar.onmove}>Done</button></div>
       </div>
     {/if}
     <div class="acts">
-      <button type="button" class="act" class:on={moving} aria-pressed={moving} aria-keyshortcuts={QUESTION_KEYS.move} onclick={onmove}>
+      <button type="button" class="act" class:on={toolbar.moving} aria-pressed={toolbar.moving} aria-keyshortcuts={QUESTION_KEYS.move} onclick={toolbar.onmove}>
         <Icon name="move-v" size={16} /><span>Move</span><kbd aria-hidden="true">{QUESTION_KEYS.move}</kbd>
       </button>
-      <button type="button" class="act" aria-keyshortcuts={QUESTION_KEYS.split} disabled={!canSplit || rebuilding} onclick={() => setEvery(true)}>
+      <button type="button" class="act" aria-keyshortcuts={QUESTION_KEYS.split} disabled={!subParts?.canSplit || rebuilding} onclick={() => subParts && onsubparts(subParts.splitAll)}>
         <Icon name="scissors" size={16} /><span>Split</span><kbd aria-hidden="true">{QUESTION_KEYS.split}</kbd>
       </button>
-      <button type="button" class="act" disabled={!canMerge || rebuilding} onclick={() => setEvery(false)}><Icon name="merge" size={16} /><span>Merge</span></button>
+      <button type="button" class="act" disabled={!subParts?.canMerge || rebuilding} onclick={() => subParts && onsubparts(subParts.mergeAll)}><Icon name="merge" size={16} /><span>Merge</span></button>
       {@render undo()}
     </div>
   {/if}
 </section>
 
 {#snippet undo()}
-  <button type="button" class="act" disabled={!onundo || rebuilding} onclick={() => onundo?.()}><Icon name="undo" size={16} /><span>Undo</span></button>
+  <button type="button" class="act" disabled={!toolbar.onundo || rebuilding} onclick={() => toolbar.onundo?.()}><Icon name="undo" size={16} /><span>Undo</span></button>
 {/snippet}
 
 <style>
@@ -323,7 +314,7 @@
     text-align: center;
     box-sizing: border-box;
   }
-  @media (min-width: 600px) {
+  @media (width >= 37.5rem) {
     .act {
       flex-direction: row;
       gap: var(--space-1);

@@ -77,7 +77,7 @@
     background: var(--surface);
     border-bottom: 1px solid var(--line);
   }
-  @media (max-width: 40rem) {
+  @media (max-width: 56.25rem) {
     .picker {
       display: block;
     }

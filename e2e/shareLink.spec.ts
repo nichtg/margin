@@ -21,7 +21,8 @@ async function buttonLook(button: Locator) {
   return button.evaluate((element) => {
     const style = getComputedStyle(element);
     const { height, paddingLeft, paddingRight, fontWeight, fontSize, boxShadow, backgroundColor, color } = style;
-    return { weight: { height, paddingLeft, paddingRight, fontWeight, fontSize, boxShadow }, backgroundColor, color };
+    const [, edgeColour, pressedPaperEdge] = /^(\w+\([^)]*\))\s*(.*)$/.exec(boxShadow) ?? [];
+    return { weight: { height, paddingLeft, paddingRight, fontWeight, fontSize, pressedPaperEdge }, edgeColour, backgroundColor, color };
   });
 }
 
@@ -117,6 +118,8 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   const cancelLook = await buttonLook(confirm.getByRole('button', { name: 'Cancel' }));
   const deleteLook = await buttonLook(confirm.getByRole('button', { name: 'Delete' }));
   expect(deleteLook.weight).toEqual(cancelLook.weight);
+  expect(deleteLook.weight.pressedPaperEdge).toBe('0px 2px 0px 0px');
+  expect(deleteLook.edgeColour).not.toEqual(cancelLook.edgeColour);
   expect(deleteLook).toMatchObject({ backgroundColor: DANGER_WASH, color: DANGER_RUST });
   await confirm.getByRole('button', { name: 'Delete' }).click();
   await expect(confirm).toHaveCount(0);

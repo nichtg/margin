@@ -59,9 +59,22 @@ test('the browser’s Back in the Editor asks to start over, with and without ed
   await prompt.getByRole('button', { name: 'Clear and go back' }).click();
   await expect(prompt).toHaveCount(0);
   await expect(editor).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Choose PDFs' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Choose PDFs' })).toBeFocused();
   await expect(page.getByRole('button', { name: /tutorial\.pdf/ })).toHaveCount(0);
   await expect(page).toHaveURL(/\/app$/);
+});
+
+test('removing every paper in the Editor leaves no history entry behind, so Back leaves the tool', async ({ page }) => {
+  await page.goto('/');
+  await page.goto('/app');
+  await dropFiles(page, [{ name: 'Scanned quiz.pdf', bytes: await makeSourcePdf({ pages: [{ images: [{ x: 0, y: 0, width: 595, height: 842 }] }] }) }]);
+  await page.getByRole('button', { name: 'Check Scanned quiz.pdf' }).click();
+  await expect(page.getByRole('heading', { name: 'This paper is a scan' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Remove from batch' }).click();
+  await expect(page.getByRole('button', { name: 'Choose PDFs' })).toBeVisible();
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/app$/);
 });
 
 test('reloading warns before leaving whenever the Batch has a paper', async ({ page }) => {

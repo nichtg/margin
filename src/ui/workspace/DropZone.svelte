@@ -7,17 +7,20 @@
   interface Props {
     style: WorkingSpaceStyle;
     onfiles: (files: File[]) => void;
+    focusChoose?: boolean;
   }
 
-  let { style, onfiles }: Props = $props();
+  let { style, onfiles, focusChoose = false }: Props = $props();
 
   let over = $state(false);
   let shortcutLabel = $state('Ctrl U');
   let area: HTMLElement;
   let input: HTMLInputElement;
+  let choose: HTMLButtonElement;
 
   onMount(() => {
     if (/Mac|iPhone|iPad/.test(navigator.platform)) shortcutLabel = '⌘ U';
+    if (focusChoose) choose.focus();
   });
 
   function dragging(e: DragEvent) {
@@ -63,7 +66,7 @@
       >From Files or your downloads, up to 100 at once.</span
     >
   </p>
-  <button type="button" class="btn choose" aria-keyshortcuts="Control+U Meta+U" onclick={() => input.click()}>
+  <button bind:this={choose} type="button" class="btn choose" aria-keyshortcuts="Control+U Meta+U" onclick={() => input.click()}>
     <Icon name="file-plus" size={20} /><span class="choose-text">Choose PDFs <kbd class="kbd-hint" aria-hidden="true">{shortcutLabel}</kbd></span>
   </button>
   <input

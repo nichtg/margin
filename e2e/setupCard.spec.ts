@@ -9,7 +9,7 @@ const paper = () => makeSourcePdf({ pages: [{ lines: [{ text: 'Question 1', x: 7
 async function dropPapers(page: Page, names: string[]) {
   await page.goto('/app');
   await dropFiles(page, await Promise.all(names.map(async (name) => ({ name, bytes: await paper() }))));
-  await expect(page.getByRole('heading', { name: `${names.length} papers · ${names.length} ready` })).toBeVisible();
+  await expect(page.getByRole('heading', { name: `${names.length} papers ${names.length} ready` })).toBeVisible();
 }
 
 const undoMessage = (page: Page) => page.getByRole('status').filter({ hasText: 'Removed' });
@@ -62,7 +62,7 @@ test('removing papers on a computer: focus moves to the next name, Ctrl+Z brings
   await page.keyboard.press('Enter');
   await expect(page.getByTitle('c.pdf')).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: '2 papers · 2 ready' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '2 papers 2 ready' })).toBeVisible();
 
   const { message, bar } = await undoMessageAndBar(page);
   expect(message.y + message.height).toBeLessThanOrEqual(bar.y);

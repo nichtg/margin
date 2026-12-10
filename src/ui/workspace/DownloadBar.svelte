@@ -53,7 +53,7 @@
     font-size: 16px;
     font-weight: 600;
   }
-  @media (max-width: 37.5rem) {
+  @media (width < 37.5rem) {
     .bar {
       flex-direction: column;
       align-items: stretch;

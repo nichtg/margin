@@ -9,7 +9,7 @@
   import { EngineClient } from '../worker/engineClient';
   import { RuleSetMenu, Workspace } from '../workspace';
   import ConfirmDialog from './dialogs/ConfirmDialog.svelte';
-  import { isUndoShortcut, type Tool } from './editor/editor';
+  import { isUndoShortcut, type QuestionToolbar, type Tool } from './editor/editor';
   import QuestionDock from './editor/QuestionDock.svelte';
   import { download, takeFiles } from './files';
   import { browserLibrary, browserStore } from './ruleSets/browserLibrary';
@@ -77,7 +77,9 @@
   const inEditor = $derived($workspace.screen === 'workspace');
 
   $effect(() => {
-    if (inEditor && history.state?.margin !== EDITOR_ENTRY.margin) history.pushState(EDITOR_ENTRY, '', location.href);
+    const entered = history.state?.margin === EDITOR_ENTRY.margin;
+    if (inEditor && !entered) history.pushState(EDITOR_ENTRY, '', location.href);
+    else if (!inEditor && entered) history.back();
   });
 
   function askBeforeGoingBack() {
@@ -86,9 +88,11 @@
     workspace.askStartOver();
   }
 
+  let cleared = $state(false);
+
   function startOver() {
+    cleared = true;
     workspace.startOver();
-    history.back();
   }
 
   onMount(async () => {
@@ -169,6 +173,17 @@
     workspace.selectQuestion(id);
   }
 
+  const toolbar: QuestionToolbar = $derived({
+    moving: tool === 'move',
+    onmove: toggleMove,
+    canStep,
+    onstep: step,
+    onundo: $workspace.canUndoEdit && open !== null ? () => workspace.undoEdit(open) : undefined,
+    onlooksright: () => {
+      if (open !== null) workspace.looksRight(open);
+    },
+  });
+
   function undoEditByShortcut(event: KeyboardEvent) {
     if (open === null || workspace.state.removed || !isUndoShortcut(event)) return;
     event.preventDefault();
@@ -231,7 +246,7 @@
   {/if}
 {/snippet}
 
-<div class="shell" hidden={!!$menu.editing}>
+<div class="shell" class:editing={inEditor} hidden={!!$menu.editing}>
   <TopBar
     settings={settingsSheet}
     batchStarted={$workspace.screen !== 'setup'}
@@ -256,6 +271,7 @@
       onoptions={setOptions}
       refusal={$workspace.refusal}
       onfiles={(files) => workspace.add(files)}
+      focusChoose={cleared}
     />
     {#if $workspace.rows.length}
       {#if $workspace.download.failed}
@@ -295,6 +311,12 @@
         <div class="middle">
           {#if $workspace.refusal}
             <p class="bar-msg" role="alert">{$workspace.refusal}</p>
+          {/if}
+          {#if $workspace.message}
+            <div class="rerun-msg" role="status">
+              <p>{$workspace.message}</p>
+              <button type="button" onclick={() => workspace.dismissMessage()}>Dismiss</button>
+            </div>
           {/if}
           <PageCanvas
             {row}
@@ -336,17 +358,12 @@
           rebuilding={$workspace.rebuilding}
           onoptions={setOptions}
           ruleSet={panelChip}
-          moving={tool === 'move'}
-          onmove={toggleMove}
+          {toolbar}
           downloadNote={single ? downloadNote : null}
           question={$workspace.selection.question}
           onselect={(q) => workspace.selectQuestion(q)}
           onedit={edit}
           onrename={rename}
-          {canStep}
-          onstep={step}
-          onundo={$workspace.canUndoEdit ? () => workspace.undoEdit(open) : undefined}
-          onlooksright={() => workspace.looksRight(open)}
         />
         {#if plan?.questions.length}
           <div class="qdock-slot" bind:clientHeight={dockHeight}>
@@ -354,16 +371,11 @@
               {plan}
               question={selected}
               rebuilding={row.rebuilding}
-              moving={tool === 'move'}
-              onmove={toggleMove}
-              {canStep}
-              onstep={step}
+              {toolbar}
               onsubparts={(subPartSplits) => selected && edit(selected.id, { subPartSplits })}
               ondiscard={(discarded) => selected && edit(selected.id, { discarded })}
               onselect={(q) => workspace.selectQuestion(q)}
-              onundo={$workspace.canUndoEdit ? () => workspace.undoEdit(open) : undefined}
-              unconfirmed={row.status === 'unconfirmed'}
-              onlooksright={() => workspace.looksRight(open)}
+              needsCheck={row.status === 'worksheet-needs-check'}
             />
           </div>
         {/if}
@@ -473,6 +485,19 @@
     border-bottom: 1px solid var(--line);
     font-size: 14px;
   }
+  .rerun-msg {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: var(--space-1) var(--space-2);
+    background: var(--sunken);
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .rerun-msg p {
+    margin: 0;
+  }
   .notice {
     position: fixed;
     left: 50%;
@@ -516,16 +541,8 @@
       grid-template-columns: minmax(0, 1fr) 256px;
     }
   }
-  @media (max-width: 52rem) {
-    .work,
-    .work.single {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto;
-      overflow: auto;
-    }
-  }
-  @media (max-width: 40rem) {
-    .shell {
+  @media (max-width: 56.25rem) {
+    .shell.editing {
       height: auto;
       min-height: 100dvh;
     }
@@ -558,13 +575,19 @@
     .dock {
       padding: var(--space-1) var(--space-1) 0;
     }
+    .dock > :global(*) {
+      flex: 1;
+    }
+  }
+  @media (max-width: 40rem) {
+    .shell {
+      height: auto;
+      min-height: 100dvh;
+    }
     .float {
       left: var(--space-1);
       right: var(--space-1);
       bottom: var(--space-1);
-    }
-    .dock > :global(*) {
-      flex: 1;
     }
   }
 </style>

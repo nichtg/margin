@@ -15,7 +15,7 @@ test('journey 5: mark questions by hand on a scanned paper, undo a change, then 
     { name: 'Tutorial 1.pdf', bytes: await paper() },
   ]);
 
-  await expect(page.getByRole('heading', { name: '2 papers · 1 ready · 1 needs a check' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '2 papers 1 ready 1 needs a check' })).toBeVisible();
   await page.getByRole('button', { name: 'Check Scanned midterm.pdf' }).click();
   const batch = page.getByRole('complementary', { name: 'Batch' });
   await expect(page.getByRole('heading', { name: 'This paper is a scan' })).toBeVisible();

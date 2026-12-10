@@ -217,3 +217,17 @@ test.describe('on a touch tablet', () => {
     for (const label of await page.locator('kbd').all()) await expect(label).toBeHidden();
   });
 });
+
+test('choosing another rule set in the Editor says the batch runs again', async ({ page }) => {
+  await page.goto('/app');
+  await dropFiles(page, await papers());
+  await page.getByRole('button', { name: 'Open tutorial.pdf' }).click();
+  await expect(page.getByRole('region', { name: 'Editor' })).toBeVisible();
+
+  await page.getByRole('complementary', { name: 'Paper' }).getByRole('button', { name: /Rule set/ }).click();
+  await page.getByRole('menuitemradio', { name: 'QN', exact: true }).click();
+  const message = page.getByRole('status').filter({ hasText: 'Running 2 papers again with QN.' });
+  await expect(message).toBeVisible();
+  await message.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(message).toHaveCount(0);
+});

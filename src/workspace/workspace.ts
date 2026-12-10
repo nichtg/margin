@@ -2,7 +2,7 @@ import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem, typ
 import { hasEdits } from '../engine/editorEdits';
 import type { BuildRequest, BuildResult, EditorEdits, QuestionId, RuleSet, WorksheetOptions } from '../engine';
 import { optionsFrom } from '../ruleSets/starters';
-import { FAILURES, ROW_STATUSES, STATUS_WORDS, downloadCaption, rerunMessage, startOverWords, type Failure, type PaperStatus, type RowStatus } from './words';
+import { FAILURES, ROW_STATUSES, STATUS_WORDS, downloadCaption, plural, rerunMessage, startOverWords, type Failure, type PaperStatus, type RowStatus } from './words';
 
 export type BuildWorksheet = (sourcePdf: Uint8Array, request: BuildRequest) => Promise<BuildResult>;
 
@@ -343,7 +343,7 @@ export class Workspace {
 
   looksRight(paper: number): void {
     const row = this.#rows[paper];
-    if (row?.status !== 'unconfirmed') return;
+    if (row?.status !== 'worksheet-needs-check') return;
     this.#lookedRight.add(row.id);
     this.#updateRow(row.id, { status: 'ready' });
   }
@@ -456,7 +456,7 @@ export class Workspace {
     const change = finished(item);
     if (change.failure) return change;
     if (this.#lookedRight.has(row.id)) return { ...change, status: 'ready' };
-    if (ROW_STATUSES[row.status].status === 'needs-check') return { ...change, status: 'unconfirmed' };
+    if (ROW_STATUSES[row.status].status === 'needs-check') return { ...change, status: 'worksheet-needs-check' };
     return change;
   }
 
@@ -536,13 +536,19 @@ export class Workspace {
       download: this.#downloadPlan(),
       refusal: this.#refusal,
       hasEdits: edited,
-      canUndoEdit: this.#selection.paper !== null && !!rows[this.#selection.paper] && this.#historyOf(rows[this.#selection.paper]).length > 0,
+      canUndoEdit: this.#canUndoOpenPaper(),
       removed: lastRemoved ? { name: lastRemoved.row.name } : null,
       rebuilding: rows.filter((r) => r.rebuilding).length,
       rerun: this.#rerun,
       startOver: this.#askingStartOver ? startOverWords(rows.length, edited) : null,
       message: this.#message,
     };
+  }
+
+  #canUndoOpenPaper(): boolean {
+    const paper = this.#selection.paper;
+    const row = paper === null ? undefined : this.#rows[paper];
+    return !!row && this.#historyOf(row).length > 0;
   }
 
   #downloadPlan(): DownloadPlan {
@@ -576,7 +582,7 @@ function finished(item: BatchItem): Partial<Row> {
   const failure = failureOf(item);
   if (failure) return { item, failure, status: FAILURES[failure].status, note: FAILURES[failure].reason };
   const plan = item.plan!;
-  if (plan.warnings.length) return { item, failure: null, status: 'unconfirmed', note: plan.warnings.map((w) => w.message).join(' ') };
+  if (plan.warnings.length) return { item, failure: null, status: 'worksheet-needs-check', note: plan.warnings.map((w) => w.message).join(' ') };
   const parts = [plural(plan.questions.filter((q) => !q.discarded).length, 'question', 'questions')];
   if (plan.status !== 'ok') parts.push('marked by hand');
   return { item, failure: null, status: 'ready', note: parts.join(' · ') };
@@ -591,8 +597,6 @@ function failureOf(item: BatchItem): Failure | null {
   if (plan.status === 'no-questions') return 'no-questions';
   return 'unknown';
 }
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function groupRows(rows: readonly Row[]): RowGroup[] {
   const order = ['needs-check', 'cant-open', 'ready', 'finding'] as const;
