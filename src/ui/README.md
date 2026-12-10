@@ -38,6 +38,7 @@ Svelte 5 components and styles for the landing page and the tool.
 - Touch screens hide tooltips: anything a tooltip says must also be visible text.
 - Bits UI portals dialogs, menus, tooltips: their classes are global in `app.css`. Don't name a component class `.sheet` etc.; the global rule still applies.
 - axe flags contrast even on `aria-hidden` text: dim with `--muted`, never `opacity`.
+- Text drawn by CSS (`content`) gets empty alternative text (`content: '·' / ''`), so screen readers hear the same words as on screen.
 - Display serifs default to old-style figures; the `font` shorthand resets `font-variant`, so it is set everywhere.
 - The Batch lives only in this page: `beforeunload` asks whenever it has a paper. Opening the Editor pushes one history entry; the browser's Back pushes it again and asks "Start over?", and Clear and go back drops it with `history.back()`.
 - A `.svelte` file imported from `.ts` needs a `<script lang="ts">` block, or svelte-check fails with "implicitly has an 'any' type".

@@ -186,6 +186,21 @@ describe('the tool\'s buttons rest flat, on a pressed-paper edge', () => {
   });
 });
 
+describe('generated text in the tool', () => {
+  const toolRules = allStylesheets()
+    .filter((s) => !s.path.startsWith('src/ui/landing/'))
+    .flatMap(cssRules);
+
+  it('reads as nothing to screen readers, so they get the same words as on screen', () => {
+    const spoken = toolRules.filter(
+      (r) =>
+        !declarations(r, 'visibility').includes('hidden') &&
+        declarations(r, 'content').some((content) => /'[^']+'|"[^"]+"/.test(content) && !/\/\s*(''|"")$/.test(content)),
+    );
+    expect(spoken.map((r) => `${r.path}: ${r.selector}`)).toEqual([]);
+  });
+});
+
 describe('the landing page follows the Flat Desk Rule', () => {
   const landingRules = componentStylesheets()
     .filter((s) => s.path.startsWith('src/ui/landing/'))

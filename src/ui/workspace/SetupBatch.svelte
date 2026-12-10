@@ -139,7 +139,7 @@
     white-space: nowrap;
   }
   .count::before {
-    content: '·';
+    content: '·' / '';
     position: absolute;
     left: 4px;
   }
