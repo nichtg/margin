@@ -1,5 +1,6 @@
 <script lang="ts">
   import { FAILURES, ROW_STATUSES, STATUS_WORDS, type PaperStatus, type Row } from '../../workspace';
+  import { tick } from 'svelte';
   import Icon, { type IconName } from '../Icon.svelte';
   import { takeFiles } from '../files';
 
@@ -27,6 +28,15 @@
   const detail = (row: Row) => (row.note === ROW_STATUSES[row.status].label ? null : row.note);
 
   let input = $state<HTMLInputElement>();
+  let heading = $state<HTMLElement>();
+  let list = $state<HTMLElement>();
+
+  async function remove(paper: number) {
+    onremove(paper);
+    await tick();
+    const next = list?.querySelectorAll<HTMLElement>('.name')[paper];
+    (next ?? heading)?.focus();
+  }
 
   function dragging(event: DragEvent) {
     event.preventDefault();
@@ -42,7 +52,7 @@
 
 <section class="batch" aria-labelledby="batch-heading">
   <div class="head">
-    <h2 id="batch-heading" tabindex="-1">
+    <h2 id="batch-heading" tabindex="-1" bind:this={heading}>
       <span class="n">{papers}</span>
       <span class="counts"><span class="cl">{#each shown as s (s)}<span class="count">{STATUS_WORDS[s].count(counts[s])}</span>{/each}</span></span>
     </h2>
@@ -57,7 +67,7 @@
       <button type="button" class="dismiss" onclick={ondismiss}>Dismiss</button>
     </div>
   {/if}
-  <ul class="rows">
+  <ul class="rows" bind:this={list}>
     {#each rows as row, i (row.id)}
       {@const shownAs = ROW_STATUSES[row.status]}
       {@const action = ACTIONS[shownAs.status]}
@@ -76,7 +86,7 @@
             </button>
           {/if}
           {#if finished(row)}
-            <button type="button" class="rm" aria-label="Remove {row.name}" onclick={() => onremove(i)}><Icon name="x" size={18} /></button>
+            <button type="button" class="rm" aria-label="Remove {row.name}" onclick={() => remove(i)}><Icon name="x" size={18} /></button>
           {/if}
         </span>
       </li>

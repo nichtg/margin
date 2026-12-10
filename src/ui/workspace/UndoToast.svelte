@@ -11,11 +11,22 @@
   }
 
   let { name, onundo, ondismiss, onpause, onresume }: Props = $props();
+
+  const isUndoShortcut = (e: KeyboardEvent) => (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'z';
+  const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && !!target.closest('input, textarea, select, [contenteditable]');
+
+  function undoByShortcut(e: KeyboardEvent) {
+    if (e.defaultPrevented || !isUndoShortcut(e) || isTyping(e.target)) return;
+    e.preventDefault();
+    onundo();
+  }
 </script>
+
+<svelte:window onkeydown={undoByShortcut} />
 
 <div class="toast" role="status" onpointerenter={onpause} onpointerleave={onresume} onfocusin={onpause} onfocusout={onresume}>
   <span class="msg">Removed <span class="name"><FileName {name} /></span>.</span>
-  <button type="button" class="undo" onclick={onundo}>Undo</button>
+  <button type="button" class="undo" aria-keyshortcuts="Control+Z Meta+Z" onclick={onundo}>Undo</button>
   <button type="button" class="x" aria-label="Dismiss" onclick={ondismiss}><Icon name="x" size={16} /></button>
 </div>
 
@@ -83,6 +94,7 @@
   }
   @media (max-width: 40rem) {
     .toast {
+      box-sizing: border-box;
       width: 100%;
       max-width: none;
       min-height: 56px;

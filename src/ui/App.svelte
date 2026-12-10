@@ -174,16 +174,16 @@
     ruleSet={sheetChip}
   />
 {/snippet}
-{#snippet undoToast(name: string)}
-  <div class="dock">
+{#snippet undoToast()}
+  {#if $workspace.removed}
     <UndoToast
-      {name}
+      name={$workspace.removed.name}
       onundo={() => workspace.undo()}
       ondismiss={() => workspace.dismissUndo()}
       onpause={() => workspace.pauseUndo()}
       onresume={() => workspace.resumeUndo()}
     />
-  </div>
+  {/if}
 {/snippet}
 
 <div class="shell" hidden={!!$menu.editing}>
@@ -199,8 +199,8 @@
   <input bind:this={replaceInput} type="file" accept="application/pdf,.pdf" hidden onchange={replaceOpenPaper} />
 
   {#if $workspace.screen === 'setup'}
-    {#if $workspace.removed}
-      <div class="float">{@render undoToast($workspace.removed.name)}</div>
+    {#if $workspace.removed && !$workspace.rows.length}
+      <div class="float">{@render undoToast()}</div>
     {/if}
     <SetupCard
       ruleSet={$workspace.ruleSet}
@@ -221,7 +221,7 @@
           ondismiss={() => workspace.dismissDownloadError()}
         />
       {/if}
-      <DownloadBar download={$workspace.download} ondownload={() => workspace.download()} />
+      <DownloadBar download={$workspace.download} ondownload={() => workspace.download()} notice={$workspace.removed ? undoToast : undefined} />
     {/if}
   {:else}
     <div class="work" class:single>
@@ -280,7 +280,7 @@
             />
           {/if}
           {#if $workspace.removed}
-            {@render undoToast($workspace.removed.name)}
+            <div class="dock">{@render undoToast()}</div>
           {/if}
         </div>
         <PaperPanel
@@ -420,9 +420,8 @@
   }
   .float {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: var(--space-2);
+    left: var(--space-3);
+    bottom: var(--space-3);
     z-index: 2;
   }
   @media (max-width: 75rem) {
@@ -463,6 +462,11 @@
     }
     .dock {
       padding: var(--space-1) var(--space-1) 0;
+    }
+    .float {
+      left: var(--space-1);
+      right: var(--space-1);
+      bottom: var(--space-1);
     }
     .dock > :global(*) {
       flex: 1;
