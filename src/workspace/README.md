@@ -27,7 +27,7 @@ Tool state, between files dropped and Worksheets downloaded. Plain TypeScript st
 - Download takes every Ready paper whatever the others' states, even while the Batch still finds questions.
 - Start over is asked only in the Editor (`askStartOver`); it empties the Batch, selection, Undo and messages, and goes back to `setup`. The browser history it answers lives in `../ui/App.svelte`.
 - `setOptions` before any drop only sets the first Batch's settings; after, every Worksheet rebuilds.
-- Undo timer lives in the model (`UNDO_MS`); tests fake `setTimeout`, `clearTimeout`, `Date`.
+- Removals stack up: Undo restores one at a time, last first, each at its old place. One Undo timer (`UNDO_MS`) runs from the latest removal; when it runs out, every removed paper is forgotten. Re-run and a new first drop forget them too. The timer lives in the model; tests fake `setTimeout`, `clearTimeout`, `Date`.
 - Failure reason from typed `InvalidReason`, never by comparing messages.
 - A Worksheet made from hand-marks means Ready, even when detection found nothing.
 - Menu tracks which library entry a Rule Set came from by object identity (`WeakMap`), so the current entry only moves once a re-run really applies.

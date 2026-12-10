@@ -378,13 +378,51 @@ describe('Workspace: remove from batch and undo', () => {
     expect(current().removed).toBeNull();
   });
 
-  it('a second removal ends the first one’s Undo', async () => {
+  it('Undo brings several removed papers back one at a time, last first, each where it was', async () => {
+    const { workspace, current } = await finishedBatch(['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf']);
+    workspace.remove(1);
+    workspace.remove(2);
+    workspace.remove(0);
+    expect(current().rows.map((r) => r.name)).toEqual(['c.pdf']);
+    expect(current().removed).toEqual({ name: 'a.pdf' });
+
+    workspace.undo();
+    expect(current().rows.map((r) => r.name)).toEqual(['a.pdf', 'c.pdf']);
+    expect(current().removed).toEqual({ name: 'd.pdf' });
+
+    workspace.undo();
+    expect(current().rows.map((r) => r.name)).toEqual(['a.pdf', 'c.pdf', 'd.pdf']);
+    expect(current().removed).toEqual({ name: 'b.pdf' });
+
+    workspace.undo();
+    expect(current().rows.map((r) => r.name)).toEqual(['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf']);
+    expect(current().removed).toBeNull();
+  });
+
+  it('times Undo from the latest removal, and forgets every removed paper when it runs out', async () => {
     const { workspace, current } = await finishedBatch(['a.pdf', 'b.pdf', 'c.pdf']);
     workspace.remove(0);
+    vi.advanceTimersByTime(4000);
     workspace.remove(0);
+
+    vi.advanceTimersByTime(5900);
+    expect(current().removed).toEqual({ name: 'b.pdf' });
+    vi.advanceTimersByTime(100);
+    expect(current().removed).toBeNull();
     workspace.undo();
 
-    expect(current().rows.map((r) => r.name)).toEqual(['b.pdf', 'c.pdf']);
+    expect(current().rows.map((r) => r.name)).toEqual(['c.pdf']);
+  });
+
+  it('removes a paper that can’t open, and Undo brings it back', async () => {
+    const { workspace, current } = await finishedBatch(['a.pdf', 'locked.pdf']);
+
+    workspace.remove(1);
+    expect(current().counts['cant-open']).toBe(0);
+    expect(current().removed).toEqual({ name: 'locked.pdf' });
+
+    workspace.undo();
+    expect(current().counts['cant-open']).toBe(1);
   });
 
   it('removing every paper in the editor goes back to the set-up card, and Undo lists the paper there', async () => {
