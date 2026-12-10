@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RuleSet } from '../../src/engine';
 import { starterRuleSets } from '../../src/ruleSets/starters';
-import { ruleSetDetails, sectionFor, sectionSummary } from '../../src/ui/ruleSets/summaries';
+import { ruleSetCaption, ruleSetDetails, sectionFor, sectionSummary } from '../../src/ui/ruleSets/summaries';
 
 const questionN = starterRuleSets[0];
 const edited = (change: (r: RuleSet) => void): RuleSet => {
@@ -56,6 +56,19 @@ describe('Rule set section summaries', () => {
     expect(sectionFor('defaults.workingSpace')).toBe('defaults');
     expect(sectionFor('ignoreZones')).toBe('zones');
     expect(sectionFor('endMarker.text')).toBe('end');
+  });
+});
+
+describe('Rule set caption under the picker', () => {
+  it('is the rule set’s description when it has one', () => {
+    expect(ruleSetCaption(questionN)).toBe('Labels like "Question 3", "Question 3:" or "Question 7A".');
+  });
+
+  it('gives example Question Labels when there is no description', () => {
+    const plain = (change: (r: RuleSet) => void) => edited((r) => (delete r.description, change(r)));
+    expect(ruleSetCaption(plain(() => {}))).toBe('Labels like “Question 3”, “Question 3:” or “Question 3.”.');
+    expect(ruleSetCaption(plain((r) => (r.questionLabel.trailingPunctuation = [')'])))).toBe('Labels like “Question 3)”.');
+    expect(ruleSetCaption(plain((r) => (r.questionLabel.advancedPattern = 'Q(\\d+)')))).toBe('Labels matched by an advanced pattern.');
   });
 });
 

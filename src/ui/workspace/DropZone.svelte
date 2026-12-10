@@ -1,15 +1,24 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import type { WorkingSpaceStyle } from '../../engine';
   import Icon from '../Icon.svelte';
   import { takeFiles } from '../files';
 
   interface Props {
+    style: WorkingSpaceStyle;
     onfiles: (files: File[]) => void;
   }
 
-  let { onfiles }: Props = $props();
+  let { style, onfiles }: Props = $props();
 
   let over = $state(false);
+  let shortcutLabel = $state('Ctrl U');
+  let area: HTMLElement;
   let input: HTMLInputElement;
+
+  onMount(() => {
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) shortcutLabel = '⌘ U';
+  });
 
   function dragging(e: DragEvent) {
     e.preventDefault();
@@ -21,12 +30,24 @@
     over = false;
     onfiles([...(e.dataTransfer?.files ?? [])]);
   }
+
+  const isChooseShortcut = (e: KeyboardEvent) => (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'u';
+
+  function chooseByShortcut(e: KeyboardEvent) {
+    if (e.defaultPrevented || !isChooseShortcut(e) || !area.checkVisibility()) return;
+    e.preventDefault();
+    input.click();
+  }
 </script>
+
+<svelte:window onkeydown={chooseByShortcut} />
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div
+  bind:this={area}
   class="drop"
   class:over
+  data-style={style}
   onclick={(e) => !(e.target as HTMLElement).closest('button') && input.click()}
   ondragenter={dragging}
   ondragover={dragging}
@@ -34,10 +55,17 @@
   ondrop={dropped}
 >
   <span class="sheets" aria-hidden="true"><span class="s s1"></span><span class="s s2"></span><span class="s s3"></span></span>
-  <span class="big">{over ? 'Drop to start' : 'Drop PDFs here'}</span>
-  <span class="hint">PDFs only · up to 100 at once</span>
-  <span class="or" aria-hidden="true">or</span>
-  <button type="button" class="small choose" onclick={() => input.click()}><Icon name="file-plus" size={16} />Choose files</button>
+  <p class="big">
+    {#if over}Let go to add them{:else}<span class="fine">Drop PDFs here</span><span class="touch">Add your PDFs</span>{/if}
+  </p>
+  <p class="hint">
+    <span class="fine">Past-year papers and tutorial sheets, up to 100 at once.</span><span class="touch"
+      >From Files or your downloads, up to 100 at once.</span
+    >
+  </p>
+  <button type="button" class="btn choose" aria-keyshortcuts="Control+U Meta+U" onclick={() => input.click()}>
+    <Icon name="file-plus" size={20} /><span class="choose-text">Choose PDFs <kbd class="kbd-hint" aria-hidden="true">{shortcutLabel}</kbd></span>
+  </button>
   <input
     bind:this={input}
     type="file"
@@ -48,43 +76,50 @@
     onchange={(e) => onfiles(takeFiles(e))}
   />
 </div>
-<div class="phone">
-  <button type="button" class="btn phone-choose" onclick={() => input.click()}><Icon name="file-plus" size={20} />Choose PDFs</button>
-  <p class="phone-hint">Up to 100 at once, from Files or your downloads</p>
-</div>
 
 <style>
   .drop {
-    display: grid;
-    grid-template-columns: auto auto auto auto;
-    grid-template-areas:
-      'sheets big or btn'
-      'sheets hint or btn';
-    justify-content: center;
+    position: relative;
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    column-gap: var(--space-2);
-    row-gap: var(--space-half);
-    padding: 20px var(--space-3);
-    border: 2px dashed var(--control);
-    border-radius: var(--radius);
-    background: var(--raised);
+    justify-content: center;
+    min-height: 280px;
+    padding: var(--space-4) var(--space-3);
+    border: 1.5px solid var(--line-strong);
+    border-radius: var(--radius-xs);
+    background: var(--grain), var(--paper);
     color: var(--ink);
+    text-align: center;
     cursor: pointer;
+    box-sizing: border-box;
     transition:
       border-color var(--base),
-      background-color var(--base),
-      box-shadow var(--base);
+      background-color var(--base);
+  }
+  .drop::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .drop[data-style='lined']::before {
+    background: var(--paper-lined);
+  }
+  .drop[data-style='grid']::before {
+    background: var(--paper-grid);
+  }
+  .drop > * {
+    position: relative;
   }
   .drop.over {
-    border-style: solid;
-    border-color: var(--accent);
-    background: var(--paper);
-    box-shadow: var(--e2);
+    border-color: var(--ink);
+    background: var(--grain), color-mix(in srgb, var(--accent-soft) 55%, var(--paper));
   }
   @media (hover: hover) {
     .drop:hover {
-      border-color: var(--ink);
-      box-shadow: var(--e2);
+      border-color: var(--ink-2);
     }
     .drop:hover .s1 {
       transform: rotate(-12deg) translate(-12px, 2px);
@@ -97,83 +132,97 @@
     }
   }
   .sheets {
-    grid-area: sheets;
-    position: relative;
-    width: 40px;
-    height: 50px;
-    margin: 0 var(--space-1) 0 var(--space-half);
+    width: 48px;
+    height: 60px;
+    margin-bottom: var(--space-2);
   }
   .s {
     position: absolute;
     inset: 0;
     background: var(--paper);
+    border: 1.5px solid var(--line-strong);
     border-radius: var(--radius-xs);
-    box-shadow:
-      var(--e2),
-      0 0 0 1px var(--line);
     transition: transform var(--base) var(--ease-out);
   }
   .s3 {
+    border-color: var(--control);
     background:
-      repeating-linear-gradient(to bottom, var(--line-strong) 0 1px, transparent 1px 8px) 8px 10px / 24px 14px no-repeat,
+      repeating-linear-gradient(to bottom, var(--line-strong) 0 1.5px, transparent 1.5px 9px) 9px 12px / 28px 28px no-repeat,
       var(--paper);
   }
   .s1 {
-    transform: rotate(-8deg) translateX(-6px);
+    transform: rotate(-9deg) translateX(-8px);
   }
   .s2 {
-    transform: rotate(6deg) translateX(6px);
+    transform: rotate(7deg) translateX(8px);
   }
   .drop.over .s1 {
-    transform: rotate(-12deg) translate(-12px, 2px);
+    transform: rotate(-14deg) translate(-16px, 4px);
   }
   .drop.over .s2 {
-    transform: rotate(10deg) translate(12px, 2px);
+    transform: rotate(12deg) translate(16px, 4px);
   }
   .drop.over .s3 {
-    transform: translateY(-4px);
+    transform: translateY(-8px);
   }
   .big {
-    grid-area: big;
-    align-self: end;
-    font: 500 19px/1.2 var(--font-display);
+    margin: 0;
+    padding: 0 6px;
+    border-radius: var(--radius-xs);
+    font: 600 26px/1.2 var(--font-display);
+    letter-spacing: -0.01em;
   }
   .hint {
-    grid-area: hint;
-    align-self: start;
-    color: var(--muted);
-    font-size: 13px;
+    max-width: 44ch;
+    margin: 6px 0 20px;
+    padding: 0 6px;
+    border-radius: var(--radius-xs);
+    color: var(--ink-2);
+    font-size: 15px;
   }
-  .or {
-    grid-area: or;
-    color: var(--muted);
-    font-size: 13px;
+  .drop:not([data-style='blank']):not(.over) :is(.big, .hint) {
+    background: color-mix(in srgb, var(--paper) 85%, transparent);
   }
   .choose {
-    grid-area: btn;
+    height: 48px;
+    padding: 0 22px;
+    font-size: 16px;
+    font-weight: 600;
   }
-  .phone {
+  .choose-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  kbd {
+    padding: 2px 5px;
+    border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    font: 500 13px/1 var(--font-ui);
+  }
+  .touch {
     display: none;
+  }
+  @media (hover: none) and (pointer: coarse) {
+    .fine {
+      display: none;
+    }
+    .touch {
+      display: inline;
+    }
   }
   @media (max-width: 40rem) {
     .drop {
-      display: none;
+      min-height: 240px;
+      padding: 28px var(--space-2);
     }
-    .phone {
-      display: block;
+    .big {
+      font-size: 23px;
     }
-    .phone-choose {
-      display: flex;
-      justify-content: center;
+    .choose {
       width: 100%;
-      height: 48px;
-      font-size: 16px;
-    }
-    .phone-hint {
-      margin: var(--space-1) 0 0;
-      text-align: center;
-      font-size: 13px;
-      color: var(--muted);
+      max-width: 22rem;
     }
   }
 </style>
