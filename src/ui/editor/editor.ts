@@ -35,15 +35,22 @@ export function editorOverlays(plan: Plan, heights: number[]): EditorBox[][] {
 }
 
 function questionBoxes(question: PlannedQuestion, fractionOfPage: PageFraction): PlacedBox[] {
-  const showSubParts = question.subParts.some((subPart) => subPart.split) && !question.discarded;
+  if (question.discarded) return [notAQuestionStrip(question, fractionOfPage)];
+  const showSubParts = question.subParts.some((subPart) => subPart.split);
   return question.regions.flatMap((region, regionIndex) => {
-    const label = `${question.labelText}${regionIndex > 0 ? ' (cont.)' : ''}${question.discarded ? ' (not a question)' : ''}`;
+    const label = `${question.labelText}${regionIndex > 0 ? ' (cont.)' : ''}`;
     const questionBox: PlacedBox = {
       page: region.page,
-      box: { kind: 'question', id: question.id, top: fractionOfPage(region.page, region.top), bottom: fractionOfPage(region.page, region.bottom), label, first: regionIndex === 0, discarded: question.discarded },
+      box: { kind: 'question', id: question.id, top: fractionOfPage(region.page, region.top), bottom: fractionOfPage(region.page, region.bottom), label, first: regionIndex === 0, discarded: false },
     };
     return showSubParts ? [questionBox, ...subPartBoxes(question, region, fractionOfPage)] : [questionBox];
   });
+}
+
+function notAQuestionStrip(question: PlannedQuestion, fractionOfPage: PageFraction): PlacedBox {
+  const { page, top: points } = startOf(question);
+  const top = fractionOfPage(page, points);
+  return { page, box: { kind: 'question', id: question.id, top, bottom: top, label: question.labelText, first: true, discarded: true } };
 }
 
 function subPartBoxes(question: PlannedQuestion, questionRegion: Region, fractionOfPage: PageFraction): PlacedBox[] {
@@ -104,7 +111,9 @@ export const MAX_ZOOM = 200;
 
 export const zoomStep = (zoom: number, direction: 1 | -1) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom + direction * 10));
 
-export type Tool = 'select' | 'move' | 'split' | 'mark';
+export type Tool = 'select' | 'move' | 'mark';
+
+export const QUESTION_KEYS = { move: 'M', split: 'S' } as const;
 
 const DIALOG = '[role="dialog"], [role="alertdialog"]';
 const TYPING_OR_MENU = `input, textarea, select, [contenteditable], ${DIALOG}, [role="menu"]`;
@@ -114,12 +123,6 @@ export function isShortcut(e: KeyboardEvent): boolean {
   const target = e.target instanceof Element ? e.target : null;
   return !target?.closest(TYPING_OR_MENU) && !document.querySelector(DIALOG);
 }
-
-export const TOOLS: readonly { tool: Tool; icon: 'pointer' | 'move-v' | 'scissors'; label: string; key: string }[] = [
-  { tool: 'select', icon: 'pointer', label: 'Select a question', key: 'V' },
-  { tool: 'move', icon: 'move-v', label: 'Move where a question starts or ends', key: 'M' },
-  { tool: 'split', icon: 'scissors', label: 'Split here', key: 'S' },
-];
 
 export interface EdgeHandle {
   edge: Edge;
@@ -142,11 +145,6 @@ export function nudge(position: PagePosition, by: number, heights: number[]): Pa
 
 export const positionText = (position: PagePosition, heights: number[]) =>
   `Page ${position.page}, ${Math.round((position.top / heights[position.page - 1]) * 100)}% down`;
-
-export function splitPoint(q: PlannedQuestion): PagePosition {
-  const first = q.regions[0];
-  return { page: first.page, top: (first.top + first.bottom) / 2 };
-}
 
 export const MARK_TOOL = { tool: 'mark', icon: 'plus', label: 'Mark questions', key: 'Q' } as const;
 

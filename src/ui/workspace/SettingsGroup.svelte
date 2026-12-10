@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import type { WorksheetOptions } from '../../engine';
   import BatchSettings from '../BatchSettings.svelte';
   import RebuildStatus from './RebuildStatus.svelte';
@@ -8,13 +9,15 @@
     worksheets: number;
     rebuilding: number;
     onchange: (options: WorksheetOptions) => void;
+    ruleSet: Snippet;
   }
 
-  let { options, worksheets, rebuilding, onchange }: Props = $props();
+  let { options, worksheets, rebuilding, onchange, ruleSet }: Props = $props();
 </script>
 
 <section class="settings" aria-labelledby="settings-title">
   <h2 class="label" id="settings-title">Batch settings</h2>
+  <div class="rule-set">{@render ruleSet()}</div>
   <RebuildStatus {worksheets} {rebuilding} />
   <BatchSettings {options} {onchange} />
 </section>
@@ -29,5 +32,9 @@
   }
   h2 {
     margin: 0;
+  }
+  .rule-set {
+    display: flex;
+    min-width: 0;
   }
 </style>

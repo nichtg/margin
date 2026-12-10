@@ -134,7 +134,7 @@
     }
   }
   :global(.rs-menu) {
-    z-index: 60;
+    z-index: 80;
     width: 288px;
     max-height: min(70vh, 560px);
     overflow: auto;

@@ -4,18 +4,18 @@ The tool's screens around the Workspace model: set-up, progress, batch list, pag
 
 | File | Purpose |
 | --- | --- |
-| `TopBar.svelte` | Brand, rule set chip, Add PDFs, Download; phone Settings button. |
+| `TopBar.svelte` | Brand, Add PDFs, Download; phone Settings button. No rule set control: that lives in Batch settings. |
 | `SetupCard.svelte` | Three steps before the first drop: rule set, Working Space, PDFs. |
 | `DropZone.svelte` | Drop area with Choose files; one big button on phones. |
 | `ProgressCard.svelte` | Batch progress; finished papers open straight away. |
 | `BatchList.svelte` | Papers grouped by status, counts, download note. |
 | `PaperPicker.svelte` | Phones: the batch list as one native select, plus settings summary. |
-| `PageCanvas.svelte` | Middle canvas: Worksheet/Source PDF toggle, tools, zoom, shortcuts, status bar, failure card. |
+| `PageCanvas.svelte` | Middle canvas: Worksheet/Source PDF toggle, Mark questions, zoom, shortcuts, status bar, failure card. The tool (select, move, mark) is bound from `App.svelte`, so the Question toolbar's Move can press it. |
 | `PdfPages.svelte` | Draws a PDF's pages with pdf.js; optional overlay per page. |
 | `SourcePages.svelte` | Reads a Batch source's bytes and draws it with `PdfPages`. |
 | `PaperPanel.svelte` | Right panel: paper summary and batch settings, or the selected Question's panel. |
-| `SettingsGroup.svelte` | Batch settings section in the right panel. |
-| `SettingsSheet.svelte` | Phones: batch settings in a bottom sheet. |
+| `SettingsGroup.svelte` | Batch settings section in the right panel: the rule set chip first, then the same controls as the setup card. |
+| `SettingsSheet.svelte` | Phones: Batch settings (rule set chip included) in a bottom sheet. Closes when the chip opens Rule Set mode or a dialog. |
 | `RebuildStatus.svelte` | Fixed-height status line: what settings apply to, what is rebuilding. |
 | `FailureCard.svelte` | A paper with no Worksheet: reason, fix, next steps. |
 | `FileName.svelte` | File name truncated in the middle, end kept whole. |

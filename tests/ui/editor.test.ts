@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import type { Plan, PlannedQuestion, RejectedCandidate, RejectedReason } from '../../src/engine';
-import { editorOverlays, markPoint, markTarget, nudge, pageRange, positionText, questionEdges, questionWarnings, splitPoint, statusLine, zoomStep } from '../../src/ui/editor/editor';
+import { editorOverlays, markPoint, markTarget, nudge, pageRange, positionText, questionEdges, questionWarnings, statusLine, zoomStep } from '../../src/ui/editor/editor';
 import QuestionPanel from '../../src/ui/editor/QuestionPanel.svelte';
 
 const question = (number: string, change: Partial<PlannedQuestion> = {}): PlannedQuestion => ({
@@ -40,7 +40,7 @@ const twoParts = {
 };
 
 describe('the editor’s page view', () => {
-  it('draws each question by its id, its sub-parts when split at any of them, and skipped label matches, as fractions of page height', () => {
+  it('draws each question by its id, its sub-parts when split at any of them, a question that is not one as a strip where it starts, and skipped label matches, as fractions of page height', () => {
     const plan = planWith(
       [
         question('1', {
@@ -63,7 +63,7 @@ describe('the editor’s page view', () => {
             { label: '(b)', page: 1, top: 700, regions: [{ page: 1, top: 700, bottom: 800 }, { page: 2, top: 0, bottom: 200 }], split: false },
           ],
         }),
-        question('3', { discarded: true, regions: [{ page: 2, top: 200, bottom: 400 }] }),
+        question('3', { discarded: true, regions: [{ page: 2, top: 200, bottom: 400 }, { page: 3, top: 0, bottom: 100 }] }),
       ],
       {
         rejectedCandidates: [
@@ -72,7 +72,7 @@ describe('the editor’s page view', () => {
       },
     );
 
-    expect(editorOverlays(plan, [1000, 800])).toEqual([
+    expect(editorOverlays(plan, [1000, 800, 1000])).toEqual([
       [
         { kind: 'question', id: 'd1', top: 0.1, bottom: 0.5, label: 'Question 1', first: true, discarded: false },
         { kind: 'sub-part', id: 'd1', top: 0.1, bottom: 0.3, label: '(a)', merged: false },
@@ -82,9 +82,10 @@ describe('the editor’s page view', () => {
       ],
       [
         { kind: 'question', id: 'd2', top: 0, bottom: 0.25, label: 'Question 2 (cont.)', first: false, discarded: false },
-        { kind: 'question', id: 'd3', top: 0.25, bottom: 0.5, label: 'Question 3 (not a question)', first: true, discarded: true },
+        { kind: 'question', id: 'd3', top: 0.25, bottom: 0.25, label: 'Question 3', first: true, discarded: true },
         { kind: 'rejected', top: 0.375, bottom: 0.375, label: '“Question 9 of last week”: out of sequence', candidate: plan.rejectedCandidates[0] },
       ],
+      [],
     ]);
   });
 
@@ -174,10 +175,6 @@ describe('moving and splitting on the page', () => {
   it('says where a position is in words', () => {
     expect(positionText({ page: 2, top: 150 }, heights)).toBe('Page 2, 25% down');
   });
-
-  it('starts the split line halfway down the question’s first region', () => {
-    expect(splitPoint(question('1', { regions: [{ page: 1, top: 100, bottom: 300 }, { page: 2, top: 0, bottom: 50 }] }))).toEqual({ page: 1, top: 200 });
-  });
 });
 
 describe('marking questions by hand on the page', () => {
@@ -205,56 +202,79 @@ describe('the selected question’s panel', () => {
       const name = new RegExp(`id="${/aria-labelledby="([^"]+)"/.exec(tag)![1]}"[^>]*>([^<]*)<`).exec(html)![1];
       return [name, /aria-checked="(\w+)"/.exec(tag)![1]];
     });
-  const panel = (q: PlannedQuestion, plan = planWith([q])) =>
-    render(QuestionPanel, { props: { plan, question: q, rebuilding: false, onsubparts: () => {}, ondiscard: () => {}, onback: () => {} } }).body;
+  const toolbar = (html: string) => /<div(?=[^>]*role="toolbar")(?=[^>]*aria-label="Question tools")[^>]*>(.*?)<\/div>/s.exec(html)?.[1] ?? '';
+  const actions = (html: string) =>
+    [...toolbar(html).matchAll(/<button([^>]*)>(.*?)<\/button>/gs)].map(([, attributes, content]) => ({
+      name: visibleText(content.replace(/<kbd[^>]*aria-hidden="true"[^>]*>.*?<\/kbd>/gs, '')),
+      keys: /aria-keyshortcuts="([^"]+)"/.exec(attributes)?.[1] ?? null,
+      disabled: /\sdisabled/.test(attributes),
+    }));
+  const props = { rebuilding: false, moving: false, onmove: () => {}, onsubparts: () => {}, ondiscard: () => {}, onback: () => {} };
+  const panel = (q: PlannedQuestion, plan = planWith([q])) => render(QuestionPanel, { props: { ...props, plan, question: q } }).body;
+  const threeParts = (splits: boolean[]) =>
+    question('3', {
+      kind: 'structured',
+      subParts: ['(a)', '(b)', '(c)'].map((label, k) => ({ label, page: 1, top: 100 + 30 * k, regions: [{ page: 1, top: 100 + 30 * k, bottom: 130 + 30 * k }], split: splits[k] })),
+    });
 
-  it('shows the question’s name, its pages, the tool hint and a quiet “Not a question”', () => {
+  it('shows the question’s name, its pages and what Move, Split and Merge do', () => {
     const text = visibleText(panel(question('4', { regions: [{ page: 2, top: 0, bottom: 800 }, { page: 3, top: 0, bottom: 100 }] })));
 
     expect(text).toContain('Question 4');
     expect(text).toContain('Pages 2–3');
-    expect(text).toContain('Move M changes where it starts or ends. Split S cuts it in two.');
-    expect(text).toContain('Not a question');
+    expect(text).toContain('Move M changes where it starts or ends. Split S gives each sub-part its own working space; Merge makes them share one.');
+    expect(text).not.toContain('cuts it in two');
+  });
+
+  it('has a question toolbar of Move, Split, Merge, Undo and a quieter “Not a question”, with no Discard or Join', () => {
+    const html = panel(question('2', twoParts));
+
+    expect(actions(html).map(({ name, keys }) => [name, keys])).toEqual([
+      ['Move', 'M'],
+      ['Split', 'S'],
+      ['Merge', null],
+      ['Undo', null],
+      ['Not a question', null],
+    ]);
+    expect(toolbar(html)).toMatch(/class="[^"]*tertiary[^"]*"[^>]*>\s*Not a question/);
+    expect(visibleText(html)).not.toMatch(/Discard|Join/);
+  });
+
+  it('shows Move pressed while the student moves the question’s edges', () => {
+    const pressed = (moving: boolean) =>
+      /aria-pressed="(\w+)"[^>]*>\s*(?:<[^>]+>\s*)*Move/.exec(toolbar(render(QuestionPanel, { props: { ...props, moving, plan: planWith([question('1')]), question: question('1') } }).body))?.[1];
+
+    expect(pressed(false)).toBe('false');
+    expect(pressed(true)).toBe('true');
+  });
+
+  it('offers Split only while some sub-parts share working space, and Merge only while some have their own', () => {
+    const offered = (q: PlannedQuestion) => Object.fromEntries(actions(panel(q)).map(({ name, disabled }) => [name, !disabled]));
+
+    expect(offered(question('1'))).toMatchObject({ Split: false, Merge: false });
+    expect(offered(threeParts([false, true, true]))).toMatchObject({ Split: false, Merge: true });
+    expect(offered(threeParts([false, false, false]))).toMatchObject({ Split: true, Merge: false });
+    expect(offered(threeParts([false, false, true]))).toMatchObject({ Split: true, Merge: true });
+  });
+
+  it('has a switch for each boundary when there are several', () => {
+    expect(switches(panel(threeParts([false, false, true])))).toEqual([
+      ['Split at (b)', 'false'],
+      ['Split at (c)', 'true'],
+    ]);
+    expect(switches(panel(question('2', twoParts)))).toEqual([]);
   });
 
   it('lets the student rename a question marked by hand, and says so', () => {
     const marked = question('2', { id: 'e2', byHand: true });
     const html = render(QuestionPanel, {
-      props: { plan: planWith([marked], { status: 'unreadable' }), question: marked, rebuilding: false, onsubparts: () => {}, ondiscard: () => {}, onback: () => {}, onrename: () => {} },
+      props: { ...props, plan: planWith([marked], { status: 'unreadable' }), question: marked, onrename: () => {} },
     }).body;
 
     expect(html).toMatch(/<input[^>]*aria-label="Question name"[^>]*value="Question 2"|<input[^>]*value="Question 2"[^>]*aria-label="Question name"/);
     expect(visibleText(html)).toContain('Marked by hand. You can rename it.');
     expect(visibleText(html)).toContain('With Mark questions Q on, click inside this question where a sub-part starts.');
     expect(visibleText(panel(question('2')))).not.toContain('Marked by hand');
-  });
-
-  it('shows the sub-part switch only when the question has sub-parts', () => {
-    const plain = panel(question('1'));
-    const parts = panel(question('2', twoParts));
-
-    expect(visibleText(plain)).not.toContain('Split at sub-parts');
-    expect(visibleText(parts)).toContain('Split at sub-parts');
-    expect(switches(parts)).toEqual([['Split at sub-parts', 'true']]);
-  });
-
-  it('has a switch for each boundary when there are several, with the whole-question switch on only when every one is split', () => {
-    const three = panel(
-      question('3', {
-        kind: 'structured',
-        subParts: [
-          { label: '(a)', page: 1, top: 100, regions: [{ page: 1, top: 100, bottom: 130 }], split: false },
-          { label: '(b)', page: 1, top: 130, regions: [{ page: 1, top: 130, bottom: 160 }], split: false },
-          { label: '(c)', page: 1, top: 160, regions: [{ page: 1, top: 160, bottom: 200 }], split: true },
-        ],
-      }),
-    );
-
-    expect(switches(three)).toEqual([
-      ['Split at sub-parts', 'false'],
-      ['Split at (b)', 'false'],
-      ['Split at (c)', 'true'],
-    ]);
   });
 
   it('shows only the selected question’s own warnings', () => {
@@ -267,10 +287,12 @@ describe('the selected question’s panel', () => {
   });
 
   it('offers to make a question it was told is not a question one again', () => {
-    const text = visibleText(panel(question('3', { discarded: true })));
+    const html = panel(question('3', { discarded: true }));
+    const text = visibleText(html);
 
     expect(text).toContain('Not a question: its content joins the question before it.');
     expect(text).toContain('Make it a question again');
     expect(text).not.toContain('Move M');
+    expect(actions(html).map(({ name }) => name)).not.toContain('Not a question');
   });
 });

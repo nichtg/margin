@@ -39,7 +39,8 @@ test('journey 5: mark questions by hand on a scanned paper, then it moves to Rea
   await expect(batch.getByRole('heading', { level: 3 })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Download 2 worksheets' })).toBeEnabled();
 
-  await page.keyboard.press('v');
+  await page.keyboard.press('q');
+  await expect(editor.getByRole('button', { name: 'Mark questions' })).toHaveAttribute('aria-pressed', 'false');
   await page.getByRole('button', { name: 'Question 2', exact: true }).click();
   const panel = page.getByRole('complementary', { name: 'Selected question' });
   await expect(panel.getByText('Marked by hand. You can rename it.')).toBeVisible();

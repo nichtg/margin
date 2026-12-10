@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import type { QuestionEdit, QuestionId, WorksheetOptions } from '../../engine';
   import type { Row } from '../../workspace';
   import { rejectedReason } from '../editor/editor';
@@ -12,6 +13,9 @@
     worksheets: number;
     rebuilding: number;
     onoptions: (options: WorksheetOptions) => void;
+    ruleSet: Snippet;
+    moving: boolean;
+    onmove: () => void;
     downloadNote: string | null;
     question: QuestionId | null;
     onselect: (question: QuestionId | null) => void;
@@ -19,7 +23,7 @@
     onrename?: (question: QuestionId, name: string) => void;
   }
 
-  let { row, options, worksheets, rebuilding, onoptions, downloadNote, question, onselect, onedit, onrename }: Props = $props();
+  let { row, options, worksheets, rebuilding, onoptions, ruleSet, moving, onmove, downloadNote, question, onselect, onedit, onrename }: Props = $props();
 
   const plan = $derived(row.item?.plan ?? null);
   const selected = $derived(plan?.layout ? (plan.questions.find((q) => q.id === question) ?? null) : null);
@@ -31,6 +35,8 @@
       {plan}
       question={selected}
       rebuilding={row.rebuilding}
+      {moving}
+      {onmove}
       onsubparts={(subPartSplits) => onedit(selected.id, { subPartSplits })}
       ondiscard={(discarded) => onedit(selected.id, { discarded })}
       onback={() => onselect(null)}
@@ -64,7 +70,7 @@
         </details>
       {/if}
     </div>
-    <SettingsGroup {options} {worksheets} {rebuilding} onchange={onoptions} />
+    <SettingsGroup {options} {worksheets} {rebuilding} onchange={onoptions} {ruleSet} />
     {#if plan?.layout && plan.status !== 'ok' && row.status !== 'cant-open'}
       <p class="hint-select"><Icon name="plus" size={16} />With Mark questions on, click where each question starts. Each one runs to the next.</p>
     {/if}

@@ -51,11 +51,10 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   const download = page.getByRole('button', { name: 'Download worksheet', exact: true });
   await expect(download).toBeVisible();
 
-  const chip = page.getByRole('button', { name: 'Rule set Question N' });
   const settings = page.getByRole('button', { name: 'Settings' });
-  expect((await boxOf(settings)).y).toBeGreaterThan((await boxOf(chip)).y + 20);
-  expect(Math.abs((await boxOf(settings)).y - (await boxOf(download)).y)).toBeLessThan(2);
-  expect(await chip.locator('.chip-name').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect(Math.abs((await boxOf(settings)).y - (await boxOf(page.getByRole('button', { name: 'Add PDFs' }))).y)).toBeLessThan(2);
+  expect((await boxOf(download)).y).toBeGreaterThan((await boxOf(settings)).y + 20);
+  await expect(page.getByRole('banner').getByRole('button', { name: /Rule set/ })).toHaveCount(0);
 
   await expect(page.getByText('Open Margin on a tablet or computer to use the editor.')).toBeVisible();
   await expect(page.getByRole('img', { name: /^Page 1 of / })).toBeVisible();
@@ -68,6 +67,9 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   await settings.click();
   const sheet = page.getByRole('dialog', { name: 'Batch settings' });
   await expect(sheet).toBeVisible();
+  const chip = sheet.getByRole('button', { name: 'Rule set Question N' });
+  await expect(chip).toBeVisible();
+  expect(await chip.locator('.chip-name').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.keyboard.press('Escape');
   await expect(sheet).toHaveCount(0);
   await expect(settings).toBeFocused();
@@ -87,6 +89,7 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   const [file] = await Promise.all([page.waitForEvent('download'), download.click()]);
   expect(await readVisibleText(new Uint8Array(readFileSync(await file.path())))).toHaveLength(2);
 
+  await settings.click();
   await chip.click();
   const menu = page.getByRole('menu', { name: 'Rule sets' });
   await expect(menu).toBeVisible();
@@ -108,10 +111,14 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   await expectButtonLabelsInOneRun(page);
   await back.click();
   await expect(mode).toHaveCount(0);
+  await settings.click();
   await expect(chip).toBeVisible();
   await chip.click();
   await expect(menu.getByRole('menuitemradio', { name: /copy/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
 
   const [more] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Add PDFs' }).click()]);
   await more.setFiles([

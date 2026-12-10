@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
-  import { moveBoundary, nextQuestionId, promoteCandidate, splitQuestion, type Edge } from '../engine/boundaries';
+  import { moveBoundary, nextQuestionId, promoteCandidate, type Edge } from '../engine/boundaries';
   import { markQuestion, markSubPart, renameQuestion } from '../engine/handMarks';
   import { editQuestion } from '../engine/editorEdits';
   import type { PagePosition, QuestionEdit, QuestionId, RejectedCandidate, WorksheetOptions } from '../engine';
@@ -9,6 +9,7 @@
   import { EngineClient } from '../worker/engineClient';
   import { RuleSetMenu, Workspace } from '../workspace';
   import ConfirmDialog from './dialogs/ConfirmDialog.svelte';
+  import type { Tool } from './editor/editor';
   import { download, takeFiles } from './files';
   import { browserLibrary, browserStore } from './ruleSets/browserLibrary';
   import { previewPapers } from './ruleSets/previewPapers';
@@ -48,12 +49,23 @@
   const setOptions = (options: WorksheetOptions) => workspace.setOptions(options);
 
   let chipOpen = $state(false);
-  let barChipSlot = $state<HTMLElement>();
+  let chipSlot = $state<HTMLElement>();
+  let settingsOpen = $state(false);
+  let tool = $state<Tool>('select');
+
+  $effect(() => {
+    if ($menu.editing || $menu.dialog) settingsOpen = false;
+  });
 
   async function closeRuleSetMode(saved: boolean) {
     menu.editorClosed(saved);
     await tick();
-    barChipSlot?.querySelector('button')?.focus();
+    chipSlot?.querySelector('button')?.focus();
+  }
+
+  function toggleMove() {
+    tool = tool === 'move' ? 'select' : 'move';
+    if (workspace.state.selection.view !== 'source') workspace.showView('source');
   }
 
   onMount(async () => {
@@ -86,12 +98,6 @@
     if (edits === row.edits) return false;
     void workspace.applyEdits(open, edits);
     return true;
-  }
-
-  function split(question: QuestionId, at: PagePosition) {
-    const plan = row?.item?.plan;
-    if (!row || !plan || open === null) return;
-    void workspace.applyEdits(open, splitQuestion(plan, row.edits, { id: question, at, newId: nextQuestionId(row.edits) }));
   }
 
   function mark(at: PagePosition) {
@@ -134,16 +140,26 @@
 
 <svelte:window onbeforeunload={warnBeforeLeaving} />
 
-{#snippet barChip()}
-  <span class="chip-slot" bind:this={barChipSlot}>
+{#snippet panelChip()}
+  <span class="chip-slot" bind:this={chipSlot}>
     <RuleSetChip {menu} name={$workspace.ruleSet.name} bind:open={chipOpen} />
   </span>
+{/snippet}
+{#snippet sheetChip()}
+  <RuleSetChip {menu} name={$workspace.ruleSet.name} />
 {/snippet}
 {#snippet setupChip()}
   <RuleSetChip {menu} name={$workspace.ruleSet.name} kind="big" />
 {/snippet}
 {#snippet settingsSheet()}
-  <SettingsSheet options={$workspace.options} worksheets={$workspace.download.included} rebuilding={$workspace.rebuilding} onchange={setOptions} />
+  <SettingsSheet
+    bind:open={settingsOpen}
+    options={$workspace.options}
+    worksheets={$workspace.download.included}
+    rebuilding={$workspace.rebuilding}
+    onchange={setOptions}
+    ruleSet={sheetChip}
+  />
 {/snippet}
 {#snippet undoToast(name: string)}
   <div class="dock">
@@ -159,7 +175,6 @@
 
 <div class="shell" hidden={!!$menu.editing}>
   <TopBar
-    chip={barChip}
     settings={settingsSheet}
     batchStarted={$workspace.screen !== 'setup'}
     download={$workspace.download}
@@ -220,6 +235,7 @@
           {/if}
           <PageCanvas
             {row}
+            bind:tool
             view={$workspace.selection.view}
             question={$workspace.selection.question}
             ruleSetName={$workspace.ruleSet.name}
@@ -228,7 +244,6 @@
             onselect={(q) => workspace.selectQuestion(q)}
             ondownload={() => workspace.downloadOne(open)}
             onmove={move}
-            onsplit={split}
             onmark={mark}
             onmarkpart={markPart}
             onpromote={promote}
@@ -256,6 +271,9 @@
           worksheets={$workspace.download.included}
           rebuilding={$workspace.rebuilding}
           onoptions={setOptions}
+          ruleSet={panelChip}
+          moving={tool === 'move'}
+          onmove={toggleMove}
           downloadNote={single ? downloadNote : null}
           question={$workspace.selection.question}
           onselect={(q) => workspace.selectQuestion(q)}
@@ -304,6 +322,7 @@
     title="Re-run the batch with {$workspace.rerun.ruleSet.name}?"
     body="All {$workspace.rerun.papers} papers run again with the new rule set. Your edits in the editor will be discarded."
     confirm="Re-run batch"
+    danger
     onconfirm={() => workspace.confirmRerun()}
     oncancel={() => workspace.cancelRerun()}
   />

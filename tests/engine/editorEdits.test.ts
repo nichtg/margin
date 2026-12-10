@@ -226,6 +226,21 @@ describe('merging and splitting Sub-parts at each boundary', () => {
     expect(together(lines, 'Define a queue.', 'Compare them.')).toBe(false);
   });
 
+  it('changes only which Sub-parts share Working Space, never which Questions there are or what they hold', async () => {
+    const withNext: FixtureLine[] = [...parts, { text: 'Question 2', x: 40, y: 220 }, { text: 'Sketch the graph.', x: 40, y: 236 }];
+    const buildBoth = async (edits: EditorEdits) =>
+      buildWorksheet(await makeSourcePdf({ pages: [{ lines: withNext }] }), { ruleSet, options, edits });
+    const questionsOf = (plan: Plan) => plan.questions.map((q) => ({ id: q.id, label: q.labelText, regions: q.regions, subParts: q.subParts.map((s) => s.label) }));
+    const found = await buildBoth({});
+
+    for (const split of [false, true]) {
+      const { plan, worksheetPdf } = await buildBoth({ questions: { d1: { subPartSplits: { 1: split, 2: split } } } });
+      expect(questionsOf(plan)).toEqual(questionsOf(found.plan));
+      expect(plan.questions[0].subParts.map((s) => s.split)).toEqual([false, split, split]);
+      expect((await worksheetLines(worksheetPdf!)).map((l) => l.text)).toEqual(withNext.map((l) => l.text));
+    }
+  });
+
   it('puts the worksheet back as Margin found it once every boundary is set back', async () => {
     const { plan, worksheetPdf } = await buildParts({});
     let edits = editQuestion(plan, {}, 'd1', { subPartSplits: { 1: false } });

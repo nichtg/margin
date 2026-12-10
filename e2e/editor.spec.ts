@@ -57,7 +57,7 @@ async function worksheetLines(page: Page): Promise<{ text: string; page: number;
   return pages.flatMap((p) => p.items.map((i) => ({ text: i.text, page: p.pageNumber, y: i.y })));
 }
 
-test('journey 4: move a boundary, split, promote, merge and leave out, then check the rebuilt worksheets', async ({ page }) => {
+test('journey 4: move a boundary, promote, merge and split sub-parts, and mark one not a question, then check the rebuilt worksheets', async ({ page }) => {
   const asked: string[] = [];
   page.on('dialog', (dialog) => {
     asked.push(dialog.type());
@@ -81,24 +81,28 @@ test('journey 4: move a boundary, split, promote, merge and leave out, then chec
   await expect(status).toHaveText('Page 1 of 1 · 2 questions · 100%');
 
   const tools = page.getByRole('toolbar', { name: 'Editor tools' });
-  await expect(tools.getByRole('button', { name: 'Move where a question starts or ends' })).toHaveAttribute('aria-keyshortcuts', 'M');
-  await expect(tools.getByRole('button', { name: 'Split here' })).toHaveAttribute('aria-keyshortcuts', 'S');
-  await tools.getByRole('button', { name: 'Split here' }).hover();
-  await expect(page.locator('[data-tooltip-content]')).toHaveText('Split here S');
+  await tools.getByRole('button', { name: 'Zoom in' }).hover();
+  await expect(page.locator('[data-tooltip-content]')).toHaveText('Zoom in +');
   await tools.getByRole('button', { name: 'Source PDF' }).focus();
   await page.keyboard.press('ArrowRight');
-  await expect(tools.getByRole('button', { name: 'Select a question' })).toBeFocused();
+  await expect(tools.getByRole('button', { name: 'Zoom out' })).toBeFocused();
   await expect(tools.locator('button[tabindex="0"]')).toHaveCount(1);
 
   await page.getByRole('button', { name: 'Question 2', exact: true }).click();
   const panel = page.getByRole('complementary', { name: 'Selected question' });
   await expect(panel.getByRole('heading', { name: 'Question 2' })).toBeVisible();
   await expect(panel).toContainText('Page 1');
-  await expect(panel).toContainText('Move M changes where it starts or ends. Split S cuts it in two.');
+  await expect(panel).toContainText('Move M changes where it starts or ends. Split S gives each sub-part its own working space; Merge makes them share one.');
   await expect(status).toHaveText('Question 2 · page 1 · 2 questions · 100%');
+  const actions = panel.getByRole('toolbar', { name: 'Question tools' });
+  await expect(actions.getByRole('button')).toHaveText(['Move M', 'Split S', 'Merge', 'Undo', 'Not a question']);
+  await expect(actions.getByRole('button', { name: 'Move', exact: true })).toHaveAttribute('aria-keyshortcuts', 'M');
+  await expect(actions.getByRole('button', { name: 'Split', exact: true })).toHaveAttribute('aria-keyshortcuts', 'S');
+  await expect(actions.getByRole('button', { name: 'Split', exact: true })).toBeDisabled();
+  await expect(page.getByRole('banner').getByRole('button', { name: /Rule set/ })).toHaveCount(0);
 
   await page.keyboard.press('m');
-  await expect(tools.getByRole('button', { name: 'Move where a question starts or ends' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(actions.getByRole('button', { name: 'Move', exact: true })).toHaveAttribute('aria-pressed', 'true');
   const end = page.getByRole('slider', { name: 'End of Question 2' });
   await expect(end).toBeVisible();
   await expectNoAxeViolations(page);
@@ -131,26 +135,7 @@ test('journey 4: move a boundary, split, promote, merge and leave out, then chec
 
   await page.getByRole('button', { name: 'Question 1', exact: true }).click();
   await page.keyboard.press('s');
-  const cut = page.getByRole('slider', { name: 'Where to split Question 1' });
-  await cut.focus();
-  await expectNoAxeViolations(page);
-  await expectButtonLabelsInOneRun(page);
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
-
-  await expect(status).toHaveText('Question 1 · page 1 · 3 questions · 100%');
-  await expect(page.getByRole('button', { name: 'Question 1 (split)', exact: true })).toBeVisible();
-  const lines = await worksheetLines(page);
-  const y = (text: string) => lines.find((l) => l.text === text)!;
-  const first = y('Find the derivative.');
-  const second = y('Then find its roots.');
-  expect(second.page > first.page || second.y - first.y > 200).toBe(true);
-
-  await page.getByRole('button', { name: 'Question 2', exact: true }).click();
-  await expect(page.getByRole('slider', { name: 'Where to split Question 2' })).toBeVisible();
-  const pageBox = (await page.locator('[data-page="1"]').boundingBox())!;
-  await page.mouse.click(pageBox.x + pageBox.width / 2, pageBox.y + pageBox.height * (335 / A4_HEIGHT));
-  await expect(status).toHaveText('Question 2 · page 1 · 4 questions · 100%');
+  await expect(status).toHaveText('Question 1 · page 1 · 2 questions · 100%');
 
   await page.keyboard.press('+');
   await expect(status).toContainText('110%');
@@ -160,7 +145,6 @@ test('journey 4: move a boundary, split, promote, merge and leave out, then chec
 
   await batch.getByRole('button', { name: /misnumbered\.pdf/ }).click();
   await page.getByRole('button', { name: 'Source PDF' }).click();
-  await page.keyboard.press('v');
   await expect(status).toHaveText('Page 1 of 1 · 2 questions · 100%');
   const markers = page.getByRole('button', { name: /^Make this a question/ });
   await expect(markers).toHaveCount(1);
@@ -179,11 +163,22 @@ test('journey 4: move a boundary, split, promote, merge and leave out, then chec
   expect(at('Question 7').page > at('Find the derivative.').page || at('Question 7').y - at('Find the derivative.').y > 150).toBe(true);
 
   await page.getByRole('button', { name: 'Question 2', exact: true }).click();
-  await expect(panel.getByRole('switch', { name: 'Split at sub-parts' })).toBeChecked();
+  const split = actions.getByRole('button', { name: 'Split', exact: true });
+  const merge = actions.getByRole('button', { name: 'Merge', exact: true });
+  await expect(split).toBeDisabled();
+  await merge.click();
+  await expect(panel.getByRole('switch', { name: 'Split at (b)' })).not.toBeChecked();
+  await expect(panel.getByRole('switch', { name: 'Split at (c)' })).not.toBeChecked();
+  await expect(merge).toBeDisabled();
+  await expect(status).toHaveText('Question 2 · page 1 · 3 questions · 100%');
+  await page.keyboard.press('s');
+  await expect(panel.getByRole('switch', { name: 'Split at (b)' })).toBeChecked();
+  await expect(panel.getByRole('switch', { name: 'Split at (c)' })).toBeChecked();
+  await expect(split).toBeDisabled();
   await panel.getByRole('switch', { name: 'Split at (b)' }).click();
   await expect(panel.getByRole('switch', { name: 'Split at (b)' })).not.toBeChecked();
   await expect(panel.getByRole('switch', { name: 'Split at (c)' })).toBeChecked();
-  await expect(panel.getByRole('switch', { name: 'Split at sub-parts' })).not.toBeChecked();
+  await expect(status).toHaveText('Question 2 · page 1 · 3 questions · 100%');
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);
   promoted = await worksheetLines(page);
@@ -195,7 +190,35 @@ test('journey 4: move a boundary, split, promote, merge and leave out, then chec
   await expect(panel).toContainText('Not a question: its content joins the question before it.');
   await expect(status).toHaveText('Question 7 · page 1 · 2 questions · 100%');
   await expect(page.getByRole('button', { name: 'This worksheet', exact: true })).toBeEnabled();
+  const strip = page.getByRole('button', { name: 'Question 7, not a question', exact: true });
+  await expect(strip).toBeVisible();
+  expect(await strip.evaluate((el) => getComputedStyle(el.querySelector('.tag')!).textDecorationLine)).toBe('line-through');
+  await expectNoAxeViolations(page);
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await strip.click();
+  await panel.getByRole('button', { name: 'Make it a question again' }).click();
+  await expect(status).toHaveText('Question 7 · page 1 · 3 questions · 100%');
+  await expect(page.getByRole('button', { name: 'Question 7', exact: true })).toBeVisible();
 
   await page.close({ runBeforeUnload: true });
   await expect.poll(() => asked).toEqual(['beforeunload']);
+});
+
+test.describe('on a touch tablet', () => {
+  test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true });
+
+  test('hides the keyboard shortcut labels but keeps the shortcuts named', async ({ page }) => {
+    await page.goto('/app');
+    await dropFiles(page, await papers());
+    await page.getByRole('complementary', { name: 'Batch' }).getByRole('button', { name: /misnumbered\.pdf/ }).click();
+    await page.getByRole('button', { name: 'Source PDF' }).click();
+    await page.getByRole('button', { name: 'Question 2', exact: true }).click();
+
+    const actions = page.getByRole('toolbar', { name: 'Question tools' });
+    await expect(actions.getByRole('button', { name: 'Move', exact: true })).toHaveAttribute('aria-keyshortcuts', 'M');
+    await expect(actions.getByRole('button', { name: 'Split', exact: true })).toHaveAttribute('aria-keyshortcuts', 'S');
+    expect(await page.locator('kbd').count()).toBeGreaterThan(0);
+    for (const label of await page.locator('kbd').all()) await expect(label).toBeHidden();
+  });
 });
