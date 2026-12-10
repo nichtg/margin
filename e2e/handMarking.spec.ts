@@ -15,8 +15,8 @@ test('journey 5: mark questions by hand on a scanned paper, then it moves to Rea
   ]);
 
   const batch = page.getByRole('complementary', { name: 'Batch' });
-  await expect(batch.getByRole('status')).toHaveText(/1 ready\s*1 to check/);
-  await batch.getByRole('button', { name: /Scanned midterm\.pdf.*Mark them in the editor/ }).click();
+  await expect(batch.getByRole('status')).toHaveText(/1 ready\s*1 needs a check/);
+  await batch.getByRole('button', { name: /Scanned midterm\.pdf.*Mark the questions by hand/ }).click();
   await expect(page.getByRole('heading', { name: 'This paper is a scan' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Mark questions', exact: true }).first().click();

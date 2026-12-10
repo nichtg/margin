@@ -9,7 +9,7 @@ Tool state, between files dropped and Worksheets downloaded. Plain TypeScript st
 | `ruleSetMenu.ts` | `RuleSetMenu`: the chip menu's library actions, import and delete dialogs, Rule Set mode entry and exit, last-used id. |
 | `shareLinkArrival.ts` | Forwards Share Links from the landing page; decodes one on arrival and clears it from the address bar. |
 | `sampleArrival.ts` | Sees the sample address (`/app#sample`) on arrival and clears it from the address bar; `App.svelte` then adds the sample paper to the Batch. |
-| `words.ts` | Every status and failure word: counts, headings, dots, failure cards and their actions. |
+| `words.ts` | Every status and failure word: the four statuses (Ready, Finding questions, Needs a check, Can’t open) with their counts and dots, how each row status shows, failure cards and their actions. |
 
 ## Connects
 

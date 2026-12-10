@@ -176,7 +176,7 @@ test('journey 4: move a boundary, split, promote, merge and leave out, then chec
   await expect(markers).toHaveCount(0);
   let promoted = await worksheetLines(page);
   const at = (text: string) => promoted.find((l) => l.text === text)!;
-  expect(at('Question 7').page > at('Find the derivative.').page || at('Question 7').y - at('Find the derivative.').y > 250).toBe(true);
+  expect(at('Question 7').page > at('Find the derivative.').page || at('Question 7').y - at('Find the derivative.').y > 150).toBe(true);
 
   await page.getByRole('button', { name: 'Question 2', exact: true }).click();
   await expect(panel.getByRole('switch', { name: 'Split at sub-parts' })).toBeChecked();

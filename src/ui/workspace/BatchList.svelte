@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { FAILURES, ROW_STATUSES, STATUS_WORDS, type CountedStatus, type Progress, type Row, type RowGroup } from '../../workspace';
+  import { FAILURES, ROW_STATUSES, STATUS_WORDS, type PaperStatus, type Progress, type Row, type RowGroup } from '../../workspace';
   import Icon from '../Icon.svelte';
   import FileName from './FileName.svelte';
 
   interface Props {
     rows: readonly Row[];
     groups: readonly RowGroup[];
-    counts: Record<CountedStatus, number>;
+    counts: Record<PaperStatus, number>;
     progress: Progress | null;
     open: number | null;
     downloadNote: string | null;
@@ -16,7 +16,7 @@
 
   let { rows, groups, counts, progress, open, downloadNote, onopen, oncancel }: Props = $props();
 
-  const shown = $derived((['ready', 'to-check', 'cant-open'] as const).filter((s) => s === 'ready' || counts[s] > 0));
+  const shown = $derived((['ready', 'finding', 'needs-check', 'cant-open'] as const).filter((s) => s === 'ready' || counts[s] > 0));
   const canOpen = (row: Row) => row.status !== 'waiting' && row.status !== 'working';
 </script>
 
@@ -28,11 +28,11 @@
     </div>
     <p class="counts" role="status">
       {#if progress}
-        <span class="c"><span class="dot busy" aria-hidden="true"></span>Working… {progress.done} of {progress.total}</span>
+        <span class="c"><span class="dot busy" aria-hidden="true"></span>{STATUS_WORDS.finding.label}… {progress.done} of {progress.total}</span>
         <button type="button" class="cancel" onclick={oncancel}>Cancel</button>
       {:else}
         {#each shown as s (s)}
-          <span class="c"><span class="dot {ROW_STATUSES[s].dot}" aria-hidden="true"></span>{counts[s]} {STATUS_WORDS[s].count}</span>
+          <span class="c"><span class="dot {STATUS_WORDS[s].dot}" aria-hidden="true"></span>{STATUS_WORDS[s].count(counts[s])}</span>
         {/each}
       {/if}
     </p>
@@ -191,7 +191,7 @@
   .reason.cant-open {
     color: var(--danger);
   }
-  .reason.to-check {
+  .reason.needs-check {
     color: var(--warn-ink);
   }
   .fix {

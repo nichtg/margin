@@ -3,7 +3,7 @@ import type { WorkingSpaceAmount, WorkingSpaceStyle, WorksheetOptions } from '..
 export const workingSpaceAmounts: { value: WorkingSpaceAmount; text: string }[] = [
   { value: 'quarter', text: '¼ page' },
   { value: 'half', text: '½ page' },
-  { value: 'full', text: '1 page' },
+  { value: 'full', text: 'Full' },
   { value: 'page', text: 'Own page' },
 ];
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BuildRequest, BuildResult, Plan } from '../../src/engine';
-import { Workspace, type WorkspaceState } from '../../src/workspace';
+import { FAILURES, ROW_STATUSES, Workspace, type WorkspaceState } from '../../src/workspace';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
 const paper = (name: string, size = 10) => ({
@@ -99,6 +99,19 @@ describe('Workspace: progress', () => {
     expect(current().screen).toBe('workspace');
     expect(current().selection.paper).toBe(0);
   });
+
+  it('reads "Finding questions" for a paper waiting its turn and for the one being worked on, with no page count', () => {
+    const { workspace, current } = workspaceWith(gatedBuild());
+
+    void workspace.add([paper('a.pdf'), paper('b.pdf')]);
+
+    expect(current().rows.map((r) => [ROW_STATUSES[r.status].label, r.note])).toEqual([
+      ['Finding questions', 'Finding questions'],
+      ['Finding questions', 'Finding questions'],
+    ]);
+    expect(current().counts).toEqual({ ready: 0, finding: 2, 'needs-check': 0, 'cant-open': 0 });
+    expect(current().groups.map((g) => g.heading)).toEqual(['Finding questions']);
+  });
 });
 
 describe('Workspace: cancel and opening a paper early', () => {
@@ -169,7 +182,7 @@ describe('Workspace: selection', () => {
 describe('Workspace: statuses and counts', () => {
   const plan = (status: Plan['status'], invalidReason?: Plan['invalidReason']): Plan => ({ ...okPlan(0), status, invalidReason });
 
-  it('sorts finished papers into ready, to check and can’t open, keeping warnings under ready', async () => {
+  it('sorts finished papers into ready, needs a check and can’t open, with a warning as the reason for a check', async () => {
     const gate = gatedBuild();
     const { workspace, current } = workspaceWith(gate);
     const running = workspace.add(['ok', 'warned', 'scan', 'none', 'locked', 'torn', 'text', 'crash'].map((n) => paper(`${n}.pdf`)));
@@ -188,20 +201,34 @@ describe('Workspace: statuses and counts', () => {
 
     expect(current().rows.map((r) => [r.status, r.failure, r.note])).toEqual([
       ['ready', null, '2 questions'],
-      ['ready-with-warnings', null, '3 questions · 1 warning'],
-      ['to-check', 'unreadable', 'Scanned, so no text to read'],
-      ['to-check', 'no-questions', 'No questions found'],
+      ['ready-with-warnings', null, 'Two columns'],
+      ['needs-check', 'unreadable', 'No text Margin can read.'],
+      ['needs-check', 'no-questions', 'No questions found'],
       ['cant-open', 'password', 'Password-protected'],
       ['cant-open', 'damaged', 'File is damaged'],
       ['cant-open', 'not-pdf', 'Not a PDF'],
       ['cant-open', 'unknown', 'Margin can’t open this file'],
     ]);
-    expect(current().counts).toEqual({ ready: 2, 'to-check': 2, 'cant-open': 4 });
+    expect(current().rows.map((r) => ROW_STATUSES[r.status].label)).toEqual([
+      'Ready',
+      'Needs a check',
+      'Needs a check',
+      'Needs a check',
+      'Can’t open',
+      'Can’t open',
+      'Can’t open',
+      'Can’t open',
+    ]);
+    expect(current().counts).toEqual({ ready: 1, finding: 0, 'needs-check': 3, 'cant-open': 4 });
+  });
+
+  it('tells a student to mark the questions of an Unreadable PDF by hand', () => {
+    expect(`${FAILURES.unreadable.reason} ${FAILURES.unreadable.fix}`).toBe('No text Margin can read. Mark the questions by hand.');
   });
 });
 
 describe('Workspace: grouping', () => {
-  it('lists papers to check first, then files Margin can’t open, then ready ones, each in batch order', async () => {
+  it('lists papers that need a check first, then files Margin can’t open, then ready ones, each in batch order', async () => {
     const gate = gatedBuild();
     const { workspace, current } = workspaceWith(gate);
     const running = workspace.add(['a', 'scan', 'b', 'locked', 'none'].map((n) => paper(`${n}.pdf`)));
@@ -214,7 +241,7 @@ describe('Workspace: grouping', () => {
 
     const names = current().groups.map((g) => [g.heading, g.rows.map((i) => current().rows[i].name)]);
     expect(names).toEqual([
-      ['To check', ['scan.pdf', 'none.pdf']],
+      ['Needs a check', ['scan.pdf', 'none.pdf']],
       ['Can’t open', ['locked.pdf']],
       ['Ready', ['a.pdf', 'b.pdf']],
     ]);
@@ -228,7 +255,7 @@ describe('Workspace: grouping', () => {
 
     expect(current().groups.map((g) => [g.heading, g.rows])).toEqual([
       ['Ready', [0]],
-      ['Working', [1, 2]],
+      ['Finding questions', [1, 2]],
     ]);
   });
 });
@@ -259,7 +286,7 @@ describe('Workspace: remove from batch and undo', () => {
     workspace.remove(1);
 
     expect(current().rows.map((r) => r.name)).toEqual(['a.pdf', 'c.pdf', 'locked too.pdf']);
-    expect(current().counts).toEqual({ ready: 2, 'to-check': 0, 'cant-open': 1 });
+    expect(current().counts).toEqual({ ready: 2, finding: 0, 'needs-check': 0, 'cant-open': 1 });
     expect(current().removed).toEqual({ name: 'locked.pdf' });
     expect(current().rows[current().selection.paper!].name).toBe('locked too.pdf');
   });
@@ -945,14 +972,14 @@ describe('Workspace: questions marked by hand', () => {
   };
   const mark = { added: [{ id: 'e1', start: { page: 1, top: 0 }, end: { page: 1, top: 400 }, byHand: true }] };
 
-  it('moves a scanned paper from To check to Ready once its questions are marked, and Download includes it', async () => {
+  it('moves a scanned paper from Needs a check to Ready once its questions are marked, and Download includes it', async () => {
     const gate = gatedBuild();
     const { workspace, current, saved } = workspaceWith(gate);
     const running = workspace.add([paper('scan.pdf'), paper('a.pdf')]);
     await gate.finish('scan.pdf', { plan: marked('unreadable', 0), worksheetPdf: null });
     await gate.finish('a.pdf');
     await running;
-    expect(current().counts).toEqual({ ready: 1, 'to-check': 1, 'cant-open': 0 });
+    expect(current().counts).toEqual({ ready: 1, finding: 0, 'needs-check': 1, 'cant-open': 0 });
     expect(current().download.label).toBe('Download 1 of 2');
 
     const rebuild = workspace.applyEdits(0, mark);
@@ -961,14 +988,14 @@ describe('Workspace: questions marked by hand', () => {
 
     expect(gate.requests[2].request).toMatchObject({ edits: mark, previousPlan: { status: 'unreadable' } });
     expect(current().rows[0]).toMatchObject({ status: 'ready', failure: null, note: '2 questions · marked by hand' });
-    expect(current().counts).toEqual({ ready: 2, 'to-check': 0, 'cant-open': 0 });
+    expect(current().counts).toEqual({ ready: 2, finding: 0, 'needs-check': 0, 'cant-open': 0 });
     expect(current().groups.map((g) => g.heading)).toEqual(['Ready']);
     expect(current().download).toMatchObject({ label: 'Download 2 worksheets', skipLine: null });
     await workspace.download();
     expect(saved[0].type).toBe('application/zip');
   });
 
-  it('puts a paper back under To check when its last marked question is taken away', async () => {
+  it('puts a paper back under Needs a check when its last marked question is taken away', async () => {
     const gate = gatedBuild();
     const { workspace, current } = workspaceWith(gate);
     const running = workspace.add([paper('none.pdf')]);
@@ -983,6 +1010,6 @@ describe('Workspace: questions marked by hand', () => {
     const unmarking = workspace.applyEdits(0, {});
     await gate.finish('none.pdf', { plan: marked('no-questions', 0), worksheetPdf: null });
     await unmarking;
-    expect(current().rows[0]).toMatchObject({ status: 'to-check', failure: 'no-questions' });
+    expect(current().rows[0]).toMatchObject({ status: 'needs-check', failure: 'no-questions' });
   });
 });

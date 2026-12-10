@@ -14,7 +14,7 @@ const common = {
   ignoreZones: { mode: 'auto' },
   endMarker: { mode: 'auto' },
   splitPolicy: { structured: true, mcq: false },
-  defaults: { workingSpace: 'half', keepFrontMatter: true },
+  defaults: { workingSpace: 'quarter', keepFrontMatter: true },
 } as const;
 
 const starter = (ruleSet: RuleSet): RuleSet => deepFreeze(structuredClone(ruleSet));

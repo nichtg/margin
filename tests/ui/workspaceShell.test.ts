@@ -100,14 +100,14 @@ describe('the set-up card', () => {
 });
 
 describe('the progress card', () => {
-  it('reads "Working… N of M" with a bar filled to the papers done, and lets a finished paper open', async () => {
+  it('reads "Finding questions… N of M" with a bar filled to the papers done, and lets a finished paper open', async () => {
     const state = await workspaceWith({ 'a.pdf': 'ok', 'b.pdf': 'hold', 'c.pdf': 'hold' });
     const html = render(ProgressCard, {
       props: { rows: state.rows as Row[], progress: state.progress!, downloadReason: state.download.disabledReason, onopen: noop, oncancel: noop },
     }).body;
     const text = visibleText(html);
 
-    expect(text).toContain('Working… 1 of 3');
+    expect(text).toContain('Finding questions… 1 of 3');
     expect(html).toMatch(/role="progressbar"[^>]*aria-valuenow="1"/);
     expect(html).toContain('scaleX(0.3333333333333333)');
     expect(text).toMatch(/a\.pdf .* Open/);
@@ -137,11 +137,11 @@ describe('the top bar and batch list', () => {
 
     expect(visibleText(bar)).toContain('Download 2 of 3');
     expect(bar).toContain('aria-describedby="download-why"');
-    expect(visibleText(list)).toContain('2 ready 1 to check');
+    expect(visibleText(list)).toContain('2 ready 1 needs a check');
     expect(list).toMatch(/id="download-why"[^>]*>Download skips 1 paper until its questions are marked\./);
   });
 
-  it("says what each paper's status dot means to screen readers", async () => {
+  it("says what each paper's status dot means to screen readers, in the four status words only", async () => {
     const state = await workspaceWith({ 'a.pdf': 'ok', 'b.pdf': 'none', 'c.pdf': 'hold', 'd.pdf': 'hold' });
     const list = render(BatchList, {
       props: { rows: state.rows as Row[], groups: state.groups, counts: state.counts, progress: null, open: 0, downloadNote: null, onopen: noop, oncancel: noop },
@@ -149,10 +149,11 @@ describe('the top bar and batch list', () => {
 
     const dots = [...list.matchAll(/class="dot ([^"]*)" role="img" aria-label="([^"]*)"/g)].map((m) => [m[1].replace(/svelte-\w+/, '').trim(), m[2]]);
     expect(dots).toEqual([
-      ['warn', 'To check'],
+      ['warn', 'Needs a check'],
       ['', 'Ready'],
-      ['busy', 'Working'],
-      ['wait', 'Waiting'],
+      ['busy', 'Finding questions'],
+      ['busy', 'Finding questions'],
     ]);
+    for (const retired of ['Waiting', 'Working', 'To check', 'to check', 'with a warning']) expect(list).not.toContain(retired);
   });
 });

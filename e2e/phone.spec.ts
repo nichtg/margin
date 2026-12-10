@@ -60,7 +60,7 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   await expect(page.getByText('Open Margin on a tablet or computer to use the editor.')).toBeVisible();
   await expect(page.getByRole('img', { name: /^Page 1 of / })).toBeVisible();
   expect(await page.getByRole('region', { name: 'Pages' }).evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
-  await expect(page.getByText('Working space: ½ page, blank · cover page kept')).toBeVisible();
+  await expect(page.getByText('Working space: ¼ page, blank · cover page kept')).toBeVisible();
   await expectTouchTargets(page);
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);

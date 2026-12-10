@@ -57,6 +57,9 @@ describe('the phone paper picker', () => {
     expect(visibleText(picker(state, { workingSpace: 'page', workingSpaceStyle: 'grid', keepFrontMatter: false }))).toContain(
       'Working space: Own page, grid · no cover page',
     );
+    expect(visibleText(picker(state, { workingSpace: 'full', workingSpaceStyle: 'lined', keepFrontMatter: true }))).toContain(
+      'Working space: Full, lined · cover page kept',
+    );
   });
 
   it('folds a batch into one "Paper" select with the counts and what Download skips', async () => {
