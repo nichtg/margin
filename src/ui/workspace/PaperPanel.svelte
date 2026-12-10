@@ -91,7 +91,7 @@
 {/if}
 
 {#snippet looksRight()}
-  {#if row.status === 'unconfirmed'}
+  {#if row.status === 'worksheet-needs-check'}
     <div class="check" role="group" aria-labelledby="looks-right-status">
       <p><span class="dot warn" aria-hidden="true"></span><strong id="looks-right-status">{STATUS_WORDS['needs-check'].label}</strong></p>
       <p class="muted">{LOOKS_RIGHT.hint}</p>

@@ -99,9 +99,9 @@
     {/if}
     {#if boundaries.length > 1}
       <div class="boundaries" role="group" aria-label="Sub-parts">
-        {#each boundaries as b (b.k)}
-          <Switch.Root class="row" aria-labelledby="{uid}-at-{b.k}" checked={b.split} disabled={rebuilding} onCheckedChange={(split) => onsubparts({ [b.k]: split })}>
-            <span id="{uid}-at-{b.k}">Split at {b.label}</span>
+        {#each boundaries as b (b.subPartIndex)}
+          <Switch.Root class="row" aria-labelledby="{uid}-at-{b.subPartIndex}" checked={b.split} disabled={rebuilding} onCheckedChange={(split) => onsubparts({ [b.subPartIndex]: split })}>
+            <span id="{uid}-at-{b.subPartIndex}">Split at {b.label}</span>
             <span class="f-switch" class:on={b.split} aria-hidden="true"></span>
           </Switch.Root>
         {/each}

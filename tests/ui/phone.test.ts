@@ -184,7 +184,7 @@ describe('the Question toolbar docked on a phone', () => {
   });
 
   it('offers Looks right on a paper that needs a check', () => {
-    expect(buttons(dock(threeParts, { unconfirmed: true, onlooksright: noop })).map(({ name }) => name)).toContain('Looks right');
+    expect(buttons(dock(threeParts, { needsCheck: true, onlooksright: noop })).map(({ name }) => name)).toContain('Looks right');
     expect(buttons(dock(threeParts)).map(({ name }) => name)).not.toContain('Looks right');
   });
 

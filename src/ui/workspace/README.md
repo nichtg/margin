@@ -1,6 +1,6 @@
 # workspace (ui)
 
-The tool's screens around the Workspace model: set-up, progress, batch list, page canvas, side panel, phone variants.
+The tool's screens around the Workspace model: set-up (with its Batch list and download bar), batch list, page canvas, side panel, phone variants.
 
 | File | Purpose |
 | --- | --- |

@@ -20,11 +20,11 @@
     ondiscard: (discarded: boolean) => void;
     onselect: (question: QuestionId) => void;
     onundo?: () => void;
-    unconfirmed?: boolean;
+    needsCheck?: boolean;
     onlooksright?: () => void;
   }
 
-  let { plan, question, rebuilding, moving, onmove, canStep, onstep, onsubparts, ondiscard, onselect, onundo, unconfirmed = false, onlooksright }: Props = $props();
+  let { plan, question, rebuilding, moving, onmove, canStep, onstep, onsubparts, ondiscard, onselect, onundo, needsCheck = false, onlooksright }: Props = $props();
 
   const SUB_PART_LIST_OPEN_FROM = 'min-width: 600px';
   const uid = $props.id();
@@ -41,7 +41,7 @@
 </script>
 
 <section class="qdock" aria-label="Question toolbar">
-  {#if unconfirmed && onlooksright}
+  {#if needsCheck && onlooksright}
     <div class="check">
       <p><span class="dot warn" aria-hidden="true"></span>{STATUS_WORDS['needs-check'].label}</p>
       <button type="button" disabled={rebuilding} onclick={onlooksright}>{LOOKS_RIGHT.label}</button>

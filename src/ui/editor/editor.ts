@@ -116,12 +116,14 @@ export type Tool = 'select' | 'move' | 'mark';
 
 export const QUESTION_KEYS = { move: 'M', split: 'S' } as const;
 
-export const subPartBoundaries = (q: PlannedQuestion) => q.subParts.map((subPart, k) => ({ ...subPart, k })).slice(1);
+export const subPartBoundaries = (q: PlannedQuestion) => q.subParts.map((subPart, subPartIndex) => ({ ...subPart, subPartIndex })).slice(1);
 
 export const splitsAtEvery = (q: PlannedQuestion, split: boolean): Record<number, boolean> =>
-  Object.fromEntries(subPartBoundaries(q).map((boundary) => [boundary.k, split]));
+  Object.fromEntries(subPartBoundaries(q).map((boundary) => [boundary.subPartIndex, split]));
 
-export const UNDO_KEYS = 'Control+Z Meta+Z';
+const UNDO_KEY = 'Z';
+
+export const UNDO_KEYS = `Control+${UNDO_KEY} Meta+${UNDO_KEY}`;
 
 const DIALOG = '[role="dialog"], [role="alertdialog"]';
 const TYPING_OR_MENU = `input, textarea, select, [contenteditable], ${DIALOG}, [role="menu"]`;
@@ -132,7 +134,7 @@ export function isShortcut(e: KeyboardEvent): boolean {
 }
 
 export function isUndoShortcut(e: KeyboardEvent): boolean {
-  const undoKeys = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'z';
+  const undoKeys = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toUpperCase() === UNDO_KEY;
   return !e.defaultPrevented && undoKeys && awayFromTypingAndDialogs(e);
 }
 

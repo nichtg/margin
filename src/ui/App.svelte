@@ -362,7 +362,7 @@
               ondiscard={(discarded) => selected && edit(selected.id, { discarded })}
               onselect={(q) => workspace.selectQuestion(q)}
               onundo={$workspace.canUndoEdit ? () => workspace.undoEdit(open) : undefined}
-              unconfirmed={row.status === 'unconfirmed'}
+              needsCheck={row.status === 'worksheet-needs-check'}
               onlooksright={() => workspace.looksRight(open)}
             />
           </div>

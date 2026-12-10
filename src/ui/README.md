@@ -16,7 +16,7 @@ Svelte 5 components and styles for the landing page and the tool.
 
 | Folder | Holds |
 | --- | --- |
-| `workspace/` | Tool screens: top bar, set-up, progress, batch list, canvas, panels, cards, toasts. |
+| `workspace/` | Tool screens: top bar, set-up, batch list, canvas, panels, cards, toasts. |
 | `editor/` | Editor on the Source PDF: overlays, handles, tools, question panel. |
 | `ruleSets/` | Rule Set mode: fields, preview, sample paper, library storage. |
 | `dialogs/` | Shared confirm dialog and phone bottom sheet. |

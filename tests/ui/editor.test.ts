@@ -352,9 +352,9 @@ describe('Looks right in the editor', () => {
   const looksRight = (html: string) => /<button[^>]*>\s*Looks right\s*<\/button>/.test(html);
 
   it('offers Looks right on a paper that needs a check, with or without a question selected', () => {
-    expect(looksRight(panel('unconfirmed'))).toBe(true);
-    expect(looksRight(panel('unconfirmed', 'd1'))).toBe(true);
-    expect(visibleText(panel('unconfirmed'))).toContain('Needs a check');
+    expect(looksRight(panel('worksheet-needs-check'))).toBe(true);
+    expect(looksRight(panel('worksheet-needs-check', 'd1'))).toBe(true);
+    expect(visibleText(panel('worksheet-needs-check'))).toContain('Needs a check');
   });
 
   it('does not offer it on a Ready paper', () => {

@@ -16,13 +16,13 @@ export const STATUS_WORDS: Record<PaperStatus, { label: string; count: (n: numbe
   'cant-open': { label: 'Can’t open', count: (n) => `${n} can’t open`, dot: 'bad' },
 };
 
-export type RowStatus = 'waiting' | 'working' | 'ready' | 'unconfirmed' | 'needs-check' | 'cant-open';
+export type RowStatus = 'waiting' | 'working' | 'ready' | 'worksheet-needs-check' | 'needs-check' | 'cant-open';
 
 export const ROW_STATUSES: Record<RowStatus, { status: PaperStatus; label: string; dot: DotClass }> = {
   waiting: shown('finding'),
   working: shown('finding'),
   ready: shown('ready'),
-  unconfirmed: shown('needs-check'),
+  'worksheet-needs-check': shown('needs-check'),
   'needs-check': shown('needs-check'),
   'cant-open': shown('cant-open'),
 };

@@ -136,10 +136,10 @@ function blockBefore(blocks: Block[], from: PagePosition): PagePosition | null {
 }
 
 function blockAfter(blocks: Block[], from: PagePosition): PagePosition | null {
-  const k = blocks.findIndex((b) => !isBefore(topOf(b), from));
-  if (k < 0) return null;
-  const following = blocks[k + 1];
-  return following ? topOf(following) : { page: blocks[k].page, top: blocks[k].bottom };
+  const current = blocks.findIndex((b) => !isBefore(topOf(b), from));
+  if (current < 0) return null;
+  const following = blocks[current + 1];
+  return following ? topOf(following) : { page: blocks[current].page, top: blocks[current].bottom };
 }
 
 export interface QuestionSplit {
