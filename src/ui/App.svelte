@@ -246,7 +246,7 @@
   {/if}
 {/snippet}
 
-<div class="shell" hidden={!!$menu.editing}>
+<div class="shell" class:editing={inEditor} hidden={!!$menu.editing}>
   <TopBar
     settings={settingsSheet}
     batchStarted={$workspace.screen !== 'setup'}
@@ -541,16 +541,8 @@
       grid-template-columns: minmax(0, 1fr) 256px;
     }
   }
-  @media (max-width: 52rem) {
-    .work,
-    .work.single {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto;
-      overflow: auto;
-    }
-  }
-  @media (max-width: 40rem) {
-    .shell {
+  @media (max-width: 56.25rem) {
+    .shell.editing {
       height: auto;
       min-height: 100dvh;
     }
@@ -583,13 +575,19 @@
     .dock {
       padding: var(--space-1) var(--space-1) 0;
     }
+    .dock > :global(*) {
+      flex: 1;
+    }
+  }
+  @media (max-width: 40rem) {
+    .shell {
+      height: auto;
+      min-height: 100dvh;
+    }
     .float {
       left: var(--space-1);
       right: var(--space-1);
       bottom: var(--space-1);
-    }
-    .dock > :global(*) {
-      flex: 1;
     }
   }
 </style>

@@ -2,6 +2,7 @@
   import { DropdownMenu } from 'bits-ui';
   import { MediaQuery } from 'svelte/reactivity';
   import type { RuleSetMenu } from '../../workspace';
+  import { MEDIA } from '../breakpoints';
   import Icon from '../Icon.svelte';
 
   interface Props {
@@ -15,8 +16,8 @@
 
   const current = $derived($menu.current);
   const mine = $derived(!!current && !current.readOnly);
-  const phone = new MediaQuery('max-width: 40rem');
-  const sheet = new MediaQuery('max-width: 599px');
+  const phone = new MediaQuery(MEDIA.phone);
+  const sheet = new MediaQuery(MEDIA.smallScreen);
 </script>
 
 <DropdownMenu.Root bind:open>

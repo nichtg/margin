@@ -305,3 +305,29 @@ test.describe('the Editor at 600 CSS px wide', () => {
     await expect(dock.getByRole('list', { name: 'Sub-parts' }).getByRole('listitem')).toHaveCount(2);
   });
 });
+
+test.describe('the Editor on an 820 CSS px tablet with touch', () => {
+  test.use({ viewport: { width: 820, height: 1180 } });
+
+  test('keeps the narrow layout: one column, the Question toolbar docked, Batch settings in a bottom sheet, the Sub-part list open', async ({ page }) => {
+    await page.goto('/app');
+    await openInEditor(page, 'across.pdf');
+    await page.getByRole('button', { name: 'Question 2', exact: true }).click();
+
+    const dock = page.getByRole('region', { name: 'Question toolbar' });
+    const docked = await boxOf(dock);
+    expect(docked.y + docked.height).toBeCloseTo(1180, 0);
+    await expect(dock.getByRole('list', { name: 'Sub-parts' }).getByRole('listitem')).toHaveCount(2);
+    await expect(page.getByRole('complementary', { name: 'Selected question' })).toBeHidden();
+    await expect(page.getByRole('region', { name: 'Batch' }).getByRole('button', { name: /^across\.pdf/ })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(820);
+
+    await page.getByRole('button', { name: 'Settings' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Batch settings' });
+    await expect(sheet).toBeVisible();
+    await finishTransitions(page);
+    const settled = await boxOf(sheet);
+    expect(settled.y + settled.height).toBeCloseTo(1180, 0);
+    await expectNoAxeViolations(page);
+  });
+});

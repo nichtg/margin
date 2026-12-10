@@ -3,6 +3,7 @@
   import { MediaQuery } from 'svelte/reactivity';
   import type { Plan, PlannedQuestion, QuestionId } from '../../engine/types';
   import { LOOKS_RIGHT, plural, STATUS_WORDS } from '../../workspace';
+  import { MEDIA } from '../breakpoints';
   import Icon from '../Icon.svelte';
   import EdgeSteps from './EdgeSteps.svelte';
   import { QUESTION_KEYS, subPartActions, type QuestionToolbar } from './editor';
@@ -20,9 +21,8 @@
 
   let { plan, question, rebuilding, toolbar, onsubparts, ondiscard, onselect, needsCheck = false }: Props = $props();
 
-  const SUB_PART_LIST_OPEN_FROM = 'min-width: 600px';
   const uid = $props.id();
-  let listOpen = $state(untrack(() => new MediaQuery(SUB_PART_LIST_OPEN_FROM).current));
+  let listOpen = $state(untrack(() => new MediaQuery(MEDIA.notSmallScreen).current));
 
   const at = $derived(question ? plan.questions.findIndex((q) => q.id === question.id) : -1);
   const previous = $derived(plan.questions[at - 1] ?? null);
@@ -314,7 +314,7 @@
     text-align: center;
     box-sizing: border-box;
   }
-  @media (min-width: 600px) {
+  @media (width >= 37.5rem) {
     .act {
       flex-direction: row;
       gap: var(--space-1);

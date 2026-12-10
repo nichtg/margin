@@ -247,7 +247,7 @@
       display: none;
     }
   }
-  @media (max-width: 37.5rem) {
+  @media (width < 37.5rem) {
     .head {
       padding-right: 0;
     }

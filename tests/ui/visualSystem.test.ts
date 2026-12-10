@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { allStylesheets, componentStylesheets, contrast, type CssRule, cssRules, globalStylesheet, mix, root, rootTokens } from '../support/css';
+import { MEDIA } from '../../src/ui/breakpoints';
+import { allStylesheets, componentSources, componentStylesheets, contrast, type CssRule, cssRules, globalStylesheet, mix, root, rootTokens } from '../support/css';
 
 const tokens = rootTokens();
 
@@ -183,6 +184,27 @@ describe('the tool\'s buttons rest flat, on a pressed-paper edge', () => {
   it('draws the main button\'s edge in Notebook Ink and the destructive button\'s in rust', () => {
     expect(edge(declarations(resting('.btn')!, 'box-shadow')[0])).toBe('0 2px 0 var(--btn-edge)');
     expect(edge(declarations(resting('button.danger')!, 'box-shadow')[0])).toMatch(/^0 2px 0 color-mix\(in srgb, var\(--danger\)/);
+  });
+});
+
+describe('the tool\'s breakpoints', () => {
+  const named = new Set<string>(Object.values(MEDIA));
+  const toolSheets = allStylesheets().filter((s) => !s.path.startsWith('src/ui/landing/'));
+  const widthFeature = /\((?:min-|max-)?width\b[^)]*\)/g;
+
+  it('are the named ones in breakpoints.ts, in every stylesheet', () => {
+    const unnamed = toolSheets
+      .flatMap(cssRules)
+      .flatMap((r) => r.atRules.filter((a) => a.startsWith('@media')).flatMap((a) => a.match(widthFeature) ?? []).map((feature) => `${r.path}: ${feature}`))
+      .filter((entry) => !named.has(entry.slice(entry.indexOf(': ') + 2)));
+    expect([...new Set(unnamed)]).toEqual([]);
+  });
+
+  it('are read in scripts from breakpoints.ts, never written out', () => {
+    const written = componentSources()
+      .filter((c) => !c.path.startsWith('src/ui/landing/') && /new MediaQuery\(\s*['"`]/.test(c.source))
+      .map((c) => c.path);
+    expect(written).toEqual([]);
   });
 });
 

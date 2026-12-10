@@ -8,6 +8,7 @@
   import EditorCanvas from '../editor/EditorCanvas.svelte';
   import { isShortcut, MARK_TOOL, MAX_ZOOM, MIN_ZOOM, statusLine, zoomStep, type Tool } from '../editor/editor';
   import ToolButton from '../editor/ToolButton.svelte';
+  import { MEDIA } from '../breakpoints';
   import Icon from '../Icon.svelte';
   import FailureCard from './FailureCard.svelte';
   import PdfPages from './PdfPages.svelte';
@@ -52,10 +53,11 @@
   let pagesShown = $state(0);
   let canvas = $state<HTMLElement>();
   let toolbar = $state<HTMLElement | null>(null);
-  const phone = new MediaQuery('max-width: 40rem');
+  const phone = new MediaQuery(MEDIA.phone);
+  const narrow = new MediaQuery(MEDIA.narrowEditor);
 
   $effect(() => {
-    void [worksheet, canEdit, toCheck, markable, failed, zoom, row.rebuilding, phone.current];
+    void [worksheet, canEdit, toCheck, markable, failed, zoom, row.rebuilding, phone.current, narrow.current];
     void tick().then(keepTabStop);
   });
 
@@ -149,7 +151,7 @@
             {/if}
           {/if}
           <div class="grow"></div>
-          {#if !phone.current}
+          {#if !narrow.current}
             <div class="zoomer edit-only">
               <ToolButton label="Zoom out" keys="-" disabled={failed || zoom <= MIN_ZOOM} onclick={() => (zoom = zoomStep(zoom, -1))}>
                 <Icon name="minus" size={18} />
@@ -338,10 +340,15 @@
   .phone-only {
     display: none;
   }
-  @media (max-width: 40rem) {
+  @media (max-width: 56.25rem) {
     .editor {
       flex: none;
     }
+    .canvas {
+      overflow: visible;
+    }
+  }
+  @media (max-width: 40rem) {
     .edit-only {
       display: none;
     }
@@ -353,7 +360,6 @@
       min-height: 44px;
     }
     .canvas {
-      overflow: visible;
       padding: var(--space-2);
     }
     .status {

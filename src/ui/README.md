@@ -6,6 +6,7 @@ Svelte 5 components and styles for the landing page and the tool.
 | --- | --- |
 | `App.svelte` | The tool: builds the Workspace and rule set menu, wires worker and downloads, lays out top bar, batch list, canvas, panel; Rule Set mode over it. |
 | `app.css` | Design tokens and global classes (buttons, form controls, dots, dialogs, sheets, tooltips, reveal). |
+| `breakpoints.ts` | `MEDIA`: every width the tool's layout changes at, by name. |
 | `BatchSettings.svelte` | Working Space amount, style, keep-cover-page switch; selected options pressed into the paper. Used in the set-up card, side panel and phone sheet. |
 | `Icon.svelte` | Inline stroke icon set; `IconName` type. Decorative: label the control holding one. |
 | `PrivacyNote.svelte` | The privacy line where files are handed over. |
@@ -34,7 +35,7 @@ Svelte 5 components and styles for the landing page and the tool.
 - Never `outline: none`; no `@font-face` or `@import`: system fonts only.
 - Plain `<button>` is the soft secondary button; `.btn` is primary, on Soft Ink (`--btn-*` tokens alias `--ink-2`, `--accent-ink`, `--ink`), never Bound Black (`--accent`). `button.danger` is a destructive button at Cancel's weight: solid Danger Wash with Danger Rust text.
 - Calm, flat depth: buttons and the rule set chip rest on a 2px pressed-paper edge (`--press-edge`; Notebook Ink under `.btn`, rust under `button.danger`), never an elevation. Elevation (`--e2`) shows only on hover.
-- Phone = `@media (max-width: 40rem)`. JS `MediaQuery` only where CSS can't do it. Every phone-visible control ≥ 44px (e2e sweep fails otherwise).
+- Breakpoints live in `breakpoints.ts` (`MEDIA`): Phone = `(max-width: 40rem)`; small screen = `(width < 37.5rem)` (600px) and its opposite `(width >= 37.5rem)`; narrow Editor = `(max-width: 56.25rem)` (one column with the docked Question toolbar, phones and portrait tablets). CSS can't import, so stylesheets spell the same queries out and `tests/ui/visualSystem.test.ts` fails on any other width. JS `MediaQuery` only where CSS can't do it, always from `MEDIA`. Every phone-visible control ≥ 44px (e2e sweep fails otherwise).
 - Touch screens hide tooltips: anything a tooltip says must also be visible text.
 - Bits UI portals dialogs, menus, tooltips: their classes are global in `app.css`. Don't name a component class `.sheet` etc.; the global rule still applies.
 - axe flags contrast even on `aria-hidden` text: dim with `--muted`, never `opacity`.
