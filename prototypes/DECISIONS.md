@@ -16,6 +16,7 @@ Serve this folder, for example from the main repo: `./node_modules/.bin/vite <th
 | Setup card, drop-led | `setup-card/variant-drop-2.html` | Iteration 2 (`?summary=1\|2\|3`, `?bg=1\|2\|3`, `?style=`) |
 | Setup card, drop-led | `setup-card/variant-drop-3.html` | Iteration 3: Q38–Q43 and Q50–Q57 adopted as defaults (`?summary=2\|3`, default 2; `?bg=1\|2\|3`, default 3; `?style=`); pending the user's review |
 | Setup card, drop-led | `setup-card/variant-drop-4.html` | Iteration 4: on-page switcher for every view; tiles summary is the default (`?summary=1\|2\|3`); softer primary button (`?button=graphite\|highlighter\|paper`, default graphite); pick pending |
+| Setup card, drop-led | `setup-card/variant-drop-5.html` | Iteration 5: tiles and Graphite decided (Q38, Q58; their switcher options removed); solid destructive button in the re-run dialog (Q59); Open and Check share one button (Q60); × only for Remove on every row (Q61); caption is just the count (Q62, reverses Q31 here); background options relabelled and made distinct (Q63; switcher: Background, Style) |
 | Rule Set editor for phones | `rule-set-editor/narrow.html` | `?variant=a\|b`; Q44–Q49 open |
 
 The other two pages in `visual-systems/` were the alternatives to Good Notebook.
@@ -42,11 +43,12 @@ The other two pages in `visual-systems/` were the alternatives to Good Notebook.
 ### Statuses and download
 
 - **Q6 / Q27** Download includes the Ready papers even while others need a check or are still finding questions.
-- **Q31** The download caption names every paper left out, including papers that can't open ("Notes can't be opened.").
+- ~~**Q31**~~ The download caption names every paper left out, including papers that can't open ("Notes can't be opened."). **Reversed for the setup card in iteration 5 (Q62).**
+- **Q62** The setup card's download caption is just the count: "2 worksheets as a ZIP." / "1 worksheet as a PDF." (with nothing Ready: "Nothing to download yet."). Reason: the statuses on each row already say which papers are left out. Reverses Q31 for the setup card.
 - **Q32** One Ready paper downloads as a PDF ("1 worksheet as a PDF."), more than one as a ZIP.
 - **Q7 / Q37 / Q22** Four statuses: "Ready", "Finding questions" (no page count; also used for papers waiting their turn, so no "Waiting"), "Needs a check", "Can't open". Screen-reader labels use the same words.
 - **Q12** An Unreadable PDF shows "Needs a check" with "No text Margin can read. Mark the questions by hand."
-- **Q22** "Can't open" has a one-line fix per cause (locked / damaged / not a PDF) and a Remove button instead of Check. The file picker accepts PDFs only.
+- **Q22** "Can't open" has a one-line fix per cause (locked / damaged / not a PDF) and no Check. The file picker accepts PDFs only. (Iteration 5: its Remove is the same × as every other row; see Q61.)
 
 ### Batch settings and setup card
 
@@ -62,10 +64,18 @@ The other two pages in `visual-systems/` were the alternatives to Good Notebook.
 - **Q35** Rule Sets are editable on phones (prototype: `rule-set-editor/narrow.html`).
 - **Q36** Ctrl/⌘+U opens the file picker (U for upload); hint hidden on touch devices.
 - User request: every paper row has Remove, with Undo.
+- **Q60** The row action is one button: "Open" (Ready) and "Check" (Needs a check) are the same secondary paper button with a 16px icon (Open: open-in icon; Check: magnifier), the same width (104px; 86px below 600px) and height, in the same column, so they line up. Check no longer has its own black border.
+- **Q61** Remove is the × icon button alone, on every row (accessible name "Remove <file name>"), in its own column after the action column. A Can't open row has the × only, no wide "× Remove". Undo for removals stays.
 - User request: the drop area's background follows the Style (Blank / Lined / Grid) without hurting readability.
 - User request: the settings summary must be more visual and readable than a line of words.
-- **Q38** Settings summary: **three small labelled tiles** (Working space, Style with a pattern swatch, Cover page Kept / Removed), on one row at 390px; clicking any tile opens Change. The thumbnail-plus-sentence was too long to read at a glance. (Iteration 4; options 2 and 3 stay in the switcher for comparison.)
-- **Q58** Choose PDFs and Download (once Ready) use a **softer primary colour** than Bound Black, the same on both. Options in iteration 4: Graphite (Soft Ink fill, 9.0:1), Highlighter (Ribbon Wash fill with a Soft Ink edge, 13.2:1), Paper (Page White with an inked outline, 16.0:1). Option pending the user's pick.
+- **Q38** Settings summary: **three small labelled tiles** (Working space, Style with a pattern swatch, Cover page Kept / Removed), on one row at 390px; clicking any tile opens Change. The thumbnail-plus-sentence was too long to read at a glance. **Settled after reviewing iteration 4**; the thumbnail and inline-pictures options are dropped.
+- **Q58** Choose PDFs and Download (once Ready) use a **softer primary colour** than Bound Black, the same on both: **Graphite** (Soft Ink #4a443a fill, Cover Cream text, 9.0:1, a Notebook Ink edge). **Settled after reviewing iteration 4**; Highlighter and Paper are dropped.
+- **Q59** The re-run dialog's destructive "Switch and discard edits" has **Cancel's weight**: the same height, padding, font weight and pressed-paper edge, with a **solid Danger Wash fill (#f6e3dc) and Danger Rust text (#a3361f, 5.5:1)**, a rust-tinted border and edge. It is not see-through. Cancel stays the default focus. (Replaces Q57's outlined destructive button.)
+- **Q63** The drop area's background options are named by where they show, and each differs where it says (iteration 5; default still the margin column, Q39):
+  - **Margin column, always** (`bg=3`): the Style's pattern runs as one unbroken strip down the margin column, in the empty state and with papers listed. Iteration 4 cut it per row (one faint rule per row), which made it look like no pattern.
+  - **Whole page, always** (`bg=1`): the pattern across the empty drop area, then faintly behind every paper row.
+  - **Drop area, before papers are added** (`bg=2`): the pattern across the empty drop area only; listed rows are plain paper.
+  - Why the user saw no difference: the default Style is Blank, which has no pattern, so every option looked the same; and in the Batch the margin pattern was too faint. Picking a background option in the switcher while Style is Blank now switches Style to Lined.
 
 ## Adopted as defaults in iteration 3, pending the user's review
 
@@ -89,7 +99,7 @@ The user stopped answering questions, so iteration 3 (`setup-card/variant-drop-3
 - **Q54** Below 600px the card has **no dashed frame or padding** (the card is the page) and the summary is tighter, so the drop area starts higher.
 - **Q55** While Change is open the **summary is hidden and Done sits at the bottom** of the panel, beside a live thumbnail.
 - **Q56** Below 600px the **Rule Set menu is a bottom sheet** with every item reachable; starters still hide Delete.
-- **Q57** Smaller fixes: the cover-page icon is redrawn (crest, title, name box) so it no longer reads as a menu icon; the re-run dialog is titled "Switch to <Rule Set>? Your edits will be discarded.", with Cancel as the default focus and an outlined destructive "Switch and discard edits"; no white patch behind the drag-over heading; labels and row buttons line up at 1440px. Also: when choosing a Rule Set changes the default Working Space, the re-run toast and dialog say so in one short sentence. Paper rows stay on one line at 390px (name truncates, full name in its title). The starter Rule Sets keep their names; renaming them is for the user.
+- **Q57** Smaller fixes: the cover-page icon is redrawn (crest, title, name box) so it no longer reads as a menu icon; the re-run dialog is titled "Switch to <Rule Set>? Your edits will be discarded.", with Cancel as the default focus and an outlined destructive "Switch and discard edits" (restyled solid in iteration 5, Q59); no white patch behind the drag-over heading; labels and row buttons line up at 1440px. Also: when choosing a Rule Set changes the default Working Space, the re-run toast and dialog say so in one short sentence. Paper rows stay on one line at 390px (name truncates, full name in its title). The starter Rule Sets keep their names; renaming them is for the user.
 
 ## Open questions (with recommendations)
 
