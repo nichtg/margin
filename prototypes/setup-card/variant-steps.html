@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Question: what should Margin's setup card look like as a numbered three-step card (variant "steps") that carries the whole journey, from rule set to download? Good Notebook, calm mood, flat depth. Not production code. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Margin prototype: setup card, variant steps</title>
+<style>
+/* ------------------------------------------------------------------
+   1. Tokens (Good Notebook, calm mood, flat depth; same as the narrow Editor prototype)
+------------------------------------------------------------------ */
+:root {
+  --bg: #f3efe6; --surface: #faf7f1; --raised: #fdfbf7; --sunken: #ebe6da; --paper: #fffdf9;
+  --ink: #23201b; --ink-2: #4a443a; --muted: #615b50; --line: #e0d9ca; --line-strong: #c4bba8; --control: #8c8373;
+  --accent: #2a2620; --accent-hover: #110f0c; --accent-ink: #faf7f1; --accent-soft: #f3e8b8; --highlight: #f5d76e;
+  --ok: #38714b; --warn: #9a6a08; --warn-ink: #7a5206; --warn-soft: #f6ead0; --danger: #a3361f; --danger-soft: #f6e3dc;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Iowan Old Style', 'Charter', 'Cambria', Georgia, serif;
+  --e2: 0 1px 2px rgb(60 45 20 / 0.06), 0 8px 24px -6px rgb(60 45 20 / 0.14);
+  --e3: 0 2px 4px rgb(60 45 20 / 0.06), 0 24px 48px -12px rgb(60 45 20 / 0.25);
+  --inset: inset 0 1px 3px rgb(60 45 20 / 0.22);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.25 0 0 0 0 0.15 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --rule-ink: color-mix(in srgb, var(--accent) 14%, transparent);
+  --margin-rule: color-mix(in srgb, var(--danger) 38%, transparent);
+  --desk: var(--grain), var(--bg);
+  --card-r: 12px; --ctl-r: 9px;
+  --dur: 260ms; --ease: var(--ease-out);
+  --lip: 0 2px 0 var(--line-strong);
+  --stitch: 1.5px dashed color-mix(in srgb, var(--control) 55%, transparent);
+  /* focus: an ink ring standing off the control with a highlighter band in the gap.
+     Selected is the opposite: an ink edge hugging a sunken key. */
+  --ring-band: 0 0 0 4px color-mix(in srgb, var(--highlight) 80%, transparent);
+  --m: 72px;      /* the ruled margin */
+  --pad: 28px;    /* right padding */
+  --gut: 22px;    /* gap after the margin rule */
+  color-scheme: light;
+}
+
+/* ------------------------------------------------------------------
+   2. Base
+------------------------------------------------------------------ */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh; overflow-x: clip;
+  background: var(--desk); color: var(--ink);
+  font: 15px/1.5 var(--font-ui); -webkit-font-smoothing: antialiased;
+}
+::selection { background: color-mix(in srgb, var(--highlight) 60%, transparent); color: var(--ink); }
+h1, h2, h3 { margin: 0; text-wrap: balance; }
+p { margin: 0; text-wrap: pretty; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[hidden] { display: none !important; }
+svg { flex: none; }
+
+/* Buttons: 44px floor. Shadow lives in --sh so focus can add its band without losing state. */
+button {
+  --sh: var(--lip);
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; min-width: 44px; padding: 0 16px;
+  border-radius: var(--ctl-r); border: 1px solid var(--line-strong);
+  background: var(--raised); color: var(--ink);
+  font: 500 15px/1 var(--font-ui); white-space: nowrap; cursor: pointer;
+  box-shadow: var(--sh);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background-color var(--dur), border-color var(--dur), color var(--dur);
+}
+button:focus-visible { box-shadow: var(--sh), var(--ring-band); }
+.btn {
+  --sh: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 2px 0 #000;
+  border-color: var(--accent-hover);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--accent) 90%, white), var(--accent));
+  color: var(--accent-ink); font-weight: 600;
+}
+.btn[aria-disabled='true'] {
+  --sh: none; cursor: not-allowed;
+  background: var(--sunken); border-color: var(--line); color: color-mix(in srgb, var(--muted) 85%, transparent);
+}
+button.quiet {
+  --sh: none; border-color: transparent; background: transparent; color: var(--ink-2); padding: 0 10px;
+  text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 5px; text-decoration-thickness: 1.5px;
+}
+button.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--line-strong)); }
+@media (hover: hover) {
+  button:not([aria-disabled='true']):hover { --sh: var(--lip), var(--e2); background: var(--paper); border-color: var(--ink-2); transform: translateY(-1px); }
+  .btn:not([aria-disabled='true']):hover { --sh: 0 2px 0 #000, var(--e2); background: var(--accent-hover); border-color: var(--accent-hover); }
+  button.quiet:hover { --sh: none !important; background: color-mix(in srgb, var(--line) 60%, transparent) !important; border-color: transparent !important; transform: none !important; color: var(--ink); text-decoration-color: var(--ink-2); }
+  button.danger:not([aria-disabled='true']):hover { background: var(--danger-soft); border-color: var(--danger); }
+}
+button:not([aria-disabled='true']):active { --sh: var(--inset); transform: translateY(2px); background: var(--sunken); }
+.btn:not([aria-disabled='true']):active { --sh: inset 0 1px 3px rgb(0 0 0 / 0.4); background: var(--accent-hover); }
+button.quiet:active { --sh: none; }
+kbd {
+  display: inline-block; font: 500 14px/1 var(--font-ui); padding: 2px 6px; margin-left: 2px;
+  border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; background: var(--paper); color: var(--ink-2);
+}
+
+/* Status dots: inks on paper */
+.dot { flex: none; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--ok); transition: background-color var(--dur); }
+.dot.busy { background: var(--accent); animation: pulse 1.1s ease-in-out infinite; }
+.dot.warn { background: var(--warn); }
+.dot.bad { background: transparent; box-shadow: inset 0 0 0 2px var(--danger); }
+@keyframes pulse { 50% { transform: scale(0.6); opacity: 0.45; } }
+
+/* ------------------------------------------------------------------
+   3. Top bar (same as the Editor)
+------------------------------------------------------------------ */
+.bar {
+  position: relative; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 20px;
+  background: var(--grain), var(--surface); border-bottom: 1px solid var(--line-strong);
+}
+.bar::after { content: ''; position: absolute; left: 0; right: 0; bottom: 5px; border-bottom: var(--stitch); pointer-events: none; }
+.brand { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ink); text-decoration: none; font: 600 20px/1 var(--font-display); border-radius: 6px; padding-right: 4px; }
+.mark { width: 30px; height: 30px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); border-radius: 4px 9px 9px 4px; box-shadow: inset 3px 0 0 #000; font-size: 16px; }
+
+/* ------------------------------------------------------------------
+   4. The card: a ruled notebook page with a margin
+------------------------------------------------------------------ */
+main { padding: 36px 20px 120px; }
+.card {
+  position: relative; max-width: 47rem; margin: 0 auto; border-radius: var(--card-r);
+  background: var(--grain), color-mix(in srgb, var(--paper) 55%, transparent);
+}
+.card::before { content: ''; position: absolute; inset: 0; border: var(--stitch); border-radius: inherit; pointer-events: none; }
+/* the margin rule, as on a ruled pad */
+.card::after { content: ''; position: absolute; top: 2px; bottom: 2px; left: var(--m); border-left: 1.5px solid var(--margin-rule); pointer-events: none; }
+
+.ln { display: grid; grid-template-columns: var(--m) minmax(0, 1fr); align-items: baseline; }
+.ln > .body { padding: 0 var(--pad) 0 var(--gut); min-width: 0; }
+.ln + .ln { border-top: 1px solid var(--line); }
+
+.head { padding: 30px 0 22px; }
+.head h1 { font: 500 32px/1.15 var(--font-display); letter-spacing: -0.01em; }
+.head p { margin-top: 6px; color: var(--muted); font-size: 15px; }
+
+.step { padding: 24px 0 26px; }
+.num {
+  justify-self: end; padding-right: 16px;
+  font: 500 30px/1 var(--font-display); color: var(--muted); font-variant-numeric: lining-nums;
+}
+.step .shead { font: 600 20px/1.25 var(--font-display); letter-spacing: -0.005em; }
+.step.anchor { padding: 28px 0 30px; }
+.step.anchor .num { font-size: 40px; color: var(--ink); }
+.step.anchor .shead { font-size: 23px; }
+.shead .count { font: 500 15px/1 var(--font-ui); color: var(--muted); margin-left: 8px; letter-spacing: 0; }
+
+.help { font-size: 14px; line-height: 1.45; color: var(--muted); }
+
+/* Step 1: rule set */
+.rs-row { position: relative; display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-top: 14px; }
+.picker { justify-content: space-between; width: min(100%, 300px); padding: 0 12px 0 14px; font-weight: 600; }
+.picker .pv { overflow: hidden; text-overflow: ellipsis; }
+.picker .chev { color: var(--muted); transition: transform var(--dur) var(--ease); }
+.picker[aria-expanded='true'] { --sh: var(--inset); background: var(--sunken); border-color: var(--accent); transform: translateY(2px); }
+.picker[aria-expanded='true'] .chev { transform: rotate(180deg); }
+#rsDesc { margin-top: 10px; color: var(--ink-2); }
+
+.menu {
+  position: absolute; left: 0; top: calc(100% + 8px); z-index: 30;
+  width: min(380px, calc(100vw - 32px)); max-height: min(70vh, 540px); overflow: auto; padding: 6px;
+  background: var(--raised); border: 1px solid var(--line-strong); border-radius: var(--card-r); box-shadow: var(--e3);
+  transform-origin: top left; animation: menuIn 180ms var(--ease) both;
+}
+@keyframes menuIn { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+.menu .grp { display: block; padding: 10px 10px 4px; font: 600 14px/1.3 var(--font-ui); color: var(--muted); }
+.menu [role='listbox'] { list-style: none; margin: 0; padding: 0; }
+.opt {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 2px 8px; align-items: start;
+  min-height: 44px; padding: 9px 10px; border-radius: 7px; cursor: pointer;
+}
+.opt .tick { grid-row: 1 / 3; margin-top: 2px; color: var(--ink); visibility: hidden; }
+.opt[aria-selected='true'] .tick { visibility: visible; }
+.opt .on { font: 600 15px/1.3 var(--font-ui); }
+.opt .od { grid-column: 2; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.opt.active, .opt:hover { background: var(--sunken); }
+.opt.active { outline: 2px solid var(--accent); outline-offset: -2px; }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
+.menu .mi { width: 100%; justify-content: flex-start; --sh: none; border-color: transparent; background: transparent; font-weight: 500; padding: 0 10px; color: var(--ink-2); }
+@media (hover: hover) { .menu .mi:hover { --sh: none; transform: none; background: var(--sunken); border-color: transparent; } }
+
+/* Step 2: working space */
+.ws-sum { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin-top: 14px; }
+.ws-sum .val { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--ink); min-height: 44px; }
+.ws-sum .val svg { color: var(--ink-2); }
+.ws-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur) var(--ease); }
+.ws-panel.open { grid-template-rows: 1fr; }
+.ws-panel > div { overflow: hidden; min-height: 0; }
+.ws-panel.open > div { overflow: visible; }
+.fields { display: flex; flex-direction: column; gap: 22px; padding-top: 18px; }
+.f-label { display: block; font: 600 15px/1.3 var(--font-ui); margin-bottom: 10px; }
+.keys { display: grid; gap: 8px; }
+.keys.amounts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.keys.styles { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 360px; }
+#amountHelp { margin-top: 10px; min-height: 1.45em; }
+
+/* The one pressed state, shared by every selectable key */
+.key {
+  flex-direction: column; gap: 8px; min-width: 0; padding: 10px 6px 9px; height: auto;
+  color: var(--ink-2); font: 500 14px/1.2 var(--font-ui); white-space: normal;
+}
+svg .pg { fill: var(--paper); stroke: var(--control); }
+svg .ql { stroke: var(--ink-2); fill: none; }
+svg .ws { stroke: var(--ink-2); fill: none; }
+.key[aria-checked='true'] {
+  --sh: var(--inset);
+  background: var(--sunken); border-color: var(--accent); color: var(--ink); font-weight: 650;
+  transform: translateY(2px);
+}
+@media (hover: hover) {
+  .key[aria-checked='true']:hover { --sh: var(--inset) !important; background: var(--sunken) !important; border-color: var(--accent) !important; transform: translateY(2px) !important; }
+}
+.swatch { width: 100%; max-width: 64px; height: 32px; border-radius: 3px; background-color: var(--paper); box-shadow: 0 0 0 1px var(--line-strong); }
+.swatch.lined { background-image: repeating-linear-gradient(to bottom, transparent 0 7px, var(--control) 7px 8px); }
+.swatch.grid {
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0 7px, color-mix(in srgb, var(--control) 75%, transparent) 7px 8px),
+    repeating-linear-gradient(to right, transparent 0 7px, color-mix(in srgb, var(--control) 75%, transparent) 7px 8px);
+}
+
+.check-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.check-row .t { font-size: 15px; font-weight: 500; }
+.f-switch { --sh: none; flex: none; width: 56px; min-width: 56px; padding: 0; border: 0; background: transparent; justify-content: center; }
+.f-switch::before { content: ''; width: 42px; height: 24px; border-radius: 999px; background: var(--raised); box-shadow: inset 0 0 0 1.5px var(--control); transition: background-color var(--dur); }
+.f-switch::after { content: ''; position: absolute; left: 11px; top: 50%; margin-top: -8px; width: 16px; height: 16px; border-radius: 50%; background: var(--control); transition: transform var(--dur) var(--ease), background-color var(--dur); }
+.f-switch[aria-checked='true']::before { background: var(--accent); box-shadow: none; }
+.f-switch[aria-checked='true']::after { background: var(--paper); transform: translateX(18px); }
+@media (hover: hover) { .f-switch:hover { --sh: none !important; transform: none !important; background: transparent !important; } }
+.f-switch:active { --sh: none !important; transform: none !important; background: transparent !important; }
+
+/* Step 3: drop area, then the Batch list, in the same place */
+.zone { position: relative; margin-top: 16px; border-radius: 6px; transition: background-color var(--dur), box-shadow var(--dur); }
+.drop {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
+  padding: 30px 16px 28px; min-height: 236px; justify-content: center; cursor: pointer;
+  background: repeating-linear-gradient(to bottom, transparent 0 27px, var(--rule-ink) 27px 28px);
+  background-position: 0 6px;
+}
+.sheets { position: relative; width: 46px; height: 56px; margin-bottom: 10px; }
+.sheets i { position: absolute; inset: 0; background: var(--paper); border: 1.5px solid var(--line-strong); border-radius: 3px; transition: transform var(--dur) var(--ease); }
+.sheets i:nth-child(1) { transform: rotate(-8deg) translateX(-7px); }
+.sheets i:nth-child(2) { transform: rotate(6deg) translateX(7px); }
+.sheets i:nth-child(3) { border-color: var(--control); background: repeating-linear-gradient(to bottom, var(--control) 0 1.5px, transparent 1.5px 8px) 9px 12px / 24px 26px no-repeat, var(--paper); }
+.drop-big { font: 500 23px/1.25 var(--font-display); }
+.drop .help { max-width: 46ch; }
+.drop button { margin-top: 14px; }
+.zone.over { background: color-mix(in srgb, var(--highlight) 30%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.zone.over .sheets i:nth-child(1) { transform: rotate(-14deg) translate(-14px, 2px); }
+.zone.over .sheets i:nth-child(2) { transform: rotate(12deg) translate(14px, 2px); }
+.zone.over .sheets i:nth-child(3) { transform: translateY(-6px); }
+.over-only { display: none; }
+.zone.over .over-only { display: inline; }
+.zone.over .rest-only { display: none; }
+
+.tally { margin-top: 4px; font-size: 14px; color: var(--muted); }
+.rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); border-radius: 4px; }
+.rows:focus-visible { outline-offset: 4px; }
+.row {
+  display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center;
+  min-height: 64px; padding: 10px 2px 10px 4px; border-bottom: 1px solid var(--line);
+}
+.row .dot { align-self: start; margin-top: 7px; }
+.row .name { display: block; font: 600 15px/1.35 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .stl { display: block; font-size: 14px; line-height: 1.45; color: var(--ink-2); margin-top: 1px; }
+.row .sw { font-weight: 600; }
+.row .sw.ready { color: var(--ok); }
+.row .sw.busy { color: var(--ink-2); font-weight: 500; }
+.row .sw.warn { color: var(--warn-ink); }
+.row .sw.bad { color: var(--danger); }
+.row.flash .stl { animation: settle 520ms var(--ease) both; }
+@keyframes settle { from { opacity: 0; transform: translateY(3px); } }
+.row .act { padding: 0 14px; }
+.row .act.check { border-color: color-mix(in srgb, var(--warn) 55%, var(--line-strong)); background: color-mix(in srgb, var(--warn-soft) 60%, var(--raised)); }
+@media (hover: hover) { .row .act.check:hover { background: var(--warn-soft); border-color: var(--warn); } }
+
+.zone-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-top: 16px; }
+.privacy { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.privacy svg { color: var(--muted); }
+
+/* Foot: the one primary action */
+.foot { padding: 22px 0 26px; }
+.foot .body { display: flex; align-items: center; justify-content: space-between; gap: 14px 24px; }
+#dlCap { flex: 1 1 260px; font-size: 14px; line-height: 1.45; color: var(--ink-2); max-width: 46ch; }
+#dlCap b { font-weight: 600; color: var(--ink); }
+#dlBtn { flex: none; min-height: 48px; padding: 0 22px; font-size: 16px; }
+
+/* Toast */
+.toast {
+  position: fixed; left: 50%; bottom: 24px; z-index: 40; transform: translate(-50%, 8px);
+  width: max-content; max-width: calc(100% - 32px); padding: 12px 16px; border-radius: var(--ctl-r);
+  background: var(--paper); border: 1px solid var(--line-strong); box-shadow: var(--e2);
+  font: 500 15px/1.4 var(--font-ui); color: var(--ink); opacity: 0; pointer-events: none;
+  transition: opacity var(--dur), transform var(--dur) var(--ease);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ------------------------------------------------------------------
+   5. Prototype state switcher (deliberately outside the design)
+------------------------------------------------------------------ */
+.proto { position: fixed; right: 0; top: 132px; z-index: 90; font: 500 13px/1.3 system-ui, sans-serif; }
+.proto > button { --sh: none; min-height: 44px; min-width: 30px; padding: 0 6px; border-radius: 8px 0 0 8px; border: 0; background: #ff4fa3; color: #0d0d0f; font: 800 10px/1 system-ui, sans-serif; letter-spacing: .1em; writing-mode: vertical-rl; height: 92px; }
+.proto > button:hover { transform: none !important; background: #ff6db4 !important; }
+.proto-panel { position: absolute; right: 34px; top: 0; width: min(300px, calc(100vw - 50px)); max-height: calc(100vh - 150px); overflow: auto; padding: 10px; border-radius: 12px; background: #0d0d0f; color: #fff; box-shadow: 0 10px 30px rgb(0 0 0 / .35); display: flex; flex-direction: column; gap: 6px; }
+.proto-panel button { --sh: none; justify-content: flex-start; min-height: 40px; background: #1c1c21; color: #fff; border: 1px solid #3a3a40; border-radius: 8px; font: 600 13px/1.2 system-ui, sans-serif; white-space: normal; text-align: left; padding: 6px 10px; }
+.proto-panel button:hover { background: #2c2c33 !important; border-color: #5a5a63 !important; transform: none !important; }
+.proto-panel button:focus-visible, .proto > button:focus-visible { outline: 2px solid #ff4fa3; outline-offset: 2px; }
+.proto-panel pre { margin: 4px 0 0; padding: 8px; background: #1c1c21; border-radius: 8px; font: 11px/1.45 ui-monospace, Consolas, monospace; color: #cfcfd6; white-space: pre-wrap; }
+.proto-panel .w { color: #9a9aa3; font-size: 11.5px; }
+
+/* ------------------------------------------------------------------
+   6. Narrow, touch, reduced motion
+------------------------------------------------------------------ */
+@media (max-width: 40rem) {
+  :root { --m: 46px; --pad: 16px; --gut: 14px; }
+  main { padding: 16px 10px 96px; }
+  .bar { padding: 6px 12px; }
+  .head h1 { font-size: 27px; }
+  .num { font-size: 24px; padding-right: 10px; }
+  .step.anchor .num { font-size: 30px; }
+  .step .shead { font-size: 19px; }
+  .step.anchor .shead { font-size: 21px; }
+  .keys.amounts { gap: 6px; }
+  .key { padding: 9px 2px 8px; }
+  .drop { min-height: 200px; padding: 24px 8px; }
+  .row { grid-template-columns: 10px minmax(0, 1fr); }
+  .row .act { grid-column: 2; justify-self: start; margin-top: 6px; }
+  .foot .body { flex-direction: column; align-items: stretch; }
+  #dlCap { flex: none; }
+  #dlBtn { width: 100%; }
+  .picker { width: 100%; }
+}
+@media (max-width: 360px) {
+  .keys.amounts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.touch-only { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  kbd { display: none !important; }
+  .touch-only { display: inline; }
+  .pointer-only { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+  button, .key[aria-checked='true'], .picker[aria-expanded='true'] { transform: none !important; }
+  .dot.busy { animation: none; opacity: .55; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14h6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+  <symbol id="i-new" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+</svg>
+
+<header class="bar">
+  <a class="brand" href="#" aria-label="Margin home"><span class="mark" aria-hidden="true">M</span><span>Margin</span></a>
+</header>
+
+<main>
+  <section class="card" aria-labelledby="title">
+    <div class="ln head">
+      <span></span>
+      <div class="body">
+        <h1 id="title">Make worksheets</h1>
+        <p>Each question in order, with room to write under it.</p>
+      </div>
+    </div>
+
+    <!-- 1 · Rule set -->
+    <div class="ln step" id="step1">
+      <span class="num" aria-hidden="true">1</span>
+      <div class="body">
+        <h2 class="shead" id="rsLabel">Rule set</h2>
+        <div class="rs-row">
+          <button type="button" class="picker" id="picker" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="rsLabel pickerVal">
+            <span class="pv" id="pickerVal"></span>
+            <svg class="chev" width="18" height="18" aria-hidden="true"><use href="#i-down"/></svg>
+          </button>
+          <button type="button" class="quiet" id="editRs"><svg width="17" height="17" aria-hidden="true"><use href="#i-edit"/></svg>Edit rule set</button>
+          <div class="menu" id="menu" hidden>
+            <div id="menuLists"></div>
+            <hr>
+            <button type="button" class="mi" data-mi="new"><svg width="18" height="18" aria-hidden="true"><use href="#i-new"/></svg>New rule set</button>
+            <button type="button" class="mi" data-mi="import"><svg width="18" height="18" aria-hidden="true"><use href="#i-import"/></svg>Import a rule set</button>
+          </div>
+        </div>
+        <p class="help" id="rsDesc"></p>
+      </div>
+    </div>
+
+    <!-- 2 · Working space -->
+    <div class="ln step" id="step2">
+      <span class="num" aria-hidden="true">2</span>
+      <div class="body">
+        <h2 class="shead" id="wsLabel">Working space</h2>
+        <div class="ws-sum">
+          <span class="val" id="wsVal"></span>
+          <button type="button" id="wsToggle" aria-expanded="false" aria-controls="wsPanel">Change</button>
+        </div>
+        <div class="ws-panel" id="wsPanel">
+          <div>
+            <div class="fields" id="wsFields" inert>
+              <div>
+                <span class="f-label" id="amountL">Space under each question</span>
+                <div class="keys amounts" role="radiogroup" aria-labelledby="amountL" aria-describedby="amountHelp" data-key="amount" id="amounts"></div>
+                <p class="help" id="amountHelp"></p>
+              </div>
+              <div>
+                <span class="f-label" id="styleL">Style</span>
+                <div class="keys styles" role="radiogroup" aria-labelledby="styleL" data-key="style" id="styles"></div>
+              </div>
+              <div class="check-row">
+                <span><span class="t" id="coverL">Keep the cover page</span><br><span class="help" id="coverH">The cover and instructions stay at the start.</span></span>
+                <button type="button" class="f-switch" role="switch" id="cover" aria-labelledby="coverL" aria-describedby="coverH"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3 · Your PDFs -->
+    <div class="ln step anchor" id="step3">
+      <span class="num" aria-hidden="true">3</span>
+      <div class="body">
+        <h2 class="shead" id="pdfLabel">Your PDFs<span class="count" id="pdfCount"></span></h2>
+        <p class="tally" id="tally" hidden></p>
+        <div class="zone" id="zone"></div>
+        <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
+      </div>
+    </div>
+
+    <!-- Foot -->
+    <div class="ln foot">
+      <span></span>
+      <div class="body">
+        <p id="dlCap"></p>
+        <button type="button" class="btn" id="dlBtn" aria-describedby="dlCap"><svg width="19" height="19" aria-hidden="true"><use href="#i-dl"/></svg>Download worksheets</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sr-only" id="live" aria-live="polite"></div>
+
+<nav class="proto" aria-label="Prototype states">
+  <button type="button" id="protoBtn" aria-expanded="false" aria-controls="protoPanel">PROTOTYPE</button>
+  <div class="proto-panel" id="protoPanel" hidden>
+    <span class="w">Variant “steps” · jump to a state (or use the card)</span>
+    <button type="button" data-go="empty">Empty</button>
+    <button type="button" data-go="menu">Rule set menu open</button>
+    <button type="button" data-go="settings">Working space open (Own page, grid)</button>
+    <button type="button" data-go="dragover">Dragging PDFs over the card</button>
+    <button type="button" data-go="drop">Drop 5 files (plays)</button>
+    <button type="button" data-go="batch">Batch, settled: 2 ready · 1 finding · 1 check · 1 can’t open</button>
+    <button type="button" data-go="nothing">Just dropped: nothing ready yet</button>
+    <button type="button" data-go="fixes">Every “can’t open” fix</button>
+    <button type="button" data-go="finish">Paper 2 finishes (caption updates)</button>
+    <button type="button" data-go="own">Own rule set (no description)</button>
+    <pre id="readout"></pre>
+  </div>
+</nav>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+  const KBD = isMac ? '⌘ O' : 'Ctrl O';
+
+  /* ---------------- data ---------------- */
+  const RULE_SETS = [
+    { id: 'ma1521', group: 'own', name: 'MA1521 finals', description: '', words: ['Q'], numberStyle: '1' },
+    { id: 'question-n', group: 'starter', name: 'Question N', description: 'Labels like "Question 3", "Question 3:" or "Question 7A".', words: ['Question'], numberStyle: '1' },
+    { id: 'qn', group: 'starter', name: 'QN', description: 'Labels like "Q1", "Q1:", "Q1.", "Q1)" or "Q7A)".', words: ['Q'], numberStyle: '1' },
+    { id: 'n', group: 'starter', name: 'N.', description: 'Bare numbers like "1." with no label word.', words: [], numberStyle: '1.' },
+  ];
+  const curly = (s) => s.replace(/"([^"]*)"/g, '“$1”').replace(/'/g, '’');
+  function describe(rs) {
+    if (rs.description) return curly(rs.description);
+    if (!rs.words.length) return curly('Bare numbers like "' + (rs.numberStyle === '1.' ? '1.' : '1') + '"');
+    return curly('Labels like ' + rs.words.map((w) => '"' + w + (w.length > 2 ? ' ' : '') + '1"').join(' or '));
+  }
+
+  const AMOUNTS = [
+    { v: 'quarter', t: '¼ page', sr: 'Quarter page', help: 'A quarter page of space under each question.' },
+    { v: 'half', t: '½ page', sr: 'Half page', help: 'Half a page of space under each question.' },
+    { v: 'full', t: 'Full', sr: 'Full page', help: 'A whole blank page after each question.' },
+    { v: 'page', t: 'Own page', sr: 'Own page', help: 'Each question starts a new page.' },
+  ];
+  const STYLES = [{ v: 'blank', t: 'Blank' }, { v: 'lined', t: 'Lined' }, { v: 'grid', t: 'Grid' }];
+
+  // Tiny page diagrams: solid lines are a question, the dashed box is its working space.
+  function diagram(v) {
+    const page = (x) => '<rect class="pg" x="' + x + '" y="1" width="16" height="26" rx="1.5" stroke-width="1"/>';
+    const q = (x, y) => '<path class="ql" d="M' + (x + 3) + ' ' + y + 'h10M' + (x + 3) + ' ' + (y + 2.5) + 'h7" stroke-width="1.4" stroke-linecap="round"/>';
+    const ws = (x, y, h) => '<rect class="ws" x="' + (x + 3) + '" y="' + y + '" width="10" height="' + h + '" stroke-width="1" stroke-dasharray="2 1.5"/>';
+    let s = '';
+    if (v === 'quarter') s = page(10) + q(10, 4.5) + ws(10, 9.5, 5.5) + q(10, 18) + ws(10, 23, 2.5);
+    if (v === 'half') s = page(10) + q(10, 4.5) + ws(10, 9.5, 11) + q(10, 23.5);
+    if (v === 'full') s = page(1) + q(1, 4.5) + q(1, 10) + page(19) + ws(19, 4, 20);
+    if (v === 'page') s = page(1) + q(1, 4.5) + ws(1, 9.5, 14.5) + page(19) + q(19, 4.5) + ws(19, 9.5, 14.5);
+    return '<svg width="36" height="28" viewBox="0 0 36 28" aria-hidden="true">' + s + '</svg>';
+  }
+
+  // Can't-open fixes, one line each
+  const FIX = {
+    locked: 'This PDF is locked. Remove the password and add it again.',
+    damaged: 'This file is damaged.',
+    notpdf: 'Not a PDF.',
+  };
+  const SCAN = 'No text Margin can read. Mark the questions by hand.';
+
+  /* ---------------- state ---------------- */
+  const fresh = () => ({ rs: 'qn', amount: 'quarter', style: 'blank', cover: true, wsOpen: false, menu: false, over: false, papers: [] });
+  let S = fresh();
+  let timers = [];
+  let nextId = 1;
+  const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+  const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  const display = (name) => name.replace(/\.pdf$/i, '');
+  const isPdf = (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+
+  /* ---------------- step 1: rule set ---------------- */
+  const current = () => RULE_SETS.find((r) => r.id === S.rs);
+  let active = -1;
+  function renderRs() {
+    $('pickerVal').textContent = current().name;
+    $('rsDesc').textContent = describe(current());
+    $('picker').setAttribute('aria-expanded', String(S.menu));
+    $('menu').hidden = !S.menu;
+    if (!S.menu) return;
+    const grp = (g, title) => {
+      const items = RULE_SETS.filter((r) => r.group === g);
+      return '<span class="grp" id="g-' + g + '">' + title + '</span><ul role="listbox" aria-labelledby="g-' + g + '">' + items.map((r) =>
+        '<li class="opt" role="option" id="o-' + r.id + '" data-id="' + r.id + '" tabindex="-1" aria-selected="' + (r.id === S.rs) + '">' +
+        '<svg class="tick" width="18" height="18" aria-hidden="true"><use href="#i-check"/></svg>' +
+        '<span class="on">' + esc(r.name) + '</span><span class="od">' + esc(describe(r)) + '</span></li>').join('') + '</ul>';
+    };
+    $('menuLists').innerHTML = grp('own', 'Your rule sets') + grp('starter', 'Starters');
+    paintActive();
+  }
+  const opts = () => [...document.querySelectorAll('.opt')];
+  function paintActive() {
+    opts().forEach((o, i) => o.classList.toggle('active', i === active));
+    if (opts()[active]) opts()[active].focus({ preventScroll: false });
+  }
+  function openMenu(focusFirst) {
+    S.menu = true; renderRs();
+    active = Math.max(0, opts().findIndex((o) => o.dataset.id === S.rs));
+    if (focusFirst !== false) paintActive(); else opts().forEach((o) => o.classList.remove('active'));
+    readout();
+  }
+  function closeMenu(returnFocus) { S.menu = false; active = -1; renderRs(); if (returnFocus) $('picker').focus(); readout(); }
+  function choose(id) {
+    const changed = id !== S.rs;
+    S.rs = id; closeMenu(true);
+    if (changed && S.papers.some((p) => p.status !== 'cant')) toast('Margin finds the questions again with ' + current().name + '.');
+  }
+  $('picker').addEventListener('click', () => (S.menu ? closeMenu(true) : openMenu()));
+  $('picker').addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); openMenu(); } });
+  $('menu').addEventListener('click', (e) => {
+    const o = e.target.closest('.opt'); if (o) return choose(o.dataset.id);
+    const mi = e.target.closest('[data-mi]'); if (!mi) return;
+    closeMenu(true);
+    toast(mi.dataset.mi === 'new' ? 'Opens the rule set editor with a blank rule set (stub).' : 'Import from a file or a share link (stub).');
+  });
+  $('menu').addEventListener('keydown', (e) => {
+    const n = opts().length;
+    if (e.key === 'Escape') { e.preventDefault(); return closeMenu(true); }
+    if (e.key === 'Tab') return closeMenu(false);
+    if (!e.target.classList.contains('opt')) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); active = (active + 1) % n; paintActive(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); active = (active - 1 + n) % n; paintActive(); }
+    else if (e.key === 'Home') { e.preventDefault(); active = 0; paintActive(); }
+    else if (e.key === 'End') { e.preventDefault(); active = n - 1; paintActive(); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(opts()[active].dataset.id); }
+  });
+  document.addEventListener('pointerdown', (e) => { if (S.menu && !e.target.closest('.rs-row') && !e.target.closest('.proto')) closeMenu(false); });
+  $('editRs').addEventListener('click', () => {
+    const r = current();
+    toast(r.group === 'starter'
+      ? 'Starters stay as they are, so Margin copies ' + r.name + ' to “' + r.name + ' (your copy)” and opens it in the rule set editor (stub).'
+      : 'Opens ' + r.name + ' in the rule set editor (stub).');
+  });
+
+  /* ---------------- step 2: working space ---------------- */
+  function keyHtml(group, item, checked) {
+    const art = group === 'amount' ? diagram(item.v) : '<span class="swatch ' + item.v + '" aria-hidden="true"></span>';
+    return '<button type="button" class="key" role="radio" data-v="' + item.v + '" aria-checked="' + checked + '" tabindex="' + (checked ? 0 : -1) + '"' +
+      (item.sr ? ' aria-label="' + item.sr + '"' : '') + '>' + art + '<span aria-hidden="' + !!item.sr + '">' + item.t + '</span></button>';
+  }
+  function renderWs() {
+    const a = AMOUNTS.find((x) => x.v === S.amount), st = STYLES.find((x) => x.v === S.style);
+    $('wsVal').innerHTML = diagram(S.amount) + '<span>' + a.t + ' · ' + st.t + ' · ' + (S.cover ? 'cover page kept' : 'no cover page') + '</span>';
+    $('amounts').innerHTML = AMOUNTS.map((x) => keyHtml('amount', x, x.v === S.amount)).join('');
+    $('styles').innerHTML = STYLES.map((x) => keyHtml('style', x, x.v === S.style)).join('');
+    $('amountHelp').textContent = a.help;
+    $('cover').setAttribute('aria-checked', String(S.cover));
+    $('wsPanel').classList.toggle('open', S.wsOpen);
+    $('wsFields').inert = !S.wsOpen;
+    $('wsToggle').textContent = S.wsOpen ? 'Done' : 'Change';
+    $('wsToggle').setAttribute('aria-expanded', String(S.wsOpen));
+  }
+  $('wsToggle').addEventListener('click', () => {
+    S.wsOpen = !S.wsOpen; renderWs(); readout();
+    if (S.wsOpen) setTimeout(() => $('amounts').querySelector('[aria-checked="true"]').focus(), 60);
+  });
+  function pick(group, v, focus) {
+    S[group] = v; renderWs(); readout();
+    if (focus) $(group === 'amount' ? 'amounts' : 'styles').querySelector('[data-v="' + v + '"]').focus();
+  }
+  ['amounts', 'styles'].forEach((id) => {
+    const el = $(id), group = el.dataset.key, list = group === 'amount' ? AMOUNTS : STYLES;
+    el.addEventListener('click', (e) => { const k = e.target.closest('.key'); if (k) pick(group, k.dataset.v, true); });
+    el.addEventListener('keydown', (e) => {
+      const i = list.findIndex((x) => x.v === S[group]);
+      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!d) return;
+      e.preventDefault(); pick(group, list[(i + d + list.length) % list.length].v, true);
+    });
+  });
+  $('cover').addEventListener('click', () => { S.cover = !S.cover; renderWs(); readout(); });
+
+  /* ---------------- step 3: drop area → Batch list ---------------- */
+  const STATUS = {
+    finding: { dot: 'busy', word: 'Finding questions', cls: 'busy' },
+    ready: { dot: '', word: 'Ready', cls: 'ready' },
+    check: { dot: 'warn', word: 'Needs a check', cls: 'warn' },
+    cant: { dot: 'bad', word: 'Can’t open', cls: 'bad' },
+  };
+  function rowHtml(p) {
+    const s = STATUS[p.status];
+    let detail = '', act = '';
+    const nm = esc(display(p.name));
+    if (p.status === 'ready') { detail = p.questions + ' questions'; act = '<button type="button" class="act" data-act="open" data-id="' + p.id + '" aria-label="Open ' + nm + ' in the editor">Open<svg width="17" height="17" aria-hidden="true"><use href="#i-open"/></svg></button>'; }
+    if (p.status === 'check') { detail = SCAN; act = '<button type="button" class="act check" data-act="check" data-id="' + p.id + '" aria-label="Check ' + nm + '">Check</button>'; }
+    if (p.status === 'cant') { detail = FIX[p.reason]; act = '<button type="button" class="act danger" data-act="remove" data-id="' + p.id + '" aria-label="Remove ' + esc(p.name) + '">Remove</button>'; }
+    return '<li class="row' + (p.flash ? ' flash' : '') + '" data-id="' + p.id + '"><span class="dot ' + s.dot + '" aria-hidden="true"></span>' +
+      '<span class="txt"><span class="name" title="' + esc(p.name) + '">' + esc(p.status === 'cant' && p.reason === 'notpdf' ? p.name : display(p.name)) + '</span>' +
+      '<span class="stl"><span class="sw ' + s.cls + '">' + s.word + '</span>' + (detail ? ' · ' + esc(detail) : '') + '</span></span>' + act + '</li>';
+  }
+  const chooseBtn = (label, cls) => '<button type="button" class="' + (cls || '') + '" data-act="choose"><svg width="19" height="19" aria-hidden="true"><use href="#i-plus"/></svg>' + label + '<kbd>' + KBD + '</kbd></button>';
+  const privacy = '<p class="privacy"><svg width="16" height="16" aria-hidden="true"><use href="#i-lock"/></svg>Your PDFs stay on this device.</p>';
+  function renderZone() {
+    const z = $('zone');
+    z.classList.toggle('over', S.over);
+    const ps = S.papers;
+    $('pdfCount').textContent = ps.length ? ps.length + (ps.length === 1 ? ' file' : ' files') : '';
+    if (!ps.length) {
+      $('tally').hidden = true;
+      if (z.dataset.mode !== 'drop') {
+        z.dataset.mode = 'drop';
+        z.innerHTML = '<div class="drop" id="drop"><span class="sheets" aria-hidden="true"><i></i><i></i><i></i></span>' +
+          '<p class="drop-big"><span class="over-only">Let go to add them</span><span class="rest-only"><span class="pointer-only">Drop PDFs here</span><span class="touch-only">Add the PDFs to turn into worksheets</span></span></p>' +
+          '<p class="help">Past-year papers or tutorial sheets, up to 100 at once.</p>' +
+          chooseBtn('Choose PDFs') + '</div><div class="zone-foot">' + privacy + '</div>';
+      }
+      return;
+    }
+    const counts = { ready: 0, finding: 0, check: 0, cant: 0 };
+    ps.forEach((p) => counts[p.status]++);
+    const parts = [];
+    if (counts.ready) parts.push(counts.ready + ' ready');
+    if (counts.finding) parts.push(counts.finding + ' finding questions');
+    if (counts.check) parts.push(counts.check + (counts.check === 1 ? ' needs' : ' need') + ' a check');
+    if (counts.cant) parts.push(counts.cant + ' can’t open');
+    $('tally').hidden = false;
+    $('tally').textContent = parts.join(' · ');
+    // keep focus across re-render
+    const f = document.activeElement, fAct = f && f.dataset && f.dataset.act, fId = f && f.dataset && f.dataset.id, listFocused = f && f.id === 'rows';
+    z.dataset.mode = 'list';
+    z.innerHTML = '<ul class="rows" id="rows" tabindex="-1" aria-labelledby="pdfLabel" aria-describedby="tally">' + ps.map(rowHtml).join('') + '</ul>' +
+      '<div class="zone-foot">' + chooseBtn('Add PDFs') + privacy + '</div>';
+    ps.forEach((p) => (p.flash = false));
+    if (listFocused) $('rows').focus();
+    else if (fAct) {
+      const back = z.querySelector('[data-act="' + fAct + '"]' + (fId ? '[data-id="' + fId + '"]' : '')) || (fAct === 'choose' ? z.querySelector('[data-act="choose"]') : null);
+      if (back) back.focus(); else $('rows').focus();
+    }
+  }
+
+  /* ---------------- foot: Download ---------------- */
+  function names(list) {
+    const n = list.map((p) => display(p.name));
+    return n.length === 1 ? n[0] : n.length === 2 ? n[0] + ' and ' + n[1] : n.length + ' papers';
+  }
+  function caption() {
+    const ps = S.papers;
+    const ready = ps.filter((p) => p.status === 'ready');
+    const finding = ps.filter((p) => p.status === 'finding');
+    const check = ps.filter((p) => p.status === 'check');
+    const out = [];
+    if (finding.length) out.push(names(finding) + (finding.length === 1 ? ' is' : ' are') + ' still finding questions.');
+    if (check.length) out.push(names(check) + (check.length === 1 ? ' waits' : ' wait') + ' for your check.');
+    if (!ps.length) return { ok: false, text: 'Nothing to download yet. Add your PDFs in step 3.' };
+    if (!ready.length) return { ok: false, text: 'Nothing is ready yet. ' + (out.join(' ') || 'Add a PDF Margin can open.') };
+    const lead = ready.length === 1 ? '<b>1 worksheet as a PDF.</b>' : '<b>' + ready.length + ' worksheets as a ZIP.</b>';
+    return { ok: true, n: ready.length, text: lead + (out.length ? ' ' + out.join(' ') : '') };
+  }
+  function renderFoot() {
+    const c = caption();
+    $('dlCap').innerHTML = c.text;
+    $('dlBtn').setAttribute('aria-disabled', String(!c.ok));
+  }
+  $('dlBtn').addEventListener('click', () => {
+    const c = caption();
+    if (!c.ok) return;
+    toast('Downloading ' + (c.n === 1 ? '1 worksheet' : c.n + ' worksheets as a ZIP') + ' (prototype).');
+  });
+
+  /* ---------------- adding files ---------------- */
+  function addFiles(files, script) {
+    if (!files.length) return;
+    S.over = false;
+    const added = files.map((f, i) => {
+      const p = { id: nextId++, name: f.name, status: 'finding', questions: 0, flash: false };
+      if (!isPdf(f)) { p.status = 'cant'; p.reason = 'notpdf'; }
+      const plan = script && script[i];
+      if (p.status === 'finding') {
+        const at = plan ? plan.at : 900 + i * 650 + Math.round(Math.random() * 400);
+        if (!(plan && plan.never)) later(at, () => settle(p.id, plan || { to: 'ready', q: 4 + Math.round(Math.random() * 8) }));
+      }
+      return p;
+    });
+    S.papers = S.papers.concat(added);
+    render();
+    $('rows').focus();
+    live(added.length + (added.length === 1 ? ' file' : ' files') + ' added. Margin is finding the questions.');
+  }
+  function settle(id, plan) {
+    const p = S.papers.find((x) => x.id === id); if (!p) return;
+    p.status = plan.to; p.questions = plan.q || 0; p.reason = plan.reason; p.flash = true;
+    render();
+    live(display(p.name) + ': ' + STATUS[p.status].word + '.');
+  }
+  $('zone').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) { if (e.target.closest('.drop')) $('file').click(); return; }
+    const p = S.papers.find((x) => x.id === +b.dataset.id);
+    if (b.dataset.act === 'choose') $('file').click();
+    if (b.dataset.act === 'open') toast('Opens ' + display(p.name) + ' in the editor (stub).');
+    if (b.dataset.act === 'check') toast('Opens ' + display(p.name) + ' in the editor to mark its questions (stub).');
+    if (b.dataset.act === 'remove') {
+      const i = S.papers.indexOf(p);
+      S.papers.splice(i, 1);
+      render();
+      if (S.papers.length) (document.querySelector('.row[data-id="' + (S.papers[i] || S.papers[i - 1]).id + '"] .act') || $('rows')).focus();
+      else document.querySelector('[data-act="choose"]').focus();
+      live(p.name + ' removed.');
+    }
+  });
+  $('file').addEventListener('change', (e) => { addFiles([...e.target.files]); e.target.value = ''; });
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); $('file').click(); }
+  });
+  // the whole page accepts a drop; step 3 shows it
+  let depth = 0;
+  document.addEventListener('dragenter', (e) => { e.preventDefault(); depth++; if (!S.over) { S.over = true; renderZone(); } });
+  document.addEventListener('dragover', (e) => e.preventDefault());
+  document.addEventListener('dragleave', () => { depth = Math.max(0, depth - 1); if (!depth) { S.over = false; renderZone(); } });
+  document.addEventListener('drop', (e) => { e.preventDefault(); depth = 0; S.over = false; addFiles([...(e.dataTransfer?.files || [])]); if (!S.papers.length) renderZone(); });
+
+  /* ---------------- render, toast, live ---------------- */
+  function render() { renderRs(); renderWs(); renderZone(); renderFoot(); readout(); }
+  let tt;
+  function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 3600); }
+  function live(msg) { $('live').textContent = ''; setTimeout(() => ($('live').textContent = msg), 30); }
+  function readout() {
+    if ($('protoPanel').hidden) return;
+    const c = caption();
+    $('readout').textContent =
+      'rule set: ' + current().name + (S.menu ? ' (menu open)' : '') +
+      '\nworking space: ' + S.amount + ', ' + S.style + ', cover ' + (S.cover ? 'kept' : 'dropped') + (S.wsOpen ? ' (open)' : '') +
+      '\npapers: ' + (S.papers.length ? '\n' + S.papers.map((p) => '  ' + p.name + ' → ' + p.status + (p.reason ? ' (' + p.reason + ')' : '')).join('\n') : 'none') +
+      '\ndownload: ' + (c.ok ? 'enabled' : 'disabled') + '\ncaption: ' + c.text.replace(/<[^>]+>/g, '');
+  }
+
+  /* ---------------- prototype states ---------------- */
+  const DEMO = [
+    { name: 'Paper 1.pdf', plan: { at: 1100, to: 'ready', q: 9 } },
+    { name: 'Paper 2.pdf', plan: { never: true } },
+    { name: 'Tutorial 3.pdf', plan: { at: 1900, to: 'ready', q: 6 } },
+    { name: 'Tutorial 4.pdf', plan: { at: 2700, to: 'check' } },
+    { name: 'Week 5 notes.docx', plan: null, type: 'application/vnd.openxmlformats' },
+  ];
+  const demoFiles = () => DEMO.map((d) => ({ name: d.name, type: d.type || 'application/pdf' }));
+  const demoScript = () => DEMO.filter((d) => /\.pdf$/.test(d.name)).map((d) => d.plan);
+  function settled() {
+    S.papers = [
+      { id: nextId++, name: 'Paper 1.pdf', status: 'ready', questions: 9 },
+      { id: nextId++, name: 'Paper 2.pdf', status: 'finding' },
+      { id: nextId++, name: 'Tutorial 3.pdf', status: 'ready', questions: 6 },
+      { id: nextId++, name: 'Tutorial 4.pdf', status: 'check' },
+      { id: nextId++, name: 'Week 5 notes.docx', status: 'cant', reason: 'notpdf' },
+    ];
+  }
+  function goState(name) {
+    clearTimers(); S = fresh(); $('zone').dataset.mode = '';
+    if (name === 'menu') { render(); openMenu(); }
+    else if (name === 'settings') { S.wsOpen = true; S.amount = 'page'; S.style = 'grid'; render(); }
+    else if (name === 'dragover') { S.over = true; render(); }
+    else if (name === 'drop') {
+      render();
+      const files = demoFiles();
+      // PDFs follow the script in order; the .docx is refused at once
+      let k = 0; const script = files.map((f) => (isPdf(f) ? demoScript()[k++] : null));
+      later(350, () => addFiles(files, script));
+    }
+    else if (name === 'batch') { settled(); render(); $('rows').focus(); }
+    else if (name === 'nothing') { S.papers = ['Paper 1.pdf', 'Paper 2.pdf', 'Tutorial 3.pdf'].map((n) => ({ id: nextId++, name: n, status: 'finding' })); render(); }
+    else if (name === 'fixes') {
+      S.papers = [
+        { id: nextId++, name: 'Paper 1.pdf', status: 'ready', questions: 9 },
+        { id: nextId++, name: 'Finals 2023.pdf', status: 'cant', reason: 'locked' },
+        { id: nextId++, name: 'Midterm.pdf', status: 'cant', reason: 'damaged' },
+        { id: nextId++, name: 'Week 5 notes.docx', status: 'cant', reason: 'notpdf' },
+      ];
+      render();
+    }
+    else if (name === 'finish') { settled(); render(); later(700, () => settle(S.papers[1].id, { to: 'ready', q: 11 })); }
+    else if (name === 'own') { S.rs = 'ma1521'; render(); }
+    else render();
+    const u = new URL(location.href); u.searchParams.set('state', name || 'empty'); history.replaceState(null, '', u);
+  }
+  $('protoBtn').onclick = () => { const p = $('protoPanel'); p.hidden = !p.hidden; $('protoBtn').setAttribute('aria-expanded', String(!p.hidden)); readout(); };
+  document.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { $('protoPanel').hidden = true; $('protoBtn').setAttribute('aria-expanded', 'false'); goState(b.dataset.go); }));
+
+  goState(new URLSearchParams(location.search).get('state') || 'empty');
+})();
+</script>
+</body>
+</html>
