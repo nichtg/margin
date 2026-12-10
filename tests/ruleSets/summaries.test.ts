@@ -15,7 +15,7 @@ describe('Rule set section summaries', () => {
     expect(sectionSummary('name', questionN)).toBe('Question N');
     expect(sectionSummary('labels', questionN)).toBe('Question 3 · start of a line');
     expect(sectionSummary('parts', questionN)).toBe('(a) a. · split');
-    expect(sectionSummary('defaults', questionN)).toBe('½ page · cover page kept');
+    expect(sectionSummary('defaults', questionN)).toBe('¼ page · cover page kept');
     expect(sectionSummary('zones', questionN)).toBe('Found automatically');
     expect(sectionSummary('end', questionN)).toBe('Found automatically');
   });

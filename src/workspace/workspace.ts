@@ -2,7 +2,7 @@ import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem, typ
 import { hasEdits } from '../engine/editorEdits';
 import type { BuildRequest, BuildResult, EditorEdits, QuestionId, RuleSet, WorksheetOptions } from '../engine';
 import { optionsFrom } from '../ruleSets/starters';
-import { FAILURES, ROW_STATUSES, STATUS_WORDS, WAITING, WORKING_HEADING, type CountedStatus, type Failure, type RowStatus } from './words';
+import { FAILURES, ROW_STATUSES, STATUS_WORDS, type Failure, type PaperStatus, type RowStatus } from './words';
 
 export type BuildWorksheet = (sourcePdf: Uint8Array, request: BuildRequest) => Promise<BuildResult>;
 
@@ -34,7 +34,7 @@ export interface Row {
 }
 
 export interface RowGroup {
-  status: CountedStatus | 'working';
+  status: PaperStatus;
   heading: string;
   rows: number[];
 }
@@ -73,7 +73,7 @@ export interface WorkspaceState {
   options: WorksheetOptions;
   rows: readonly Row[];
   progress: Progress | null;
-  counts: Record<CountedStatus, number>;
+  counts: Record<PaperStatus, number>;
   groups: RowGroup[];
   selection: Selection;
   download: DownloadPlan;
@@ -219,7 +219,7 @@ export class Workspace {
     };
     await runBatch(rows.map((r) => r.source), build, {
       signal: run.abort.signal,
-      onProgress: ({ current }) => this.#updateRow(rows[current - 1].id, { status: 'working', note: 'Working…' }),
+      onProgress: ({ current }) => this.#updateRow(rows[current - 1].id, { status: 'working', note: STATUS_WORDS.finding.label }),
       onItem: (item, index) => {
         run.done++;
         this.#builtWith.set(rows[index].id, { settings: run.building!, edits: rows[index].edits });
@@ -338,7 +338,7 @@ export class Workspace {
     if (this.#refusal) return this.#changed();
     const settings = this.#batchSettings;
     const fresh = { name: source.name, source, item: null, edits: {}, failure: null };
-    this.#updateRow(row.id, { ...fresh, status: 'working', note: 'Working…', rebuilding: true });
+    this.#updateRow(row.id, { ...fresh, status: 'working', note: STATUS_WORDS.finding.label, rebuilding: true });
     const item = await buildItem(source, (bytes) => this.#deps.build(bytes, { ...settings, edits: {} }));
     if (!this.#rows.some((r) => r.id === row.id)) return;
     this.#builtWith.set(row.id, { settings, edits: fresh.edits });
@@ -408,7 +408,7 @@ export class Workspace {
   }
 
   #newRow(source: BatchSource): Row {
-    return { id: this.#nextId++, name: source.name, source, item: null, edits: {}, rebuilding: false, status: 'waiting', failure: null, note: WAITING };
+    return { id: this.#nextId++, name: source.name, source, item: null, edits: {}, rebuilding: false, status: 'waiting', failure: null, note: STATUS_WORDS.finding.label };
   }
 
   #open(paper: number): void {
@@ -428,11 +428,8 @@ export class Workspace {
 
   #derive(): WorkspaceState {
     const rows = this.#rows;
-    const counts = { ready: 0, 'to-check': 0, 'cant-open': 0 };
-    for (const row of rows) {
-      const counted = ROW_STATUSES[row.status].counted;
-      if (counted) counts[counted]++;
-    }
+    const counts = { ready: 0, finding: 0, 'needs-check': 0, 'cant-open': 0 };
+    for (const row of rows) counts[ROW_STATUSES[row.status].status]++;
     const run = this.#run;
     return {
       screen: rows.length === 0 ? 'setup' : run && !this.#opened ? 'progress' : 'workspace',
@@ -443,7 +440,7 @@ export class Workspace {
       counts,
       groups: groupRows(rows),
       selection: this.#selection,
-      download: this.#downloadPlan(counts),
+      download: this.#downloadPlan(),
       refusal: this.#refusal,
       hasEdits: rows.some((r) => hasEdits(r.edits)),
       removed: this.#removed && { name: this.#removed.row.name },
@@ -452,14 +449,14 @@ export class Workspace {
     };
   }
 
-  #downloadPlan(counts: Record<CountedStatus, number>): DownloadPlan {
+  #downloadPlan(): DownloadPlan {
     const total = this.#rows.length;
     const includedCount = this.#rows.filter(included).length;
     return {
       included: includedCount,
       total,
       label: this.#run ? 'Download' : downloadLabel(includedCount, total),
-      skipLine: this.#run ? null : skipLine(counts),
+      skipLine: this.#run ? null : skipLine(this.#rows.filter((r) => !included(r))),
       format: includedCount === 1 ? 'pdf' : 'zip',
       disabledReason: this.#disabledReason(includedCount),
       failed: this.#zipFailed,
@@ -483,10 +480,10 @@ function finished(item: BatchItem): Partial<Row> {
   const failure = failureOf(item);
   if (failure) return { item, failure, status: FAILURES[failure].status, note: FAILURES[failure].reason };
   const plan = item.plan!;
+  if (plan.warnings.length) return { item, failure: null, status: 'ready-with-warnings', note: plan.warnings.map((w) => w.message).join(' ') };
   const parts = [plural(plan.questions.filter((q) => !q.discarded).length, 'question', 'questions')];
   if (plan.status !== 'ok') parts.push('marked by hand');
-  if (plan.warnings.length) parts.push(plural(plan.warnings.length, 'warning', 'warnings'));
-  return { item, failure: null, status: plan.warnings.length ? 'ready-with-warnings' : 'ready', note: parts.join(' · ') };
+  return { item, failure: null, status: 'ready', note: parts.join(' · ') };
 }
 
 function failureOf(item: BatchItem): Failure | null {
@@ -502,18 +499,18 @@ function failureOf(item: BatchItem): Failure | null {
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function groupRows(rows: readonly Row[]): RowGroup[] {
-  const order = ['to-check', 'cant-open', 'ready', 'working'] as const;
+  const order = ['needs-check', 'cant-open', 'ready', 'finding'] as const;
   return order
     .map((status) => ({
       status,
-      heading: status === 'working' ? WORKING_HEADING : STATUS_WORDS[status].heading,
-      rows: rows.flatMap((row, i) => ((ROW_STATUSES[row.status].counted ?? 'working') === status ? [i] : [])),
+      heading: STATUS_WORDS[status].label,
+      rows: rows.flatMap((row, i) => (ROW_STATUSES[row.status].status === status ? [i] : [])),
     }))
     .filter((group) => group.rows.length > 0);
 }
 
 function included(row: Row): boolean {
-  return ROW_STATUSES[row.status].counted === 'ready' && !!row.item?.worksheetPdf;
+  return (row.status === 'ready' || row.status === 'ready-with-warnings') && !!row.item?.worksheetPdf;
 }
 
 function downloadLabel(included: number, total: number): string {
@@ -521,9 +518,9 @@ function downloadLabel(included: number, total: number): string {
   return included === 1 ? 'Download worksheet' : `Download ${included} worksheets`;
 }
 
-function skipLine(counts: Record<CountedStatus, number>): string | null {
-  const check = counts['to-check'];
-  const broken = counts['cant-open'];
+function skipLine(skipped: readonly Row[]): string | null {
+  const check = skipped.filter((r) => r.status === 'needs-check').length;
+  const broken = skipped.filter((r) => r.status === 'cant-open').length;
   const parts = [
     check ? `${plural(check, 'paper', 'papers')} until ${check === 1 ? 'its' : 'their'} questions are marked` : '',
     broken ? `${plural(broken, 'file', 'files')} Margin can’t open` : '',

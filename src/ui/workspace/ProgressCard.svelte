@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ROW_STATUSES, type Progress, type Row } from '../../workspace';
+  import { ROW_STATUSES, STATUS_WORDS, type Progress, type Row } from '../../workspace';
   import Icon from '../Icon.svelte';
 
   interface Props {
@@ -17,7 +17,7 @@
 
 <main class="empty">
   <div class="progress" role="status">
-    <p class="ptitle"><span class="dot busy" aria-hidden="true"></span>Working… {progress.done} of {progress.total}</p>
+    <p class="ptitle"><span class="dot busy" aria-hidden="true"></span>{STATUS_WORDS.finding.label}… {progress.done} of {progress.total}</p>
     <div
       class="track"
       role="progressbar"

@@ -228,10 +228,6 @@ button[aria-disabled='true'],
 .dot.bad {
   background: var(--danger);
 }
-.dot.wait {
-  background: transparent;
-  border: 1.5px solid var(--control);
-}
 .dot.busy {
   background: var(--accent);
   animation: dot-pulse 1s ease-in-out infinite;

@@ -48,7 +48,7 @@ describe('Working Space amount', () => {
     ]);
   });
 
-  it('1 page: every Question is followed by a whole blank page', async () => {
+  it('Full: every Question is followed by a whole blank page', async () => {
     expect(await layout('full')).toEqual([
       [['Question 1', 48], ['Body one', 68]],
       [],

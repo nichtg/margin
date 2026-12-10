@@ -15,7 +15,7 @@
 
   const failure = $derived(row.failure ?? 'unknown');
   const words = $derived(FAILURES[failure]);
-  const readable = $derived(words.status === 'to-check');
+  const readable = $derived(words.status === 'needs-check');
   const pageCount = $derived(row.item?.plan?.pageCount ?? 0);
   const actions = $derived([words.primary, ...words.others].filter((a) => on[a.action]));
 
