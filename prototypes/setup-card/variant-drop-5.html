@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- PROTOTYPE, throwaway. Iteration 5 of variant "drop". Changes from iteration 4: tiles summary and Graphite primary are decided (their switcher options are gone); the re-run dialog's destructive button has Cancel's weight with a solid Danger Wash fill; Open and Check are one button style with icons, same width; every row's Remove is the × alone (Can't open too); the download caption is only the count; the three background options are relabelled by where they show and made clearly different (the margin column pattern runs unbroken down the page in both states). Good Notebook tokens, calm mood, flat depth. Not production code. -->
+<!-- PROTOTYPE, throwaway. Iteration 5 of variant "drop". Changes from iteration 4: tiles summary and Graphite primary are decided (their switcher options are gone); the card's re-run confirmation and the Editor's Back-to-card are gone (the Editor is batch-wide); a minimal Editor stub (via Open or Check) catches the browser's Back with a "Start over?" prompt whose destructive button has Cancel's weight with a solid Danger Wash fill; beforeunload warns for any Batch; Open and Check are one button style with icons, same width; every row's Remove is the × alone (Can't open too); the download caption is only the count; the three background options are relabelled by where they show and made clearly different (the margin column pattern runs unbroken down the page in both states). Good Notebook tokens, calm mood, flat depth. Not production code. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -464,6 +464,18 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
 .foot .btn { min-height: 48px; padding: 0 22px; font-size: 16px; font-weight: 600; }
 
 /* ------------------------------------------------------------------
+   8b. Editor stub: only so Open / Check lead somewhere and the browser's
+       Back can be caught. Not part of this prototype. No Back to the card.
+------------------------------------------------------------------ */
+.ed-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 19px/1.3 var(--font-display); }
+.ed-tag { flex: none; font: 14px/1.3 var(--font-ui); color: var(--muted); }
+.ed-body { width: min(40rem, 100%); margin: 0 auto; padding: 40px 24px 120px; }
+.ed-ph { display: flex; flex-direction: column; gap: 10px; padding: 40px 24px; border: var(--stitch); border-radius: var(--card-r); text-align: center; color: var(--ink-2); }
+.ed-ph strong { font: 600 21px/1.3 var(--font-display); color: var(--ink); }
+@media (max-width: 1099px) { .ed-bar { padding-right: 64px; } }
+@media (max-width: 599px) { .ed-tag { display: none; } .ed-body { padding: 20px 14px 120px; } }
+
+/* ------------------------------------------------------------------
    9. Dialog and toast
 ------------------------------------------------------------------ */
 .scrim { position: fixed; inset: 0; z-index: 70; background: var(--scrim); opacity: 0; transition: opacity var(--dur); }
@@ -542,6 +554,7 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
 .grp[data-g='more'] .chips { flex-wrap: wrap; }
 .proto-dock pre { margin: 0; padding: 6px 8px; flex-basis: 100%; background: #1c1c21; border-radius: 7px; font: 11px/1.45 ui-monospace, Consolas, monospace; color: #cfcfd6; white-space: pre-wrap; }
 .pd-end { margin-left: auto; display: flex; gap: 4px; }
+.pd-note { color: #cfcfd6; font-size: 11.5px; line-height: 1.3; max-width: 34ch; white-space: normal; }
 /* Narrow: one row of groups (each shows its value), one row of that group's options */
 @media (max-width: 1099px) {
   .proto-dock { bottom: 0; width: 100%; border-radius: 12px 12px 0 0; padding: 6px 8px calc(6px + var(--safe-b)); gap: 6px; flex-wrap: nowrap; flex-direction: column; align-items: stretch; }
@@ -558,6 +571,9 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
   .chips { overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
   .chips::-webkit-scrollbar { display: none; }
   .grp[data-g='more'] .chips { flex-wrap: wrap; overflow: visible; }
+  .proto:not([data-more='true']) .grp.on[data-g='bg'] { flex-wrap: wrap; }
+  .grp[data-g='bg'] .chips { flex: 1 1 100%; min-width: 0; }
+  .pd-note { flex-basis: 100%; max-width: none; padding: 0 2px; }
   .proto-dock .chips button, .pd-end button { flex: none; min-height: 44px; padding: 0 12px; }
   .pd-end { display: none; }
   .proto-dock .pd-tag { min-height: 44px; }
@@ -651,11 +667,11 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
   <symbol id="i-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></symbol>
 </svg>
 
-<header class="bar">
+<header class="bar" id="topBar">
   <a class="brand" href="#" aria-label="Margin home"><span class="mark" aria-hidden="true">M</span><span>Margin</span></a>
 </header>
 
-<main class="desk">
+<main class="desk" id="desk">
   <section class="card" aria-labelledby="title">
     <h1 id="title">Make worksheets</h1>
 
@@ -725,6 +741,22 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
   </section>
 </main>
 
+<!-- Editor stub. No Back to the setup card: once a paper is opened the Editor is home. -->
+<div class="editor" id="editor" hidden>
+  <header class="bar ed-bar">
+    <span class="mark" aria-hidden="true">M</span>
+    <h1 class="ed-name" id="edName" tabindex="-1"></h1>
+    <span class="ed-tag">Editor (not part of this prototype)</span>
+  </header>
+  <main class="ed-body">
+    <div class="ed-ph">
+      <strong>Editor (not part of this prototype)</strong>
+      <p>The Editor works on the whole batch, with its own Batch list, Download, Add PDFs and Batch settings.</p>
+      <p>Press the browser’s Back button to see what happens.</p>
+    </div>
+  </main>
+</div>
+
 <div class="sr-only" id="live" role="status" aria-live="polite"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -733,8 +765,8 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
   <h2 class="dialog-title" id="dlgT"></h2>
   <p class="dialog-body" id="dlgB"></p>
   <div class="dialog-acts">
-    <button type="button" id="keepRs">Cancel</button>
-    <button type="button" class="danger-btn" id="rerun">Switch and discard edits</button>
+    <button type="button" id="keepWorking">Keep working</button>
+    <button type="button" class="danger-btn" id="clearBack">Clear and go back</button>
   </div>
 </div>
 
@@ -753,21 +785,25 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
         <button type="button" data-k="state" data-v="drop" title="Drop 5 files (animates)">Drop</button>
         <button type="button" data-k="state" data-v="batch" title="2 ready, 1 finding, 1 check, 1 can’t open">Batch</button>
         <button type="button" data-k="state" data-v="waiting" title="Nothing ready yet, Download disabled">Waiting</button>
-        <button type="button" data-k="state" data-v="confirm" title="Re-run confirm, Paper 1 has editor edits">Confirm</button>
         <button type="button" data-k="state" data-v="undo" title="Removed a paper, Undo toast">Undo</button>
+        <button type="button" data-k="state" data-v="editor" title="Paper 1 2023 opened in the Editor stub">Editor</button>
+        <button type="button" data-k="state" data-v="leave" title="Editor, after the browser's Back: Start over?">Leave</button>
+      </div></div>
+      <div class="grp" data-g="edits"><span class="gl">Has edits</span><div class="chips">
+        <button type="button" data-k="edits" data-v="yes" title="The student changed something in the Editor">Yes</button>
+        <button type="button" data-k="edits" data-v="no" title="No changes in the Editor">No</button>
       </div></div>
       <div class="grp" data-g="bg"><span class="gl">Background</span><div class="chips">
         <button type="button" data-k="bg" data-v="3" data-short="Margin column" title="The style's pattern in the margin column only, before and after papers are added">Margin column, always</button>
         <button type="button" data-k="bg" data-v="1" data-short="Whole page" title="The pattern across the drop area, then faintly behind every paper row">Whole page, always</button>
         <button type="button" data-k="bg" data-v="2" data-short="Drop area only" title="The pattern across the drop area; the paper rows are plain">Drop area, before papers are added</button>
-      </div></div>
+      </div><span class="pd-note" id="bgNote"></span></div>
       <div class="grp" data-g="style"><span class="gl">Style</span><div class="chips">
         <button type="button" data-k="style" data-v="blank">Blank</button>
         <button type="button" data-k="style" data-v="lined">Lined</button>
         <button type="button" data-k="style" data-v="grid">Grid</button>
       </div></div>
       <div class="grp" data-g="more"><div class="chips">
-        <button type="button" id="pEdits">Toggle: Paper 1 2023 has editor edits</button>
         <button type="button" id="pFinish">Finish: Paper 2 finds its questions</button>
         <button type="button" id="pNotPdf">Drop a non-PDF (Notes.docx)</button>
         <button type="button" id="pOwn">Choose CS2040 finals (default ½ page)</button>
@@ -828,8 +864,9 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
   const q = new URLSearchParams(location.search);
   let BG = ['1', '2', '3'].includes(q.get('bg')) ? q.get('bg') : '3';
   let STATE = q.get('state') || 'empty';
+  let VIEW = 'card', edPaper = null, popIgnore = false, EDITS = q.get('edits') !== 'no';
   let state, timers = [], uid = 0, undoStack = [];
-  const fresh = () => ({ papers: [], expanded: false, menuOpen: false, rs: 'qn', amount: 'q', style: 'blank', cover: true, pendingRs: null });
+  const fresh = () => ({ papers: [], expanded: false, menuOpen: false, rs: 'qn', amount: 'q', style: 'blank', cover: true });
   const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
   const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
   const short = n => n.replace(/\.pdf$/i, '').replace(/\.docx$/i, '');
@@ -926,7 +963,7 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
       const rm = '<button type="button" class="rm ghost" data-act="remove" data-id="' + p.id + '" data-fk="remove-' + p.id + '" aria-label="Remove ' + nm + '" title="Remove from the batch">' + ic('i-x', 18) + '</button>';
       const go = (a, icon, label, what) => '<button type="button" class="go" data-act="' + a + '" data-id="' + p.id + '" data-fk="' + a + '-' + p.id + '" aria-label="' + label + ' ' + nm + ' ' + what + '">' + ic(icon, 16) + label + '</button>';
       if (p.status === 'ready') {
-        meta = p.qs + ' questions' + (p.edits ? ', edited' : '');
+        meta = p.qs + ' questions';
         act = go('open', 'i-open', 'Open', 'in the editor') + rm;
       } else if (p.status === 'check') {
         fix = FIX[p.reason];
@@ -960,15 +997,22 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
     $('foot').classList.toggle('pinned', P.length > 0);
   }
   /* ---------------- prototype switcher ---------------- */
-  const GROUPS = [['state', 'State'], ['bg', 'Background'], ['style', 'Style']];
+  const GROUPS = [['state', 'State'], ['edits', 'Has edits'], ['bg', 'Background'], ['style', 'Style']];
+  // Where each background option differs from the others (Whole page and Drop area match on the empty page)
+  const BG_NOTE = {
+    '3': 'Shows in both states: a strip down the margin column only.',
+    '1': 'Empty: same as Drop area. With papers listed: a faint pattern behind every row.',
+    '2': 'Empty: same as Whole page. With papers listed: the rows are plain.',
+  };
   const proto = { open: localStorage.getItem('margin-proto-dock') !== 'closed', tab: 'state', more: false };
-  const current = k => ({ state: STATE, bg: BG, style: state.style })[k];
+  const current = k => ({ state: STATE, edits: EDITS ? 'yes' : 'no', bg: BG, style: state.style })[k];
   const chipText = (k, v) => { const b = document.querySelector('.proto-dock [data-k="' + k + '"][data-v="' + v + '"]'); return b ? (b.dataset.short || b.textContent) : v; };
   function readout() {
     document.querySelectorAll('.proto-dock [data-k]').forEach(b => b.setAttribute('aria-pressed', String(current(b.dataset.k) === b.dataset.v)));
     $('pdTabs').innerHTML = GROUPS.map(([k, l]) => '<button type="button" data-tab="' + k + '" aria-pressed="' + (!proto.more && proto.tab === k) + '"><small>' + l + '</small>' + chipText(k, current(k)) + '</button>').join('') +
       '<button type="button" data-tab="more" aria-pressed="' + proto.more + '"><small>Nudges</small>More</button>';
     document.querySelectorAll('.grp').forEach(g => g.classList.toggle('on', g.dataset.g === proto.tab));
+    $('bgNote').textContent = BG_NOTE[BG];
     $('proto').dataset.more = String(proto.more);
     $('protoMore').setAttribute('aria-pressed', String(proto.more));
     $('protoDock').hidden = !proto.open; $('protoPill').hidden = proto.open;
@@ -979,7 +1023,8 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
       'rule set: ' + state.rs + ' · space: ' + state.amount + ' · cover: ' + state.cover,
       'settings: ' + (state.expanded ? 'expanded' : 'summary') + ' · menu: ' + (state.menuOpen ? 'open' : 'closed'),
       'own rule sets: ' + OWN.map(r => r.name).join(', '),
-      'papers: ' + (state.papers.map(p => short(p.name) + '=' + p.status + (p.edits ? '*' : '')).join(', ') || '–') + '  (* = has editor edits)',
+      'view: ' + VIEW + ' · has edits: ' + EDITS,
+      'papers: ' + (state.papers.map(p => short(p.name) + '=' + p.status).join(', ') || '–'),
     ].join('\n');
   }
   // The dropdown menu (wide screens) stops above the dock instead of running under it.
@@ -997,7 +1042,7 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
     if (typeof schedulePlace === 'function') schedulePlace();
   }
   function render(entering) { renderSettings(); renderPage(entering); renderFoot(); readout(); }
-  function syncUrl() { history.replaceState(null, '', '?state=' + STATE + '&bg=' + BG + '&style=' + state.style); }
+  function syncUrl() { history.replaceState(history.state, '', '?state=' + STATE + '&edits=' + (EDITS ? 'yes' : 'no') + '&bg=' + BG + '&style=' + state.style); }
 
   const live = msg => { $('live').textContent = ''; setTimeout(() => { $('live').textContent = msg; }, 30); };
   let toastT, toastPaused = false;
@@ -1045,7 +1090,7 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
   }
   function addPapers(items, { animate = true, focus = true } = {}) {
     const wasEmpty = !state.papers.length;
-    const made = items.map(it => ({ id: 'p' + (++uid), name: it.name, outcome: it.outcome, reason: it.reason, qs: it.qs || 8 + (uid % 6), status: 'finding', edits: false, at: it.at }));
+    const made = items.map(it => ({ id: 'p' + (++uid), name: it.name, outcome: it.outcome, reason: it.reason, qs: it.qs || 8 + (uid % 6), status: 'finding', at: it.at }));
     state.papers.push(...made);
     made.forEach(p => {
       if (!animate) { if (p.outcome !== 'stuck') p.status = p.outcome; return; }
@@ -1199,8 +1244,7 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
     closeMenu();
     if (to === state.rs) return;
     if (!state.papers.length) { setRs(to); return; }
-    if (state.papers.some(p => p.edits)) return askRerun(to);
-    applyRs(to);
+    applyRs(to); // no confirmation on the card: a student never returns here after editing
   }
   function setRs(to) {
     state.rs = to;
@@ -1219,7 +1263,6 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
     const changed = setRs(to);
     let n = 0;
     state.papers.forEach((p, i) => {
-      p.edits = false;
       if (p.status === 'cant') return;
       p.status = 'finding'; p.fresh = true; n++;
       if (p.outcome !== 'stuck') later(() => resolve(p, p.outcome), 900 + i * 450);
@@ -1228,24 +1271,55 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
     toast('Running ' + n + (n === 1 ? ' paper' : ' papers') + ' again with ' + curRs().name + '.' + (changed ? ' Working space is now ' + amountOf(state.amount).text + '.' : ''));
   }
 
-  /* Re-run confirm */
-  function askRerun(to) {
-    state.pendingRs = to;
-    const name = allRs().find(r => r.id === to).name, n = state.papers.length;
-    $('dlgT').textContent = 'Switch to ' + name + '? Your edits will be discarded.';
-    const def = allRs().find(r => r.id === to).def, ws = def && def !== state.amount ? ' Working space changes to ' + amountOf(def).text + ', its default.' : '';
-    $('dlgB').textContent = 'All ' + n + ' papers run again with ' + name + ', and the changes you made in the editor are lost.' + ws;
+  /* Editor stub and the browser's Back. The Editor is home once a paper is opened:
+     there is no Back to the card. The browser's Back is caught: we push an entry when
+     the Editor opens, and on popstate push again to stay put, then ask. */
+  function renderView() {
+    const ed = VIEW === 'editor';
+    $('editor').hidden = !ed; $('topBar').hidden = ed; $('desk').hidden = ed;
+    if (ed) $('edName').textContent = short(edPaper.name);
+  }
+  function openEditor(p) {
+    closeMenu(false); hideToast();
+    VIEW = 'editor'; edPaper = p; STATE = 'editor';
+    history.pushState({ margin: 'editor' }, '', location.href);
+    renderView(); syncUrl(); readout();
+    scrollTo(0, 0); $('edName').focus();
+  }
+  const leaveBody = () => {
+    const n = state.papers.length;
+    return 'Going back clears this batch: ' + n + (n === 1 ? ' paper' : ' papers') + (EDITS ? ' and your changes in the editor' : '') + '. Download your worksheets first if you want to keep them.';
+  };
+  function askLeave() {
+    $('dlgT').textContent = 'Start over?';
+    $('dlgB').textContent = leaveBody();
     $('scrim').hidden = false; $('dialog').hidden = false;
     requestAnimationFrame(() => { $('scrim').classList.add('open'); $('dialog').classList.add('open'); });
-    $('keepRs').focus();
+    $('keepWorking').focus();
   }
+  addEventListener('popstate', () => {
+    if (popIgnore) { popIgnore = false; syncUrl(); return; }
+    if (VIEW !== 'editor') return;
+    history.pushState({ margin: 'editor' }, '', location.href); // stay put
+    STATE = 'leave'; syncUrl(); readout();
+    if ($('dialog').hidden) askLeave();
+  });
   function closeDialog() { $('scrim').classList.remove('open'); $('dialog').classList.remove('open'); $('scrim').hidden = true; $('dialog').hidden = true; }
-  $('keepRs').onclick = () => { state.pendingRs = null; closeDialog(); render(); $('picker').focus(); };
-  $('rerun').onclick = () => { const to = state.pendingRs; state.pendingRs = null; closeDialog(); applyRs(to); $('picker').focus(); };
-  $('scrim').onclick = () => $('keepRs').click();
+  $('keepWorking').onclick = () => { closeDialog(); STATE = 'editor'; syncUrl(); readout(); $('edName').focus(); };
+  $('clearBack').onclick = () => {
+    closeDialog(); clearTimers(); hideToast();
+    state.papers = []; undoStack = []; state.expanded = false;
+    VIEW = 'card'; edPaper = null; STATE = 'empty';
+    renderView(); render();
+    popIgnore = true; history.back(); // drop the entry pushed for the Editor
+    $('choose').focus();
+    live('Batch cleared.');
+  };
+  $('scrim').onclick = () => $('keepWorking').click();
+  // Esc means Keep working wherever focus is while the dialog is up
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dialog').hidden) { e.preventDefault(); $('keepWorking').click(); } });
   $('dialog').addEventListener('keydown', e => {
-    if (e.key === 'Escape') { e.preventDefault(); $('keepRs').click(); }
-    if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === $('keepRs') ? $('rerun') : $('keepRs')).focus(); }
+    if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === $('keepWorking') ? $('clearBack') : $('keepWorking')).focus(); }
   });
 
   /* ---------------- events: page ---------------- */
@@ -1265,7 +1339,7 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   $('kbdU').textContent = mac ? '⌘ U' : 'Ctrl U';
   document.addEventListener('keydown', e => {
-    if (!$('dialog').hidden) return;
+    if (!$('dialog').hidden || VIEW === 'editor') return;
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.key.toLowerCase() === 'u') { e.preventDefault(); input.click(); }
     if (mod && e.key.toLowerCase() === 'z' && undoStack.length && !e.target.closest('input,textarea')) { e.preventDefault(); undoRemove(); }
@@ -1274,10 +1348,13 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
   $('rows').addEventListener('click', e => {
     const b = e.target.closest('button[data-act]'); if (!b) return;
     const p = state.papers.find(x => x.id === b.dataset.id); if (!p) return;
-    if (b.dataset.act === 'open') toast('Opens ' + short(p.name) + ' in the editor (stub).');
-    if (b.dataset.act === 'check') toast('Opens ' + short(p.name) + ' in the editor to mark its questions (stub).');
+    if (b.dataset.act === 'open' || b.dataset.act === 'check') openEditor(p);
     if (b.dataset.act === 'remove') removePaper(p);
   });
+  // Warn on reload or close whenever the Batch has any paper, not only when there are edits
+  // (today src/ui/App.svelte warns only on hasEdits). Browsers show their own generic text;
+  // a custom message here is ignored, so none is set.
+  addEventListener('beforeunload', e => { if (state.papers.length) { e.preventDefault(); e.returnValue = ''; } });
   $('dl').onclick = () => {
     const r = state.papers.filter(p => p.status === 'ready');
     toast(r.length === 1 ? 'Downloading ' + short(r[0].name) + ' worksheet.pdf (stub).' : 'Downloading ' + r.length + ' worksheets as margin-worksheets.zip (stub).');
@@ -1293,6 +1370,7 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
     const b = e.target.closest('[data-k]'); if (!b) return;
     const k = b.dataset.k, v = b.dataset.v;
     if (k === 'state') { STATE = v; go(v); }
+    if (k === 'edits') { EDITS = v === 'yes'; if (!$('dialog').hidden) $('dlgB').textContent = leaveBody(); }
     // Blank has no pattern, so every background option would look the same: show it on Lined
     if (k === 'bg') { BG = v; if (state.style === 'blank') state.style = 'lined'; render(); }
     if (k === 'style') { state.style = v; render(); }
@@ -1300,7 +1378,6 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
   });
   new ResizeObserver(measureDock).observe($('protoDock'));
   addEventListener('resize', measureDock);
-  $('pEdits').onclick = () => { const p = state.papers.find(x => /Paper 1 2023/.test(x.name)); if (!p) return toast('Drop the 5 files first.'); p.edits = !p.edits; render(); };
   $('pFinish').onclick = () => { const p = state.papers.find(x => x.outcome === 'stuck'); if (!p) return toast('Drop the 5 files first.'); p.outcome = 'ready'; resolve(p, 'ready'); };
   $('pOwn').onclick = () => choose('cs');
   $('pOwnMenu').onclick = () => { state.rs = 'cs'; state.amount = 'h'; render(); openMenu(false); };
@@ -1317,16 +1394,18 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
 
   function go(name) {
     clearTimers(); closeDialog(); closeMenu(false); hideToast();
+    VIEW = 'card'; edPaper = null; renderView();
     const keepStyle = state ? state.style : (['blank', 'lined', 'grid'].includes(q.get('style')) ? q.get('style') : 'blank');
     state = fresh(); state.style = keepStyle; OWN = freshOwn(); uid = 0;
     if (name === 'settings') state.expanded = true;
     if (name === 'drop') { render(); addPapers(DEMO, { focus: false }); }
-    if (name === 'batch' || name === 'confirm' || name === 'undo') addPapers(DEMO, { animate: false, focus: false });
+    if (['batch', 'undo', 'editor', 'leave'].includes(name)) addPapers(DEMO, { animate: false, focus: false });
     if (name === 'waiting') addPapers([{ name: 'Paper 1 2023.pdf', outcome: 'stuck' }, { name: 'Paper 2 2023.pdf', outcome: 'stuck' }, { name: 'Tutorial 4.pdf', outcome: 'check', reason: 'unreadable', at: 1200 }], { focus: false });
     render();
     if (name === 'menu') openMenu(false);
-    if (name === 'confirm') { state.papers[0].edits = true; render(); askRerun('q'); }
     if (name === 'undo') removePaper(state.papers[1]);
+    if (name === 'editor' || name === 'leave') { openEditor(state.papers[0]); STATE = name; }
+    if (name === 'leave') askLeave();
     readout();
   }
   state = null;
