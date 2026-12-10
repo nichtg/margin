@@ -77,7 +77,9 @@
   const inEditor = $derived($workspace.screen === 'workspace');
 
   $effect(() => {
-    if (inEditor && history.state?.margin !== EDITOR_ENTRY.margin) history.pushState(EDITOR_ENTRY, '', location.href);
+    const entered = history.state?.margin === EDITOR_ENTRY.margin;
+    if (inEditor && !entered) history.pushState(EDITOR_ENTRY, '', location.href);
+    else if (!inEditor && entered) history.back();
   });
 
   function askBeforeGoingBack() {
@@ -86,9 +88,11 @@
     workspace.askStartOver();
   }
 
+  let cleared = $state(false);
+
   function startOver() {
+    cleared = true;
     workspace.startOver();
-    history.back();
   }
 
   onMount(async () => {
@@ -267,6 +271,7 @@
       onoptions={setOptions}
       refusal={$workspace.refusal}
       onfiles={(files) => workspace.add(files)}
+      focusChoose={cleared}
     />
     {#if $workspace.rows.length}
       {#if $workspace.download.failed}
@@ -306,6 +311,12 @@
         <div class="middle">
           {#if $workspace.refusal}
             <p class="bar-msg" role="alert">{$workspace.refusal}</p>
+          {/if}
+          {#if $workspace.message}
+            <div class="rerun-msg" role="status">
+              <p>{$workspace.message}</p>
+              <button type="button" onclick={() => workspace.dismissMessage()}>Dismiss</button>
+            </div>
           {/if}
           <PageCanvas
             {row}
@@ -473,6 +484,19 @@
     color: var(--danger);
     border-bottom: 1px solid var(--line);
     font-size: 14px;
+  }
+  .rerun-msg {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: var(--space-1) var(--space-2);
+    background: var(--sunken);
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .rerun-msg p {
+    margin: 0;
   }
   .notice {
     position: fixed;

@@ -56,7 +56,7 @@ test('the set-up card’s Batch list at 390 × 844: rows on one line, no sideway
     { name: 'geometry.pdf', bytes: await twoQuestions() },
     { name: 'statistics.pdf', bytes: await twoQuestions() },
   ]);
-  await expect(page.getByRole('heading', { name: '6 papers · 5 ready · 1 can’t open' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '6 papers 5 ready 1 can’t open' })).toBeVisible();
   await expect(bar).toHaveText('5 worksheets as a ZIP.');
 
   const name = page.getByTitle(longName);

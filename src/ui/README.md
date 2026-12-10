@@ -40,7 +40,7 @@ Svelte 5 components and styles for the landing page and the tool.
 - axe flags contrast even on `aria-hidden` text: dim with `--muted`, never `opacity`.
 - Text drawn by CSS (`content`) gets empty alternative text (`content: '·' / ''`), so screen readers hear the same words as on screen.
 - Display serifs default to old-style figures; the `font` shorthand resets `font-variant`, so it is set everywhere.
-- The Batch lives only in this page: `beforeunload` asks whenever it has a paper. Opening the Editor pushes one history entry; the browser's Back pushes it again and asks "Start over?", and Clear and go back drops it with `history.back()`.
+- The Batch lives only in this page: `beforeunload` asks whenever it has a paper. Opening the Editor pushes one history entry; the browser's Back pushes it again and asks "Start over?". Leaving the Editor any other way (Clear and go back, or removing every paper) drops the entry with `history.back()`, so the next Back leaves the tool. After Clear and go back, focus lands on Choose PDFs.
 - A `.svelte` file imported from `.ts` needs a `<script lang="ts">` block, or svelte-check fails with "implicitly has an 'any' type".
 - Files are LF; Python's default text mode on Windows writes CRLF.
 - `takeFiles` clears the input, so choosing the same file again fires another change.

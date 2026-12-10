@@ -18,9 +18,10 @@
     settingsOpen?: boolean;
     refusal: string | null;
     onfiles: (files: File[]) => void;
+    focusChoose?: boolean;
   }
 
-  let { ruleSet, chip, batch, onedit, options, onoptions, settingsOpen = $bindable(false), refusal, onfiles }: Props = $props();
+  let { ruleSet, chip, batch, onedit, options, onoptions, settingsOpen = $bindable(false), refusal, onfiles, focusChoose = false }: Props = $props();
 
   const uid = $props.id();
   let settings = $state<HTMLElement>();
@@ -72,7 +73,7 @@
     {#if batch}
       {@render batch()}
     {:else}
-      <DropZone style={options.workingSpaceStyle} {onfiles} />
+      <DropZone style={options.workingSpaceStyle} {onfiles} {focusChoose} />
     {/if}
     {#if refusal}
       <p class="refusal" role="alert">{refusal}</p>

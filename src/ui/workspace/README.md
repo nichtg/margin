@@ -7,7 +7,7 @@ The tool's screens around the Workspace model: set-up (with its Batch list and d
 | `TopBar.svelte` | Brand, Add PDFs, Download; phone Settings button. No rule set control: that lives in Batch settings. |
 | `SetupCard.svelte` | The set-up card: Rule Set picker with its caption and "Edit rule set", settings tiles that open the settings in place (Done at the bottom), then the drop area, or the Batch list in its place once papers are added. |
 | `SettingsTiles.svelte` | Working space, Style (with swatch) and Cover page tiles; one button that opens the settings. |
-| `DropZone.svelte` | Drop area on the paper of the chosen Style; Choose PDFs (Ctrl/⌘+U), PDFs only. |
+| `DropZone.svelte` | Drop area on the paper of the chosen Style; Choose PDFs (Ctrl/⌘+U), PDFs only; `focusChoose` focuses Choose PDFs when it shows. |
 | `SetupBatch.svelte` | The set-up card's Batch list: paper count and a count per status, Add PDFs, one row per paper with Open or Check and ×, the re-run message; drops anywhere on the page add papers. |
 | `DownloadBar.svelte` | The set-up card's Download with a count-only caption, pinned to the bottom of the viewport once papers are listed; holds the Undo toast just above itself. |
 | `BatchList.svelte` | Papers grouped by status, counts, download note. |
@@ -38,7 +38,7 @@ The tool's screens around the Workspace model: set-up (with its Batch list and d
 - Set-up rows: the action column is a fixed width (104 px, 86 px below 600 px), so Open and Check line up whether or not a row has one. Names cut short with an ellipsis; the full name is in the title.
 - Batch of one folds the batch list away; its pages fill the canvas.
 - Phones: one column: the collapsible Batch list, the preview at full height (page scrolls, not a box) with Worksheet / Source PDF, and the Question toolbar (`../editor/QuestionDock.svelte`) fixed to the bottom; the page is padded by the dock's height. Mark questions and zoom are hidden (marking by hand needs a larger screen). Undo toast and ZIP bar docked above the canvas so they never cover an action.
-- Editor: toast and ZIP bar docked in the flow, never over content. Set-up card: the Undo toast rides on the download bar, just above it (bottom-left on desktop, full width on phones), so it never covers Download or its caption; with no papers left it sits bottom-left of the viewport. Undo toast pauses its clock on hover or focus; polite status, not an alert. Its Ctrl/⌘+Z is ignored while typing.
+- Editor: toast, ZIP bar and the re-run message (from a Rule Set change in Batch settings) docked in the flow, never over content. Set-up card: the Undo toast rides on the download bar, just above it (bottom-left on desktop, full width on phones), so it never covers Download or its caption; with no papers left it sits bottom-left of the viewport. Undo toast pauses its clock on hover or focus; polite status, not an alert. Its Ctrl/⌘+Z is ignored while typing.
 - After × on the set-up card, focus moves to the next row's name (or the Batch heading if none follows), never to another ×, so a second Enter can't remove another paper.
 - Failure card: an action with no handler isn't shown.
 - `PdfPages` and `SourcePages` are keyed on their source: a new PDF remounts them. pdf.js gets a copy of the bytes (it takes ownership); loaded lazily.
