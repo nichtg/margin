@@ -115,6 +115,10 @@ export function rerunMessage(papers: number, ruleSetName: string, newWorkingSpac
   return sentences.join(' ');
 }
 
+export function startOverWords(papers: number, withEdits: boolean): string[] {
+  return [`This clears ${papersWord(papers)}${withEdits ? ' and your edits' : ''}.`, 'Download your worksheets first to keep them.'];
+}
+
 export function downloadCaption(worksheets: number): string {
   if (worksheets === 0) return 'Nothing to download yet.';
   return worksheets === 1 ? '1 worksheet as a PDF.' : `${worksheets} worksheets as a ZIP.`;
