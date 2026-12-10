@@ -1248,7 +1248,7 @@ kbd { font: 500 13px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(-
   }
   const leaveBody = () => {
     const n = state.papers.length;
-    return ['Going back clears this batch: ' + n + (n === 1 ? ' paper' : ' papers') + (EDITS ? ' and your changes in the editor' : '') + '.', 'Download your worksheets first if you want to keep them.'];
+    return ['This clears ' + n + (n === 1 ? ' paper' : ' papers') + (EDITS ? ' and your edits' : '') + '.', 'Download your worksheets first to keep them.'];
   };
   // One sentence per line: the Download advice always starts on the second line
   const setLeaveBody = () => $('dlgB').replaceChildren(...leaveBody().map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
