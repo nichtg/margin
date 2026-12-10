@@ -110,12 +110,16 @@ export class RuleSetMenu {
   }
 
   duplicate(): void {
-    this.#editFresh(() => this.#deps.library.copy(this.#currentId));
+    const copy = this.#chooseCopy();
+    if (copy) this.#say('ok', `Made “${copy.ruleSet.name}”. It’s now in your rule sets.`);
   }
 
   edit(): void {
-    if (!this.#state.current || this.#state.current.readOnly) return;
-    this.#editing = { id: this.#currentId, fresh: false };
+    const current = this.#state.current;
+    if (!current) return;
+    const entry = current.readOnly ? this.#chooseCopy() : current;
+    if (!entry) return;
+    this.#editing = { id: entry.id, fresh: false };
     this.#changed();
   }
 
@@ -214,6 +218,21 @@ export class RuleSetMenu {
       this.#message = { tone: 'error', text: messageOf(e) };
     }
     this.#changed();
+  }
+
+  #chooseCopy(): LibraryEntry | null {
+    try {
+      const copy = this.#deps.library.copy(this.#currentId);
+      this.#libraryIdOf.set(copy.ruleSet, copy.id);
+      this.#currentId = copy.id;
+      this.#remember(copy.id);
+      this.#workspace?.setRuleSet(copy.ruleSet);
+      this.#changed();
+      return copy;
+    } catch (e) {
+      this.#say('error', messageOf(e));
+      return null;
+    }
   }
 
   #offer(ruleSet: RuleSet, shared: boolean): void {

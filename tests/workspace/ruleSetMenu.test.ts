@@ -256,18 +256,21 @@ describe('Rule set menu: acting on the current rule set', () => {
     expect(current().starters).toHaveLength(3);
   });
 
-  it('Duplicate opens a copy in the editor, and chooses it once saved there', () => {
-    const { menu, current, ws } = menuWith();
+  it('Duplicate on a starter makes “<name> (copy)” and chooses it without re-running the batch or saying so', async () => {
+    const { menu, workspace, current, ws, built } = menuWith();
+    await workspace.add([paper('a.pdf')]);
 
     menu.duplicate();
+    await settle();
+
     const [copy] = current().own;
     expect(copy.ruleSet.name).toBe('Question N (copy)');
-    expect(current().editing).toEqual({ id: copy.id, fresh: true });
-    expect(ws().ruleSet.name).toBe('Question N');
-    menu.editorClosed(true);
-
     expect(current().current?.id).toBe(copy.id);
     expect(ws().ruleSet.name).toBe('Question N (copy)');
+    expect(current().editing).toBeNull();
+    expect(built).toEqual(['a.pdf with Question N']);
+    expect(ws().rerun).toBeNull();
+    expect(current().message?.text).not.toMatch(/run/i);
   });
 
   it('New makes a rule set and opens it; cancelling the editor leaves nothing behind', () => {
@@ -300,12 +303,30 @@ describe('Rule set menu: acting on the current rule set', () => {
     expect(built).toEqual(['a.pdf with Mine', 'a.pdf with Mine, edited']);
   });
 
-  it('cannot edit a starter', () => {
+  it('Edit on a starter makes “<name> (copy)”, chooses it without re-running, and opens the copy in the editor', async () => {
+    const { menu, workspace, current, ws, built } = menuWith();
+    await workspace.add([paper('a.pdf')]);
+
+    menu.edit();
+    await settle();
+
+    const [copy] = current().own;
+    expect(copy.ruleSet.name).toBe('Question N (copy)');
+    expect(current().current?.id).toBe(copy.id);
+    expect(ws().ruleSet.name).toBe('Question N (copy)');
+    expect(current().editing).toEqual({ id: copy.id, fresh: false });
+    expect(built).toEqual(['a.pdf with Question N']);
+    expect(ws().rerun).toBeNull();
+  });
+
+  it('closing the editor on an unchanged starter copy keeps the copy chosen', () => {
     const { menu, current } = menuWith();
 
     menu.edit();
+    menu.editorClosed(false);
 
-    expect(current().editing).toBeNull();
+    expect(current().own.map((e) => e.ruleSet.name)).toEqual(['Question N (copy)']);
+    expect(current().current?.ruleSet.name).toBe('Question N (copy)');
   });
 
   it('copies a Share Link to the clipboard and says so', async () => {

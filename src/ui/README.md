@@ -6,7 +6,7 @@ Svelte 5 components and styles for the landing page and the tool.
 | --- | --- |
 | `App.svelte` | The tool: builds the Workspace and rule set menu, wires worker and downloads, lays out top bar, batch list, canvas, panel; Rule Set mode over it. |
 | `app.css` | Design tokens and global classes (buttons, form controls, dots, dialogs, sheets, tooltips, reveal). |
-| `BatchSettings.svelte` | Working Space amount, style, keep-cover-page switch. Used in the set-up card, side panel and phone sheet. |
+| `BatchSettings.svelte` | Working Space amount, style, keep-cover-page switch; selected options pressed into the paper. Used in the set-up card, side panel and phone sheet. |
 | `Icon.svelte` | Inline stroke icon set; `IconName` type. Decorative: label the control holding one. |
 | `PrivacyNote.svelte` | The privacy line where files are handed over. |
 | `files.ts` | `download` (save bytes as a file), `takeFiles` (file input change). |

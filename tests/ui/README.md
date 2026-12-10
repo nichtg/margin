@@ -4,7 +4,7 @@ UI tests: server-side render or pure helpers; no browser.
 
 | File | Checks |
 | --- | --- |
-| `workspaceShell.test.ts` | Set-up card, top bar and batch list wording. |
+| `workspaceShell.test.ts` | Set-up card (picker caption, Edit rule set, settings tiles, open settings with Done, drop area pattern, Choose PDFs shortcut), top bar and batch list wording. |
 | `setupBatch.test.ts` | The set-up card's Batch list (heading counts, Open / Check / × per status, names in titles, re-run message) and its download bar (count-only caption, quiet until a paper is Ready). |
 | `failures.test.ts` | Batch list groups, failure cards, Remove and ZIP messages. |
 | `batchSettings.test.ts` | Batch settings radios and switch; the panel's settings group. |

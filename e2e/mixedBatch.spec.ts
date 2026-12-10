@@ -33,7 +33,7 @@ const pdf = (name: string, bytes: Uint8Array) => ({ name, mimeType: 'application
 
 test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Undo, the ZIP, and a new rule set for a paper', async ({ page }) => {
   await page.goto('/app');
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Choose files' }).click()]);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Choose PDFs' }).click()]);
   await chooser.setFiles([
     pdf('CS2040 AY23-24 Sem 1.pdf', await paper()),
     pdf('Scanned midterm.pdf', await makeSourcePdf({ pages: [scanPage, scanPage] })),
@@ -81,7 +81,7 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
 
   const readout = page.getByRole('status').filter({ hasText: /^Finds/ });
   await page.getByRole('button', { name: /^Rule set\s*Question N$/ }).click();
-  await page.getByRole('menuitem', { name: 'Duplicate', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
   const copy = page.getByRole('main', { name: 'Edit “Question N (copy)”' });
   await expect(copy.getByRole('img', { name: 'CS2040 AY23-24 Sem 1.pdf, page 1 of 1' })).toBeVisible();
   await expect(readout).toHaveText('Finds 1 question');

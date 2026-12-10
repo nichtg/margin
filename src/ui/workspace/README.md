@@ -5,8 +5,9 @@ The tool's screens around the Workspace model: set-up, progress, batch list, pag
 | File | Purpose |
 | --- | --- |
 | `TopBar.svelte` | Brand, rule set chip, Add PDFs, Download; phone Settings button. |
-| `SetupCard.svelte` | The set-up card: rule set, Working Space, then the drop area, or the Batch list in its place once papers are added. |
-| `DropZone.svelte` | Drop area with Choose files; one big button on phones. |
+| `SetupCard.svelte` | The set-up card: Rule Set picker with its caption and "Edit rule set", settings tiles that open the settings in place (Done at the bottom), then the drop area, or the Batch list in its place once papers are added. |
+| `SettingsTiles.svelte` | Working space, Style (with swatch) and Cover page tiles; one button that opens the settings. |
+| `DropZone.svelte` | Drop area on the paper of the chosen Style; Choose PDFs (Ctrl/⌘+U), PDFs only. |
 | `SetupBatch.svelte` | The set-up card's Batch list: paper count and a count per status, Add PDFs, one row per paper with Open or Check and ×, the re-run message; drops anywhere on the page add papers. |
 | `DownloadBar.svelte` | The set-up card's Download with a count-only caption, pinned to the bottom of the viewport once papers are listed. |
 | `BatchList.svelte` | Papers grouped by status, counts, download note. |
@@ -20,7 +21,7 @@ The tool's screens around the Workspace model: set-up, progress, batch list, pag
 | `RebuildStatus.svelte` | Fixed-height status line: what settings apply to, what is rebuilding. |
 | `FailureCard.svelte` | A paper with no Worksheet: reason, fix, next steps. |
 | `FileName.svelte` | File name truncated in the middle, end kept whole. |
-| `RuleSetChip.svelte` | Rule set chip and its menu (pick, new, import, edit, duplicate, share, save, delete). |
+| `RuleSetChip.svelte` | Rule set chip (top bar) or picker (set-up card) and its menu (pick, new, import, edit, duplicate, share, save, delete); a bottom sheet below 600px. |
 | `ImportDialog.svelte` | Import a Rule Set from a Share Link or file; name clash choice. |
 | `UndoToast.svelte` | "Removed" toast with Undo. |
 | `ZipFailure.svelte` | ZIP failed: try again or download separately. |
@@ -48,6 +49,9 @@ The tool's screens around the Workspace model: set-up, progress, batch list, pag
 - Panel boxes are solid: dashes mean Working Space.
 - `FileName` uses non-breaking hyphens ("AY23‑24" stays whole); e2e regexes match them with `.`.
 - Batch-list row buttons' names include the fix text: e2e card buttons need `exact: true`.
-- Chip on phones: New and Edit disabled ("Needs a larger screen"); pick, import, share still work.
+- Chip on phones: New and Edit disabled ("Needs a larger screen"); pick, import, share still work. The set-up card hides "Edit rule set" there for the same reason.
+- Rule set menu below 600px: Bits `ContentStatic` (no floating position) styled as a fixed bottom sheet, with its own scrim. Starters have no Delete.
+- Ctrl/⌘+U opens the file picker only while the drop area is visible (Rule Set mode hides it). Shortcut labels carry `.kbd-hint`, hidden under `(hover: none) and (pointer: coarse)`; `aria-keyshortcuts` stays.
+- `.btn` labels with a `kbd` keep label and key in one span, so the button has one text item.
 - `RebuildStatus` is two lines tall whatever it says, so controls below never move when a rebuild starts or ends.
 - Remove opens the next paper down the list, else the one above; removing the last goes back to set-up.

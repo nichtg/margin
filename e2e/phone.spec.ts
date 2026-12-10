@@ -74,7 +74,7 @@ test('the set-up card’s Batch list at 390 × 844: rows on one line, no sideway
 
 test('journey 6: at a phone viewport: open the settings sheet, change a setting, download, then manage the batch', async ({ page }) => {
   await page.goto('/app');
-  await expect(page.getByRole('heading', { name: 'Add PDFs' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Make worksheets' })).toBeVisible();
   await expectTouchTargets(page);
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);
@@ -138,17 +138,10 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   await expectButtonLabelsInOneRun(page);
 
   await menu.getByRole('menuitem', { name: 'Duplicate', exact: true }).click();
-  const mode = page.getByRole('main', { name: 'Edit “Question N (copy)”' });
-  await expect(mode.getByRole('heading', { name: 'Editing rule sets needs a larger screen' })).toBeVisible();
-  const back = mode.getByRole('button', { name: 'Back' });
-  expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await expectNoAxeViolations(page);
-  await expectButtonLabelsInOneRun(page);
-  await back.click();
-  await expect(mode).toHaveCount(0);
-  await expect(chip).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Rule set Question N (copy)' })).toBeVisible();
+  await expect(page.getByRole('main', { name: /^Edit/ })).toHaveCount(0);
   await chip.click();
-  await expect(menu.getByRole('menuitemradio', { name: /copy/ })).toHaveCount(0);
+  await expect(menu.getByRole('menuitemradio', { name: 'Question N (copy)' })).toHaveAttribute('aria-checked', 'true');
   await page.keyboard.press('Escape');
 
   const [more] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Add PDFs' }).click()]);

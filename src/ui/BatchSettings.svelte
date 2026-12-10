@@ -18,28 +18,28 @@
     <div class="f-field">
       <span class="f-label" id="{uid}-amount">Space under each question</span>
       <RadioGroup.Root
-        class="f-seg amounts"
+        class="keys amounts"
         orientation="horizontal"
         aria-labelledby="{uid}-amount"
         value={options.workingSpace}
         onValueChange={(v) => onchange({ ...options, workingSpace: v as WorkingSpaceAmount })}
       >
         {#each workingSpaceAmounts as a (a.value)}
-          <RadioGroup.Item value={a.value}>{a.text}</RadioGroup.Item>
+          <RadioGroup.Item class="key" value={a.value}>{a.text}</RadioGroup.Item>
         {/each}
       </RadioGroup.Root>
     </div>
     <div class="f-field">
       <span class="f-label" id="{uid}-style">Style</span>
       <RadioGroup.Root
-        class="styles"
+        class="keys styles"
         orientation="horizontal"
         aria-labelledby="{uid}-style"
         value={options.workingSpaceStyle}
         onValueChange={(v) => onchange({ ...options, workingSpaceStyle: v as WorkingSpaceStyle })}
       >
         {#each workingSpaceStyles as s (s.value)}
-          <RadioGroup.Item class="tile" value={s.value}>
+          <RadioGroup.Item class="key tile" value={s.value}>
             <span class="swatch {s.value}" aria-hidden="true"></span>
             {s.text}
           </RadioGroup.Item>
@@ -81,62 +81,67 @@
       grid-column: 1 / -1;
     }
   }
-  @container (max-width: 320px) {
-    .batch :global(.amounts) {
-      grid-auto-flow: row;
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-  .batch :global(.styles) {
+  .batch :global(.keys) {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
     gap: var(--space-1);
   }
-  .batch :global(.tile) {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
+  .batch :global(.amounts) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .batch :global(.styles) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @container (max-width: 320px) {
+    .batch :global(.amounts) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .batch :global(.key) {
+    min-width: 0;
+    min-height: 44px;
     height: auto;
-    padding: var(--space-1) 6px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
+    padding: var(--space-1) var(--space-half);
+    border-color: var(--line-strong);
     background: var(--raised);
-    color: var(--muted);
-    font: 500 13px/1 var(--font-ui);
-    box-shadow: none;
-    cursor: pointer;
-    transition:
-      border-color var(--fast),
-      box-shadow var(--fast),
-      color var(--fast);
+    color: var(--ink-2);
+    font: 500 14px/1.1 var(--font-ui);
+    white-space: normal;
+    box-shadow: 0 2px 0 var(--line-strong);
+  }
+  .batch :global(.tile) {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .batch :global(.key[aria-checked='true']) {
+    border-color: var(--accent);
+    background: var(--sunken);
+    color: var(--ink);
+    font-weight: 650;
+    box-shadow:
+      inset 0 0 0 1px var(--accent),
+      var(--inset);
+    transform: translateY(2px);
   }
   @media (hover: hover) {
-    .batch :global(.tile:hover:not(:disabled)) {
-      border-color: var(--control);
-      background: var(--raised);
-      color: var(--ink);
-      box-shadow: none;
+    .batch :global(.key:hover:not(:disabled)) {
+      border-color: var(--ink-2);
+      background: var(--paper);
+      box-shadow: 0 2px 0 var(--line-strong);
       transform: none;
     }
-    .batch :global(.tile[aria-checked='true']:hover:not(:disabled)) {
+    .batch :global(.key[aria-checked='true']:hover:not(:disabled)) {
       border-color: var(--accent);
+      background: var(--sunken);
       box-shadow:
-        0 0 0 1px var(--accent),
-        var(--e1);
+        inset 0 0 0 1px var(--accent),
+        var(--inset);
+      transform: translateY(2px);
     }
     .batch :global(.row:hover:not(:disabled)) {
       background: var(--sunken);
       box-shadow: none;
       transform: none;
     }
-  }
-  .batch :global(.tile[aria-checked='true']) {
-    border-color: var(--accent);
-    color: var(--ink);
-    box-shadow:
-      0 0 0 1px var(--accent),
-      var(--e1);
   }
   .swatch {
     width: 100%;
@@ -147,12 +152,10 @@
     box-shadow: 0 0 0 1px var(--line);
   }
   .swatch.lined {
-    background-image: repeating-linear-gradient(to bottom, transparent 0 6px, var(--line-strong) 6px 7px);
+    background-image: var(--swatch-lined);
   }
   .swatch.grid {
-    background-image:
-      repeating-linear-gradient(to bottom, transparent 0 6px, var(--line) 6px 7px),
-      repeating-linear-gradient(to right, transparent 0 6px, var(--line) 6px 7px);
+    background-image: var(--swatch-grid);
   }
   .batch :global(.row) {
     display: flex;

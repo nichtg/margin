@@ -94,7 +94,7 @@ describe('the phone preview', () => {
 
 describe('the drop area on a phone', () => {
   it('offers a "Choose PDFs" button, since phones can’t drag files in', () => {
-    const html = render(DropZone, { props: { onfiles: noop } }).body;
+    const html = render(DropZone, { props: { style: 'blank', onfiles: noop } }).body;
 
     expect(visibleText(html)).toContain('Choose PDFs');
   });
@@ -102,7 +102,7 @@ describe('the drop area on a phone', () => {
 
 describe('the set-up card on a phone', () => {
   it('says in one line that editing rule sets needs a larger screen', () => {
-    const html = render(SetupCard, { props: { ruleSet: questionNRuleSet, options: defaultOptions, onoptions: noop, refusal: null, onfiles: noop } }).body;
+    const html = render(SetupCard, { props: { ruleSet: questionNRuleSet, options: defaultOptions, onoptions: noop, onedit: noop, refusal: null, onfiles: noop } }).body;
 
     expect(visibleText(html)).toContain('Editing rule sets needs a larger screen');
   });

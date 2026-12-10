@@ -45,27 +45,56 @@ async function workspaceWith(outcomes: Record<string, 'ok' | 'none' | 'hold'>) {
 const noop = () => {};
 
 describe('the set-up card', () => {
-  const html = render(SetupCard, {
-    props: { ruleSet: questionNRuleSet, options: defaultOptions, onoptions: noop, refusal: null, onfiles: noop },
-  }).body;
+  const card = (props: Record<string, unknown> = {}) =>
+    render(SetupCard, {
+      props: { ruleSet: questionNRuleSet, options: defaultOptions, onoptions: noop, onedit: noop, refusal: null, onfiles: noop, ...props },
+    }).body;
+  const html = card();
   const text = visibleText(html);
 
-  it('asks for the rule set, the working space and the papers, in that order', () => {
-    expect(text.indexOf('Rule set')).toBeLessThan(text.indexOf('Working space'));
-    expect(text.indexOf('Working space')).toBeLessThan(text.indexOf('Drop PDFs'));
-    expect(text).toContain('Question N');
+  it('shows the rule set, its labels caption and an "Edit rule set" link, then the settings, then the drop area', () => {
+    expect(text).toMatch(/^Make worksheets Rule set Question N Edit rule set Labels like “Question 3”\./);
+    expect(text.indexOf('Edit rule set')).toBeLessThan(text.indexOf('Working space'));
+    expect(text.indexOf('Working space')).toBeLessThan(text.indexOf('Drop PDFs here'));
   });
 
-  it('offers a Choose files button beside the drop area, with the privacy line under it', () => {
-    expect(text).toMatch(/Drop PDFs here .* Choose files/);
+  it('shows the rule set’s description under the picker when it has one', () => {
+    const described = visibleText(card({ ruleSet: { ...questionNRuleSet, description: 'For CS2040 finals.' } }));
+
+    expect(described).toContain('Question N Edit rule set For CS2040 finals.');
+  });
+
+  it('sums up the settings in three tiles that open the settings', () => {
+    expect(text).toContain('Working space ½ page Style Blank Cover page Kept Change');
+    expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*>/);
+    expect(text).not.toContain('Done');
+
+    const other = visibleText(card({ options: { workingSpace: 'page', workingSpaceStyle: 'grid', keepFrontMatter: false } }));
+    expect(other).toContain('Working space Own page Style Grid Cover page Removed');
+  });
+
+  it('while the settings are open, hides the tiles and puts Done after the settings', () => {
+    const open = visibleText(card({ settingsOpen: true }));
+
+    expect(open).not.toContain('Cover page Kept');
+    expect(open).toMatch(/Space under each question .* Style .* Keep the cover page .* Done Drop PDFs here/);
+  });
+
+  it('draws the drop area on the paper of the chosen style', () => {
+    expect(html).toMatch(/class="[^"]*\bdrop\b[^"]*"[^>]*data-style="blank"/);
+    expect(card({ options: { ...defaultOptions, workingSpaceStyle: 'lined' } })).toMatch(/data-style="lined"/);
+  });
+
+  it('makes Choose PDFs the main button, with Ctrl/⌘+U as its shortcut, taking PDFs only', () => {
+    expect(text).toMatch(/Drop PDFs here .* Choose PDFs/);
+    expect(html).toMatch(/<button[^>]*class="[^"]*\bbtn\b[^"]*"[^>]*aria-keyshortcuts="Control\+U Meta\+U"[^>]*>/);
+    expect(html).toMatch(/<kbd[^>]*aria-hidden="true"[^>]*>Ctrl U<\/kbd>/);
+    expect(html).toMatch(/<input[^>]*type="file"[^>]*accept="application\/pdf,\.pdf"/);
     expect(text).toContain('Your PDFs are never sent to us.');
   });
 
   it('shows a batch limit as a plain message', () => {
-    const refused = render(SetupCard, {
-      props: { ruleSet: questionNRuleSet, options: defaultOptions, onoptions: noop, refusal: 'That’s 101 files.', onfiles: noop },
-    }).body;
-    expect(visibleText(refused)).toContain('That’s 101 files.');
+    expect(visibleText(card({ refusal: 'That’s 101 files.' }))).toContain('That’s 101 files.');
   });
 });
 
