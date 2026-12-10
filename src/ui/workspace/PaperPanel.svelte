@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
   import type { QuestionEdit, QuestionId, WorksheetOptions } from '../../engine';
   import type { Edge, StepDirection } from '../../engine/boundaries';
-  import { LOOKS_RIGHT, STATUS_WORDS, type Row } from '../../workspace';
+  import { LOOKS_RIGHT, plural, STATUS_WORDS, type Row } from '../../workspace';
   import { rejectedReason } from '../editor/editor';
   import QuestionPanel from '../editor/QuestionPanel.svelte';
   import Icon from '../Icon.svelte';
@@ -71,7 +71,7 @@
       {/each}
       {#if plan?.rejectedCandidates.length}
         <details>
-          <summary>{plan.rejectedCandidates.length} label {plan.rejectedCandidates.length === 1 ? 'match' : 'matches'} not taken as questions</summary>
+          <summary>{plural(plan.rejectedCandidates.length, 'label match', 'label matches')} not taken as questions</summary>
           <ul>
             {#each plan.rejectedCandidates as c, i (i)}
               <li>Page {c.page}: “{c.lineText}”, {rejectedReason(c.reason)}</li>

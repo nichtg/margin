@@ -1,4 +1,5 @@
 import { endOf, framesOf, questionAround, samePosition, startOf, type Edge } from '../../engine/boundaries';
+import { plural } from '../../workspace/words';
 import type { PagePosition, Plan, PlannedQuestion, QuestionId, Region, RejectedCandidate, RejectedReason } from '../../engine/types';
 
 export type EditorBox =
@@ -101,7 +102,7 @@ export function questionWarnings(plan: Plan, q: PlannedQuestion): string[] {
 
 export function statusLine(plan: Plan, selected: PlannedQuestion | null, pageInView: number, pagesShown: number): string {
   const kept = plan.questions.filter((q) => !q.discarded).length;
-  const count = `${kept} ${kept === 1 ? 'question' : 'questions'}`;
+  const count = plural(kept, 'question', 'questions');
   if (selected) return `${selected.labelText} · ${pageRange(selected).toLowerCase()} · ${count}`;
   return `Page ${pageInView} of ${pagesShown} · ${count}`;
 }

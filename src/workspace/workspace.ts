@@ -2,7 +2,7 @@ import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem, typ
 import { hasEdits } from '../engine/editorEdits';
 import type { BuildRequest, BuildResult, EditorEdits, QuestionId, RuleSet, WorksheetOptions } from '../engine';
 import { optionsFrom } from '../ruleSets/starters';
-import { FAILURES, ROW_STATUSES, STATUS_WORDS, downloadCaption, rerunMessage, startOverWords, type Failure, type PaperStatus, type RowStatus } from './words';
+import { FAILURES, ROW_STATUSES, STATUS_WORDS, downloadCaption, plural, rerunMessage, startOverWords, type Failure, type PaperStatus, type RowStatus } from './words';
 
 export type BuildWorksheet = (sourcePdf: Uint8Array, request: BuildRequest) => Promise<BuildResult>;
 
@@ -591,8 +591,6 @@ function failureOf(item: BatchItem): Failure | null {
   if (plan.status === 'no-questions') return 'no-questions';
   return 'unknown';
 }
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function groupRows(rows: readonly Row[]): RowGroup[] {
   const order = ['needs-check', 'cant-open', 'ready', 'finding'] as const;

@@ -4,7 +4,7 @@ export { receiveSampleRequest, SAMPLE_FRAGMENT } from './sampleArrival';
 export { forwardFromLanding, receiveShareLink } from './shareLinkArrival';
 export type { PageAddress, ShareLinkArrival } from './shareLinkArrival';
 export { Workspace } from './workspace';
-export { FAILURES, LOOKS_RIGHT, ROW_STATUSES, STATUS_WORDS, WORKING_SPACE_WORDS } from './words';
+export { FAILURES, LOOKS_RIGHT, plural, ROW_STATUSES, STATUS_WORDS, WORKING_SPACE_WORDS } from './words';
 export type { DotClass, Failure, FailureAction, FailureWords, PaperStatus, RowStatus } from './words';
 export type {
   BuildWorksheet,

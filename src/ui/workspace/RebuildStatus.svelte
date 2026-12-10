@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plural } from '../../workspace';
   import Icon from '../Icon.svelte';
 
   interface Props {
@@ -13,7 +14,7 @@
       ? 'Applies to this worksheet. Changing a setting rebuilds it.'
       : `Applies to all ${worksheets} worksheets. Changing a setting rebuilds them.`,
   );
-  const busy = $derived(`Rebuilding ${rebuilding} ${rebuilding === 1 ? 'worksheet' : 'worksheets'}. Download waits for it.`);
+  const busy = $derived(`Rebuilding ${plural(rebuilding, 'worksheet', 'worksheets')}. Download waits for it.`);
 </script>
 
 <p class="status" class:busy={rebuilding > 0} role="status">

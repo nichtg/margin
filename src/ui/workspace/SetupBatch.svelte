@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FAILURES, ROW_STATUSES, STATUS_WORDS, type PaperStatus, type Row } from '../../workspace';
+  import { FAILURES, plural, ROW_STATUSES, STATUS_WORDS, type PaperStatus, type Row } from '../../workspace';
   import { tick } from 'svelte';
   import Icon, { type IconName } from '../Icon.svelte';
   import { takeFiles } from '../files';
@@ -23,7 +23,7 @@
   };
 
   const shown = $derived((['ready', 'finding', 'needs-check', 'cant-open'] as const).filter((s) => counts[s] > 0));
-  const papers = $derived(`${rows.length} ${rows.length === 1 ? 'paper' : 'papers'}`);
+  const papers = $derived(plural(rows.length, 'paper', 'papers'));
   const finished = (row: Row) => row.status !== 'waiting' && row.status !== 'working';
   const detail = (row: Row) => (row.note === ROW_STATUSES[row.status].label ? null : row.note);
 

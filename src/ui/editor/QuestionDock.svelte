@@ -3,7 +3,7 @@
   import { MediaQuery } from 'svelte/reactivity';
   import type { Edge, StepDirection } from '../../engine/boundaries';
   import type { Plan, PlannedQuestion, QuestionId } from '../../engine/types';
-  import { LOOKS_RIGHT, STATUS_WORDS } from '../../workspace';
+  import { LOOKS_RIGHT, plural, STATUS_WORDS } from '../../workspace';
   import Icon from '../Icon.svelte';
   import EdgeSteps from './EdgeSteps.svelte';
   import { QUESTION_KEYS, splitsAtEvery, subPartBoundaries } from './editor';
@@ -36,7 +36,7 @@
   const boundaries = $derived(question ? subPartBoundaries(question) : []);
   const canSplit = $derived(boundaries.some((b) => !b.split));
   const canMerge = $derived(boundaries.some((b) => b.split));
-  const subPartCount = $derived(question?.subParts.length ? `${question.subParts.length} sub-part${question.subParts.length === 1 ? '' : 's'}` : 'No sub-parts');
+  const subPartCount = $derived(question?.subParts.length ? plural(question.subParts.length, 'sub-part', 'sub-parts') : 'No sub-parts');
   const setEvery = (split: boolean) => question && onsubparts(splitsAtEvery(question, split));
 </script>
 
