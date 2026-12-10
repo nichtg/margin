@@ -13,7 +13,8 @@ Serve this folder, for example from the main repo: `./node_modules/.bin/vite <th
 | Narrow Editor, alternative | `narrow-editor/variant-b.html` | Rejected |
 | Setup card, numbered steps | `setup-card/variant-steps.html` | Rejected |
 | Setup card, drop-led | `setup-card/variant-drop.html` | Chosen direction, iteration 1 |
-| Setup card, drop-led | `setup-card/variant-drop-2.html` | Iteration 2 (`?summary=1\|2\|3`, `?bg=1\|2\|3`, `?style=`); Q38–Q43 open |
+| Setup card, drop-led | `setup-card/variant-drop-2.html` | Iteration 2 (`?summary=1\|2\|3`, `?bg=1\|2\|3`, `?style=`) |
+| Setup card, drop-led | `setup-card/variant-drop-3.html` | Iteration 3: Q38–Q43 and Q50–Q57 adopted as defaults (`?summary=2\|3`, default 2; `?bg=1\|2\|3`, default 3; `?style=`); pending the user's review |
 | Rule Set editor for phones | `rule-set-editor/narrow.html` | `?variant=a\|b`; Q44–Q49 open |
 
 The other two pages in `visual-systems/` were the alternatives to Good Notebook.
@@ -63,16 +64,31 @@ The other two pages in `visual-systems/` were the alternatives to Good Notebook.
 - User request: the drop area's background follows the Style (Blank / Lined / Grid) without hurting readability.
 - User request: the settings summary must be more visual and readable than a line of words.
 
+## Adopted as defaults in iteration 3, pending the user's review
+
+The user stopped answering questions, so iteration 3 (`setup-card/variant-drop-3.html`) adopts these recommendations as defaults. They are not decided until the user reviews the prototype.
+
+### Setup card questions from iteration 2
+
+- **Q38** Settings display: **2**, a small worksheet thumbnail plus one plain sentence ("A quarter page of lined space under each question. The cover page stays at the start."), both updating live. Option 3 (sentence with inline pictures) stays as `?summary=3`; option 1 (tiles) is dropped. Clicking the summary opens Change.
+- **Q39** The drop area's background follows the Style in the **margin column only** (`?bg=3`); `?bg=1` (faint everywhere) and `?bg=2` (empty state only) stay for comparison. With a Batch listed, each row carries its own pattern: lined rules sit under the text lines and stop well above the row's divider, and dividers start at the margin rule.
+- **Q40** An **"Edit rule set" link** sits beside the Rule Set picker, outside "Change". The picker's menu keeps all its actions.
+- **Q41** Starter Rule Sets **hide Delete** in the menu.
+- **Q42** The Undo toast (6 s, Ctrl/⌘+Z) sits **bottom-left on desktop** and at the bottom on phones, and is lifted clear of the card's foot whenever they would overlap.
+- **Q43** Edit or Duplicate on a starter creates "<name> (copy)" and **selects it without re-running** the Batch and without a re-run toast.
+
+### Fixes from the critique of iteration 2
+
+- **Q50** With a Batch listed, the caption and Download are **pinned to the bottom of the viewport** in a flat bar with a faint top rule, no shadow. The Undo toast never covers it (bottom-left at 1440px; above the bar on phones).
+- **Q51** **"Choose PDFs" is the primary button** until a paper is Ready. The foot is hidden while the card is empty; with papers but none Ready, Download is disabled and quiet; it becomes primary once something is Ready.
+- **Q52** After × Remove, **focus moves to the next row's name** (or the list heading if no row follows), so a second Enter can't remove another paper. Undo restores removals one step at a time, last first; Ctrl/⌘+Z works repeatedly while the toast is up.
+- **Q53** The Batch counts keep each count unbroken with no dangling "·", and "Add PDFs" never overflows its button.
+- **Q54** Below 600px the card has **no dashed frame or padding** (the card is the page) and the summary is tighter, so the drop area starts higher.
+- **Q55** While Change is open the **summary is hidden and Done sits at the bottom** of the panel, beside a live thumbnail.
+- **Q56** Below 600px the **Rule Set menu is a bottom sheet** with every item reachable; starters still hide Delete.
+- **Q57** Smaller fixes: the cover-page icon is redrawn (crest, title, name box) so it no longer reads as a menu icon; the re-run dialog is titled "Switch to <Rule Set>? Your edits will be discarded.", with Cancel as the default focus and an outlined destructive "Switch and discard edits"; no white patch behind the drag-over heading; labels and row buttons line up at 1440px. Also: when choosing a Rule Set changes the default Working Space, the re-run toast and dialog say so in one short sentence. Paper rows stay on one line at 390px (name truncates, full name in its title). The starter Rule Sets keep their names; renaming them is for the user.
+
 ## Open questions (with recommendations)
-
-### Setup card, iteration 2 (`setup-card/variant-drop-2.html`)
-
-- **Q38** How to show the settings: 1 tiles, 2 worksheet thumbnail + sentence, 3 sentence with inline pictures. Recommended: **2** (3 a close second).
-- **Q39** Background treatment: 1 everywhere, 2 empty state only, 3 margin only. Recommended: **3**.
-- **Q40** Bring back an "Edit rule set" link beside the picker (iteration 2 removed it; Q8/Q15 kept it). Recommended: **yes**.
-- **Q41** Hide Delete for starter Rule Sets rather than disabling it with a note. Recommended: **hide**.
-- **Q42** Undo toast position: at 1440px it covers the download caption. Recommended: **bottom-left on desktop**, bottom on phones, never over the card's foot.
-- **Q43** Editing or duplicating a starter selects the copy without re-running (identical rules). Recommended: **yes**.
 
 ### Rule Set editor for phones (`rule-set-editor/narrow.html`)
 
@@ -87,4 +103,4 @@ Smaller points the phone-editor prototype decided for now and that still need a 
 
 ## Next
 
-Answer Q38–Q49, then write the spec (`/to-spec`).
+Review iteration 3 (Q38–Q43, Q50–Q57), answer Q44–Q49, then write the spec (`/to-spec`).
