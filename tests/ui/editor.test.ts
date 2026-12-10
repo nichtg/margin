@@ -357,4 +357,11 @@ describe('Looks right in the editor', () => {
   it('does not offer it on a Ready paper', () => {
     expect(looksRight(panel('ready'))).toBe(false);
   });
+
+  it('keeps Batch settings, with the rule set control, in reach while a question is selected', () => {
+    const html = panel('ready', 'd1');
+
+    expect(html).toMatch(/<h2[^>]*>Batch settings<\/h2>/);
+    expect(html).toContain('Rule set Question N');
+  });
 });

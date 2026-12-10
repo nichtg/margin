@@ -15,7 +15,7 @@ The tool's screens around the Workspace model: set-up (with its Batch list and d
 | `PageCanvas.svelte` | Middle canvas: Worksheet/Source PDF toggle, Mark questions, zoom, shortcuts, status bar, failure card. The tool (select, move, mark) is bound from `App.svelte`, so the Question toolbar's Move can press it. |
 | `PdfPages.svelte` | Draws a PDF's pages with pdf.js; optional overlay per page. |
 | `SourcePages.svelte` | Reads a Batch source's bytes and draws it with `PdfPages`. |
-| `PaperPanel.svelte` | Right panel: paper summary and batch settings, or the selected Question's panel; "Looks right" on a paper that needs a check and has a Worksheet. |
+| `PaperPanel.svelte` | Right panel: paper summary, or the selected Question's panel, with Batch settings (and its rule set control) below either; "Looks right" on a paper that needs a check and has a Worksheet. |
 | `SettingsGroup.svelte` | Batch settings section in the right panel: the rule set chip first, then the same controls as the setup card. |
 | `SettingsSheet.svelte` | Phones: Batch settings (rule set chip included) in a bottom sheet. Closes when the chip opens Rule Set mode or a dialog. |
 | `RebuildStatus.svelte` | Fixed-height status line: what settings apply to, what is rebuilding. |

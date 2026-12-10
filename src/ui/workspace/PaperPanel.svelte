@@ -44,6 +44,7 @@
     {#if downloadNote}
       <p class="sr-only" id="download-why">{downloadNote}</p>
     {/if}
+    {@render batchSettings()}
   </aside>
 {:else}
   <aside class="inspector" aria-label="Paper">
@@ -70,7 +71,7 @@
         </details>
       {/if}
     </div>
-    <SettingsGroup {options} {worksheets} {rebuilding} onchange={onoptions} {ruleSet} />
+    {@render batchSettings()}
     {#if plan?.layout && plan.status !== 'ok' && row.status !== 'cant-open'}
       <p class="hint-select"><Icon name="plus" size={16} />With Mark questions on, click where each question starts. Each one runs to the next.</p>
     {/if}
@@ -79,6 +80,10 @@
     {/if}
   </aside>
 {/if}
+
+{#snippet batchSettings()}
+  <SettingsGroup {options} {worksheets} {rebuilding} onchange={onoptions} {ruleSet} />
+{/snippet}
 
 {#snippet looksRight()}
   {#if row.status === 'worksheet-needs-check'}
