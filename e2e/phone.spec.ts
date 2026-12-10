@@ -40,6 +40,38 @@ async function expectTouchTargets(page: Page) {
 
 const boxOf = async (locator: Locator) => (await locator.boundingBox())!;
 
+test('the set-up card’s Batch list at 390 × 844: rows on one line, no sideways scroll, a pinned download bar, 44px targets', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/app');
+  const bar = page.locator('#download-why');
+  await expect(bar).toHaveCount(0);
+
+  const longName = 'CS2040 Data Structures and Algorithms AY23-24 Semester 1 Final Examination.pdf';
+  await choosePdfs(page, [
+    { name: longName, bytes: await twoQuestions() },
+    { name: 'Locked final.pdf', bytes: await passwordProtect(await twoQuestions()) },
+    { name: 'calculus.pdf', bytes: await twoQuestions() },
+    { name: 'algebra.pdf', bytes: await twoQuestions() },
+    { name: 'geometry.pdf', bytes: await twoQuestions() },
+    { name: 'statistics.pdf', bytes: await twoQuestions() },
+  ]);
+  await expect(page.getByRole('heading', { name: '6 papers · 5 ready · 1 can’t open' })).toBeVisible();
+  await expect(bar).toHaveText('5 worksheets as a ZIP.');
+
+  const name = page.getByTitle(longName);
+  expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth && el.getBoundingClientRect().height <= 24)).toBe(true);
+  const [open, check] = [await boxOf(page.getByRole('button', { name: 'Open calculus.pdf' })), await boxOf(page.getByRole('button', { name: `Open ${longName}` }))];
+  expect([open.x, open.width]).toEqual([check.x, check.width]);
+  expect(open.width).toBe(86);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+  const pinned = await boxOf(page.locator('.bar:has(#download-why)'));
+  expect(pinned.y + pinned.height).toBeCloseTo(844, 0);
+  await expectTouchTargets(page);
+  await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
+});
+
 test('journey 6: at a phone viewport: open the settings sheet, change a setting, download, then manage the batch', async ({ page }) => {
   await page.goto('/app');
   await expect(page.getByRole('heading', { name: 'Make worksheets' })).toBeVisible();
@@ -48,6 +80,12 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   await expectButtonLabelsInOneRun(page);
 
   await choosePdfs(page, [{ name: 'calculus.pdf', bytes: await twoQuestions() }]);
+  const open = page.getByRole('button', { name: 'Open calculus.pdf' });
+  await expect(open).toBeVisible();
+  await expectTouchTargets(page);
+  await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
+  await open.click();
   const download = page.getByRole('button', { name: 'Download worksheet', exact: true });
   await expect(download).toBeVisible();
 

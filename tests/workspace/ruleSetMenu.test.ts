@@ -109,6 +109,7 @@ describe('Rule set menu: choosing', () => {
   it('keeps the old choice until a re-run that discards edits is confirmed', async () => {
     const { menu, workspace, current, ws } = menuWith();
     await workspace.add([paper('a.pdf')]);
+    workspace.open(0);
     await workspace.applyEdits(0, { questions: { d1: { discarded: true } } });
     const qn = current().starters[1];
 

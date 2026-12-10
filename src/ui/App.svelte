@@ -21,7 +21,8 @@
   import PaperPanel from './workspace/PaperPanel.svelte';
   import PaperPicker from './workspace/PaperPicker.svelte';
   import SettingsSheet from './workspace/SettingsSheet.svelte';
-  import ProgressCard from './workspace/ProgressCard.svelte';
+  import DownloadBar from './workspace/DownloadBar.svelte';
+  import SetupBatch from './workspace/SetupBatch.svelte';
   import SetupCard from './workspace/SetupCard.svelte';
   import TopBar from './workspace/TopBar.svelte';
   import UndoToast from './workspace/UndoToast.svelte';
@@ -142,6 +143,18 @@
 {#snippet setupChip()}
   <RuleSetChip {menu} name={$workspace.ruleSet.name} kind="picker" />
 {/snippet}
+{#snippet setupBatch()}
+  <SetupBatch
+    rows={$workspace.rows}
+    counts={$workspace.counts}
+    canAdd={!$workspace.progress}
+    message={$workspace.message}
+    onadd={(files) => workspace.add(files)}
+    onopen={(i) => workspace.open(i)}
+    onremove={(i) => workspace.remove(i)}
+    ondismiss={() => workspace.dismissMessage()}
+  />
+{/snippet}
 {#snippet settingsSheet()}
   <SettingsSheet options={$workspace.options} worksheets={$workspace.download.included} rebuilding={$workspace.rebuilding} onchange={setOptions} />
 {/snippet}
@@ -177,20 +190,24 @@
     <SetupCard
       ruleSet={$workspace.ruleSet}
       chip={setupChip}
+      batch={$workspace.rows.length ? setupBatch : undefined}
       onedit={() => menu.edit()}
       options={$workspace.options}
       onoptions={setOptions}
       refusal={$workspace.refusal}
       onfiles={(files) => workspace.add(files)}
     />
-  {:else if $workspace.screen === 'progress' && $workspace.progress}
-    <ProgressCard
-      rows={$workspace.rows}
-      progress={$workspace.progress}
-      downloadReason={$workspace.download.disabledReason}
-      onopen={(i) => workspace.open(i)}
-      oncancel={() => workspace.cancel()}
-    />
+    {#if $workspace.rows.length}
+      {#if $workspace.download.failed}
+        <ZipFailure
+          worksheets={$workspace.download.included}
+          onretry={() => workspace.download()}
+          onseparately={() => workspace.downloadSeparately()}
+          ondismiss={() => workspace.dismissDownloadError()}
+        />
+      {/if}
+      <DownloadBar download={$workspace.download} ondownload={() => workspace.download()} />
+    {/if}
   {:else}
     <div class="work" class:single>
       {#if !single}

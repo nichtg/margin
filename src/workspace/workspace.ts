@@ -2,7 +2,7 @@ import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem, typ
 import { hasEdits } from '../engine/editorEdits';
 import type { BuildRequest, BuildResult, EditorEdits, QuestionId, RuleSet, WorksheetOptions } from '../engine';
 import { optionsFrom } from '../ruleSets/starters';
-import { FAILURES, ROW_STATUSES, STATUS_WORDS, type Failure, type PaperStatus, type RowStatus } from './words';
+import { FAILURES, ROW_STATUSES, STATUS_WORDS, downloadCaption, rerunMessage, type Failure, type PaperStatus, type RowStatus } from './words';
 
 export type BuildWorksheet = (sourcePdf: Uint8Array, request: BuildRequest) => Promise<BuildResult>;
 
@@ -56,6 +56,7 @@ export interface DownloadPlan {
   included: number;
   total: number;
   label: string;
+  caption: string;
   skipLine: string | null;
   format: 'pdf' | 'zip';
   disabledReason: string | null;
@@ -68,7 +69,7 @@ export interface PendingRerun {
 }
 
 export interface WorkspaceState {
-  screen: 'setup' | 'progress' | 'workspace';
+  screen: 'setup' | 'workspace';
   ruleSet: RuleSet;
   options: WorksheetOptions;
   rows: readonly Row[];
@@ -82,6 +83,7 @@ export interface WorkspaceState {
   removed: { name: string } | null;
   rebuilding: number;
   rerun: PendingRerun | null;
+  message: string | null;
 }
 
 type Listener = (state: WorkspaceState) => void;
@@ -124,6 +126,7 @@ export class Workspace {
   #zipping = false;
   #zipFailed = false;
   #rerun: PendingRerun | null = null;
+  #message: string | null = null;
   #removed: { row: Row; index: number; left: number; since: number; timer?: ReturnType<typeof setTimeout> } | null = null;
   #state: WorkspaceState;
 
@@ -160,7 +163,7 @@ export class Workspace {
   }
 
   async pickRuleSet(ruleSet: RuleSet): Promise<void> {
-    if (this.#rows.length && this.#state.hasEdits) {
+    if (this.#opened && this.#state.hasEdits) {
       this.#rerun = { ruleSet, papers: this.#rows.length };
       return this.#changed();
     }
@@ -169,6 +172,11 @@ export class Workspace {
 
   async confirmRerun(): Promise<void> {
     if (this.#rerun) await this.#rerunWith(this.#rerun.ruleSet);
+  }
+
+  dismissMessage(): void {
+    this.#message = null;
+    this.#changed();
   }
 
   cancelRerun(): void {
@@ -183,31 +191,32 @@ export class Workspace {
 
     if (this.#rows.length === 0) {
       this.#forgetRemoved();
+      this.#message = null;
       this.#batchSettings = { ruleSet: this.#ruleSet, options: { ...this.#options } };
     }
-    const first = this.#rows.length;
     const added = files.map((source) => this.#newRow(source));
     this.#rows = [...this.#rows, ...added];
-    await this.#runRows(added, first);
+    await this.#runRows(added);
   }
 
   async #rerunWith(ruleSet: RuleSet): Promise<void> {
     this.#rerun = null;
     this.#ruleSet = ruleSet;
-    this.#options = { ...optionsFrom(ruleSet), workingSpaceStyle: this.#options.workingSpaceStyle };
+    const options = { ...optionsFrom(ruleSet), workingSpaceStyle: this.#options.workingSpaceStyle };
+    const newWorkingSpace = options.workingSpace === this.#options.workingSpace ? null : options.workingSpace;
+    this.#options = options;
     if (this.#rows.length === 0) return this.#changed();
+    this.#message = rerunMessage(this.#rows.length, ruleSet.name, newWorkingSpace);
     this.#run?.abort.abort();
     this.#forgetRemoved();
-    const paper = this.#selection.paper ?? 0;
-    this.#opened = false;
-    this.#selection = NOTHING_SELECTED;
+    this.#selection = { ...NOTHING_SELECTED, paper: this.#selection.paper };
     this.#batchSettings = { ruleSet, options: { ...this.#options } };
     this.#builtWith.clear();
     this.#rows = this.#rows.map((r) => this.#newRow(r.source));
-    await this.#runRows(this.#rows, paper);
+    await this.#runRows(this.#rows);
   }
 
-  async #runRows(rows: readonly Row[], first: number): Promise<void> {
+  async #runRows(rows: readonly Row[]): Promise<void> {
     const run: BatchRun = { abort: new AbortController(), done: 0, total: rows.length, building: null };
     this.#run = run;
     this.#zipFailed = false;
@@ -228,7 +237,6 @@ export class Workspace {
     });
     if (this.#run !== run) return;
     this.#run = null;
-    if (!this.#opened) this.#open(first);
     this.#changed();
     void this.#rebuildStale();
   }
@@ -281,7 +289,7 @@ export class Workspace {
     this.#forgetRemoved();
     const index = Math.min(removed.index, this.#rows.length);
     this.#rows = [...this.#rows.slice(0, index), removed.row, ...this.#rows.slice(index)];
-    this.#open(index);
+    if (this.#opened) this.#open(index);
     this.#changed();
     void this.#rebuildStale();
   }
@@ -432,7 +440,7 @@ export class Workspace {
     for (const row of rows) counts[ROW_STATUSES[row.status].status]++;
     const run = this.#run;
     return {
-      screen: rows.length === 0 ? 'setup' : run && !this.#opened ? 'progress' : 'workspace',
+      screen: this.#opened ? 'workspace' : 'setup',
       ruleSet: this.#ruleSet,
       options: this.#options,
       rows,
@@ -446,6 +454,7 @@ export class Workspace {
       removed: this.#removed && { name: this.#removed.row.name },
       rebuilding: rows.filter((r) => r.rebuilding).length,
       rerun: this.#rerun,
+      message: this.#message,
     };
   }
 
@@ -455,8 +464,9 @@ export class Workspace {
     return {
       included: includedCount,
       total,
-      label: this.#run ? 'Download' : downloadLabel(includedCount, total),
-      skipLine: this.#run ? null : skipLine(this.#rows.filter((r) => !included(r))),
+      label: downloadLabel(includedCount, total),
+      caption: downloadCaption(includedCount),
+      skipLine: skipLine(this.#rows.filter((r) => !included(r))),
       format: includedCount === 1 ? 'pdf' : 'zip',
       disabledReason: this.#disabledReason(includedCount),
       failed: this.#zipFailed,
@@ -464,7 +474,6 @@ export class Workspace {
   }
 
   #disabledReason(includedCount: number): string | null {
-    if (this.#run) return `Download turns on when all ${this.#rows.length} papers are done.`;
     if (this.#rows.some((r) => r.rebuilding)) return 'Download waits until the worksheets are rebuilt.';
     if (this.#zipping) return 'Making the ZIP file…';
     if (includedCount === 0) return 'No worksheets to download yet.';

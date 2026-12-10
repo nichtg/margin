@@ -38,6 +38,7 @@ async function batch(names: string[]): Promise<WorkspaceState> {
     options: defaultOptions,
   });
   await workspace.add(names.map((name) => ({ name, size: 1, arrayBuffer: async () => new TextEncoder().encode(name).buffer as ArrayBuffer })));
+  workspace.open(0);
   return workspace.state;
 }
 

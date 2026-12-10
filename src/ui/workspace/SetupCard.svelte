@@ -11,6 +11,7 @@
   interface Props {
     ruleSet: RuleSet;
     chip?: Snippet;
+    batch?: Snippet;
     onedit: () => void;
     options: WorksheetOptions;
     onoptions: (options: WorksheetOptions) => void;
@@ -19,7 +20,7 @@
     onfiles: (files: File[]) => void;
   }
 
-  let { ruleSet, chip, onedit, options, onoptions, settingsOpen = $bindable(false), refusal, onfiles }: Props = $props();
+  let { ruleSet, chip, batch, onedit, options, onoptions, settingsOpen = $bindable(false), refusal, onfiles }: Props = $props();
 
   const uid = $props.id();
   let settings = $state<HTMLElement>();
@@ -68,7 +69,11 @@
       <SettingsTiles {options} controls="{uid}-settings" onopen={openSettings} bind:ref={tiles} />
     {/if}
 
-    <DropZone style={options.workingSpaceStyle} {onfiles} />
+    {#if batch}
+      {@render batch()}
+    {:else}
+      <DropZone style={options.workingSpaceStyle} {onfiles} />
+    {/if}
     {#if refusal}
       <p class="refusal" role="alert">{refusal}</p>
     {/if}

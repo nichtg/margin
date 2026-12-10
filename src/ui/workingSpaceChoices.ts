@@ -1,11 +1,10 @@
 import type { WorkingSpaceAmount, WorkingSpaceStyle, WorksheetOptions } from '../engine';
+import { WORKING_SPACE_WORDS } from '../workspace';
 
-export const workingSpaceAmounts: { value: WorkingSpaceAmount; text: string }[] = [
-  { value: 'quarter', text: '¼ page' },
-  { value: 'half', text: '½ page' },
-  { value: 'full', text: 'Full' },
-  { value: 'page', text: 'Own page' },
-];
+export const workingSpaceAmounts: { value: WorkingSpaceAmount; text: string }[] = (['quarter', 'half', 'full', 'page'] as const).map((value) => ({
+  value,
+  text: WORKING_SPACE_WORDS[value],
+}));
 
 export const workingSpaceStyles: { value: WorkingSpaceStyle; text: string }[] = [
   { value: 'blank', text: 'Blank' },
