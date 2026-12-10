@@ -4,7 +4,7 @@ Decisions made on 9–10 Dec 2026 while reviewing the prototypes in this folder.
 
 ## How to view the prototypes
 
-Serve this folder, for example from the main repo: `./node_modules/.bin/vite <this folder> --port 5199`. Each prototype has a pink PROTOTYPE tab on the right edge and `?state=` URLs.
+Serve this folder, for example from the main repo: `./node_modules/.bin/vite <this folder> --port 5199`. Prototypes switch views on the page: from iteration 4 on, a PROTOTYPE dock at the bottom (collapsible to a small pink pill) switches every state and option, and keeps the URL in step so a view can be shared. Earlier prototypes have a pink PROTOTYPE tab on the right edge and `?state=` URLs.
 
 | Prototype | File | Status |
 | --- | --- | --- |
@@ -15,6 +15,7 @@ Serve this folder, for example from the main repo: `./node_modules/.bin/vite <th
 | Setup card, drop-led | `setup-card/variant-drop.html` | Chosen direction, iteration 1 |
 | Setup card, drop-led | `setup-card/variant-drop-2.html` | Iteration 2 (`?summary=1\|2\|3`, `?bg=1\|2\|3`, `?style=`) |
 | Setup card, drop-led | `setup-card/variant-drop-3.html` | Iteration 3: Q38–Q43 and Q50–Q57 adopted as defaults (`?summary=2\|3`, default 2; `?bg=1\|2\|3`, default 3; `?style=`); pending the user's review |
+| Setup card, drop-led | `setup-card/variant-drop-4.html` | Iteration 4: on-page switcher for every view; tiles summary is the default (`?summary=1\|2\|3`); softer primary button (`?button=graphite\|highlighter\|paper`, default graphite); pick pending |
 | Rule Set editor for phones | `rule-set-editor/narrow.html` | `?variant=a\|b`; Q44–Q49 open |
 
 The other two pages in `visual-systems/` were the alternatives to Good Notebook.
@@ -63,6 +64,8 @@ The other two pages in `visual-systems/` were the alternatives to Good Notebook.
 - User request: every paper row has Remove, with Undo.
 - User request: the drop area's background follows the Style (Blank / Lined / Grid) without hurting readability.
 - User request: the settings summary must be more visual and readable than a line of words.
+- **Q38** Settings summary: **three small labelled tiles** (Working space, Style with a pattern swatch, Cover page Kept / Removed), on one row at 390px; clicking any tile opens Change. The thumbnail-plus-sentence was too long to read at a glance. (Iteration 4; options 2 and 3 stay in the switcher for comparison.)
+- **Q58** Choose PDFs and Download (once Ready) use a **softer primary colour** than Bound Black, the same on both. Options in iteration 4: Graphite (Soft Ink fill, 9.0:1), Highlighter (Ribbon Wash fill with a Soft Ink edge, 13.2:1), Paper (Page White with an inked outline, 16.0:1). Option pending the user's pick.
 
 ## Adopted as defaults in iteration 3, pending the user's review
 
@@ -70,7 +73,7 @@ The user stopped answering questions, so iteration 3 (`setup-card/variant-drop-3
 
 ### Setup card questions from iteration 2
 
-- **Q38** Settings display: **2**, a small worksheet thumbnail plus one plain sentence ("A quarter page of lined space under each question. The cover page stays at the start."), both updating live. Option 3 (sentence with inline pictures) stays as `?summary=3`; option 1 (tiles) is dropped. Clicking the summary opens Change.
+- ~~**Q38**~~ (decided above: tiles) Settings display: **2**, a small worksheet thumbnail plus one plain sentence ("A quarter page of lined space under each question. The cover page stays at the start."), both updating live. Option 3 (sentence with inline pictures) stays as `?summary=3`; option 1 (tiles) is dropped. Clicking the summary opens Change.
 - **Q39** The drop area's background follows the Style in the **margin column only** (`?bg=3`); `?bg=1` (faint everywhere) and `?bg=2` (empty state only) stay for comparison. With a Batch listed, each row carries its own pattern: lined rules sit under the text lines and stop well above the row's divider, and dividers start at the margin rule.
 - **Q40** An **"Edit rule set" link** sits beside the Rule Set picker, outside "Change". The picker's menu keeps all its actions.
 - **Q41** Starter Rule Sets **hide Delete** in the menu.
