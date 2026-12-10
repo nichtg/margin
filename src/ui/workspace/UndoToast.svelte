@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isUndoShortcut, UNDO_KEYS } from '../editor/editor';
   import Icon from '../Icon.svelte';
   import FileName from './FileName.svelte';
 
@@ -11,11 +12,19 @@
   }
 
   let { name, onundo, ondismiss, onpause, onresume }: Props = $props();
+
+  function undoByShortcut(e: KeyboardEvent) {
+    if (!isUndoShortcut(e)) return;
+    e.preventDefault();
+    onundo();
+  }
 </script>
+
+<svelte:window onkeydown={undoByShortcut} />
 
 <div class="toast" role="status" onpointerenter={onpause} onpointerleave={onresume} onfocusin={onpause} onfocusout={onresume}>
   <span class="msg">Removed <span class="name"><FileName {name} /></span>.</span>
-  <button type="button" class="undo" onclick={onundo}>Undo</button>
+  <button type="button" class="undo" aria-keyshortcuts={UNDO_KEYS} onclick={onundo}>Undo</button>
   <button type="button" class="x" aria-label="Dismiss" onclick={ondismiss}><Icon name="x" size={16} /></button>
 </div>
 
@@ -83,6 +92,7 @@
   }
   @media (max-width: 40rem) {
     .toast {
+      box-sizing: border-box;
       width: 100%;
       max-width: none;
       min-height: 56px;

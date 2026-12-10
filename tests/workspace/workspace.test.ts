@@ -216,7 +216,7 @@ describe('Workspace: statuses and counts', () => {
 
     expect(current().rows.map((r) => [r.status, r.failure, r.note])).toEqual([
       ['ready', null, '2 questions'],
-      ['ready-with-warnings', null, 'Two columns'],
+      ['unconfirmed', null, 'Two columns'],
       ['needs-check', 'unreadable', 'No text Margin can read.'],
       ['needs-check', 'no-questions', 'No questions found'],
       ['cant-open', 'password', 'Password-protected'],
@@ -378,13 +378,51 @@ describe('Workspace: remove from batch and undo', () => {
     expect(current().removed).toBeNull();
   });
 
-  it('a second removal ends the first one’s Undo', async () => {
+  it('Undo brings several removed papers back one at a time, last first, each where it was', async () => {
+    const { workspace, current } = await finishedBatch(['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf']);
+    workspace.remove(1);
+    workspace.remove(2);
+    workspace.remove(0);
+    expect(current().rows.map((r) => r.name)).toEqual(['c.pdf']);
+    expect(current().removed).toEqual({ name: 'a.pdf' });
+
+    workspace.undo();
+    expect(current().rows.map((r) => r.name)).toEqual(['a.pdf', 'c.pdf']);
+    expect(current().removed).toEqual({ name: 'd.pdf' });
+
+    workspace.undo();
+    expect(current().rows.map((r) => r.name)).toEqual(['a.pdf', 'c.pdf', 'd.pdf']);
+    expect(current().removed).toEqual({ name: 'b.pdf' });
+
+    workspace.undo();
+    expect(current().rows.map((r) => r.name)).toEqual(['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf']);
+    expect(current().removed).toBeNull();
+  });
+
+  it('times Undo from the latest removal, and forgets every removed paper when it runs out', async () => {
     const { workspace, current } = await finishedBatch(['a.pdf', 'b.pdf', 'c.pdf']);
     workspace.remove(0);
+    vi.advanceTimersByTime(4000);
     workspace.remove(0);
+
+    vi.advanceTimersByTime(5900);
+    expect(current().removed).toEqual({ name: 'b.pdf' });
+    vi.advanceTimersByTime(100);
+    expect(current().removed).toBeNull();
     workspace.undo();
 
-    expect(current().rows.map((r) => r.name)).toEqual(['b.pdf', 'c.pdf']);
+    expect(current().rows.map((r) => r.name)).toEqual(['c.pdf']);
+  });
+
+  it('removes a paper that can’t open, and Undo brings it back', async () => {
+    const { workspace, current } = await finishedBatch(['a.pdf', 'locked.pdf']);
+
+    workspace.remove(1);
+    expect(current().counts['cant-open']).toBe(0);
+    expect(current().removed).toEqual({ name: 'locked.pdf' });
+
+    workspace.undo();
+    expect(current().counts['cant-open']).toBe(1);
   });
 
   it('removing every paper in the editor goes back to the set-up card, and Undo lists the paper there', async () => {
@@ -524,7 +562,7 @@ describe('Workspace: download plan', () => {
       total: 4,
       label: 'Download 2 of 4',
       caption: '2 worksheets as a ZIP.',
-      skipLine: 'Download skips 1 paper until its questions are marked, and 1 file Margin can’t open.',
+      skipLine: 'Download skips 1 paper that needs a check, and 1 file Margin can’t open.',
     });
   });
 
@@ -1079,7 +1117,7 @@ describe('Workspace: questions marked by hand', () => {
   };
   const mark = { added: [{ id: 'e1', start: { page: 1, top: 0 }, end: { page: 1, top: 400 }, byHand: true }] };
 
-  it('moves a scanned paper from Needs a check to Ready once its questions are marked, and Download includes it', async () => {
+  it('keeps a scanned paper under Needs a check once its questions are marked, until Looks right makes it Ready for Download', async () => {
     const gate = gatedBuild();
     const { workspace, current, saved } = workspaceWith(gate);
     const running = workspace.add([paper('scan.pdf'), paper('a.pdf')]);
@@ -1094,7 +1132,11 @@ describe('Workspace: questions marked by hand', () => {
     await rebuild;
 
     expect(gate.requests[2].request).toMatchObject({ edits: mark, previousPlan: { status: 'unreadable' } });
-    expect(current().rows[0]).toMatchObject({ status: 'ready', failure: null, note: '2 questions · marked by hand' });
+    expect(current().rows[0]).toMatchObject({ status: 'unconfirmed', failure: null, note: '2 questions · marked by hand' });
+    expect(current().counts).toEqual({ ready: 1, finding: 0, 'needs-check': 1, 'cant-open': 0 });
+    expect(current().download.label).toBe('Download 1 of 2');
+
+    workspace.looksRight(0);
     expect(current().counts).toEqual({ ready: 2, finding: 0, 'needs-check': 0, 'cant-open': 0 });
     expect(current().groups.map((g) => g.heading)).toEqual(['Ready']);
     expect(current().download).toMatchObject({ label: 'Download 2 worksheets', skipLine: null });
@@ -1112,11 +1154,324 @@ describe('Workspace: questions marked by hand', () => {
     const marking = workspace.applyEdits(0, mark);
     await gate.finish('none.pdf', { plan: marked('no-questions', 1), worksheetPdf: new Uint8Array([3]) });
     await marking;
-    expect(current().rows[0]).toMatchObject({ status: 'ready', note: '1 question · marked by hand' });
+    expect(current().rows[0]).toMatchObject({ status: 'unconfirmed', note: '1 question · marked by hand' });
 
     const unmarking = workspace.applyEdits(0, {});
     await gate.finish('none.pdf', { plan: marked('no-questions', 0), worksheetPdf: null });
     await unmarking;
     expect(current().rows[0]).toMatchObject({ status: 'needs-check', failure: 'no-questions' });
+  });
+});
+
+describe('Workspace: Undo in the editor', () => {
+  const discard = (...ids: string[]) => ({ questions: Object.fromEntries(ids.map((id) => [id, { discarded: true }])) });
+
+  async function openPapers(...names: string[]) {
+    const gate = gatedBuild();
+    const view = workspaceWith(gate);
+    const running = view.workspace.add(names.map((n) => paper(n)));
+    for (const name of names) await gate.finish(name, { plan: okPlan(3), worksheetPdf: new Uint8Array([1]) });
+    await running;
+    view.workspace.open(0);
+    return { gate, ...view };
+  }
+
+  it('steps back through several Not a question changes, one at a time, rebuilding with the earlier edits', async () => {
+    const { gate, workspace, current } = await openPapers('a.pdf');
+    void workspace.applyEdits(0, discard('d1'));
+    await gate.finish('a.pdf');
+    void workspace.applyEdits(0, discard('d1', 'd2'));
+    await gate.finish('a.pdf');
+    expect(current().canUndoEdit).toBe(true);
+
+    void workspace.undoEdit(0);
+    expect(current().rows[0].edits).toEqual(discard('d1'));
+    await gate.finish('a.pdf');
+    void workspace.undoEdit(0);
+    await gate.finish('a.pdf');
+
+    expect(gate.requests.slice(3).map((r) => r.request.edits)).toEqual([discard('d1'), {}]);
+    expect(current().rows[0]).toMatchObject({ edits: {}, rebuilding: false });
+    expect(current().canUndoEdit).toBe(false);
+  });
+
+  const kinds = {
+    split: (n: number) => ({ questions: { d1: { subPartSplits: { [n]: true } } } }),
+    merge: (n: number) => ({ questions: { d1: { subPartSplits: { [n]: false } } } }),
+    rename: (n: number) => ({ added: [{ id: 'e1', name: { number: String(n), labelText: `Part ${n}` }, start: { page: 1, top: 0 }, end: { page: 1, top: 400 }, byHand: true }] }),
+    move: (n: number) => ({ questions: { d2: { start: { page: 1, top: 100 * n } } } }),
+  };
+
+  for (const [kind, step] of Object.entries(kinds)) {
+    it(`undoes several ${kind} changes in turn, last first`, async () => {
+      const { gate, workspace, current } = await openPapers('a.pdf');
+      for (const n of [1, 2, 3]) {
+        void workspace.applyEdits(0, step(n));
+        await gate.finish('a.pdf');
+      }
+
+      for (const expected of [step(2), step(1), {}]) {
+        void workspace.undoEdit(0);
+        await gate.finish('a.pdf');
+        expect(current().rows[0].edits).toEqual(expected);
+      }
+      await workspace.undoEdit(0);
+      expect(gate.requests).toHaveLength(7);
+    });
+  }
+
+  it('keeps each paper’s history apart, so Undo on one paper never changes another', async () => {
+    const { gate, workspace, current } = await openPapers('a.pdf', 'b.pdf');
+    void workspace.applyEdits(0, discard('d1'));
+    await gate.finish('a.pdf');
+    void workspace.applyEdits(1, discard('d2'));
+    await gate.finish('b.pdf');
+
+    void workspace.undoEdit(0);
+    await gate.finish('a.pdf');
+    expect(current().rows.map((r) => r.edits)).toEqual([{}, discard('d2')]);
+    expect(current().canUndoEdit).toBe(false);
+
+    workspace.open(1);
+    expect(current().canUndoEdit).toBe(true);
+    void workspace.undoEdit(1);
+    await gate.finish('b.pdf');
+    expect(current().rows.map((r) => r.edits)).toEqual([{}, {}]);
+  });
+
+  it('clears the history when the batch re-runs with another rule set, so Undo does nothing', async () => {
+    const { gate, workspace, current } = await openPapers('a.pdf');
+    void workspace.applyEdits(0, discard('d1'));
+    await gate.finish('a.pdf');
+
+    await workspace.pickRuleSet({ ...questionNRuleSet, name: 'Other' });
+    const rerun = workspace.confirmRerun();
+    await gate.finish('a.pdf');
+    await rerun;
+    expect(current().canUndoEdit).toBe(false);
+
+    await workspace.undoEdit(0);
+    expect(gate.requests).toHaveLength(3);
+    expect(current().rows[0].edits).toEqual({});
+  });
+
+  it('clears the history when a paper is built afresh from a new copy', async () => {
+    const { gate, workspace, current } = await openPapers('a.pdf');
+    void workspace.applyEdits(0, discard('d1'));
+    await gate.finish('a.pdf');
+
+    const replacing = workspace.replace(0, paper('a.pdf'));
+    await gate.finish('a.pdf');
+    await replacing;
+
+    expect(current().canUndoEdit).toBe(false);
+    await workspace.undoEdit(0);
+    expect(gate.requests).toHaveLength(3);
+  });
+
+  it('Start over drops every history, and an edit undone back to nothing leaves “and your edits” out', async () => {
+    const { gate, workspace, current } = await openPapers('a.pdf');
+    void workspace.applyEdits(0, discard('d1'));
+    await gate.finish('a.pdf');
+    void workspace.undoEdit(0);
+    await gate.finish('a.pdf');
+    void workspace.applyEdits(0, discard('d2'));
+    await gate.finish('a.pdf');
+    void workspace.undoEdit(0);
+    await gate.finish('a.pdf');
+
+    workspace.askStartOver();
+    expect(current().startOver?.[0]).toBe('This clears 1 paper.');
+    workspace.startOver();
+    expect(current().canUndoEdit).toBe(false);
+    expect(current().rows).toEqual([]);
+  });
+
+  it('keeps a paper’s history through its removal and the removal’s Undo', async () => {
+    const { gate, workspace, current } = await openPapers('a.pdf', 'b.pdf');
+    void workspace.applyEdits(0, discard('d1'));
+    await gate.finish('a.pdf');
+    workspace.remove(0);
+    workspace.undo();
+    expect(current().canUndoEdit).toBe(true);
+
+    void workspace.undoEdit(0);
+    await gate.finish('a.pdf');
+    expect(current().rows[0].edits).toEqual({});
+  });
+});
+
+describe('Workspace: Looks right', () => {
+  const warned = (count = 3): BuildResult => ({
+    plan: { ...okPlan(count), warnings: [{ kind: 'two-column', pages: [1], message: 'Two columns' }] },
+    worksheetPdf: new Uint8Array([1]),
+  });
+  const clean: BuildResult = { plan: okPlan(3), worksheetPdf: new Uint8Array([2]) };
+
+  async function batch() {
+    const gate = gatedBuild();
+    const view = workspaceWith(gate);
+    const running = view.workspace.add([paper('warned.pdf'), paper('ok.pdf')]);
+    await gate.finish('warned.pdf', warned());
+    await gate.finish('ok.pdf');
+    await running;
+    view.workspace.open(0);
+    return { gate, ...view };
+  }
+
+  it('leaves a paper with a warning out of Download until Looks right marks it Ready', async () => {
+    const { workspace, current, saved } = await batch();
+    expect(ROW_STATUSES[current().rows[0].status].label).toBe('Needs a check');
+    expect(current().download).toMatchObject({ included: 1, caption: '1 worksheet as a PDF.' });
+
+    workspace.looksRight(0);
+
+    expect(current().rows[0]).toMatchObject({ status: 'ready', note: 'Two columns' });
+    expect(current().counts).toMatchObject({ ready: 2, 'needs-check': 0 });
+    expect(current().download).toMatchObject({ included: 2, caption: '2 worksheets as a ZIP.' });
+    await workspace.download();
+    expect(saved.map((f) => f.type)).toEqual(['application/zip']);
+  });
+
+  it('does nothing on a paper that is already Ready or has no worksheet yet', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('scan.pdf')]);
+    await gate.finish('scan.pdf', { plan: { ...okPlan(0), status: 'unreadable' }, worksheetPdf: null });
+    await running;
+
+    workspace.looksRight(0);
+
+    expect(current().rows[0]).toMatchObject({ status: 'needs-check', failure: 'unreadable' });
+    expect(current().download.included).toBe(0);
+  });
+
+  it('changes alone never clear Needs a check, even when the rebuilt paper has no warning left', async () => {
+    const { gate, workspace, current } = await batch();
+    void workspace.applyEdits(0, { questions: { d1: { discarded: true } } });
+    await gate.finish('warned.pdf', clean);
+
+    expect(ROW_STATUSES[current().rows[0].status].label).toBe('Needs a check');
+    expect(current().download.included).toBe(1);
+  });
+
+  it('keeps the mark through later changes and Undo', async () => {
+    const { gate, workspace, current } = await batch();
+    workspace.looksRight(0);
+    void workspace.applyEdits(0, { questions: { d1: { discarded: true } } });
+    await gate.finish('warned.pdf', warned(2));
+    void workspace.undoEdit(0);
+    await gate.finish('warned.pdf', warned());
+
+    expect(current().rows[0].status).toBe('ready');
+    expect(current().download.included).toBe(2);
+  });
+
+  it('forgets the mark when the paper re-runs', async () => {
+    const { gate, workspace, current } = await batch();
+    workspace.looksRight(0);
+
+    const rerun = workspace.pickRuleSet({ ...questionNRuleSet, name: 'Other' });
+    await gate.finish('warned.pdf', warned());
+    await gate.finish('ok.pdf');
+    await rerun;
+
+    expect(ROW_STATUSES[current().rows[0].status].label).toBe('Needs a check');
+    expect(current().download.included).toBe(1);
+  });
+});
+
+
+describe('Workspace: start over', () => {
+  async function editorOpen(names: string[]) {
+    const gate = gatedBuild();
+    const setup = workspaceWith(gate);
+    const running = setup.workspace.add(names.map((n) => paper(n)));
+    for (const name of names) await gate.finish(name);
+    await running;
+    setup.workspace.open(0);
+    return { ...setup, gate };
+  }
+
+  it('asks in the Editor, saying how many papers it clears', async () => {
+    const { workspace, current } = await editorOpen(['a.pdf', 'b.pdf']);
+
+    workspace.askStartOver();
+
+    expect(current().startOver).toEqual(['This clears 2 papers.', 'Download your worksheets first to keep them.']);
+  });
+
+  it('says 1 paper and mentions edits when the Editor has changes', async () => {
+    const { workspace, current, gate } = await editorOpen(['a.pdf']);
+    const rebuild = workspace.applyEdits(0, { questions: { d2: { discarded: true } } });
+    await gate.finish('a.pdf');
+    await rebuild;
+
+    workspace.askStartOver();
+
+    expect(current().startOver).toEqual(['This clears 1 paper and your edits.', 'Download your worksheets first to keep them.']);
+  });
+
+  it('does not ask on the set-up card', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('a.pdf')]);
+    await gate.finish('a.pdf');
+    await running;
+
+    workspace.askStartOver();
+
+    expect(current().startOver).toBeNull();
+  });
+
+  it('Keep working closes the question and leaves the Batch as it was', async () => {
+    const { workspace, current } = await editorOpen(['a.pdf', 'b.pdf']);
+    workspace.askStartOver();
+
+    workspace.keepWorking();
+
+    expect(current().startOver).toBeNull();
+    expect(current().screen).toBe('workspace');
+    expect(current().rows).toHaveLength(2);
+  });
+
+  it('clears the Batch, selection and Undo, and returns to the empty set-up card', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    try {
+      const { workspace, current } = await editorOpen(['a.pdf', 'b.pdf', 'c.pdf']);
+      workspace.selectQuestion('d1');
+      workspace.remove(2);
+      workspace.askStartOver();
+
+      workspace.startOver();
+
+      expect(current().screen).toBe('setup');
+      expect(current().rows).toEqual([]);
+      expect(current().selection).toEqual({ paper: null, question: null, view: 'worksheet' });
+      expect(current().removed).toBeNull();
+      expect(current().startOver).toBeNull();
+      expect(current().hasEdits).toBe(false);
+      workspace.undo();
+      expect(current().rows).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('stops a Batch still finding questions', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('a.pdf'), paper('b.pdf')]);
+    await gate.finish('a.pdf');
+    workspace.open(0);
+    workspace.askStartOver();
+
+    workspace.startOver();
+    await gate.finish('b.pdf');
+    await running;
+
+    expect(current().rows).toEqual([]);
+    expect(current().progress).toBeNull();
+    expect(current().screen).toBe('setup');
   });
 });

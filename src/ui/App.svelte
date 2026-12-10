@@ -9,7 +9,7 @@
   import { EngineClient } from '../worker/engineClient';
   import { RuleSetMenu, Workspace } from '../workspace';
   import ConfirmDialog from './dialogs/ConfirmDialog.svelte';
-  import type { Tool } from './editor/editor';
+  import { isUndoShortcut, type Tool } from './editor/editor';
   import QuestionDock from './editor/QuestionDock.svelte';
   import { download, takeFiles } from './files';
   import { browserLibrary, browserStore } from './ruleSets/browserLibrary';
@@ -71,6 +71,24 @@
     follow = null;
     tool = tool === 'move' ? 'select' : 'move';
     if (workspace.state.selection.view !== 'source') workspace.showView('source');
+  }
+
+  const EDITOR_ENTRY = { margin: 'editor' };
+  const inEditor = $derived($workspace.screen === 'workspace');
+
+  $effect(() => {
+    if (inEditor && history.state?.margin !== EDITOR_ENTRY.margin) history.pushState(EDITOR_ENTRY, '', location.href);
+  });
+
+  function askBeforeGoingBack() {
+    if (!inEditor) return;
+    history.pushState(EDITOR_ENTRY, '', location.href);
+    workspace.askStartOver();
+  }
+
+  function startOver() {
+    workspace.startOver();
+    history.back();
   }
 
   onMount(async () => {
@@ -151,8 +169,14 @@
     workspace.selectQuestion(id);
   }
 
+  function undoEditByShortcut(event: KeyboardEvent) {
+    if (open === null || workspace.state.removed || !isUndoShortcut(event)) return;
+    event.preventDefault();
+    void workspace.undoEdit(open);
+  }
+
   function warnBeforeLeaving(event: BeforeUnloadEvent) {
-    if (!workspace.state.hasEdits) return;
+    if (workspace.state.rows.length === 0) return;
     event.preventDefault();
     event.returnValue = '';
   }
@@ -160,7 +184,7 @@
   onDestroy(() => engine.terminate());
 </script>
 
-<svelte:window onbeforeunload={warnBeforeLeaving} />
+<svelte:window onbeforeunload={warnBeforeLeaving} onpopstate={askBeforeGoingBack} onkeydown={undoEditByShortcut} />
 
 {#snippet panelChip()}
   <span class="chip-slot" bind:this={chipSlot}>
@@ -195,16 +219,16 @@
     ruleSet={sheetChip}
   />
 {/snippet}
-{#snippet undoToast(name: string)}
-  <div class="dock">
+{#snippet undoToast()}
+  {#if $workspace.removed}
     <UndoToast
-      {name}
+      name={$workspace.removed.name}
       onundo={() => workspace.undo()}
       ondismiss={() => workspace.dismissUndo()}
       onpause={() => workspace.pauseUndo()}
       onresume={() => workspace.resumeUndo()}
     />
-  </div>
+  {/if}
 {/snippet}
 
 <div class="shell" hidden={!!$menu.editing}>
@@ -220,8 +244,8 @@
   <input bind:this={replaceInput} type="file" accept="application/pdf,.pdf" hidden onchange={replaceOpenPaper} />
 
   {#if $workspace.screen === 'setup'}
-    {#if $workspace.removed}
-      <div class="float">{@render undoToast($workspace.removed.name)}</div>
+    {#if $workspace.removed && !$workspace.rows.length}
+      <div class="float">{@render undoToast()}</div>
     {/if}
     <SetupCard
       ruleSet={$workspace.ruleSet}
@@ -242,7 +266,7 @@
           ondismiss={() => workspace.dismissDownloadError()}
         />
       {/if}
-      <DownloadBar download={$workspace.download} ondownload={() => workspace.download()} />
+      <DownloadBar download={$workspace.download} ondownload={() => workspace.download()} notice={$workspace.removed ? undoToast : undefined} />
     {/if}
   {:else}
     <div class="work" class:single style:--dock-height="{dockHeight}px">
@@ -302,7 +326,7 @@
             />
           {/if}
           {#if $workspace.removed}
-            {@render undoToast($workspace.removed.name)}
+            <div class="dock">{@render undoToast()}</div>
           {/if}
         </div>
         <PaperPanel
@@ -321,6 +345,8 @@
           onrename={rename}
           {canStep}
           onstep={step}
+          onundo={$workspace.canUndoEdit ? () => workspace.undoEdit(open) : undefined}
+          onlooksright={() => workspace.looksRight(open)}
         />
         {#if plan?.questions.length}
           <div class="qdock-slot" bind:clientHeight={dockHeight}>
@@ -335,6 +361,9 @@
               onsubparts={(subPartSplits) => selected && edit(selected.id, { subPartSplits })}
               ondiscard={(discarded) => selected && edit(selected.id, { discarded })}
               onselect={(q) => workspace.selectQuestion(q)}
+              onundo={$workspace.canUndoEdit ? () => workspace.undoEdit(open) : undefined}
+              unconfirmed={row.status === 'unconfirmed'}
+              onlooksright={() => workspace.looksRight(open)}
             />
           </div>
         {/if}
@@ -373,6 +402,18 @@
       selected={row?.id ?? null}
     />
   {/key}
+{/if}
+
+{#if $workspace.startOver}
+  <ConfirmDialog
+    title="Start over?"
+    body={$workspace.startOver}
+    cancel="Keep working"
+    confirm="Clear and go back"
+    danger
+    onconfirm={startOver}
+    oncancel={() => workspace.keepWorking()}
+  />
 {/if}
 
 {#if $workspace.rerun}
@@ -463,9 +504,8 @@
   }
   .float {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: var(--space-2);
+    left: var(--space-3);
+    bottom: var(--space-3);
     z-index: 2;
   }
   @media (max-width: 75rem) {
@@ -517,6 +557,11 @@
     }
     .dock {
       padding: var(--space-1) var(--space-1) 0;
+    }
+    .float {
+      left: var(--space-1);
+      right: var(--space-1);
+      bottom: var(--space-1);
     }
     .dock > :global(*) {
       flex: 1;

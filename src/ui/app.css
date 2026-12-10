@@ -581,6 +581,9 @@ details > summary {
   font-size: 15px;
   line-height: 1.55;
 }
+.dialog-body p {
+  margin: 0;
+}
 .dialog-acts {
   display: flex;
   flex-wrap: wrap;

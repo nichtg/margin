@@ -3,6 +3,7 @@
   import { MediaQuery } from 'svelte/reactivity';
   import type { Edge, StepDirection } from '../../engine/boundaries';
   import type { Plan, PlannedQuestion, QuestionId } from '../../engine/types';
+  import { LOOKS_RIGHT, STATUS_WORDS } from '../../workspace';
   import Icon from '../Icon.svelte';
   import EdgeSteps from './EdgeSteps.svelte';
   import { QUESTION_KEYS, splitsAtEvery, subPartBoundaries } from './editor';
@@ -19,9 +20,11 @@
     ondiscard: (discarded: boolean) => void;
     onselect: (question: QuestionId) => void;
     onundo?: () => void;
+    unconfirmed?: boolean;
+    onlooksright?: () => void;
   }
 
-  let { plan, question, rebuilding, moving, onmove, canStep, onstep, onsubparts, ondiscard, onselect, onundo }: Props = $props();
+  let { plan, question, rebuilding, moving, onmove, canStep, onstep, onsubparts, ondiscard, onselect, onundo, unconfirmed = false, onlooksright }: Props = $props();
 
   const SUB_PART_LIST_OPEN_FROM = 'min-width: 600px';
   const uid = $props.id();
@@ -38,6 +41,12 @@
 </script>
 
 <section class="qdock" aria-label="Question toolbar">
+  {#if unconfirmed && onlooksright}
+    <div class="check">
+      <p><span class="dot warn" aria-hidden="true"></span>{STATUS_WORDS['needs-check'].label}</p>
+      <button type="button" disabled={rebuilding} onclick={onlooksright}>{LOOKS_RIGHT.label}</button>
+    </div>
+  {/if}
   {#if !question}
     <p class="msg">Tap a question on the source PDF to change it.</p>
   {:else if question.discarded}
@@ -108,6 +117,25 @@
     padding: 10px var(--space-1) calc(8px + env(safe-area-inset-bottom, 0px));
     background: var(--surface);
     border-top: 1px solid var(--line-strong);
+  }
+  .check {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1);
+    padding-left: var(--space-1);
+  }
+  .check p {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--warn-ink);
+  }
+  .check button {
+    min-height: 44px;
   }
   .msg {
     display: flex;

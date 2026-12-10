@@ -3,6 +3,9 @@ import { render } from 'svelte/server';
 import type { Plan, PlannedQuestion, RejectedCandidate, RejectedReason } from '../../src/engine';
 import { editorOverlays, markPoint, markTarget, nudge, pageRange, positionText, questionEdges, questionWarnings, statusLine, zoomStep } from '../../src/ui/editor/editor';
 import QuestionPanel from '../../src/ui/editor/QuestionPanel.svelte';
+import PaperPanel from '../../src/ui/workspace/PaperPanel.svelte';
+import type { Row } from '../../src/workspace';
+import { createRawSnippet } from 'svelte';
 
 const question = (number: string, change: Partial<PlannedQuestion> = {}): PlannedQuestion => ({
   id: `d${number}`,
@@ -233,11 +236,19 @@ describe('the selected question’s panel', () => {
       ['Move', 'M'],
       ['Split', 'S'],
       ['Merge', null],
-      ['Undo', null],
+      ['Undo', 'Control+Z Meta+Z'],
       ['Not a question', null],
     ]);
     expect(toolbar(html)).toMatch(/class="[^"]*tertiary[^"]*"[^>]*>\s*Not a question/);
     expect(visibleText(html)).not.toMatch(/Discard|Join/);
+  });
+
+  it('turns Undo on only when the paper has a change to step back from', () => {
+    const undo = (onundo?: () => void) =>
+      actions(render(QuestionPanel, { props: { ...props, onundo, plan: planWith([question('1')]), question: question('1') } }).body).find((a) => a.name === 'Undo')?.disabled;
+
+    expect(undo()).toBe(true);
+    expect(undo(() => {})).toBe(false);
   });
 
   it('shows Move pressed while the student moves the question’s edges', () => {
@@ -301,5 +312,52 @@ describe('the selected question’s panel', () => {
     expect(text).toContain('Make it a question again');
     expect(text).not.toContain('Move M');
     expect(actions(html).map(({ name }) => name)).not.toContain('Not a question');
+  });
+});
+
+describe('Looks right in the editor', () => {
+  const ruleSet = createRawSnippet(() => ({ render: () => '<button type="button">Rule set Question N</button>' }));
+  const plan = planWith([question('1')], { layout: { pages: [] } as unknown as Plan['layout'] });
+  const rowIn = (status: Row['status']): Row => ({
+    id: 1,
+    name: 'Midterm.pdf',
+    source: { name: 'Midterm.pdf', size: 1, arrayBuffer: async () => new ArrayBuffer(0) },
+    item: { name: 'Midterm.pdf', plan, worksheetPdf: new Uint8Array([1]) } as Row['item'],
+    edits: {},
+    rebuilding: false,
+    status,
+    failure: null,
+    note: 'Two columns',
+  });
+  const panel = (status: Row['status'], question: string | null = null) =>
+    render(PaperPanel, {
+      props: {
+        row: rowIn(status),
+        options: { workingSpace: 'quarter', workingSpaceStyle: 'blank', keepFrontMatter: true },
+        worksheets: 1,
+        rebuilding: 0,
+        onoptions: () => {},
+        ruleSet,
+        canStep: () => true,
+        onstep: () => {},
+        moving: false,
+        onmove: () => {},
+        downloadNote: null,
+        question,
+        onselect: () => {},
+        onedit: () => {},
+        onlooksright: () => {},
+      },
+    }).body;
+  const looksRight = (html: string) => /<button[^>]*>\s*Looks right\s*<\/button>/.test(html);
+
+  it('offers Looks right on a paper that needs a check, with or without a question selected', () => {
+    expect(looksRight(panel('unconfirmed'))).toBe(true);
+    expect(looksRight(panel('unconfirmed', 'd1'))).toBe(true);
+    expect(visibleText(panel('unconfirmed'))).toContain('Needs a check');
+  });
+
+  it('does not offer it on a Ready paper', () => {
+    expect(looksRight(panel('ready'))).toBe(false);
   });
 });

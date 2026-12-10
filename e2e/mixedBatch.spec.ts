@@ -57,7 +57,7 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
   await expect(batch.getByRole('status')).toHaveText(/2 ready\s*2 need a check\s*2 can’t open/);
   await expect(batch.getByRole('heading', { level: 3 })).toHaveText(['Needs a check', 'Can’t open', 'Ready']);
   await expect(page.getByRole('button', { name: 'Download 2 of 6' })).toBeVisible();
-  await expect(batch.getByText('Download skips 2 papers until their questions are marked, and 2 files Margin can’t open.')).toBeVisible();
+  await expect(batch.getByText('Download skips 2 papers that need a check, and 2 files Margin can’t open.')).toBeVisible();
 
   await expect(page.getByRole('heading', { name: 'This paper is a scan' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Pages of Scanned midterm.pdf' }).getByRole('img', { name: 'Page 2 of 2' })).toBeVisible();

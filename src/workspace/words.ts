@@ -11,13 +11,13 @@ export const STATUS_WORDS: Record<PaperStatus, { label: string; count: (n: numbe
   'cant-open': { label: 'Can’t open', count: (n) => `${n} can’t open`, dot: 'bad' },
 };
 
-export type RowStatus = 'waiting' | 'working' | 'ready' | 'ready-with-warnings' | 'needs-check' | 'cant-open';
+export type RowStatus = 'waiting' | 'working' | 'ready' | 'unconfirmed' | 'needs-check' | 'cant-open';
 
 export const ROW_STATUSES: Record<RowStatus, { status: PaperStatus; label: string; dot: DotClass }> = {
   waiting: shown('finding'),
   working: shown('finding'),
   ready: shown('ready'),
-  'ready-with-warnings': shown('needs-check'),
+  unconfirmed: shown('needs-check'),
   'needs-check': shown('needs-check'),
   'cant-open': shown('cant-open'),
 };
@@ -25,6 +25,11 @@ export const ROW_STATUSES: Record<RowStatus, { status: PaperStatus; label: strin
 function shown(status: PaperStatus) {
   return { status, label: STATUS_WORDS[status].label, dot: STATUS_WORDS[status].dot };
 }
+
+export const LOOKS_RIGHT = {
+  label: 'Looks right',
+  hint: 'Look over the worksheet. If its questions are right, mark it ready to download.',
+};
 
 export type Failure = 'unreadable' | 'no-questions' | 'password' | 'damaged' | 'not-pdf' | 'unknown';
 
@@ -113,6 +118,10 @@ export function rerunMessage(papers: number, ruleSetName: string, newWorkingSpac
   const sentences = [`Running ${papersWord(papers)} again with ${ruleSetName}.`];
   if (newWorkingSpace) sentences.push(`Working space is now ${WORKING_SPACE_WORDS[newWorkingSpace]}.`);
   return sentences.join(' ');
+}
+
+export function startOverWords(papers: number, withEdits: boolean): string[] {
+  return [`This clears ${papersWord(papers)}${withEdits ? ' and your edits' : ''}.`, 'Download your worksheets first to keep them.'];
 }
 
 export function downloadCaption(worksheets: number): string {

@@ -183,6 +183,11 @@ describe('the Question toolbar docked on a phone', () => {
     expect(text).toContain('Make it a question again');
   });
 
+  it('offers Looks right on a paper that needs a check', () => {
+    expect(buttons(dock(threeParts, { unconfirmed: true, onlooksright: noop })).map(({ name }) => name)).toContain('Looks right');
+    expect(buttons(dock(threeParts)).map(({ name }) => name)).not.toContain('Looks right');
+  });
+
   it('asks the student to tap a Question when none is selected', () => {
     expect(visibleText(dock(null))).toBe('Tap a question on the source PDF to change it.');
   });
