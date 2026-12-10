@@ -1,34 +1,35 @@
-export type CountedStatus = 'ready' | 'to-check' | 'cant-open';
+export type PaperStatus = 'ready' | 'finding' | 'needs-check' | 'cant-open';
 
-export const STATUS_WORDS: Record<CountedStatus, { count: string; heading: string }> = {
-  ready: { count: 'ready', heading: 'Ready' },
-  'to-check': { count: 'to check', heading: 'To check' },
-  'cant-open': { count: 'can’t open', heading: 'Can’t open' },
+export type DotClass = '' | 'busy' | 'warn' | 'bad';
+
+export const STATUS_WORDS: Record<PaperStatus, { label: string; count: (n: number) => string; dot: DotClass }> = {
+  ready: { label: 'Ready', count: (n) => `${n} ready`, dot: '' },
+  finding: { label: 'Finding questions', count: (n) => `${n} finding questions`, dot: 'busy' },
+  'needs-check': { label: 'Needs a check', count: (n) => `${n} ${n === 1 ? 'needs' : 'need'} a check`, dot: 'warn' },
+  'cant-open': { label: 'Can’t open', count: (n) => `${n} can’t open`, dot: 'bad' },
 };
 
-export const WORKING_HEADING = 'Working';
+export type RowStatus = 'waiting' | 'working' | 'ready' | 'ready-with-warnings' | 'needs-check' | 'cant-open';
 
-export const WAITING = 'Waiting';
-
-export type RowStatus = 'waiting' | 'working' | 'ready' | 'ready-with-warnings' | 'to-check' | 'cant-open';
-
-export type DotClass = '' | 'wait' | 'busy' | 'warn' | 'bad';
-
-export const ROW_STATUSES: Record<RowStatus, { counted: CountedStatus | null; dot: DotClass; label: string }> = {
-  waiting: { counted: null, dot: 'wait', label: WAITING },
-  working: { counted: null, dot: 'busy', label: WORKING_HEADING },
-  ready: { counted: 'ready', dot: '', label: STATUS_WORDS.ready.heading },
-  'ready-with-warnings': { counted: 'ready', dot: 'warn', label: `${STATUS_WORDS.ready.heading}, with a warning` },
-  'to-check': { counted: 'to-check', dot: 'warn', label: STATUS_WORDS['to-check'].heading },
-  'cant-open': { counted: 'cant-open', dot: 'bad', label: STATUS_WORDS['cant-open'].heading },
+export const ROW_STATUSES: Record<RowStatus, { status: PaperStatus; label: string; dot: DotClass }> = {
+  waiting: shown('finding'),
+  working: shown('finding'),
+  ready: shown('ready'),
+  'ready-with-warnings': shown('needs-check'),
+  'needs-check': shown('needs-check'),
+  'cant-open': shown('cant-open'),
 };
+
+function shown(status: PaperStatus) {
+  return { status, label: STATUS_WORDS[status].label, dot: STATUS_WORDS[status].dot };
+}
 
 export type Failure = 'unreadable' | 'no-questions' | 'password' | 'damaged' | 'not-pdf' | 'unknown';
 
 export type FailureAction = 'mark' | 'replace' | 'other-rule-set' | 'remove';
 
 export interface FailureWords {
-  status: 'to-check' | 'cant-open';
+  status: 'needs-check' | 'cant-open';
   reason: string;
   fix: string;
   title: string;
@@ -41,16 +42,16 @@ const REMOVE = { action: 'remove', label: 'Remove from batch' } as const;
 
 export const FAILURES: Record<Failure, FailureWords> = {
   unreadable: {
-    status: 'to-check',
-    reason: 'Scanned, so no text to read',
-    fix: 'Mark them in the editor',
+    status: 'needs-check',
+    reason: 'No text Margin can read.',
+    fix: 'Mark the questions by hand.',
     title: 'This paper is a scan',
     body: () => 'Its pages are pictures, so there is no text for Margin to read. Mark the questions yourself and Margin adds the working space.',
     primary: { action: 'mark', label: 'Mark questions' },
     others: [REMOVE],
   },
   'no-questions': {
-    status: 'to-check',
+    status: 'needs-check',
     reason: 'No questions found',
     fix: 'Mark them in the editor',
     title: 'Margin couldn’t find questions',

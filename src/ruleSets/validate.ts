@@ -92,7 +92,7 @@ const workingSpaceAmounts: Record<WorkingSpaceAmount, true> = { page: true, quar
 
 const checkDefaults: Check = (ruleSet) => {
   if (Object.hasOwn(workingSpaceAmounts, ruleSet.defaults.workingSpace)) return [];
-  return [{ field: 'defaults.workingSpace', message: 'Choose a default working space amount: ¼ page, ½ page, 1 page or own page.' }];
+  return [{ field: 'defaults.workingSpace', message: 'Choose a default working space amount: ¼ page, ½ page, Full or Own page.' }];
 };
 
 const checks: Check[] = [

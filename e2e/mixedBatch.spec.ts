@@ -44,8 +44,8 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
   ]);
 
   const batch = page.getByRole('complementary', { name: 'Batch' });
-  await expect(batch.getByRole('status')).toHaveText(/2 ready\s*2 to check\s*2 can’t open/);
-  await expect(batch.getByRole('heading', { level: 3 })).toHaveText(['To check', 'Can’t open', 'Ready']);
+  await expect(batch.getByRole('status')).toHaveText(/2 ready\s*2 need a check\s*2 can’t open/);
+  await expect(batch.getByRole('heading', { level: 3 })).toHaveText(['Needs a check', 'Can’t open', 'Ready']);
   await expect(page.getByRole('button', { name: 'Download 2 of 6' })).toBeVisible();
   await expect(batch.getByText('Download skips 2 papers until their questions are marked, and 2 files Margin can’t open.')).toBeVisible();
 
@@ -63,11 +63,11 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
 
   await page.getByRole('button', { name: 'Remove from batch' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Removed' })).toContainText('Removed Locked final.pdf.');
-  await expect(batch.getByRole('status')).toHaveText(/2 ready\s*2 to check\s*1 can’t open/);
+  await expect(batch.getByRole('status')).toHaveText(/2 ready\s*2 need a check\s*1 can’t open/);
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(batch.getByRole('status')).toHaveText(/2 ready\s*2 to check\s*2 can’t open/);
+  await expect(batch.getByRole('status')).toHaveText(/2 ready\s*2 need a check\s*2 can’t open/);
   await expect(page.getByRole('heading', { name: 'This PDF has a password' })).toBeVisible();
 
   const readout = page.getByRole('status').filter({ hasText: /^Finds/ });
@@ -84,7 +84,7 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
     page.getByRole('button', { name: 'Add the unlocked copy', exact: true }).click(),
   ]);
   await unlocked.setFiles([pdf('Unlocked final.pdf', await paper())]);
-  await expect(batch.getByRole('status')).toHaveText(/3 ready\s*2 to check\s*1 can’t open/);
+  await expect(batch.getByRole('status')).toHaveText(/3 ready\s*2 need a check\s*1 can’t open/);
 
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download 3 of 6' }).click()]);
   expect(download.suggestedFilename()).toMatch(/^margin-worksheets-\d{4}-\d{2}-\d{2}\.zip$/);

@@ -4,8 +4,8 @@ export { receiveSampleRequest, SAMPLE_FRAGMENT } from './sampleArrival';
 export { forwardFromLanding, receiveShareLink } from './shareLinkArrival';
 export type { PageAddress, ShareLinkArrival } from './shareLinkArrival';
 export { Workspace } from './workspace';
-export { FAILURES, ROW_STATUSES, STATUS_WORDS, WAITING, WORKING_HEADING } from './words';
-export type { CountedStatus, DotClass, Failure, FailureAction, FailureWords, RowStatus } from './words';
+export { FAILURES, ROW_STATUSES, STATUS_WORDS } from './words';
+export type { DotClass, Failure, FailureAction, FailureWords, PaperStatus, RowStatus } from './words';
 export type {
   BuildWorksheet,
   DownloadPlan,

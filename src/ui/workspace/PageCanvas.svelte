@@ -37,8 +37,8 @@
   const canEdit = $derived(!!plan?.layout && row.status !== 'cant-open');
   const markable = $derived(canEdit && plan?.status !== 'ok');
   const tools = $derived(markable ? [...TOOLS, MARK_TOOL] : TOOLS);
-  const toCheck = $derived(row.status === 'to-check');
-  const failed = $derived(row.status === 'to-check' || row.status === 'cant-open');
+  const toCheck = $derived(row.status === 'needs-check');
+  const failed = $derived(row.status === 'needs-check' || row.status === 'cant-open');
   const selected = $derived(plan?.questions.find((q) => q.id === question) ?? null);
   const editing = $derived(view === 'source' && canEdit);
   const actions = $derived(markable ? { ...onfailure, mark: () => pick('mark') } : onfailure);

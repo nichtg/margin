@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { WorksheetOptions } from '../../engine';
-  import { ROW_STATUSES, STATUS_WORDS, type CountedStatus, type Row, type RowGroup } from '../../workspace';
+  import { ROW_STATUSES, STATUS_WORDS, type PaperStatus, type Row, type RowGroup } from '../../workspace';
   import Icon from '../Icon.svelte';
   import { settingsSummary } from '../workingSpaceChoices';
   import FileName from './FileName.svelte';
@@ -8,7 +8,7 @@
   interface Props {
     rows: readonly Row[];
     groups: readonly RowGroup[];
-    counts: Record<CountedStatus, number>;
+    counts: Record<PaperStatus, number>;
     open: number | null;
     options: WorksheetOptions;
     downloadNote: string | null;
@@ -18,7 +18,7 @@
   let { rows, groups, counts, open, options, downloadNote, onopen }: Props = $props();
 
   const row = $derived(open === null ? null : rows[open]);
-  const shown = $derived((['ready', 'to-check', 'cant-open'] as const).filter((s) => s === 'ready' || counts[s] > 0));
+  const shown = $derived((['ready', 'finding', 'needs-check', 'cant-open'] as const).filter((s) => s === 'ready' || counts[s] > 0));
   const canOpen = (r: Row) => r.status !== 'waiting' && r.status !== 'working';
 </script>
 
@@ -28,7 +28,7 @@
       <span class="label">Batch · {rows.length} PDFs</span>
       <p class="counts">
         {#each shown as s (s)}
-          <span class="c"><span class="dot {ROW_STATUSES[s].dot}" aria-hidden="true"></span>{counts[s]} {STATUS_WORDS[s].count}</span>
+          <span class="c"><span class="dot {STATUS_WORDS[s].dot}" aria-hidden="true"></span>{STATUS_WORDS[s].count(counts[s])}</span>
         {/each}
       </p>
     </div>
@@ -127,7 +127,7 @@
   .note.cant-open {
     color: var(--danger);
   }
-  .note.to-check {
+  .note.needs-check {
     color: var(--warn-ink);
   }
   .pos {

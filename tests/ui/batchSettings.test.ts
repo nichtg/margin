@@ -20,8 +20,9 @@ const noop = () => {};
 describe('the batch settings', () => {
   it('offers every working space amount and style, and the cover page switch', () => {
     const text = visibleText(render(BatchSettings, { props: { options, onchange: noop } }).body);
-    for (const choice of ['Space under each question', '¼ page', '½ page', '1 page', 'Own page', 'Style', 'Blank', 'Lined', 'Grid', 'Keep the cover page'])
+    for (const choice of ['Space under each question', '¼ page', '½ page', 'Full', 'Own page', 'Style', 'Blank', 'Lined', 'Grid', 'Keep the cover page'])
       expect(text).toContain(choice);
+    expect(text).not.toContain('1 page');
   });
 
   it('shows the settings it is given', () => {

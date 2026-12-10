@@ -55,17 +55,17 @@ function card(state: WorkspaceState, name: string) {
 }
 
 describe('the batch list', () => {
-  it('reads "2 ready · 2 to check · 2 can’t open" and groups papers to check, files that can’t open, then ready ones', async () => {
+  it('reads "2 ready · 2 need a check · 2 can’t open" and groups papers that need a check, files that can’t open, then ready ones', async () => {
     const state = await mixedBatch();
     const html = render(BatchList, {
       props: { rows: state.rows as Row[], groups: state.groups, counts: state.counts, progress: null, open: 0, downloadNote: null, onopen: noop, oncancel: noop },
     }).body;
     const text = visibleText(html);
 
-    expect(text).toContain('2 ready 2 to check 2 can’t open');
-    expect(text.indexOf('To check')).toBeLessThan(text.indexOf('Can’t open Locked'));
+    expect(text).toContain('2 ready 2 need a check 2 can’t open');
+    expect(text.indexOf('Needs a check')).toBeLessThan(text.indexOf('Can’t open Locked'));
     expect(text.indexOf('Can’t open Locked')).toBeLessThan(text.indexOf('Ready CS2040'));
-    expect(text).toContain('Scanned midterm.pdf Scanned, so no text to read Mark them in the editor');
+    expect(text).toContain('Scanned midterm.pdf No text Margin can read. Mark the questions by hand.');
     expect(text).toContain('Practice set.pdf No questions found Mark them in the editor');
     expect(text).toContain('Locked final.pdf Password-protected Add the unlocked copy');
     expect(text).toContain('Torn tutorial.pdf File is damaged Add a new copy');
