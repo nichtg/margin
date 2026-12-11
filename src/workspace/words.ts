@@ -43,6 +43,8 @@ export const EDGE_WORDS = {
   end: (name: string, below: string | null) => `End of ${name}${below ? `, start of ${below}` : ''}`,
 };
 
+export const MARK_DONE = { label: 'Done', name: 'Done marking questions' };
+
 export const NO_WORKSHEET_YET = 'No worksheet yet. Mark the questions first.';
 
 export type Failure = 'unreadable' | 'no-questions' | 'password' | 'damaged' | 'not-pdf' | 'unknown';

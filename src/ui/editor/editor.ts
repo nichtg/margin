@@ -1,6 +1,8 @@
-import { endOf, framesOf, questionAround, samePosition, startOf, type Edge, type StepDirection } from '../../engine/boundaries';
+import { endOf, framesOf, nextQuestionId, questionAround, samePosition, startOf, type Edge, type StepDirection } from '../../engine/boundaries';
+import { applyEditorEdits } from '../../engine/editorEdits';
+import { markQuestion, markSubPart } from '../../engine/handMarks';
 import { EDGE_WORDS, plural } from '../../workspace/words';
-import type { PagePosition, Plan, PlannedQuestion, QuestionId, Region, RejectedCandidate, RejectedReason } from '../../engine/types';
+import type { EditorEdits, PagePosition, Plan, PlannedQuestion, QuestionId, Region, RejectedCandidate, RejectedReason } from '../../engine/types';
 
 export type EditorBox =
   | { kind: 'question'; id: QuestionId; top: number; bottom: number; label: string; first: boolean; discarded: boolean }
@@ -212,6 +214,24 @@ export const MARK_TOOL = { tool: 'mark', icon: 'plus', label: 'Mark questions', 
 export function markPoint(plan: Plan, heights: number[]): PagePosition {
   const last = plan.questions[plan.questions.length - 1];
   return last ? endOf(last) : { page: 1, top: heights[0] / 10 };
+}
+
+export function markEdge(plan: Plan, edits: EditorEdits, selected: QuestionId | null, at: PagePosition): EdgeSide[] {
+  const side = (text: string, mine: boolean): EdgeSide => ({ text, mine });
+  const named = (ending: string | undefined, starting: string | undefined) => [
+    ...(ending ? [side(EDGE_WORDS.ends(ending), false)] : []),
+    ...(starting ? [side(EDGE_WORDS.starts(starting), true)] : []),
+  ];
+  if (selected && markTarget(plan, selected, at) === 'sub-part') {
+    const parts = applyEditorEdits(plan.detected, markSubPart(plan, edits, selected, at), plan.layout).find((q) => q.id === selected)?.subParts ?? [];
+    const k = parts.findIndex((s) => samePosition(s, at));
+    return named(parts[k - 1]?.label, parts[k]?.label);
+  }
+  const id = nextQuestionId(edits);
+  const cut = questionAround(plan, at)?.id;
+  const after = applyEditorEdits(plan.detected, markQuestion(plan, edits, at, id), plan.layout);
+  const made = after.find((q) => q.id === id);
+  return made ? named(after.find((q) => q.id === cut)?.labelText, made.labelText) : [];
 }
 
 export function markTarget(plan: Plan, selected: QuestionId | null, at: PagePosition): 'question' | 'sub-part' {

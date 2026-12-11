@@ -2,13 +2,14 @@
   import { tick } from 'svelte';
   import type { BatchSource } from '../../batch';
   import type { Edge } from '../../engine/boundaries';
-  import type { PagePosition, Plan, QuestionId, RejectedCandidate } from '../../engine/types';
+  import type { EditorEdits, PagePosition, Plan, QuestionId, RejectedCandidate } from '../../engine/types';
   import SourcePages from '../workspace/SourcePages.svelte';
-  import { editorOverlays, markPoint, markTarget, nudge, positionText, questionEdges, type EdgeHandle, type Tool } from './editor';
+  import { editorOverlays, markEdge, markPoint, markTarget, nudge, positionText, questionEdges, type EdgeHandle, type EdgeSide, type Tool } from './editor';
 
   interface Props {
     source: BatchSource;
     plan: Plan;
+    edits?: EditorEdits;
     selected: QuestionId | null;
     onselect: (id: QuestionId) => void;
     zoom: number;
@@ -21,7 +22,7 @@
     follow?: Edge | null;
   }
 
-  let { source, plan, selected, onselect, zoom, onpages, tool = 'select', onmove, onmark, onmarkpart, onpromote, follow = null }: Props = $props();
+  let { source, plan, edits = {}, selected, onselect, zoom, onpages, tool = 'select', onmove, onmark, onmarkpart, onpromote, follow = null }: Props = $props();
 
   let host = $state<HTMLElement>();
 
@@ -199,9 +200,7 @@
         onpointercancel={() => ((dragging = null), (movingEdge = null))}
         onkeydown={(e) => nudgeHandle(e, h, heights)}
       >
-        <span class="grip" aria-hidden="true"
-          >{#each h.sides as side, k (side.text)}{#if k > 0}<span class="sep">·</span>{/if}<span class:other={!side.mine}>{side.text}</span>{/each}</span
-        >
+        {@render grip(h.sides)}
       </div>
     {/if}
   {/each}
@@ -225,9 +224,17 @@
         onpointermove={(e) => followPointer(e, heights)}
         onclick={() => mark(at)}
       >
-        <span class="grip" aria-hidden="true">{markName(at) === 'sub-part' ? 'Sub-part starts here' : 'Question starts here'}</span>
+        {@render grip(markEdge(plan, edits, selected, at))}
       </div>
     {/if}
+  {/if}
+{/snippet}
+
+{#snippet grip(sides: EdgeSide[])}
+  {#if sides.length}
+    <span class="grip" aria-hidden="true"
+      >{#each sides as side, k (side.text)}{#if k > 0}<span class="sep">·</span>{/if}<span class:other={!side.mine}>{side.text}</span>{/each}</span
+    >
   {/if}
 {/snippet}
 
