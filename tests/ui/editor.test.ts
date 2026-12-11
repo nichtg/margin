@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import type { Plan, PlannedQuestion, RejectedCandidate, RejectedReason } from '../../src/engine';
-import { editorOverlays, markPoint, markTarget, nudge, pageRange, positionText, questionEdges, questionWarnings, statusLine, zoomStep } from '../../src/ui/editor/editor';
+import { editorOverlays, markEdge, markPoint, markTarget, nudge, pageRange, positionText, questionEdges, questionWarnings, statusLine, zoomStep } from '../../src/ui/editor/editor';
 import QuestionPanel from '../../src/ui/editor/QuestionPanel.svelte';
 import PageCanvas from '../../src/ui/workspace/PageCanvas.svelte';
 import PaperPanel from '../../src/ui/workspace/PaperPanel.svelte';
@@ -223,6 +223,46 @@ describe('marking questions by hand on the page', () => {
     expect(markTarget(plan, null, { page: 1, top: 200 })).toBe('question');
     expect(markTarget(planWith([question('3')]), 'd3', { page: 1, top: 150 })).toBe('question');
   });
+
+  describe('names on the mark line what a click would make, like the edges Move drags', () => {
+    const layout = { pageSize: [600, 800], printed: [[]], bands: [{ top: 0, bottom: 800 }] } as unknown as Plan['layout'];
+    const handMarked = { status: 'unreadable' as const, layout, detected: [] };
+    const byHand = (n: number, top: number, end: { page: number; top: number }) => ({
+      id: `e${n}`,
+      start: { page: 1, top },
+      end,
+      byHand: true as const,
+    });
+    const sides = (...pairs: [string, boolean][]) => pairs.map(([text, mine]) => ({ text, mine }));
+
+    it('starts the first Question above every other, with nothing to end', () => {
+      const edits = { added: [byHand(1, 400, { page: 1, top: 800 })] };
+      const plan = planWith([question('1', { id: 'e1', byHand: true, regions: [{ page: 1, top: 400, bottom: 800 }] })], handMarked);
+
+      expect(markEdge(plan, edits, null, { page: 1, top: 100 })).toEqual(sides(['Question 1 starts', true]));
+      expect(markEdge(planWith([], handMarked), {}, null, { page: 1, top: 100 })).toEqual(sides(['Question 1 starts', true]));
+    });
+
+    it('ends the Question it cuts and starts the next, by the numbers hand marks will get', () => {
+      const edits = { added: [byHand(1, 100, { page: 1, top: 800 })] };
+      const plan = planWith([question('1', { id: 'e1', byHand: true, regions: [{ page: 1, top: 100, bottom: 800 }] })], handMarked);
+
+      expect(markEdge(plan, edits, null, { page: 1, top: 400 })).toEqual(sides(['Question 1 ends', false], ['Question 2 starts', true]));
+    });
+
+    it('names a cut through a found Question the way a split names it', () => {
+      const plan = planWith([question('3', { regions: [{ page: 1, top: 100, bottom: 700 }] })], { layout });
+
+      expect(markEdge(plan, {}, null, { page: 1, top: 400 })).toEqual(sides(['Question 3 ends', false], ['Question 3(a) starts', true]));
+    });
+
+    it('ends one sub-part and starts the next inside the selected Question marked by hand', () => {
+      const edits = { added: [byHand(1, 100, { page: 1, top: 800 })] };
+      const plan = planWith([question('1', { id: 'e1', byHand: true, regions: [{ page: 1, top: 100, bottom: 800 }] })], handMarked);
+
+      expect(markEdge(plan, edits, 'e1', { page: 1, top: 400 })).toEqual(sides(['(a) ends', false], ['(b) starts', true]));
+    });
+  });
 });
 
 describe('the selected question’s panel', () => {
@@ -438,6 +478,20 @@ describe('the editor’s top bar', () => {
 
     expect(worksheet).toContain('aria-pressed="true"');
     expect(worksheet).not.toContain('title=');
+  });
+
+  it('turns Mark questions into Done while marking, named as the way out of the mode, on the same key', () => {
+    const marking = render(PageCanvas, {
+      props: { row: scan, view: 'source', tool: 'mark', ruleSetName: 'Question N', readyCount: 0, question: null, onview: () => {}, onselect: () => {}, ondownload: () => {}, onfailure: {} },
+    }).body;
+    const done = button(marking, 'Done');
+
+    expect(done).toContain('aria-label="Done marking questions"');
+    expect(done).toContain('aria-keyshortcuts="Q"');
+    expect(done).toMatch(/class="[^"]*\bbtn\b/);
+    expect(done).not.toContain('aria-pressed');
+    expect(button(marking, 'Mark questions')).toBe('');
+    expect(button(bar(scan, 'source'), 'Mark questions')).not.toContain('aria-pressed');
   });
 
   it('offers Mark questions on every paper Margin can edit, including one whose questions it found', () => {

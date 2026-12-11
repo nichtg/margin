@@ -4,7 +4,7 @@
   import { MediaQuery } from 'svelte/reactivity';
   import type { Edge } from '../../engine/boundaries';
   import type { PagePosition, QuestionId, RejectedCandidate } from '../../engine/types';
-  import { NO_WORKSHEET_YET, type FailureAction, type Row, type View } from '../../workspace';
+  import { MARK_DONE, NO_WORKSHEET_YET, type FailureAction, type Row, type View } from '../../workspace';
   import EditorCanvas from '../editor/EditorCanvas.svelte';
   import { isShortcut, MARK_TOOL, MAX_ZOOM, MIN_ZOOM, statusLine, zoomStep, type Tool } from '../editor/editor';
   import ToolButton from '../editor/ToolButton.svelte';
@@ -43,6 +43,7 @@
   const selected = $derived(plan?.questions.find((q) => q.id === question) ?? null);
   const editing = $derived(view === 'source' && canEdit);
   const onWorksheet = $derived(view === 'worksheet' && !!worksheet);
+  const marking = $derived(editing && tool === 'mark');
   const actions = $derived(markable ? { ...onfailure, mark: () => pick('mark') } : onfailure);
 
   $effect(() => {
@@ -102,6 +103,7 @@
     else if (key === '-') zoom = zoomStep(zoom, -1);
     else if (key === '+' || key === '=') zoom = zoomStep(zoom, 1);
     else if (key === 'escape' && question !== null) onselect(null);
+    else if (key === 'escape' && tool === MARK_TOOL.tool) tool = 'select';
     else return;
     e.preventDefault();
   }
@@ -145,12 +147,13 @@
                     <button
                       {...props}
                       class="mark"
-                      class:on={editing && tool === 'mark'}
-                      aria-pressed={editing && tool === 'mark'}
+                      class:btn={marking}
+                      class:small={marking}
+                      aria-label={marking ? MARK_DONE.name : undefined}
                       aria-keyshortcuts={MARK_TOOL.key}
                       onclick={toggleMark}
                     >
-                      <Icon name={MARK_TOOL.icon} size={18} />{MARK_TOOL.label}
+                      <Icon name={marking ? 'check' : MARK_TOOL.icon} size={18} />{marking ? MARK_DONE.label : MARK_TOOL.label}
                     </button>
                   {/snippet}
                 </Toolbar.Button>
@@ -184,7 +187,7 @@
   <div class="canvas" tabindex="0" role="region" aria-label="Pages" bind:this={canvas} onscroll={track} onclick={clear}>
     {#if view === 'source' && plan && canEdit}
       <div class:dim={row.rebuilding}>
-        <EditorCanvas source={row.source} {plan} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} {tool} {onmove} {onmark} {onmarkpart} {onpromote} {follow} />
+        <EditorCanvas source={row.source} {plan} edits={row.edits} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} {tool} {onmove} {onmark} {onmarkpart} {onpromote} {follow} />
       </div>
     {:else if view === 'source' && toCheck}
       {#key row.source}
@@ -306,10 +309,8 @@
     padding: 0 12px 0 var(--space-1);
     font-size: 13px;
   }
-  .mark.on {
-    background: var(--sunken);
-    border-color: var(--ink-2);
-    box-shadow: var(--inset);
+  .mark.btn {
+    padding: 0 14px 0 var(--space-1);
   }
   .canvas {
     flex: 1;
