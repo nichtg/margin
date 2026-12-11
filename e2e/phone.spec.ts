@@ -280,14 +280,14 @@ test.describe('the Editor at 390 × 844 with touch', () => {
     await expectTouchTargets(page);
     await expectNoAxeViolations(page);
     const edge = page.getByRole('slider', { name: 'End of Question 1' });
-    await expect(edge).toHaveAttribute('aria-valuetext', /^Page 2,/);
+    await expect(edge).toHaveAttribute('aria-valuetext', /^Page 2, 1\d% down/);
     await expect(page.getByRole('region', { name: 'Editor' }).getByRole('status').locator('span').first()).toHaveText(/^Question 1 · pages 1–2/);
 
     await ends.getByRole('button', { name: 'Earlier' }).click();
-    await expect(edge).toHaveAttribute('aria-valuetext', /^Page 2, 1\d% down/);
+    await expect(edge).toHaveAttribute('aria-valuetext', /^Page 1, 8\d% down/);
     await expectInView(page, edge);
     await ends.getByRole('button', { name: 'Earlier' }).click();
-    await expect(edge).toHaveAttribute('aria-valuetext', /^Page 1, 8\d% down/);
+    await expect(edge).toHaveAttribute('aria-valuetext', /^Page 1, 1\d% down/);
     await expectInView(page, edge);
 
     const status = page.getByRole('region', { name: 'Editor' }).getByRole('status').locator('span').first();
