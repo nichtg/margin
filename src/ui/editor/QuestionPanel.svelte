@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { Switch, Toolbar } from 'bits-ui';
+  import { Switch, Toolbar, Tooltip } from 'bits-ui';
   import type { Plan, PlannedQuestion } from '../../engine/types';
   import Icon from '../Icon.svelte';
   import EdgeSteps from './EdgeSteps.svelte';
+  import QuestionMenu from './QuestionMenu.svelte';
   import { isShortcut, pageRange, QUESTION_KEYS, questionWarnings, subPartActions, UNDO_KEYS, type QuestionToolbar } from './editor';
 
   interface Props {
@@ -35,7 +36,7 @@
 <svelte:window onkeydown={onkey} />
 
 <div class="band">
-  <button type="button" class="back" aria-label="Back to batch settings" aria-keyshortcuts="Escape" onclick={onback}>
+  <button type="button" class="ghost back" aria-label="Back to batch settings" aria-keyshortcuts="Escape" onclick={onback}>
     <Icon name="arrow-left" size={18} />
   </button>
   {#if question.byHand}
@@ -54,6 +55,23 @@
     <h2 class="name">{question.labelText}</h2>
   {/if}
   <span class="pages">{pageRange(question)}</span>
+  <div class="push">
+    <Tooltip.Provider delayDuration={400}>
+      <Tooltip.Root>
+        <Tooltip.Trigger disabled={!toolbar.onundo || rebuilding}>
+          {#snippet child({ props })}
+            <button {...props} type="button" class="ghost" aria-label="Undo" aria-keyshortcuts={UNDO_KEYS} onclick={() => toolbar.onundo?.()}>
+              <Icon name="undo" size={18} />
+            </button>
+          {/snippet}
+        </Tooltip.Trigger>
+        <Tooltip.Portal>
+          <Tooltip.Content class="tip" sideOffset={8}>Undo</Tooltip.Content>
+        </Tooltip.Portal>
+      </Tooltip.Root>
+    </Tooltip.Provider>
+    {#if !question.discarded}<QuestionMenu {rebuilding} {ondiscard} />{/if}
+  </div>
 </div>
 
 {#if question.byHand}
@@ -72,16 +90,10 @@
 {:else}
   <Toolbar.Root aria-label="Question tools">
     {#snippet child({ props: bar })}
-      <div {...bar} class="actions">
+      <div {...bar} class="seg">
         {@render action('Move', 'move-v', toolbar.onmove, { keys: QUESTION_KEYS.move, pressed: toolbar.moving })}
         {@render action('Split', 'scissors', () => onsubparts(subParts.splitAll), { keys: QUESTION_KEYS.split, disabled: !subParts.canSplit || rebuilding })}
         {@render action('Merge', 'merge', () => onsubparts(subParts.mergeAll), { disabled: !subParts.canMerge || rebuilding })}
-        {@render action('Undo', 'undo', () => toolbar.onundo?.(), { shortcut: UNDO_KEYS, disabled: !toolbar.onundo || rebuilding })}
-        <Toolbar.Button disabled={rebuilding}>
-          {#snippet child({ props })}
-            <button {...props} type="button" class="tertiary" onclick={() => ondiscard(true)}>Not a question</button>
-          {/snippet}
-        </Toolbar.Button>
       </div>
     {/snippet}
   </Toolbar.Root>
@@ -99,18 +111,18 @@
         {/each}
       </div>
     {/if}
-    <p class="hint">Move <kbd>{QUESTION_KEYS.move}</kbd> changes where it starts or ends. Split <kbd>{QUESTION_KEYS.split}</kbd> gives each sub-part its own working space; Merge makes them share one.</p>
+    <p class="hint">Move changes where it starts or ends. Split gives each sub-part its own working space; Merge makes them share one.</p>
     {#if question.byHand}
       <p class="hint">With Mark questions <kbd>Q</kbd> on, click inside this question where a sub-part starts.</p>
     {/if}
   </div>
 {/if}
 
-{#snippet action(label: string, icon: 'move-v' | 'scissors' | 'merge' | 'undo', onclick: () => void, state: { keys?: string; shortcut?: string; pressed?: boolean; disabled?: boolean })}
+{#snippet action(label: string, icon: 'move-v' | 'scissors' | 'merge', onclick: () => void, state: { keys?: string; pressed?: boolean; disabled?: boolean })}
   <Toolbar.Button disabled={state.disabled}>
     {#snippet child({ props })}
-      <button {...props} type="button" class="act" class:on={state.pressed} aria-pressed={state.pressed} aria-keyshortcuts={state.keys ?? state.shortcut} {onclick}>
-        <Icon name={icon} size={16} />{label}
+      <button {...props} type="button" class="act" class:on={state.pressed} aria-pressed={state.pressed} aria-keyshortcuts={state.keys} {onclick}>
+        <Icon name={icon} size={18} />{label}
         {#if state.keys}<kbd aria-hidden="true">{state.keys}</kbd>{/if}
       </button>
     {/snippet}
@@ -127,21 +139,32 @@
     border-bottom: 1px solid var(--line);
     margin-bottom: var(--space-2);
   }
-  .back {
+  .push {
+    display: flex;
+    gap: 2px;
+    margin-left: auto;
+  }
+  .ghost {
     display: grid;
     place-items: center;
     flex: none;
     width: 36px;
     height: 36px;
     min-height: 0;
-    margin-left: calc(-1 * var(--space-1));
     padding: 0;
     border: 0;
     background: transparent;
     box-shadow: none;
   }
+  .back {
+    margin-left: calc(-1 * var(--space-1));
+  }
+  .ghost:disabled {
+    background: transparent;
+    box-shadow: none;
+  }
   @media (hover: hover) {
-    .back:hover {
+    .ghost:hover:not(:disabled) {
       background: var(--sunken);
       box-shadow: none;
       transform: none;
@@ -301,57 +324,51 @@
     text-align: center;
     box-sizing: border-box;
   }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-half);
-    padding: 0 var(--space-2) var(--space-2);
+  .seg {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    margin: 0 var(--space-2) var(--space-2);
+    padding: 3px;
+    border-radius: var(--radius-sm);
+    background: var(--sunken);
   }
   .act {
-    gap: 6px;
-    min-height: 36px;
-    padding: 0 10px;
+    flex-direction: column;
+    gap: var(--space-half);
+    height: 58px;
+    padding: 0 var(--space-1);
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
     box-shadow: none;
     font-size: 13px;
   }
+  .act:disabled {
+    background: transparent;
+  }
   .act kbd {
-    margin-left: 2px;
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    min-width: 16px;
+    padding: 0 3px;
+    font-size: 10px;
+    line-height: 14px;
   }
   .act.on {
-    background: var(--sunken);
-    border-color: var(--ink-2);
+    background: var(--paper);
     box-shadow: var(--inset);
   }
   @media (hover: hover) {
     .act:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--paper) 70%, transparent);
       box-shadow: none;
       transform: none;
     }
     .act.on:hover {
-      background: var(--sunken);
+      background: var(--paper);
       box-shadow: var(--inset);
-    }
-  }
-  .tertiary {
-    min-height: 36px;
-    margin-left: auto;
-    padding: 0 var(--space-1);
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-    color: var(--muted);
-    font: 500 13px/1 var(--font-ui);
-    text-decoration: underline;
-    text-decoration-color: var(--line-strong);
-    text-underline-offset: 3px;
-  }
-  @media (hover: hover) {
-    .tertiary:hover:not(:disabled) {
-      color: var(--ink);
-      background: transparent;
-      box-shadow: none;
-      transform: none;
     }
   }
   @media (hover: none) and (pointer: coarse) {

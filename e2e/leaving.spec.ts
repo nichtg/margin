@@ -48,7 +48,8 @@ test('the browser’s Back in the Editor asks to start over, with and without ed
 
   await page.getByRole('button', { name: 'Source PDF' }).click();
   await page.getByRole('button', { name: 'Question 2', exact: true }).click();
-  await page.getByRole('complementary', { name: 'Selected question' }).getByRole('button', { name: 'Not a question' }).click();
+  await page.getByRole('complementary', { name: 'Selected question' }).getByRole('button', { name: 'More question actions' }).click();
+  await page.getByRole('menuitem', { name: /^Not a question/ }).click();
   await page.goBack();
   await expect(prompt.locator('.dialog-body p')).toHaveText(['This clears 2 papers and your edits.', 'Download your worksheets first to keep them.']);
   await prompt.getByRole('button', { name: 'Keep working' }).click();
