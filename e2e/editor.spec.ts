@@ -49,6 +49,18 @@ const papers = async () => [
   { name: 'misnumbered.pdf', bytes: await misnumbered() },
 ];
 
+async function watchForChanges(page: Page, selectors: string[]): Promise<() => Promise<string[]>> {
+  await page.evaluate((watched) => {
+    const changes: string[] = [];
+    (window as unknown as { changes: string[] }).changes = changes;
+    for (const selector of watched) {
+      const target = document.querySelector(selector)!;
+      new MutationObserver(() => changes.push(`${selector}: ${target.outerHTML}`)).observe(target, { attributes: true, childList: true, subtree: true, characterData: true });
+    }
+  }, selectors);
+  return () => page.evaluate(() => (window as unknown as { changes: string[] }).changes);
+}
+
 async function worksheetLines(page: Page): Promise<{ text: string; page: number; y: number }[]> {
   const button = page.getByRole('button', { name: 'This worksheet', exact: true });
   await expect(button).toBeEnabled();
@@ -176,8 +188,11 @@ test('journey 4: move a boundary, promote, merge and split sub-parts, and mark o
   await expect(panel.getByRole('switch', { name: 'Split at (b)' })).toBeChecked();
   await expect(panel.getByRole('switch', { name: 'Split at (c)' })).toBeChecked();
   await expect(split).toBeDisabled();
+  const changes = await watchForChanges(page, ['header .dl', '[aria-label="Selected question"] p.status']);
   await panel.getByRole('switch', { name: 'Split at (b)' }).click();
   await expect(panel.getByRole('switch', { name: 'Split at (b)' })).not.toBeChecked();
+  await expect(panel.getByRole('switch', { name: 'Split at (b)' })).toBeEnabled();
+  expect(await changes()).toEqual([]);
   await expect(panel.getByRole('switch', { name: 'Split at (c)' })).toBeChecked();
   await expect(status).toHaveText('Question 2 · page 1 · 3 questions · 100%');
   await expectNoAxeViolations(page);

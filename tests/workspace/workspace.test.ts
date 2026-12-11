@@ -677,7 +677,6 @@ describe('Workspace: adding papers and edits', () => {
 
     const rebuild = workspace.applyEdits(0, { questions: { d2: { discarded: true } } });
     expect(current().rows[0].rebuilding).toBe(true);
-    expect(current().download.disabledReason).toBe('Download waits until the worksheets are rebuilt.');
     await gate.finish('a.pdf', { plan: okPlan(1), worksheetPdf: new Uint8Array([2]) });
     await rebuild;
 
@@ -692,6 +691,55 @@ describe('Workspace: adding papers and edits', () => {
 describe('Workspace: edits made while a paper rebuilds', () => {
   const discard = (id: string) => ({ questions: { [id]: { discarded: true } } });
 
+  it('leaves the batch’s rebuild count and Download as they were, so only the paper’s preview changes', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('a.pdf'), paper('b.pdf')]);
+    await gate.finish('a.pdf');
+    await gate.finish('b.pdf');
+    await running;
+    const before = current();
+
+    void workspace.applyEdits(0, discard('d2'));
+
+    expect(current().rows[0].rebuilding).toBe(true);
+    expect(current().rebuilding).toBe(0);
+    expect(current().download).toEqual(before.download);
+  });
+
+  it('a Download pressed during the rebuild waits for it and saves the rebuilt worksheet', async () => {
+    const gate = gatedBuild();
+    const { workspace, saved } = workspaceWith(gate);
+    const running = workspace.add([paper('a.pdf')]);
+    await gate.finish('a.pdf');
+    await running;
+
+    void workspace.applyEdits(0, discard('d2'));
+    const downloading = workspace.download();
+    expect(saved).toEqual([]);
+    await gate.finish('a.pdf', { plan: okPlan(1), worksheetPdf: new Uint8Array([2]) });
+    await downloading;
+
+    expect(saved.map((f) => [...f.bytes])).toEqual([[2]]);
+  });
+
+  it('still counts the paper as rebuilding when a settings change joins the edit', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('a.pdf')]);
+    await gate.finish('a.pdf');
+    await running;
+
+    void workspace.applyEdits(0, discard('d2'));
+    workspace.setOptions({ ...defaultOptions, workingSpace: 'page' });
+
+    expect(current().rebuilding).toBe(1);
+    expect(current().download.disabledReason).toBe('Download waits until the worksheets are rebuilt.');
+    await gate.finish('a.pdf');
+    await gate.finish('a.pdf');
+    expect(current().rebuilding).toBe(0);
+  });
+
   it('keeps a second edit made during the first one’s rebuild, then builds again with the newest edits', async () => {
     const gate = gatedBuild();
     const { workspace, current } = workspaceWith(gate);
@@ -705,7 +753,6 @@ describe('Workspace: edits made while a paper rebuilds', () => {
     expect(current().rows[0].edits).toEqual(both);
     await gate.finish('a.pdf');
     expect(current().rows[0].rebuilding).toBe(true);
-    expect(current().download.disabledReason).toBe('Download waits until the worksheets are rebuilt.');
     await gate.finish('a.pdf');
 
     expect(gate.requests.slice(1).map((r) => r.request.edits)).toEqual([discard('d1'), both]);

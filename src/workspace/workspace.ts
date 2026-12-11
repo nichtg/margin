@@ -134,6 +134,7 @@ export class Workspace {
   #editHistory = new Map<number, readonly EditorEdits[]>();
   #lookedRight = new Set<number>();
   #rebuildLoop = false;
+  #rebuildsDone = Promise.resolve();
   #run: BatchRun | null = null;
   #opened = false;
   #selection: Selection = NOTHING_SELECTED;
@@ -429,16 +430,19 @@ export class Workspace {
   }
 
   async #rebuildStale(): Promise<void> {
-    const stale = (r: Row) => {
-      const built = this.#builtWith.get(r.id);
-      return !!built && !!r.item && (built.edits !== r.edits || (hasWorksheet(r) && built.settings !== this.#batchSettings));
-    };
+    const stale = (r: Row) => this.#stale(r);
     if (this.#rows.some(stale)) {
       this.#rows = this.#rows.map((r) => (stale(r) ? { ...r, rebuilding: true } : r));
       this.#changed();
     }
     if (this.#rebuildLoop) return;
     this.#rebuildLoop = true;
+    this.#rebuildsDone = this.#rebuildEachStale();
+    await this.#rebuildsDone;
+  }
+
+  async #rebuildEachStale(): Promise<void> {
+    const stale = (r: Row) => this.#stale(r);
     for (let row = this.#rows.find(stale); row; row = this.#rows.find(stale)) {
       const settings = this.#batchSettings!;
       const { id, edits, item } = row;
@@ -452,6 +456,19 @@ export class Workspace {
     this.#rebuildLoop = false;
   }
 
+  #stale(row: Row): boolean {
+    const built = this.#builtWith.get(row.id);
+    return !!built && !!row.item && (built.edits !== row.edits || this.#settingsChanged(row));
+  }
+
+  #settingsChanged(row: Row): boolean {
+    return hasWorksheet(row) && this.#builtWith.get(row.id)?.settings !== this.#batchSettings;
+  }
+
+  #holdsDownload(row: Row): boolean {
+    return row.rebuilding && (!row.item || this.#settingsChanged(row));
+  }
+
   #rebuilt(row: Row, item: BatchItem): Partial<Row> {
     const change = finished(item);
     if (change.failure) return change;
@@ -461,6 +478,8 @@ export class Workspace {
   }
 
   async download(): Promise<void> {
+    if (this.#state.download.disabledReason) return;
+    await this.#rebuildsDone;
     if (this.#state.download.disabledReason) return;
     const items = this.#rows.filter(included).map((r) => r.item!);
     if (items.length === 1) return this.#savePdf(items[0]);
@@ -538,7 +557,7 @@ export class Workspace {
       hasEdits: edited,
       canUndoEdit: this.#canUndoOpenPaper(),
       removed: lastRemoved ? { name: lastRemoved.row.name } : null,
-      rebuilding: rows.filter((r) => r.rebuilding).length,
+      rebuilding: rows.filter((r) => this.#holdsDownload(r)).length,
       rerun: this.#rerun,
       startOver: this.#askingStartOver ? startOverWords(rows.length, edited) : null,
       message: this.#message,
@@ -567,7 +586,7 @@ export class Workspace {
   }
 
   #disabledReason(includedCount: number): string | null {
-    if (this.#rows.some((r) => r.rebuilding)) return 'Download waits until the worksheets are rebuilt.';
+    if (this.#rows.some((r) => this.#holdsDownload(r))) return 'Download waits until the worksheets are rebuilt.';
     if (this.#zipping) return 'Making the ZIP file…';
     if (includedCount === 0) return 'No worksheets to download yet.';
     return null;
