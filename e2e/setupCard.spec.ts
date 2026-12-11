@@ -17,8 +17,13 @@ const undoMessage = (page: Page) => page.getByRole('status').filter({ hasText: '
 async function undoMessageAndBar(page: Page) {
   await expect(undoMessage(page)).toBeVisible();
   await finishTransitions(page);
-  return { message: (await undoMessage(page).boundingBox())!, bar: (await page.locator('.bar:has(#download-why)').boundingBox())! };
+  return { message: (await undoMessage(page).boundingBox())!, bar: (await cardFoot(page).boundingBox())! };
 }
+
+const cardFoot = (page: Page) => page.locator('section.card .foot:has(#download-why)');
+const cardBox = async (page: Page) => (await page.locator('section.card').boundingBox())!;
+const overlaps = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 test('set-up card on a computer: the rule set menu, the settings tiles, the drop area’s paper and Ctrl+U', async ({ page }) => {
   await page.goto('/app');
@@ -65,8 +70,9 @@ test('removing papers on a computer: focus moves to the next name, Ctrl+Z brings
   await expect(page.getByRole('heading', { name: '2 papers 2 ready' })).toBeVisible();
 
   const { message, bar } = await undoMessageAndBar(page);
-  expect(message.y + message.height).toBeLessThanOrEqual(bar.y);
+  expect(overlaps(message, bar)).toBe(false);
   expect(message.x).toBeLessThan(1440 / 4);
+  expect(message.y + message.height).toBeCloseTo(900 - 24, 0);
 
   await page.getByRole('button', { name: 'Remove c.pdf' }).click();
   await expect(page.locator('#batch-heading')).toBeFocused();
@@ -81,6 +87,33 @@ test('removing papers on a computer: focus moves to the next name, Ctrl+Z brings
   await expect(page.getByTitle(/\.pdf$/)).toHaveText(['a.pdf', 'b.pdf', 'c.pdf']);
 });
 
+test('the card’s foot: caption and Download sit inside the card under the Batch list, and stick to the screen’s bottom only while the card is taller', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await dropPapers(page, ['a.pdf', 'b.pdf']);
+  const short = await cardBox(page);
+  const foot = (await cardFoot(page).boundingBox())!;
+  expect(Math.abs(foot.x - short.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(foot.x + foot.width - (short.x + short.width))).toBeLessThanOrEqual(1);
+  expect(foot.y + foot.height).toBeCloseTo(short.y + short.height, -1);
+  expect(foot.y + foot.height).toBeLessThan(900 - 40);
+  expect(await cardFoot(page).evaluate((el) => getComputedStyle(el).boxShadow)).toBe('none');
+
+  await dropFiles(page, await Promise.all(Array.from({ length: 10 }, async (_, i) => ({ name: `more ${i + 1}.pdf`, bytes: await paper() }))), 'main.setup');
+  await expect(page.getByRole('heading', { name: '12 papers 12 ready' })).toBeVisible();
+  const tall = await cardBox(page);
+  expect(tall.y + tall.height).toBeGreaterThan(900);
+  const stuck = (await cardFoot(page).boundingBox())!;
+  expect(stuck.y + stuck.height).toBeCloseTo(900, 0);
+  expect(Math.abs(stuck.x - tall.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(stuck.x + stuck.width - (tall.x + tall.width))).toBeLessThanOrEqual(1);
+
+  await page.locator('main.setup').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  const end = await cardBox(page);
+  const rested = (await cardFoot(page).boundingBox())!;
+  expect(rested.y + rested.height).toBeCloseTo(end.y + end.height, -1);
+  expect(rested.y + rested.height).toBeLessThan(900 - 20);
+});
+
 test.describe('set-up card on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
@@ -93,6 +126,8 @@ test.describe('set-up card on a phone', () => {
     expect(bar.y - (message.y + message.height)).toBeLessThan(24);
     expect(message.x).toBeGreaterThanOrEqual(0);
     expect(message.x + message.width).toBeLessThanOrEqual(390);
+    expect(bar.x).toBe(0);
+    expect(bar.width).toBe(390);
     await expectNoAxeViolations(page);
   });
 

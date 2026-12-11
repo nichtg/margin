@@ -88,7 +88,7 @@
 {#snippet looksRight()}
   {#if row.status === 'worksheet-needs-check'}
     <div class="check" role="group" aria-labelledby="looks-right-status">
-      <p><span class="dot warn" aria-hidden="true"></span><strong id="looks-right-status">{STATUS_WORDS['needs-check'].label}</strong></p>
+      <p class="state"><span class="dot warn" aria-hidden="true"></span><strong id="looks-right-status">{STATUS_WORDS['needs-check'].label}</strong></p>
       <p class="muted">{LOOKS_RIGHT.hint}</p>
       <button type="button" disabled={row.rebuilding} onclick={toolbar.onlooksright}>{LOOKS_RIGHT.label}</button>
     </div>
@@ -157,6 +157,11 @@
   }
   .check p {
     margin: 0;
+  }
+  .check .state {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
   }
   .check strong {
     color: var(--warn-ink);

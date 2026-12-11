@@ -66,8 +66,10 @@ test('the set-up card’s Batch list at 390 × 844: rows on one line, no sideway
   expect(open.width).toBe(86);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
-  const pinned = await boxOf(page.locator('.bar:has(#download-why)'));
+  const pinned = await boxOf(page.locator('section.card .foot:has(#download-why)'));
   expect(pinned.y + pinned.height).toBeCloseTo(844, 0);
+  expect([pinned.x, pinned.width]).toEqual([0, 390]);
+  expect((await boxOf(page.getByRole('button', { name: /^Download worksheets/ }))).height).toBeGreaterThanOrEqual(48);
   await expectTouchTargets(page);
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);

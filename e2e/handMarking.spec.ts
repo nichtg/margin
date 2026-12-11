@@ -57,6 +57,9 @@ test('journey 5: mark questions by hand on a scanned paper, undo a change, then 
   await expect(page.getByRole('button', { name: 'Question 1', exact: true })).toBeVisible();
   await expect(batch.getByRole('status')).toHaveText(/1 ready\s*1 needs a check/);
 
+  const check = page.getByRole('group', { name: 'Needs a check' });
+  const [dot, label] = [(await check.locator('.dot').boundingBox())!, (await check.getByText('Needs a check').boundingBox())!];
+  expect(label.x - (dot.x + dot.width)).toBe(8);
   await page.getByRole('button', { name: 'Looks right' }).click();
   await expect(batch.getByRole('status')).toHaveText(/2 ready/);
   await expect(batch.getByRole('heading', { level: 3 })).toHaveCount(0);

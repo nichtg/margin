@@ -1,15 +1,15 @@
 # workspace (ui)
 
-The tool's screens around the Workspace model: set-up (with its Batch list and download bar), batch list, page canvas, side panel, phone variants.
+The tool's screens around the Workspace model: set-up (with its Batch list and the card's foot), batch list, page canvas, side panel, phone variants.
 
 | File | Purpose |
 | --- | --- |
 | `TopBar.svelte` | Brand, Add PDFs, Download; phone Settings button. No rule set control: that lives in Batch settings. |
-| `SetupCard.svelte` | The set-up card: Rule Set picker with its caption and "Edit rule set", settings tiles that open the settings in place (Done at the bottom), then the drop area, or the Batch list in its place once papers are added. |
+| `SetupCard.svelte` | The set-up card: Rule Set picker with its caption and "Edit rule set", settings tiles that open the settings in place (Done at the bottom), then the drop area, or the Batch list in its place once papers are added, and the foot (Download) last. |
 | `SettingsTiles.svelte` | Working space, Style (with swatch) and Cover page tiles; one button that opens the settings. |
 | `DropZone.svelte` | Drop area on the paper of the chosen Style; Choose PDFs (Ctrl/⌘+U), PDFs only; `focusChoose` focuses Choose PDFs when it shows. |
 | `SetupBatch.svelte` | The set-up card's Batch list: paper count and a count per status, Add PDFs, one row per paper with Open or Check and ×, the re-run message; drops anywhere on the page add papers. |
-| `DownloadBar.svelte` | The set-up card's Download with a count-only caption, pinned to the bottom of the viewport once papers are listed; holds the Undo toast just above itself. |
+| `DownloadBar.svelte` | The set-up card's foot: Download with a count-only caption, inside the card under the Batch list, shown once papers are listed; sticks to the screen's bottom only while the card is taller than the screen. Holds the Undo toast. |
 | `BatchList.svelte` | Papers grouped by status, counts, download note. |
 | `PaperPicker.svelte` | Narrow Editor: the Batch list you can collapse: one button names the open paper and the counts, and opens the list of papers; plus settings summary. |
 | `PageCanvas.svelte` | Middle canvas: Worksheet/Source PDF toggle (Worksheet unavailable, not chosen, with a reason, while there is none), Mark questions on every editable paper, zoom, shortcuts, status bar, failure card. The tool (select, move, mark) is bound from `App.svelte`, so the Question toolbar's Move can press it. |
@@ -33,12 +33,13 @@ The tool's screens around the Workspace model: set-up (with its Batch list and d
 
 ## Why and gotchas
 
-- One element with id `download-why` per screen (download bar on the set-up card, batch list, or panel when single); `aria-describedby` on Download needs it. Hidden phone panels keep it in the DOM.
+- One element with id `download-why` per screen (the set-up card's foot, batch list, or panel when single); `aria-describedby` on Download needs it. Hidden phone panels keep it in the DOM.
 - The set-up card stays the screen until the student presses Open or Check; nothing moves to the Editor on its own. Removing every paper is the only way back from the Editor.
 - Set-up rows: the action column is a fixed width (104 px, 86 px below 600 px), so Open and Check line up whether or not a row has one. Names cut short with an ellipsis; the full name is in the title.
 - Batch of one folds the batch list away; its pages fill the canvas.
 - Narrow Editor (`MEDIA.narrowEditor`, phones and portrait tablets): one column: the collapsible Batch list, the preview at full height (page scrolls, not a box) with Worksheet / Source PDF, and the Question toolbar (`../editor/QuestionDock.svelte`) fixed to the bottom; the page is padded by the dock's height. Zoom is hidden; Mark questions is hidden on phones only (marking by hand needs at least a tablet). Undo toast and ZIP bar docked above the canvas so they never cover an action.
-- Editor: toast, ZIP bar and the re-run message (from a Rule Set change in Batch settings) docked in the flow, never over content. Set-up card: the Undo toast rides on the download bar, just above it (bottom-left on desktop, full width on phones), so it never covers Download or its caption; with no papers left it sits bottom-left of the viewport. Undo toast pauses its clock on hover or focus; polite status, not an alert. Its Ctrl/⌘+Z is ignored while typing.
+- Editor: toast, ZIP bar and the re-run message (from a Rule Set change in Batch settings) docked in the flow, never over content. Set-up card: the Undo toast never covers the foot (Download and its caption): bottom-left of the screen beside the card from 90rem wide, else just above the foot (full width on phones); with no papers left it sits bottom-left of the viewport.
+- Set-up card's foot is `position: sticky` inside the card, so the box that scrolls must have no bottom padding (it would hold the foot above the screen's bottom): the space under the card is its margin. Below 40rem the page scrolls, not `.setup`. Undo toast pauses its clock on hover or focus; polite status, not an alert. Its Ctrl/⌘+Z is ignored while typing.
 - After × on the set-up card, focus moves to the next row's name (or the Batch heading if none follows), never to another ×, so a second Enter can't remove another paper.
 - Failure card: an action with no handler isn't shown.
 - `PdfPages` and `SourcePages` are keyed on their source: a new PDF remounts them. pdf.js gets a copy of the bytes (it takes ownership); loaded lazily.
