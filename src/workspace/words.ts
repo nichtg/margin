@@ -36,6 +36,13 @@ export const LOOKS_RIGHT = {
   hint: 'Look over the worksheet. If its questions are right, mark it ready to download.',
 };
 
+export const EDGE_WORDS = {
+  ends: (name: string) => `${name} ends`,
+  starts: (name: string) => `${name} starts`,
+  start: (name: string, above: string | null) => `Start of ${name}${above ? `, end of ${above}` : ''}`,
+  end: (name: string, below: string | null) => `End of ${name}${below ? `, start of ${below}` : ''}`,
+};
+
 export const NO_WORKSHEET_YET = 'No worksheet yet. Mark the questions first.';
 
 export type Failure = 'unreadable' | 'no-questions' | 'password' | 'damaged' | 'not-pdf' | 'unknown';

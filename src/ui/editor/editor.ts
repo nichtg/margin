@@ -1,5 +1,5 @@
 import { endOf, framesOf, questionAround, samePosition, startOf, type Edge, type StepDirection } from '../../engine/boundaries';
-import { plural } from '../../workspace/words';
+import { EDGE_WORDS, plural } from '../../workspace/words';
 import type { PagePosition, Plan, PlannedQuestion, QuestionId, Region, RejectedCandidate, RejectedReason } from '../../engine/types';
 
 export type EditorBox =
@@ -163,16 +163,38 @@ function awayFromTypingAndDialogs(e: KeyboardEvent): boolean {
   return !target?.closest(TYPING_OR_MENU) && !document.querySelector(DIALOG);
 }
 
+export interface EdgeSide {
+  text: string;
+  mine: boolean;
+}
+
 export interface EdgeHandle {
   edge: Edge;
   at: PagePosition;
+  sides: EdgeSide[];
   label: string;
 }
 
-export const questionEdges = (q: PlannedQuestion): EdgeHandle[] => [
-  { edge: 'start', at: startOf(q), label: `Start of ${q.labelText}` },
-  { edge: 'end', at: endOf(q), label: `End of ${q.labelText}` },
-];
+export function questionEdges(plan: Plan, q: PlannedQuestion): EdgeHandle[] {
+  const i = plan.questions.findIndex((other) => other.id === q.id);
+  const above = i > 0 ? plan.questions[i - 1].labelText : null;
+  const below = i >= 0 ? (plan.questions[i + 1]?.labelText ?? null) : null;
+  const side = (text: string, mine: boolean): EdgeSide => ({ text, mine });
+  return [
+    {
+      edge: 'start',
+      at: startOf(q),
+      sides: [...(above ? [side(EDGE_WORDS.ends(above), false)] : []), side(EDGE_WORDS.starts(q.labelText), true)],
+      label: EDGE_WORDS.start(q.labelText, above),
+    },
+    {
+      edge: 'end',
+      at: endOf(q),
+      sides: [side(EDGE_WORDS.ends(q.labelText), true), ...(below ? [side(EDGE_WORDS.starts(below), false)] : [])],
+      label: EDGE_WORDS.end(q.labelText, below),
+    },
+  ];
+}
 
 export function nudge(position: PagePosition, by: number, heights: number[]): PagePosition {
   let { page, top } = position;

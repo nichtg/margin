@@ -127,13 +127,13 @@ test('marks a new question start on a paper whose questions Margin found, straig
 
   const sheet = (await page.locator('[data-page="1"]').boundingBox())!;
   await page.mouse.click(sheet.x + sheet.width / 2, sheet.y + sheet.height * (285 / 842));
-  await expect(page.getByRole('button', { name: 'Question 1 (split)', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Question 1(a)', exact: true })).toBeVisible();
   const batch = page.getByRole('complementary', { name: 'Batch' });
   await expect(batch.getByRole('button', { name: /Loops\.pdf/ })).toContainText('3 questions');
   await expect(batch.getByRole('status')).toHaveText(/1 ready\s*1 needs a check/);
 
   await page.keyboard.press('ControlOrMeta+z');
-  await expect(page.getByRole('button', { name: 'Question 1 (split)', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Question 1(a)', exact: true })).toHaveCount(0);
   await expect(batch.getByRole('button', { name: /Loops\.pdf/ })).toContainText('2 questions');
 
   await batch.getByRole('button', { name: /Scanned midterm\.pdf/ }).click();
