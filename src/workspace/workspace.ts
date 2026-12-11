@@ -91,6 +91,7 @@ export interface WorkspaceState {
 type Listener = (state: WorkspaceState) => void;
 
 export const UNDO_MS = 6000;
+const MESSAGE_MS = 10_000;
 
 interface Settings {
   ruleSet: RuleSet;
@@ -144,6 +145,7 @@ export class Workspace {
   #rerun: PendingRerun | null = null;
   #askingStartOver = false;
   #message: string | null = null;
+  #messageTimer?: ReturnType<typeof setTimeout>;
   #removed: Removal[] = [];
   #undoClock: UndoClock | null = null;
   #state: WorkspaceState;
@@ -193,7 +195,7 @@ export class Workspace {
   }
 
   dismissMessage(): void {
-    this.#message = null;
+    this.#say(null);
     this.#changed();
   }
 
@@ -209,7 +211,7 @@ export class Workspace {
 
     if (this.#rows.length === 0) {
       this.#forgetRemoved();
-      this.#message = null;
+      this.#say(null);
       this.#batchSettings = { ruleSet: this.#ruleSet, options: { ...this.#options } };
     }
     const added = files.map((source) => this.#newRow(source));
@@ -224,7 +226,7 @@ export class Workspace {
     const newWorkingSpace = options.workingSpace === this.#options.workingSpace ? null : options.workingSpace;
     this.#options = options;
     if (this.#rows.length === 0) return this.#changed();
-    this.#message = rerunMessage(this.#rows.length, ruleSet.name, newWorkingSpace);
+    this.#say(rerunMessage(this.#rows.length, ruleSet.name, newWorkingSpace));
     this.#run?.abort.abort();
     this.#forgetRemoved();
     this.#selection = { ...NOTHING_SELECTED, paper: this.#selection.paper };
@@ -280,7 +282,7 @@ export class Workspace {
   startOver(): void {
     this.#askingStartOver = false;
     this.#rerun = null;
-    this.#message = null;
+    this.#say(null);
     this.#refusal = null;
     this.#zipFailed = false;
     this.#clearBatch();
@@ -370,6 +372,12 @@ export class Workspace {
     const clock = this.#undoClock!;
     clock.since = Date.now();
     clock.timer = setTimeout(() => this.dismissUndo(), clock.left);
+  }
+
+  #say(message: string | null): void {
+    clearTimeout(this.#messageTimer);
+    this.#message = message;
+    if (message) this.#messageTimer = setTimeout(() => this.dismissMessage(), MESSAGE_MS);
   }
 
   #forgetRemoved(): void {

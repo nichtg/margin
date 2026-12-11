@@ -308,6 +308,7 @@
     margin-left: var(--space-half);
     padding: 0 12px 0 var(--space-1);
     font-size: 13px;
+    transition: transform var(--fast) var(--ease-out);
   }
   .mark.btn {
     padding: 0 14px 0 var(--space-1);

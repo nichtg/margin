@@ -882,6 +882,21 @@ describe('Workspace: re-run with another rule set', () => {
     expect(current().message).toBeNull();
   });
 
+  it('clears the message by itself after 10 seconds', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const { workspace, current } = await finishedBatch(['a.pdf']);
+      void workspace.pickRuleSet(otherRuleSet);
+
+      vi.advanceTimersByTime(9900);
+      expect(current().message).toBe('Running 1 paper again with Q N. Working space is now Full.');
+      vi.advanceTimersByTime(100);
+      expect(current().message).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('forgets the message when a new batch starts', async () => {
     const { gate, workspace, current } = await finishedBatch(['a.pdf']);
     const rerun = workspace.pickRuleSet(otherRuleSet);

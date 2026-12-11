@@ -12,7 +12,7 @@ The tool's screens around the Workspace model: set-up (with its Batch list and t
 | `DownloadBar.svelte` | The set-up card's foot: Download with a count-only caption, inside the card under the Batch list, shown once papers are listed; sticks to the screen's bottom only while the card is taller than the screen. Holds the Undo toast. |
 | `BatchList.svelte` | Papers grouped by status, counts, download note. |
 | `PaperPicker.svelte` | Narrow Editor: the Batch list you can collapse: one button names the open paper and the counts, and opens the list of papers; plus settings summary. |
-| `PageCanvas.svelte` | Middle canvas: Worksheet/Source PDF toggle (Worksheet unavailable, not chosen, with a reason, while there is none), Mark questions on every editable paper (Done, in the main button style, while marking), zoom, shortcuts, status bar, failure card. The tool (select, move, mark) is bound from `App.svelte`, so the Question toolbar's Move can press it. |
+| `PageCanvas.svelte` | Middle canvas: Worksheet/Source PDF toggle (Worksheet unavailable, not chosen, with a reason, while there is none), Mark questions on every editable paper (Done, in the main button style, while marking; its colours never fade, so a fading dark Done can't pass for Done coming back), zoom, shortcuts, status bar, failure card. The tool (select, move, mark) is bound from `App.svelte`, so the Question toolbar's Move can press it. |
 | `PdfPages.svelte` | Draws a PDF's pages with pdf.js; optional overlay per page. |
 | `SourcePages.svelte` | Reads a Batch source's bytes and draws it with `PdfPages`. |
 | `PaperPanel.svelte` | Right panel: paper summary, or the selected Question's panel, with Batch settings (and its rule set control) below either; "Looks right" on a paper that needs a check and has a Worksheet. |
@@ -20,7 +20,7 @@ The tool's screens around the Workspace model: set-up (with its Batch list and t
 | `SettingsSheet.svelte` | Narrow Editor: Batch settings (rule set chip included) in a bottom sheet. Closes when the chip opens Rule Set mode or a dialog. |
 | `RebuildStatus.svelte` | Fixed-height status line: what settings apply to, what is rebuilding. |
 | `FailureCard.svelte` | A paper with no Worksheet: reason, fix, next steps. |
-| `FileName.svelte` | File name truncated in the middle, end kept whole. |
+| `FileName.svelte` | File name truncated in the middle, end kept whole; an end too long for the row (a name with no spaces) ends in an ellipsis. |
 | `RuleSetChip.svelte` | Rule set chip (top bar) or picker (set-up card) and its menu (pick, new, import, edit, duplicate, share, save, delete); a bottom sheet below 600px. |
 | `ImportDialog.svelte` | Import a Rule Set from a Share Link or file; name clash choice. |
 | `UndoToast.svelte` | "Removed" toast with Undo; Ctrl/⌘+Z does the same while it shows. |

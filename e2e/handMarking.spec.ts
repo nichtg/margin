@@ -152,3 +152,33 @@ test('marks a new question start on a paper whose questions Margin found, straig
   await expect(editor.getByRole('button', { name: 'Worksheet', exact: true })).toHaveAttribute('aria-pressed', 'false');
   await expect(editor.getByRole('button', { name: 'Worksheet', exact: true })).toHaveAttribute('title', 'No worksheet yet. Mark the questions first.');
 });
+
+test('Done and Mark questions swap colours in the same frame as their words, so the old button never seems to come back', async ({ page }) => {
+  await page.goto('/app');
+  await dropFiles(page, [
+    { name: 'Scanned midterm.pdf', bytes: await makeSourcePdf({ pages: [scanPage] }) },
+    { name: 'Tutorial 1.pdf', bytes: await paper() },
+  ]);
+  await page.getByRole('button', { name: 'Check Scanned midterm.pdf' }).click();
+  await page.getByRole('button', { name: 'Mark questions', exact: true }).first().click();
+  const editor = page.getByRole('region', { name: 'Editor' });
+  const mark = editor.locator('.tools .mark');
+
+  for (const [from, to] of [
+    ['Done', 'Mark questions'],
+    ['Mark questions', 'Done'],
+  ]) {
+    await expect(mark).toHaveText(from);
+    await page.mouse.move(0, 0);
+    const [first, settled] = await mark.evaluate(async (button: HTMLElement) => {
+      const look = () => `${getComputedStyle(button).backgroundColor} ${getComputedStyle(button).color}`;
+      button.click();
+      await new Promise(requestAnimationFrame);
+      const firstFrame = look();
+      await new Promise((done) => setTimeout(done, 1000));
+      return [firstFrame, look()];
+    });
+    await expect(mark).toHaveText(to);
+    expect(first).toBe(settled);
+  }
+});
