@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Questions: (1) how should the Question toolbar in the desktop side panel be laid out? (2) what should the label on a Question edge say while it is being moved? Good Notebook tokens, calm mood, flat depth. Not production code. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Margin prototype: Question toolbar and edge labels</title>
+<style>
+:root {
+  --bg: #f3efe6; --surface: #faf7f1; --raised: #fdfbf7; --sunken: #ebe6da; --paper: #fffdf9; --pressed: #e6dfcf;
+  --ink: #23201b; --ink-2: #4a443a; --muted: #615b50; --line: #e0d9ca; --line-strong: #c4bba8; --control: #8c8373;
+  --accent: #2a2620; --accent-hover: #110f0c; --accent-ink: #faf7f1; --accent-soft: #f3e8b8; --highlight: #f5d76e;
+  --warn-soft: #f6ead0; --danger: #a3361f;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Iowan Old Style', 'Charter', 'Cambria', Georgia, serif;
+  --e2: 0 1px 2px rgb(60 45 20 / 0.06), 0 8px 24px -6px rgb(60 45 20 / 0.14);
+  --inset: inset 0 1px 2px rgb(60 45 20 / 0.12);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.25 0 0 0 0 0.15 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --ctl-r: 9px; --dur: 200ms; --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --press-edge: 0 2px 0 var(--line-strong);
+  --proto-h: 0px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100vh; background: var(--grain), var(--bg); color: var(--ink); font: 14px/1.5 var(--font-ui); -webkit-font-smoothing: antialiased; padding-bottom: var(--proto-h); }
+p { margin: 0; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+kbd { font: 500 11px/1 var(--font-ui); padding: 2px 5px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; background: var(--paper); color: var(--ink-2); }
+body[data-input='touch'] kbd { display: none; }
+.label { font: 600 11px/16px var(--font-ui); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+
+/* Buttons, as shipped (app.css): raised paper, pressed paper when on */
+button {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 36px; min-width: 0; padding: 0 12px; border-radius: var(--ctl-r); border: 1px solid var(--line-strong);
+  background: var(--raised); color: var(--ink); font: 500 13.5px/1 var(--font-ui); white-space: nowrap; cursor: pointer;
+  box-shadow: var(--press-edge); transition: transform var(--dur) var(--ease), box-shadow var(--dur), background-color var(--dur), border-color var(--dur);
+}
+button svg { flex: none; }
+button:disabled { cursor: not-allowed; color: color-mix(in srgb, var(--muted) 65%, transparent); background: transparent; border-color: var(--line); box-shadow: none; }
+button:disabled kbd { opacity: .5; }
+button[aria-pressed='true'] { background: var(--pressed); border-color: var(--ink-2); box-shadow: var(--inset); transform: translateY(2px); }
+@media (hover: hover) {
+  button:not(:disabled):not([aria-pressed='true']):hover { background: var(--paper); border-color: var(--ink-2); }
+}
+button:not(:disabled):active { transform: translateY(2px); box-shadow: var(--inset); }
+button.ghost { border-color: transparent; background: transparent; box-shadow: none; }
+button.ghost:not(:disabled):hover { background: var(--sunken); border-color: transparent; }
+button.ghost:disabled { border-color: transparent; }
+.ic { width: 36px; padding: 0; }
+
+/* ---------------- desktop frame ---------------- */
+.frame { display: grid; grid-template-columns: 280px 1fr; max-width: 1040px; margin: 20px auto; min-height: 640px; border: 1px solid var(--line-strong); border-radius: 12px; overflow: hidden; background: var(--grain), var(--bg); }
+.panel { background: var(--grain), var(--surface); border-right: 1px solid var(--line-strong); display: flex; flex-direction: column; min-height: 100%; }
+.canvas { padding: 24px; overflow: hidden; }
+.cap { max-width: 1040px; margin: 16px auto -8px; padding: 0 4px; color: var(--muted); font-size: 13px; }
+.cap b { color: var(--ink); }
+
+/* Panel header */
+.band { display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 12px 0 8px; border-bottom: 1px solid var(--line); }
+.band .back { width: 36px; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.band .back:hover { background: var(--sunken) !important; }
+.qname { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; position: relative; }
+.qname input { width: 7ch; min-width: 0; height: 34px; padding: 0 26px 0 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; font: 500 18px/1 var(--font-display); color: var(--ink); }
+.qname input:hover { border-color: var(--line-strong); }
+.qname input:focus { border-color: var(--accent); background: var(--raised); outline: none; }
+.qname svg { position: absolute; right: 7px; color: var(--muted); pointer-events: none; }
+.qname .static { font: 500 18px/1 var(--font-display); padding: 0 6px; }
+.pages { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.band .push { margin-left: auto; display: flex; gap: 2px; }
+.body { padding: 14px 14px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
+.hint { font-size: 12.5px; line-height: 18px; color: var(--muted); }
+.byhand { margin: 8px 14px 0; font-size: 13px; color: var(--muted); }
+
+/* Variant A: 2x2 equal grid, quiet row at the bottom */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grid2 button { justify-content: flex-start; height: 40px; padding: 0 10px; }
+.grid2 button kbd { margin-left: auto; }
+.foot-row { margin-top: auto; border-top: 1px solid var(--line); padding: 6px 8px; }
+.foot-row button { width: 100%; justify-content: flex-start; color: var(--muted); height: 40px; }
+.foot-row button:hover { color: var(--ink); }
+.foot-row small { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 400; }
+
+/* Variant B: one segmented strip, Undo and overflow in the header */
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; gap: 3px; background: var(--sunken); border-radius: 12px; }
+.seg button { flex-direction: column; gap: 4px; height: 58px; border: 0; background: transparent; box-shadow: none; font-size: 12.5px; }
+.seg button:not(:disabled):hover { background: color-mix(in srgb, var(--paper) 70%, transparent) !important; }
+.seg button[aria-pressed='true'] { background: var(--paper); box-shadow: var(--inset); }
+.seg button kbd { position: absolute; top: 5px; right: 5px; padding: 1px 4px; font-size: 10px; }
+.menu { position: absolute; right: 8px; top: 46px; z-index: 5; min-width: 210px; padding: 4px; background: var(--paper); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: var(--e2); }
+.menu button { width: 100%; justify-content: flex-start; border: 0; background: transparent; box-shadow: none; height: 36px; }
+.menu button:hover { background: var(--sunken) !important; }
+.menu .sub { display: block; padding: 0 12px 8px 35px; font-size: 12px; color: var(--muted); line-height: 16px; }
+
+/* Variant C: grouped sections */
+.sec { display: flex; flex-direction: column; gap: 6px; }
+.sec + .sec { padding-top: 12px; border-top: 1px dashed color-mix(in srgb, var(--control) 45%, transparent); }
+.sec .row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sec .wide { width: 100%; justify-content: flex-start; height: 40px; }
+.sec button kbd { margin-left: auto; }
+.sec .row button { height: 40px; justify-content: flex-start; padding: 0 10px; }
+
+/* Variant D: command list */
+.list { display: flex; flex-direction: column; margin: 0 -6px; }
+.list button { justify-content: flex-start; align-items: flex-start; text-align: left; gap: 10px; height: auto; min-height: 52px; padding: 9px 10px; border: 0; background: transparent; box-shadow: none; white-space: normal; }
+.list button:not(:disabled):hover { background: var(--sunken) !important; }
+.list button[aria-pressed='true'] { background: var(--pressed); }
+.list button svg { margin-top: 1px; }
+.list .t { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+.list .t b { font-weight: 500; font-size: 14px; }
+.list .t span { font-size: 12.5px; line-height: 16px; color: var(--muted); }
+.list button:disabled .t span { color: inherit; }
+.list kbd { margin-top: 1px; }
+.list hr { border: 0; border-top: 1px solid var(--line); margin: 6px 10px; }
+.list .not { color: var(--muted); }
+
+/* Edge steps (shown while moving) */
+.steps { padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 6px; }
+.steps .e { display: grid; grid-template-columns: 52px 1fr 1fr; gap: 6px; align-items: center; font-size: 13px; }
+.steps button { height: 32px; min-height: 32px; font-size: 12.5px; padding: 0 6px; }
+.steps .e[data-active='true'] > span { font-weight: 600; }
+
+/* Discarded */
+.discarded { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+
+/* ---------------- preview strip ---------------- */
+.page { position: relative; width: min(100%, 560px); margin: 0 auto; background: var(--grain), var(--paper); border: 1px solid var(--line); padding: 26px 40px 26px 58px; box-shadow: 0 1px 0 var(--line); }
+.page::before { content: ''; position: absolute; left: 44px; top: 0; bottom: 0; border-left: 1px solid color-mix(in srgb, var(--danger) 38%, transparent); }
+.q { position: relative; padding: 14px 0; }
+.q[data-sel='true']::after { content: ''; position: absolute; inset: 0 -40px 0 -58px; background: color-mix(in srgb, var(--accent-soft) 45%, transparent); pointer-events: none; }
+.q .n { font: 600 15px/1 var(--font-display); margin-bottom: 8px; position: relative; z-index: 1; }
+.q .tx { height: 9px; border-radius: 3px; background: #d9d2c3; margin: 9px 0; position: relative; z-index: 1; }
+.q .ws { height: 46px; border: 1.5px dashed color-mix(in srgb, var(--control) 45%, transparent); border-radius: 6px; margin-top: 12px; display: grid; place-items: center; color: var(--muted); font-size: 11px; position: relative; z-index: 1; }
+.edge { position: relative; height: 0; z-index: 3; }
+.edge .ln { position: absolute; left: -58px; right: -40px; top: -1px; height: 2px; background: var(--accent); cursor: ns-resize; }
+.edge[data-on='false'] .ln { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.edge[data-handle='false'] .ln { height: 1px; background: var(--line-strong); }
+.chip { position: absolute; right: -28px; height: 24px; padding: 0 9px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font: 500 12px/24px var(--font-ui); white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+.chip.mid { top: -12px; }
+.chip.out { background: var(--paper); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.chip .dim { opacity: .62; }
+.chip .sep { opacity: .5; }
+.chip.up { bottom: 3px; border-radius: 7px 7px 0 0; }
+.chip.down { top: 3px; border-radius: 0 0 7px 7px; }
+.edge[data-on='false'] .chip { opacity: .75; }
+.strip-note { width: min(100%, 560px); margin: 12px auto 0; font-size: 12.5px; color: var(--muted); }
+
+/* ---------------- prototype dock ---------------- */
+.proto-pill { position: fixed; right: 12px; bottom: 12px; z-index: 90; padding: 0; border: 0; background: transparent; box-shadow: none; min-height: 0; }
+.proto-pill span, .pd-tag { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; background: #ff4fa3; color: #0d0d0f; font: 800 10px/1 system-ui, sans-serif; letter-spacing: .1em; }
+.proto-dock { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 90; width: min(1180px, calc(100vw - 16px)); display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 10px; background: #0d0d0f; color: #fff; border-radius: 12px; font: 500 12.5px/1.25 system-ui, sans-serif; }
+.proto-dock button { min-height: 28px; padding: 0 8px; border-radius: 7px; border: 1px solid #3a3a40; background: #1c1c21; color: #fff; font: 600 12px/1.1 system-ui, sans-serif; box-shadow: none; transform: none !important; }
+.proto-dock button:hover { background: #2c2c33 !important; border-color: #5a5a63 !important; }
+.proto-dock button[aria-pressed='true'] { background: #ff4fa3 !important; color: #0d0d0f; border-color: #ff4fa3 !important; box-shadow: none; }
+.proto-dock button:focus-visible { outline: 2px solid #fff; }
+.proto-dock .g { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.proto-dock .g > small { color: #a0a0aa; margin-right: 2px; font-size: 11px; }
+.proto-dock .pd-tag { border: 0; cursor: pointer; min-height: 24px; }
+.proto-dock pre { margin: 0; flex-basis: 100%; padding: 5px 8px; background: #1c1c21; border-radius: 7px; font: 11px/1.45 ui-monospace, Consolas, monospace; color: #cfcfd6; white-space: pre-wrap; }
+</style>
+</head>
+<body data-input="mouse">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/></symbol>
+  <symbol id="i-split" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></symbol>
+  <symbol id="i-merge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v5a4 4 0 0 0 4 4 4 4 0 0 1 4 4v5M16 3v5a4 4 0 0 1-4 4"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-not" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+</svg>
+
+<p class="cap" id="cap"></p>
+<div class="frame">
+  <aside class="panel" id="panel" aria-label="Question panel"></aside>
+  <main class="canvas"><div class="page" id="page"></div><p class="strip-note" id="stripNote"></p></main>
+</div>
+
+<button type="button" class="proto-pill" id="pill" hidden><span>PROTOTYPE ▲</span></button>
+<div class="proto-dock" id="dock" aria-label="Prototype switcher"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const S = {
+  tb: 'a', state: 'fresh', byhand: 'yes', input: 'mouse', label: '1', sel: 'Q5', drag: 'start',
+  menu: false, history: 0, split: false, moving: false, discarded: false, subparts: true,
+};
+const TB = {
+  a: ['A · 2×2 grid', 'Equal-width 2×2 grid (Move, Split / Merge, Undo); Not a question is a quiet full-width row at the foot of the panel; one-line hint.'],
+  b: ['B · Segmented', 'Move | Split | Merge as one segmented strip with icon over label; Undo and a ⋯ menu (holding Not a question) sit in the header.'],
+  c: ['C · Grouped', 'Sections "Edges" (Move) and "Working space" (Split | Merge) each with a one-line hint; Undo in the header; Not a question as a quiet foot row.'],
+  d: ['D · Command list', 'Full-width rows, each with icon, label, one-line description and shortcut (replaces the hint paragraph); Undo in the header; Not a question last, after a rule.'],
+};
+const LB = {
+  '1': ['1 · Both sides', 'Every edge names both sides: "Q4 ends · Q5 starts". The selected Question\'s side is full ink, the other dimmed.'],
+  '2': ['2 · Selected only', 'The label names the selected Question\'s edge: "Start of Q5" or "End of Q4", depending on which Question is selected.'],
+  '3': ['3 · Two chips', 'Two tabs hang off the line: "▲ Q4 ends" above, "▼ Q5 starts" below. The selected Question\'s tab is solid, the other outlined.'],
+};
+const STATES = {
+  fresh: { label: 'Fresh', set: { history: 0, split: false, moving: false, discarded: false, subparts: true } },
+  split: { label: 'After Split', set: { history: 1, split: true, moving: false, discarded: false, subparts: true } },
+  moving: { label: 'Moving', set: { history: 2, split: false, moving: true, discarded: false, subparts: true } },
+  nosub: { label: 'No sub-parts', set: { history: 0, split: false, moving: false, discarded: false, subparts: false } },
+  discarded: { label: 'Not a question', set: { history: 1, split: false, moving: false, discarded: true, subparts: true } },
+};
+const icon = (n, s = 16) => `<svg width="${s}" height="${s}"><use href="#i-${n}"/></svg>`;
+const prevQ = () => 'Q' + (Number(S.sel.slice(1)) - 1);
+const k = c => `<kbd aria-hidden="true">${c}</kbd>`;
+
+function can() {
+  return { split: S.subparts && !S.split, merge: S.subparts && S.split, undo: S.history > 0 };
+}
+function act(a) {
+  if (a === 'move') { S.moving = !S.moving; S.history += S.moving ? 0 : 0; }
+  if (a === 'split') { S.split = true; S.history++; }
+  if (a === 'merge') { S.split = false; S.history++; }
+  if (a === 'undo') { S.history = Math.max(0, S.history - 1); if (S.split) S.split = false; }
+  if (a === 'not') { S.discarded = true; S.history++; S.moving = false; }
+  if (a === 'again') { S.discarded = false; S.history++; }
+  S.menu = false; S.state = 'custom'; render();
+}
+
+function header(extra = '') {
+  const name = S.sel;
+  const nm = S.byhand === 'yes'
+    ? `<label class="qname"><input value="${name}" aria-label="Question name" size="4">${icon('edit', 14)}</label>`
+    : `<span class="qname"><span class="static">${name}</span></span>`;
+  return `<div class="band"><button type="button" class="back" aria-label="Back to batch settings">${icon('back', 18)}</button>${nm}<span class="pages">Page 1</span><span class="push">${extra}</span></div>`
+    + (S.byhand === 'yes' ? `<p class="byhand">Marked by hand. You can rename it.</p>` : '');
+}
+const undoIcon = c => `<button type="button" class="ghost ic" data-a="undo" ${c.undo ? '' : 'disabled'} aria-label="Undo" title="Undo (Ctrl+Z)">${icon('undo', 17)}</button>`;
+function steps() {
+  if (!S.moving) return '';
+  const row = (e, l) => `<div class="e" data-active="${S.drag === e}"><span>${l}</span><button type="button">${icon('up', 14)}Earlier</button><button type="button">${icon('down', 14)}Later</button></div>`;
+  return `<div class="steps"><p class="hint">Drag an edge in the preview, or step it one block.</p>${row('start', 'Starts')}${row('end', 'Ends')}</div>`;
+}
+function discardedBody() {
+  return `<div class="body"><div class="discarded"><p class="hint">Not a question: its content joins the question before it.</p><button type="button" data-a="again">Make it a question again</button></div></div>`;
+}
+
+function panel() {
+  const c = can();
+  const dis = b => b ? '' : 'disabled';
+  const pressed = `aria-pressed="${S.moving}"`;
+  if (S.tb === 'a') {
+    if (S.discarded) return header() + discardedBody();
+    return header() + `<div class="body">
+      <div class="grid2" role="toolbar" aria-label="Question tools">
+        <button type="button" data-a="move" ${pressed}>${icon('move')}Move${k('M')}</button>
+        <button type="button" data-a="split" ${dis(c.split)}>${icon('split')}Split${k('S')}</button>
+        <button type="button" data-a="merge" ${dis(c.merge)}>${icon('merge')}Merge</button>
+        <button type="button" data-a="undo" ${dis(c.undo)}>${icon('undo')}Undo${k('Ctrl Z')}</button>
+      </div>${steps()}
+      <p class="hint">Split gives each sub-part its own working space; Merge makes them share one.</p></div>
+      <div class="foot-row"><button type="button" class="ghost" data-a="not">${icon('not')}Not a question<small>joins ${prevQ()}</small></button></div>`;
+  }
+  if (S.tb === 'b') {
+    const menu = S.menu ? `<div class="menu" role="menu"><button type="button" role="menuitem" data-a="not">${icon('not')}Not a question</button><span class="sub">Its content joins the question before it.</span></div>` : '';
+    const more = `<button type="button" class="ghost ic" data-a="menu" aria-haspopup="menu" aria-expanded="${S.menu}" aria-label="More question actions" ${S.discarded ? 'disabled' : ''}>${icon('more', 18)}</button>`;
+    if (S.discarded) return header(undoIcon(c)) + discardedBody();
+    return `<div style="position:relative">${header(undoIcon(c) + more)}${menu}</div><div class="body">
+      <div class="seg" role="toolbar" aria-label="Question tools">
+        <button type="button" data-a="move" ${pressed}>${icon('move', 18)}Move${k('M')}</button>
+        <button type="button" data-a="split" ${dis(c.split)}>${icon('split', 18)}Split${k('S')}</button>
+        <button type="button" data-a="merge" ${dis(c.merge)}>${icon('merge', 18)}Merge</button>
+      </div>${steps()}
+      <p class="hint">Move changes where it starts or ends. Split gives each sub-part its own working space; Merge makes them share one.</p></div>`;
+  }
+  if (S.tb === 'c') {
+    const undo = `<button type="button" class="ghost" data-a="undo" ${dis(c.undo)} title="Undo (Ctrl+Z)">${icon('undo')}Undo</button>`;
+    if (S.discarded) return header(undo) + discardedBody();
+    return header(undo) + `<div class="body">
+      <div class="sec"><span class="label">Edges</span>
+        <button type="button" class="wide" data-a="move" ${pressed}>${icon('move')}Move start or end${k('M')}</button>${steps()}</div>
+      <div class="sec"><span class="label">Working space</span>
+        <div class="row"><button type="button" data-a="split" ${dis(c.split)}>${icon('split')}Split${k('S')}</button><button type="button" data-a="merge" ${dis(c.merge)}>${icon('merge')}Merge</button></div>
+        <p class="hint">${!S.subparts ? 'No sub-parts to split.' : S.split ? 'Each sub-part has its own working space.' : 'Sub-parts share one working space.'}</p></div></div>
+      <div class="foot-row"><button type="button" class="ghost" data-a="not">${icon('not')}Not a question<small>joins ${prevQ()}</small></button></div>`;
+  }
+  // d
+  const undo = `<button type="button" class="ghost" data-a="undo" ${dis(c.undo)} title="Undo (Ctrl+Z)">${icon('undo')}Undo</button>`;
+  if (S.discarded) return header(undo) + discardedBody();
+  const row = (a, ic, t, d, key, en = true, extra = '') => `<button type="button" data-a="${a}" ${en ? '' : 'disabled'} ${extra}>${icon(ic, 18)}<span class="t"><b>${t}</b><span>${d}</span></span>${key ? k(key) : ''}</button>`;
+  return header(undo) + `<div class="body"><div class="list" role="toolbar" aria-orientation="vertical" aria-label="Question tools">
+    ${row('move', 'move', 'Move', 'Change where it starts or ends.', 'M', true, pressed)}
+    ${S.moving ? `<div style="padding:0 6px 6px">${steps()}</div>` : ''}
+    ${row('split', 'split', 'Split', S.subparts ? 'Give each sub-part its own working space.' : 'No sub-parts to split.', 'S', c.split)}
+    ${row('merge', 'merge', 'Merge', S.subparts ? 'Sub-parts share one working space.' : 'No sub-parts to merge.', '', c.merge)}
+    <hr>
+    <span class="not">${row('not', 'not', 'Not a question', `Its content joins ${prevQ()}.`, '')}</span>
+  </div></div>`;
+}
+
+/* ---------------- preview strip ---------------- */
+// Edges in the strip: e1 = Q3|Q4, e2 = Q4|Q5, e3 = Q5|Q6.
+const EDGES = [['Q3', 'Q4'], ['Q4', 'Q5'], ['Q5', 'Q6']];
+function edgeHtml(i) {
+  const [above, below] = EDGES[i];
+  const selStart = S.sel === below, selEnd = S.sel === above;
+  const handle = selStart || selEnd;
+  if (!handle) return `<div class="edge" data-handle="false"><div class="ln"></div></div>`;
+  const which = selStart ? 'start' : 'end';
+  const on = S.drag === which;
+  let chip;
+  if (S.label === '1') {
+    const a = `<span class="${selEnd ? '' : 'dim'}">${above} ends</span>`, b = `<span class="${selStart ? '' : 'dim'}">${below} starts</span>`;
+    chip = `<span class="chip mid ${on ? '' : 'out'}">${a}<span class="sep">·</span>${b}</span>`;
+  } else if (S.label === '2') {
+    chip = `<span class="chip mid ${on ? '' : 'out'}">${selStart ? 'Start of ' + below : 'End of ' + above}</span>`;
+  } else {
+    chip = `<span class="chip up ${selEnd ? '' : 'out'}">▲ ${above} ends</span><span class="chip down ${selStart ? '' : 'out'}">▼ ${below} starts</span>`;
+  }
+  return `<div class="edge" data-on="${on}" data-edge="${which}"><div class="ln"></div>${chip}</div>`;
+}
+function q(n, lines, sel) {
+  return `<div class="q" data-sel="${sel}"><p class="n">${n}.</p>${lines.map(w => `<div class="tx" style="width:${w}%"></div>`).join('')}<div class="ws">working space</div></div>`;
+}
+function page() {
+  $('page').innerHTML = `<div class="q"><div class="tx" style="width:62%"></div><div class="ws">Q3 working space</div></div>`
+    + edgeHtml(0) + q(4, [92, 84, 40], S.sel === 'Q4') + edgeHtml(1) + q(5, [88, 70, 95, 30], S.sel === 'Q5') + edgeHtml(2)
+    + `<div class="q"><p class="n">6.</p><div class="tx" style="width:74%"></div></div>`;
+  const other = S.sel === 'Q4' ? 'Q5' : 'Q4';
+  $('stripNote').textContent = `${S.sel} is selected and Move is on; the solid label is the edge being dragged (${S.sel} ${S.drag === 'start' ? 'start' : 'end'}). The line between Q4 and Q5 is both ${S.sel}'s ${S.sel === 'Q5' ? 'start' : 'end'} and ${other}'s ${S.sel === 'Q5' ? 'end' : 'start'}. Click an edge to drag it.`;
+}
+
+/* ---------------- dock ---------------- */
+function dock() {
+  if (!S.dock) { $('dock').hidden = true; $('pill').hidden = false; document.documentElement.style.setProperty('--proto-h', '0px'); return; }
+  $('dock').hidden = false; $('pill').hidden = true;
+  const g = (key, label, opts) => `<div class="g"><small>${label}</small>${opts.map(([v, t]) => `<button type="button" data-k="${key}" data-v="${v}" aria-pressed="${S[key] === v}">${t}</button>`).join('')}</div>`;
+  $('dock').innerHTML = `<button type="button" class="pd-tag" id="pdMin" title="Collapse">PROTOTYPE ▼</button>`
+    + g('tb', 'Toolbar', Object.entries(TB).map(([v, [t]]) => [v, t]))
+    + g('state', 'State', Object.entries(STATES).map(([v, o]) => [v, o.label]))
+    + g('byhand', 'By hand', [['yes', 'Yes'], ['no', 'No']])
+    + g('input', 'Input', [['mouse', 'Mouse + keys'], ['touch', 'Touch']])
+    + g('label', 'Edge label', Object.entries(LB).map(([v, [t]]) => [v, t]))
+    + g('sel', 'Selected', [['Q4', 'Q4'], ['Q5', 'Q5']])
+    + g('drag', 'Dragging', [['start', 'Its start'], ['end', 'Its end']])
+    + `<pre>${JSON.stringify({ toolbar: S.tb, label: S.label, selected: S.sel, dragging: S.drag, moving: S.moving, split: S.split, undoSteps: S.history, hasSubParts: S.subparts, notAQuestion: S.discarded, input: S.input }) }</pre>`;
+  requestAnimationFrame(() => document.documentElement.style.setProperty('--proto-h', ($('dock').offsetHeight + 16) + 'px'));
+}
+
+function render() {
+  document.body.dataset.input = S.input;
+  $('panel').innerHTML = panel();
+  page();
+  $('cap').innerHTML = `<b>Toolbar ${TB[S.tb][0]}</b>: ${TB[S.tb][1]}<br><b>Edge label ${LB[S.label][0]}</b>: ${LB[S.label][1]}`;
+  dock();
+  const p = new URLSearchParams({ tb: S.tb, state: S.state, byhand: S.byhand, input: S.input, label: S.label, sel: S.sel, drag: S.drag });
+  history.replaceState(null, '', '?' + p);
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) { if (S.menu) { S.menu = false; render(); } return; }
+  if (b.id === 'pdMin') { S.dock = false; return render(); }
+  if (b.id === 'pill') { S.dock = true; return render(); }
+  if (b.dataset.k) {
+    S[b.dataset.k] = b.dataset.v;
+    if (b.dataset.k === 'state') Object.assign(S, STATES[b.dataset.v].set);
+    S.menu = false; return render();
+  }
+  if (b.dataset.a === 'menu') { S.menu = !S.menu; return render(); }
+  if (b.dataset.a) return act(b.dataset.a);
+});
+document.addEventListener('pointerdown', e => {
+  const ed = e.target.closest('.edge[data-edge]');
+  if (ed) { S.drag = ed.dataset.edge; render(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input')) return;
+  const key = e.key.toUpperCase();
+  if ((e.ctrlKey || e.metaKey) && key === 'Z') { if (can().undo) { e.preventDefault(); act('undo'); } return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || S.discarded) return;
+  if (key === 'M') act('move');
+  if (key === 'S' && can().split) act('split');
+});
+
+// Read a shared view once on load; every later change comes from the on-page dock.
+const q0 = new URLSearchParams(location.search);
+for (const key of ['tb', 'state', 'byhand', 'input', 'label', 'sel', 'drag']) if (q0.get(key)) S[key] = q0.get(key);
+if (STATES[S.state]) Object.assign(S, STATES[S.state].set);
+S.dock = true;
+render();
+</script>
+</body>
+</html>

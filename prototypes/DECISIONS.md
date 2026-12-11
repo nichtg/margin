@@ -19,6 +19,7 @@ Serve this folder, for example from the main repo: `./node_modules/.bin/vite <th
 | Setup card, drop-led | `setup-card/variant-drop-5.html` | Superseded by drop-6. Iteration 5: tiles and Graphite decided (Q38, Q58; their switcher options removed); no re-run confirmation on the card and no Back-to-card (Q64, Q65); Editor stub with a browser-Back "Start over?" prompt (Q66, pending) and its solid destructive button (Q59); beforeunload for any Batch (Q67); Open and Check share one button (Q60); × only for Remove on every row (Q61); caption is just the count (Q62, reverses Q31 here); background options relabelled and made distinct, with a switcher caption saying where each differs (Q63). Switcher: State (incl. Editor, Leave), Has edits, Background, Style |
 | Setup card, drop-led | `setup-card/variant-drop-6.html` | **Final: setup card confirmed for the spec.** Iteration 6: the "Start over?" body has one sentence per line (Q66, accepted); background decided as "Drop area, before papers are added" (Q39), so the Background switcher options and caption are gone. Switcher: State (incl. Editor, Leave), Has edits, Style |
 | Rule Set editor for phones | `rule-set-editor/narrow.html` | `?variant=a\|b`; Q44–Q49 open |
+| Question toolbar and edge labels | `question-toolbar/index.html` | Q68–Q69 open: toolbar A–D, edge label 1–3 (on-page switcher) |
 
 The other two pages in `visual-systems/` were the alternatives to Good Notebook.
 
@@ -127,3 +128,19 @@ Smaller points the phone-editor prototype decided for now and that still need a 
 ## Next
 
 Review iteration 3 (Q38–Q43, Q50–Q57), answer Q44–Q49, then write the spec (`/to-spec`).
+
+## Open questions: Question toolbar and edge labels (`question-toolbar/index.html`, spec #73)
+
+Not decided. The PROTOTYPE dock switches toolbar variant, state (Fresh, After Split, Moving, No sub-parts, Not a question), marked by hand, mouse or touch (touch hides the shortcut labels), edge label option, selected Question (Q4 or Q5) and which edge is being dragged.
+
+- **Q68** Question toolbar layout in the desktop side panel (280px). Today's uneven rows, floating "Not a question" link and repeated-shortcut hint are the problem.
+  - **A** Equal-width 2×2 grid (Move, Split / Merge, Undo), one-line hint, Not a question as a quiet full-width row at the panel foot.
+  - **B** Segmented strip Move | Split | Merge (icon over label); Undo icon and a ⋯ menu holding Not a question in the header.
+  - **C** Grouped: "Edges" (Move start or end) and "Working space" (Split | Merge, with a state line); Undo in the header; Not a question as a quiet foot row.
+  - **D** Command list: full-width rows with icon, label, one-line description and shortcut (no hint paragraph); Undo in the header; Not a question last after a rule.
+  - Sub-questions: should Undo live in the header (B, C, D) or with the tools (A)? Is hiding Not a question in a menu (B) too hidden?
+- **Q69** Label on a Question edge while moving it (today always "Question starts here").
+  - **1** Both sides on one chip: "Q4 ends · Q5 starts", the selected Question's side in full ink.
+  - **2** Selected only: "Start of Q5" or "End of Q4", depending on the selected Question.
+  - **3** Two tabs on the line: "▲ Q4 ends" above, "▼ Q5 starts" below; the selected side solid.
+  - Sub-question: does the mark-a-question line ("Question starts here" / "Sub-part starts here") keep its wording?
