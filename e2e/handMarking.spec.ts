@@ -95,3 +95,48 @@ test('Ctrl/⌘+Z restores a removal while its Undo message shows, and steps back
   await page.keyboard.press('ControlOrMeta+z');
   await expect(scan).toContainText('No text Margin can read.');
 });
+
+test('marks a new question start on a paper whose questions Margin found, straight from the worksheet, and undoes it', async ({ page }) => {
+  await page.goto('/app');
+  const loops = await makeSourcePdf({
+    pages: [
+      {
+        lines: [
+          { text: 'Question 1', x: 72, y: 100 },
+          { text: 'Trace the for loop below.', x: 72, y: 130 },
+          { text: 'Now rewrite it as a while loop.', x: 72, y: 300 },
+          { text: 'Question 2', x: 72, y: 500 },
+          { text: 'Explain what break does.', x: 72, y: 530 },
+        ],
+      },
+    ],
+  });
+  await dropFiles(page, [
+    { name: 'Loops.pdf', bytes: loops },
+    { name: 'Scanned midterm.pdf', bytes: await makeSourcePdf({ pages: [scanPage] }) },
+  ]);
+  await page.getByRole('button', { name: 'Open Loops.pdf' }).click();
+  const editor = page.getByRole('region', { name: 'Editor' });
+  await expect(editor.getByRole('button', { name: 'Worksheet', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+  await page.keyboard.press('q');
+  await expect(editor.getByRole('button', { name: 'Source PDF' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(editor.getByRole('button', { name: 'Mark questions' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Question 2', exact: true })).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  const sheet = (await page.locator('[data-page="1"]').boundingBox())!;
+  await page.mouse.click(sheet.x + sheet.width / 2, sheet.y + sheet.height * (285 / 842));
+  await expect(page.getByRole('button', { name: 'Question 1 (split)', exact: true })).toBeVisible();
+  const batch = page.getByRole('complementary', { name: 'Batch' });
+  await expect(batch.getByRole('button', { name: /Loops\.pdf/ })).toContainText('3 questions');
+  await expect(batch.getByRole('status')).toHaveText(/1 ready\s*1 needs a check/);
+
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(page.getByRole('button', { name: 'Question 1 (split)', exact: true })).toHaveCount(0);
+  await expect(batch.getByRole('button', { name: /Loops\.pdf/ })).toContainText('2 questions');
+
+  await batch.getByRole('button', { name: /Scanned midterm\.pdf/ }).click();
+  await expect(editor.getByRole('button', { name: 'Worksheet', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await expect(editor.getByRole('button', { name: 'Worksheet', exact: true })).toHaveAttribute('title', 'No worksheet yet. Mark the questions first.');
+});

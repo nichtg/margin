@@ -36,6 +36,8 @@ export const LOOKS_RIGHT = {
   hint: 'Look over the worksheet. If its questions are right, mark it ready to download.',
 };
 
+export const NO_WORKSHEET_YET = 'No worksheet yet. Mark the questions first.';
+
 export type Failure = 'unreadable' | 'no-questions' | 'password' | 'damaged' | 'not-pdf' | 'unknown';
 
 export type FailureAction = 'mark' | 'replace' | 'other-rule-set' | 'remove';

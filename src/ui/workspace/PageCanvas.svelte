@@ -4,7 +4,7 @@
   import { MediaQuery } from 'svelte/reactivity';
   import type { Edge } from '../../engine/boundaries';
   import type { PagePosition, QuestionId, RejectedCandidate } from '../../engine/types';
-  import type { FailureAction, Row, View } from '../../workspace';
+  import { NO_WORKSHEET_YET, type FailureAction, type Row, type View } from '../../workspace';
   import EditorCanvas from '../editor/EditorCanvas.svelte';
   import { isShortcut, MARK_TOOL, MAX_ZOOM, MIN_ZOOM, statusLine, zoomStep, type Tool } from '../editor/editor';
   import ToolButton from '../editor/ToolButton.svelte';
@@ -42,10 +42,11 @@
   const failed = $derived(row.status === 'needs-check' || row.status === 'cant-open');
   const selected = $derived(plan?.questions.find((q) => q.id === question) ?? null);
   const editing = $derived(view === 'source' && canEdit);
+  const onWorksheet = $derived(view === 'worksheet' && !!worksheet);
   const actions = $derived(markable ? { ...onfailure, mark: () => pick('mark') } : onfailure);
 
   $effect(() => {
-    if ((!markable && tool === 'mark') || (tool === 'move' && question === null)) tool = 'select';
+    if ((!canEdit && tool === 'mark') || (tool === 'move' && question === null)) tool = 'select';
   });
 
   let zoom = $state(100);
@@ -97,7 +98,7 @@
   function onkey(e: KeyboardEvent) {
     if (!canEdit || !isShortcut(e)) return;
     const key = e.key.toLowerCase();
-    if (markable && key === MARK_TOOL.key.toLowerCase()) toggleMark();
+    if (key === MARK_TOOL.key.toLowerCase()) toggleMark();
     else if (key === '-') zoom = zoomStep(zoom, -1);
     else if (key === '+' || key === '=') zoom = zoomStep(zoom, 1);
     else if (key === 'escape' && question !== null) onselect(null);
@@ -120,7 +121,13 @@
           <div class="seg" role="group" aria-label="Show">
               <Toolbar.Button disabled={!worksheet}>
                 {#snippet child({ props })}
-                  <button {...props} class:on={view === 'worksheet'} aria-pressed={view === 'worksheet'} onclick={() => onview('worksheet')}>Worksheet</button>
+                  <button
+                    {...props}
+                    class:on={onWorksheet}
+                    aria-pressed={onWorksheet}
+                    title={!worksheet && markable ? NO_WORKSHEET_YET : undefined}
+                    onclick={() => onview('worksheet')}>Worksheet</button
+                  >
                 {/snippet}
               </Toolbar.Button>
               <Toolbar.Button disabled={!canEdit && !toCheck}>
@@ -130,7 +137,7 @@
               </Toolbar.Button>
             </div>
           {#if !phone.current}
-            {#if markable}
+            {#if canEdit}
               <span class="divider edit-only"></span>
               <div class="toolset edit-only">
                 <Toolbar.Button>

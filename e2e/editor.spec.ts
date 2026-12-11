@@ -80,6 +80,8 @@ test('journey 4: move a boundary, promote, merge and split sub-parts, and mark o
   await expect(page.locator('[data-tooltip-content]')).toHaveText('Zoom in +');
   await tools.getByRole('button', { name: 'Source PDF' }).focus();
   await page.keyboard.press('ArrowRight');
+  await expect(tools.getByRole('button', { name: 'Mark questions' })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
   await expect(tools.getByRole('button', { name: 'Zoom out' })).toBeFocused();
   await expect(tools.locator('button[tabindex="0"]')).toHaveCount(1);
 

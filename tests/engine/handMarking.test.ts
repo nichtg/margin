@@ -133,3 +133,51 @@ describe('marking Sub-parts by hand', () => {
     expect(plan.questions.map((q) => q.subParts.map((s) => s.top))).toEqual([[95, 185], [300, 385]]);
   });
 });
+
+const tutorial = () =>
+  makeSourcePdf({
+    pages: [
+      {
+        lines: [
+          { text: 'Question 1', x: 72, y: 100 },
+          { text: '(a) Trace the loop.', x: 90, y: 130 },
+          { text: '(b) Count the passes.', x: 90, y: 200 },
+          { text: '(c) Rewrite it with while.', x: 90, y: 300 },
+          { text: '(d) Rewrite it with do-while.', x: 90, y: 370 },
+          { text: 'Question 2', x: 72, y: 500 },
+          { text: 'Explain break.', x: 72, y: 530 },
+        ],
+      },
+    ],
+  });
+
+describe('marking a Question start on a paper whose Questions Margin found', () => {
+  it('cuts the Question it lands in, keeping the found Questions, their names and the Sub-parts on each side', async () => {
+    const { plan: found } = await build(tutorial, {});
+    expect(found.status).toBe('ok');
+    expect(found.questions.map((q) => q.subParts.length)).toEqual([4, 0]);
+
+    const edits = markQuestion(found, {}, { page: 1, top: 285 }, 'e1');
+    const { plan } = await build(tutorial, edits, found);
+
+    expect(plan.status).toBe('ok');
+    expect(plan.questions.map((q) => [q.labelText, q.number])).toEqual([
+      ['Question 1', '1'],
+      ['Question 1 (split)', '1'],
+      ['Question 2', '2'],
+    ]);
+    expect(plan.questions.map((q) => q.subParts.map((s) => s.label))).toEqual([['(a)', '(b)'], ['(c)', '(d)'], []]);
+  });
+
+  it('marks a start before the first Question found as a Question marked by hand, numbered among the marks alone', async () => {
+    const { plan: found } = await build(tutorial, {});
+    const edits = markQuestion(found, {}, { page: 1, top: 40 }, 'e1');
+    const { plan } = await build(tutorial, edits, found);
+
+    expect(plan.questions.map((q) => [q.labelText, q.byHand ?? false])).toEqual([
+      ['Question 1', true],
+      ['Question 1', false],
+      ['Question 2', false],
+    ]);
+  });
+});
