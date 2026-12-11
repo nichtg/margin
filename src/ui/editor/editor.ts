@@ -1,7 +1,7 @@
-import { endOf, framesOf, nextQuestionId, questionAround, samePosition, startOf, type Edge, type StepDirection } from '../../engine/boundaries';
+import { endOf, framesOf, lastRunningOn, moveBoundary, nextQuestionId, questionAround, samePosition, startOf, type Edge, type StepDirection } from '../../engine/boundaries';
 import { applyEditorEdits } from '../../engine/editorEdits';
 import { markQuestion, markSubPart } from '../../engine/handMarks';
-import { EDGE_WORDS, plural } from '../../workspace/words';
+import { EDGE_WORDS, JOIN_WORDS, plural } from '../../workspace/words';
 import type { EditorEdits, PagePosition, Plan, PlannedQuestion, QuestionId, Region, RejectedCandidate, RejectedReason } from '../../engine/types';
 
 export type EditorBox =
@@ -179,8 +179,9 @@ export interface EdgeHandle {
 
 export function questionEdges(plan: Plan, q: PlannedQuestion): EdgeHandle[] {
   const i = plan.questions.findIndex((other) => other.id === q.id);
-  const above = i > 0 ? plan.questions[i - 1].labelText : null;
-  const below = i >= 0 ? (plan.questions[i + 1]?.labelText ?? null) : null;
+  const last = i >= 0 ? lastRunningOn(plan, i) : i;
+  const above = plan.questions.slice(0, Math.max(i, 0)).findLast((other) => !other.discarded)?.labelText ?? null;
+  const below = last >= 0 ? (plan.questions[last + 1]?.labelText ?? null) : null;
   const side = (text: string, mine: boolean): EdgeSide => ({ text, mine });
   return [
     {
@@ -191,10 +192,29 @@ export function questionEdges(plan: Plan, q: PlannedQuestion): EdgeHandle[] {
     },
     {
       edge: 'end',
-      at: endOf(q),
+      at: endOf(plan.questions[last] ?? q),
       sides: [side(EDGE_WORDS.ends(q.labelText), true), ...(below ? [side(EDGE_WORDS.starts(below), false)] : [])],
       label: EDGE_WORDS.end(q.labelText, below),
     },
+  ];
+}
+
+export function removedBy(plan: Plan, edits: EditorEdits): string[] {
+  return plan.questions.filter((q) => !q.discarded && edits.questions?.[q.id]?.discarded).map((q) => q.labelText);
+}
+
+export function removedNotice(plan: Plan, edits: EditorEdits): string | null {
+  const removed = removedBy(plan, edits);
+  return removed.length ? JOIN_WORDS.removed(removed) : null;
+}
+
+export function edgeSidesWhileMoving(plan: Plan, edits: EditorEdits, q: PlannedQuestion, moving: { edge: Edge; at: PagePosition }): EdgeSide[] | null {
+  if (moving.edge !== 'end') return null;
+  const removed = removedBy(plan, moveBoundary(plan, edits, { id: q.id, edge: moving.edge, to: moving.at }));
+  if (!removed.length) return null;
+  return [
+    { text: EDGE_WORDS.ends(q.labelText), mine: true },
+    { text: JOIN_WORDS.removes(removed), mine: false },
   ];
 }
 

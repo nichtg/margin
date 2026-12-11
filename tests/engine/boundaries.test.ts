@@ -118,10 +118,49 @@ describe('moving a boundary between two Questions', () => {
     expect(moveBoundary(plan, {}, { id: 'd3', edge: 'end', to: { page: 2, top: 500 } }).questions).toEqual({ d3: { end: { page: 2, top: 500 } } });
   });
 
-  it('refuses a move that would leave a Question with nothing in it', async () => {
+  it('joins the next Question when an end is dropped inside the Question after it, making the one passed "Not a question"', async () => {
+    const { plan } = await build({});
+    const edits = moveBoundary(plan, {}, { id: 'd1', edge: 'end', to: { page: 2, top: 450 } });
+    const joined = await build(edits, plan);
+
+    expect(edits.questions).toEqual({ d2: { discarded: true, end: { page: 2, top: 450 } }, d3: { start: { page: 2, top: 450 } } });
+    expect(joined.plan.questions.map((q) => q.discarded)).toEqual([false, true, false]);
+    expect((await pagesOf(joined.worksheetPdf))[0]).toEqual([
+      'Question 1',
+      'Find the derivative.',
+      'Then find its roots.',
+      'Question 2',
+      'Sketch the graph.',
+      'Label both axes.',
+      'Question 3',
+      '(a) State the rule.',
+    ]);
+  });
+
+  it('joins every Question below when an end is dropped past the last one', async () => {
+    const { plan } = await build({});
+    const edits = moveBoundary(plan, {}, { id: 'd1', edge: 'end', to: { page: 2, top: 700 } });
+    const joined = await build(edits, plan);
+
+    expect(edits.questions).toEqual({ d2: { discarded: true }, d3: { discarded: true, end: { page: 2, top: 700 } } });
+    expect(joined.plan.questions.map((q) => q.discarded)).toEqual([false, true, true]);
+  });
+
+  it('moves the end of the joined run when the same end is dragged again', async () => {
+    const { plan } = await build({});
+    const edits = moveBoundary(plan, {}, { id: 'd1', edge: 'end', to: { page: 2, top: 450 } });
+    const joinedPlan = (await build(edits, plan)).plan;
+
+    expect(moveBoundary(joinedPlan, edits, { id: 'd1', edge: 'end', to: { page: 2, top: 500 } }).questions).toEqual({
+      d2: { discarded: true, end: { page: 2, top: 500 } },
+      d3: { start: { page: 2, top: 500 } },
+    });
+  });
+
+  it('refuses to drag a start up past the Question above, which "Not a question" can’t join', async () => {
     const { plan } = await build({});
 
-    expect(moveBoundary(plan, {}, { id: 'd1', edge: 'end', to: { page: 2, top: 450 } })).toEqual({});
+    expect(moveBoundary(plan, {}, { id: 'd3', edge: 'start', to: { page: 1, top: 50 } })).toEqual({});
   });
 
   it('has no edits left once a boundary is moved back where Margin found it', async () => {
@@ -272,6 +311,19 @@ describe('moving an edge one block per tap', () => {
     expect((await pagesOf(worksheetPdf))[0]).toEqual(['Question 1']);
     expect(stepBoundary(twicePlan, twice, { id: 'd1', edge: 'end', direction: 'earlier' })).toBe(twice);
     expect(stepBoundary(plan, once, { id: 'd3', edge: 'end', direction: 'later' })).toBe(once);
+  });
+
+  it('Earlier on an end that joined the next Question steps back from where the join ends', async () => {
+    const { plan } = await build({});
+    const joined = moveBoundary(plan, {}, { id: 'd1', edge: 'end', to: { page: 2, top: 450 } });
+    const joinedPlan = (await build(joined, plan)).plan;
+    const { worksheetPdf } = await build(stepBoundary(joinedPlan, joined, { id: 'd1', edge: 'end', direction: 'earlier' }), joinedPlan);
+
+    expect(await pagesOf(worksheetPdf)).toEqual([
+      ['Question 1', 'Find the derivative.', 'Then find its roots.', 'Question 2', 'Sketch the graph.', 'Label both axes.', 'Question 3'],
+      ['(a) State the rule.'],
+      ['(b) Prove it.'],
+    ]);
   });
 
   it('keeps each Question’s Working Space after its last content', async () => {

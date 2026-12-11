@@ -4,7 +4,7 @@ Svelte 5 components and styles for the landing page and the tool.
 
 | File | Purpose |
 | --- | --- |
-| `App.svelte` | The tool: builds the Workspace and rule set menu, wires worker and downloads, lays out top bar, batch list, canvas, panel; Rule Set mode over it. |
+| `App.svelte` | The tool: builds the Workspace and rule set menu, wires worker and downloads, lays out top bar, batch list, canvas, panel; Rule Set mode over it. Holds the note naming Questions a boundary move removed, for a few seconds. |
 | `app.css` | Design tokens and global classes (buttons, form controls, dots, dialogs, sheets, tooltips, reveal). |
 | `breakpoints.ts` | `MEDIA`: every width the tool's layout changes at, by name. |
 | `BatchSettings.svelte` | Working Space amount, style, keep-cover-page switch; selected options pressed into the paper. Used in the set-up card, side panel and phone sheet. |

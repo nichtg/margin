@@ -229,6 +229,73 @@ test('journey 4: move a boundary, promote, merge and split sub-parts, and mark o
   await expect.poll(() => asked).toEqual(['beforeunload']);
 });
 
+const threeQuestions = () =>
+  makeSourcePdf({
+    pages: [
+      {
+        lines: [
+          { text: 'Question 1', x: 72, y: 100 },
+          { text: 'Find the derivative.', x: 72, y: 130 },
+          { text: 'Question 2', x: 72, y: 300 },
+          { text: 'Sketch the graph.', x: 72, y: 330 },
+          { text: 'Question 3', x: 72, y: 500 },
+          { text: 'State the rule.', x: 72, y: 530 },
+          { text: 'Prove it.', x: 72, y: 650 },
+        ],
+      },
+    ],
+  });
+
+test('dragging an end past the next question joins it, says so beside the line, and Undo brings it back', async ({ page }) => {
+  await page.goto('/app');
+  await dropFiles(page, [{ name: 'three.pdf', bytes: await threeQuestions() }]);
+  await page.getByRole('button', { name: 'Open three.pdf' }).click();
+  await page.getByRole('button', { name: 'Source PDF' }).click();
+  await page.getByRole('button', { name: 'Question 1', exact: true }).click();
+  await page.keyboard.press('m');
+
+  const end = page.getByRole('slider', { name: 'End of Question 1, start of Question 2', exact: true });
+  await end.scrollIntoViewIfNeeded();
+  const sheet = (await page.locator('[data-page="1"]').boundingBox())!;
+  const handle = (await end.boundingBox())!;
+  const dropY = sheet.y + sheet.height * (600 / A4_HEIGHT);
+  await page.mouse.move(handle.x + 40, handle.y + handle.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handle.x + 40, dropY, { steps: 8 });
+  await expect(end).toHaveText('Question 1 ends·Removes Question 2');
+  await page.mouse.up();
+
+  const strip = page.getByRole('button', { name: 'Question 2, not a question', exact: true });
+  await expect(strip).toBeVisible();
+  const joinedEnd = page.getByRole('slider', { name: 'End of Question 1, start of Question 3', exact: true });
+  await expect(joinedEnd).toHaveText('Question 1 ends·Question 3 starts');
+  const notice = page.getByRole('status').filter({ hasText: 'Removed Question 2 as a question.' });
+  await expect(notice).toBeVisible();
+  const placed = (await notice.boundingBox())!;
+  const line = (await joinedEnd.boundingBox())!;
+  expect(placed.y - (line.y + line.height / 2)).toBeGreaterThan(0);
+  expect(placed.y - (line.y + line.height)).toBeLessThan(16);
+  expect(Math.abs(placed.y - dropY)).toBeLessThan(100);
+  expect(placed.x).toBeGreaterThan(sheet.x + sheet.width / 2);
+  await expectNoAxeViolations(page);
+
+  await page.keyboard.press('Control+z');
+  await expect(strip).toHaveCount(0);
+  await expect(notice).toHaveCount(0);
+  await expect(end).toBeVisible();
+
+  const from = (await end.boundingBox())!;
+  await page.mouse.move(from.x + 40, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 40, dropY, { steps: 8 });
+  await page.mouse.up();
+  await expect(notice).toBeVisible();
+  await expect(notice).toHaveCount(0, { timeout: 8000 });
+  await strip.click();
+  await page.getByRole('complementary', { name: 'Selected question' }).getByRole('button', { name: 'Make it a question again' }).click();
+  await expect(page.getByRole('button', { name: 'Question 2', exact: true })).toBeVisible();
+});
+
 test.describe('on a touch tablet', () => {
   test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true });
 

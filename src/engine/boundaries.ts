@@ -122,8 +122,9 @@ export interface EdgeStep {
 }
 
 export function stepBoundary(plan: Plan, edits: EditorEdits, { id, edge, direction }: EdgeStep): EditorEdits {
-  const i = plan.questions.findIndex((q) => q.id === id);
-  if (i < 0 || !plan.layout) return edits;
+  const found = plan.questions.findIndex((q) => q.id === id);
+  if (found < 0 || !plan.layout) return edits;
+  const i = edge === 'end' ? lastRunningOn(plan, found) : found;
   const question = plan.questions[i];
   const next = plan.questions[i + 1];
   const from = edge === 'start' ? startOf(question) : next ? startOf(next) : endOf(question);
@@ -167,16 +168,42 @@ export interface QuestionSplit {
 }
 
 export function moveBoundary(plan: Plan, edits: EditorEdits, { id, edge, to }: BoundaryMove): EditorEdits {
-  const i = plan.questions.findIndex((q) => q.id === id);
-  if (i < 0) return edits;
-  const above = plan.questions[edge === 'start' ? i - 1 : i];
-  const below = plan.questions[edge === 'start' ? i : i + 1];
+  const found = plan.questions.findIndex((q) => q.id === id);
+  if (found < 0) return edits;
+  if (edge === 'start') return moveBoundaryBelow(plan, edits, found - 1, to);
+  const last = lastRunningOn(plan, found);
+  const passed = questionsPassed(plan, last, to);
+  return passed.length ? joinThrough(plan, edits, passed, to) : moveBoundaryBelow(plan, edits, last, to);
+}
+
+function moveBoundaryBelow(plan: Plan, edits: EditorEdits, i: number, to: PagePosition): EditorEdits {
+  const above = plan.questions[i];
+  const below = plan.questions[i + 1];
   if ((above && !isBefore(startOf(above), to)) || (below && !isBefore(to, endOf(below)))) return edits;
   let next = edits;
   if (above) next = setBoundary(plan, next, { id: above.id, edge: 'end', to });
   if (below) next = setBoundary(plan, next, { id: below.id, edge: 'start', to });
   return next;
 }
+
+export function lastRunningOn(plan: Plan, i: number): number {
+  let last = i;
+  while (plan.questions[last + 1]?.discarded) last++;
+  return last;
+}
+
+function questionsPassed(plan: Plan, i: number, to: PagePosition): PlannedQuestion[] {
+  const below = plan.questions.slice(i + 1);
+  const stillAhead = below.findIndex((q) => isBefore(to, endOf(q)));
+  return stillAhead < 0 ? below : below.slice(0, stillAhead);
+}
+
+function joinThrough(plan: Plan, edits: EditorEdits, passed: PlannedQuestion[], to: PagePosition): EditorEdits {
+  const discarded = passed.reduce((next, q) => (q.discarded ? next : discard(next, q.id)), edits);
+  return moveBoundary(plan, discarded, { id: passed[passed.length - 1].id, edge: 'end', to });
+}
+
+const discard = (edits: EditorEdits, id: QuestionId): EditorEdits => ({ ...edits, questions: { ...edits.questions, [id]: { ...edits.questions?.[id], discarded: true } } });
 
 export function splitQuestion(plan: Plan, edits: EditorEdits, { id, at, newId, name }: QuestionSplit): EditorEdits {
   const q = plan.questions.find((q) => q.id === id);

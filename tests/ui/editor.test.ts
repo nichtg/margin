@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import type { Plan, PlannedQuestion, RejectedCandidate, RejectedReason } from '../../src/engine';
-import { editorOverlays, markEdge, markPoint, markTarget, nudge, pageRange, positionText, questionEdges, questionWarnings, statusLine, zoomStep } from '../../src/ui/editor/editor';
+import { editorOverlays, edgeSidesWhileMoving, markEdge, markPoint, markTarget, nudge, pageRange, positionText, questionEdges, questionWarnings, removedNotice, statusLine, zoomStep } from '../../src/ui/editor/editor';
+import { moveBoundary } from '../../src/engine/boundaries';
 import QuestionPanel from '../../src/ui/editor/QuestionPanel.svelte';
 import PageCanvas from '../../src/ui/workspace/PageCanvas.svelte';
 import PaperPanel from '../../src/ui/workspace/PaperPanel.svelte';
@@ -191,6 +192,45 @@ describe('moving and splitting on the page', () => {
 
     expect([start.sides, start.label]).toEqual([[{ text: 'Q1 starts', mine: true }], 'Start of Q1']);
     expect([end.sides, end.label]).toEqual([[{ text: 'Q1 ends', mine: true }], 'End of Q1']);
+  });
+
+  describe('dragging an end past the Question below joins it', () => {
+    const stacked = (count: number, change: Record<number, Partial<PlannedQuestion>> = {}) =>
+      Array.from({ length: count }, (_, k) => question(String(k + 1), { labelText: `Q${k + 1}`, regions: [{ page: 1, top: 100 * (k + 1), bottom: 100 * (k + 2) }], ...change[k] }));
+
+    it('puts the end of a Question after the "Not a question"s that run on from it, beside the next Question kept', () => {
+      const questions = stacked(3, { 1: { discarded: true } });
+      const plan = planWith(questions);
+      const [, end] = questionEdges(plan, questions[0]);
+      const [start] = questionEdges(plan, questions[2]);
+
+      expect(end).toMatchObject({ at: { page: 1, top: 300 }, sides: [{ text: 'Q1 ends', mine: true }, { text: 'Q3 starts', mine: false }], label: 'End of Q1, start of Q3' });
+      expect(start).toMatchObject({ sides: [{ text: 'Q1 ends', mine: false }, { text: 'Q3 starts', mine: true }], label: 'Start of Q3, end of Q1' });
+    });
+
+    it('says on the chip which Questions letting go would remove', () => {
+      const questions = stacked(3);
+      const plan = planWith(questions);
+      const removes = (top: number) => edgeSidesWhileMoving(plan, {}, questions[0], { edge: 'end', at: { page: 1, top } });
+
+      expect(removes(250)).toBeNull();
+      expect(removes(350)).toEqual([{ text: 'Q1 ends', mine: true }, { text: 'Removes Q2', mine: false }]);
+      expect(removes(450)).toEqual([{ text: 'Q1 ends', mine: true }, { text: 'Removes Q2 and Q3', mine: false }]);
+      expect(edgeSidesWhileMoving(plan, {}, questions[2], { edge: 'start', at: { page: 1, top: 50 } })).toBeNull();
+    });
+
+    it('names the Questions a join removed, leaving out one already not a question', () => {
+      const questions = stacked(4, { 3: { discarded: true } });
+      const plan = planWith(questions);
+      const joined = (top: number) => removedNotice(plan, moveBoundary(plan, {}, { id: 'd1', edge: 'end', to: { page: 1, top } }));
+
+      expect(joined(250)).toBeNull();
+      expect(joined(350)).toBe('Removed Q2 as a question.');
+      expect(joined(550)).toBe('Removed Q2 and Q3 as questions.');
+      expect(removedNotice(planWith(stacked(4)), moveBoundary(planWith(stacked(4)), {}, { id: 'd1', edge: 'end', to: { page: 1, top: 550 } }))).toBe(
+        'Removed Q2, Q3 and Q4 as questions.',
+      );
+    });
   });
 
   it('nudges a position up or down, across a page break, and never off the paper', () => {

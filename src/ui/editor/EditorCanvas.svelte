@@ -4,7 +4,7 @@
   import type { Edge } from '../../engine/boundaries';
   import type { EditorEdits, PagePosition, Plan, QuestionId, RejectedCandidate } from '../../engine/types';
   import SourcePages from '../workspace/SourcePages.svelte';
-  import { editorOverlays, markEdge, markPoint, markTarget, nudge, positionText, questionEdges, type EdgeHandle, type EdgeSide, type Tool } from './editor';
+  import { edgeSidesWhileMoving, editorOverlays, markEdge, markPoint, markTarget, nudge, positionText, questionEdges, type EdgeHandle, type EdgeSide, type Tool } from './editor';
 
   interface Props {
     source: BatchSource;
@@ -20,9 +20,10 @@
     onmarkpart?: (id: QuestionId, at: PagePosition) => void;
     onpromote?: (candidate: RejectedCandidate) => void;
     follow?: Edge | null;
+    removed?: string | null;
   }
 
-  let { source, plan, edits = {}, selected, onselect, zoom, onpages, tool = 'select', onmove, onmark, onmarkpart, onpromote, follow = null }: Props = $props();
+  let { source, plan, edits = {}, selected, onselect, zoom, onpages, tool = 'select', onmove, onmark, onmarkpart, onpromote, follow = null, removed = null }: Props = $props();
 
   let host = $state<HTMLElement>();
 
@@ -67,6 +68,10 @@
   }
 
   const shownAt = (h: EdgeHandle) => (movingEdge?.edge === h.edge ? movingEdge.at : h.at);
+
+  const shownSides = (h: EdgeHandle) => (movingEdge?.edge === h.edge && question && edgeSidesWhileMoving(plan, edits, question, movingEdge)) || h.sides;
+
+  const endHandle = $derived(handles.find((h) => h.edge === 'end'));
 
   const step = (e: KeyboardEvent) => (({ ArrowUp: -1, ArrowDown: 1 })[e.key] ?? 0) * (e.shiftKey ? 80 : 8);
 
@@ -200,10 +205,13 @@
         onpointercancel={() => ((dragging = null), (movingEdge = null))}
         onkeydown={(e) => nudgeHandle(e, h, heights)}
       >
-        {@render grip(h.sides)}
+        {@render grip(shownSides(h))}
       </div>
     {/if}
   {/each}
+  {#if removed && endHandle && shownAt(endHandle).page === page}
+    <p class="removed" role="status" style:top={pct(shownAt(endHandle).top / heights[page - 1])}>{removed}</p>
+  {/if}
   {#if tool === 'mark' && heights.length}
     {@const at = markLine(heights)}
     {#if at.page === page}
@@ -378,6 +386,20 @@
   }
   .grip .sep {
     margin: 0 var(--space-half);
+  }
+  .removed {
+    position: absolute;
+    right: 12px;
+    max-width: calc(100% - 24px);
+    margin: 18px 0 0;
+    padding: var(--space-half) 10px;
+    border-radius: var(--radius-xs);
+    background: var(--accent);
+    color: var(--accent-ink);
+    font: 500 13px/20px var(--font-ui);
+    box-shadow: var(--e3);
+    z-index: 4;
+    pointer-events: none;
   }
   .pad {
     position: absolute;

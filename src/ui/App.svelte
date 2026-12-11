@@ -3,13 +3,13 @@
   import { moveBoundary, nextQuestionId, promoteCandidate, stepBoundary, type Edge, type StepDirection } from '../engine/boundaries';
   import { markQuestion, markSubPart, renameQuestion } from '../engine/handMarks';
   import { editQuestion } from '../engine/editorEdits';
-  import type { PagePosition, QuestionEdit, QuestionId, RejectedCandidate, WorksheetOptions } from '../engine';
+  import type { EditorEdits, PagePosition, Plan, QuestionEdit, QuestionId, RejectedCandidate, WorksheetOptions } from '../engine';
   import { receiveSampleRequest, receiveShareLink } from '../workspace';
   import { optionsFrom } from '../ruleSets/starters';
   import { EngineClient } from '../worker/engineClient';
   import { RuleSetMenu, Workspace } from '../workspace';
   import ConfirmDialog from './dialogs/ConfirmDialog.svelte';
-  import { isUndoShortcut, type QuestionToolbar, type Tool } from './editor/editor';
+  import { isUndoShortcut, removedNotice, type QuestionToolbar, type Tool } from './editor/editor';
   import QuestionDock from './editor/QuestionDock.svelte';
   import { download, takeFiles } from './files';
   import { browserLibrary, browserStore } from './ruleSets/browserLibrary';
@@ -130,9 +130,9 @@
 
   function step(edge: Edge, direction: StepDirection) {
     const edits = stepped(edge, direction);
-    if (!edits || open === null) return;
+    if (!edits || !plan || open === null) return;
     follow = edge;
-    void workspace.applyEdits(open, edits);
+    applyBoundaryEdits(open, plan, edits);
   }
 
   function move(question: QuestionId, edge: Edge, to: PagePosition): boolean {
@@ -140,8 +140,28 @@
     if (!row || !plan || open === null) return false;
     const edits = moveBoundary(plan, row.edits, { id: question, edge, to });
     if (edits === row.edits) return false;
-    void workspace.applyEdits(open, edits);
+    applyBoundaryEdits(open, plan, edits);
     return true;
+  }
+
+  const REMOVED_NOTICE_MS = 4000;
+  let removed = $state<string | null>(null);
+  let removedTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function showRemoved(notice: string | null) {
+    clearTimeout(removedTimer);
+    removed = notice;
+    if (notice) removedTimer = setTimeout(() => (removed = null), REMOVED_NOTICE_MS);
+  }
+
+  function applyBoundaryEdits(paper: number, before: Plan, edits: EditorEdits) {
+    showRemoved(removedNotice(before, edits));
+    void workspace.applyEdits(paper, edits);
+  }
+
+  function undoEdit(paper: number) {
+    showRemoved(null);
+    void workspace.undoEdit(paper);
   }
 
   function mark(at: PagePosition) {
@@ -178,7 +198,7 @@
     onmove: toggleMove,
     canStep,
     onstep: step,
-    onundo: $workspace.canUndoEdit && open !== null ? () => workspace.undoEdit(open) : undefined,
+    onundo: $workspace.canUndoEdit && open !== null ? () => undoEdit(open) : undefined,
     onlooksright: () => {
       if (open !== null) workspace.looksRight(open);
     },
@@ -187,7 +207,7 @@
   function undoEditByShortcut(event: KeyboardEvent) {
     if (open === null || workspace.state.removed || !isUndoShortcut(event)) return;
     event.preventDefault();
-    void workspace.undoEdit(open);
+    undoEdit(open);
   }
 
   function warnBeforeLeaving(event: BeforeUnloadEvent) {
@@ -196,7 +216,10 @@
     event.returnValue = '';
   }
 
-  onDestroy(() => engine.terminate());
+  onDestroy(() => {
+    clearTimeout(removedTimer);
+    engine.terminate();
+  });
 </script>
 
 <svelte:window onbeforeunload={warnBeforeLeaving} onpopstate={askBeforeGoingBack} onkeydown={undoEditByShortcut} />
@@ -335,6 +358,7 @@
             onmarkpart={markPart}
             onpromote={promote}
             {follow}
+            {removed}
             onfailure={{
               replace: () => replaceInput?.click(),
               remove: () => workspace.remove(open),

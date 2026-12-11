@@ -43,6 +43,13 @@ export const EDGE_WORDS = {
   end: (name: string, below: string | null) => `End of ${name}${below ? `, start of ${below}` : ''}`,
 };
 
+const listed = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join(''));
+
+export const JOIN_WORDS = {
+  removes: (names: string[]) => `Removes ${listed(names)}`,
+  removed: (names: string[]) => `Removed ${listed(names)} as ${names.length > 1 ? 'questions' : 'a question'}.`,
+};
+
 export const MARK_DONE = { label: 'Done', name: 'Done marking questions' };
 
 export const NO_WORKSHEET_YET = 'No worksheet yet. Mark the questions first.';
