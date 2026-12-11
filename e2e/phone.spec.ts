@@ -250,6 +250,11 @@ test.describe('the Editor at 390 × 844 with touch', () => {
     await expectTouchTargets(page);
     await expectNoAxeViolations(page);
     await expectButtonLabelsInOneRun(page);
+    await dock.getByRole('button', { name: 'More question actions' }).click();
+    await expect(page.getByRole('menuitem', { name: /^Not a question/ })).toBeVisible();
+    await expectTouchTargets(page);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
 
     await pick.click();
     await expect(dock.getByRole('list', { name: 'Sub-parts' })).toHaveCount(0);

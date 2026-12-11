@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Toolbar } from 'bits-ui';
   import { untrack } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
   import type { Plan, PlannedQuestion, QuestionId } from '../../engine/types';
@@ -6,6 +7,7 @@
   import { MEDIA } from '../breakpoints';
   import Icon from '../Icon.svelte';
   import EdgeSteps from './EdgeSteps.svelte';
+  import QuestionMenu from './QuestionMenu.svelte';
   import { QUESTION_KEYS, subPartActions, type QuestionToolbar } from './editor';
 
   interface Props {
@@ -53,7 +55,8 @@
         <span class="sub">{subPartCount}</span>
         <Icon name="chevron-down" size={18} />
       </button>
-      <button type="button" class="quiet" disabled={rebuilding} onclick={() => ondiscard(true)}>Not a question</button>
+      <button type="button" class="icon-act" aria-label="Undo" disabled={!toolbar.onundo || rebuilding} onclick={() => toolbar.onundo?.()}><Icon name="undo" size={20} /></button>
+      <QuestionMenu {rebuilding} {ondiscard} />
     </div>
     {#if listOpen}
       <div class="list" id="{uid}-list">
@@ -83,16 +86,31 @@
         <div class="foot"><button type="button" class="btn" onclick={toolbar.onmove}>Done</button></div>
       </div>
     {/if}
-    <div class="acts">
-      <button type="button" class="act" class:on={toolbar.moving} aria-pressed={toolbar.moving} aria-keyshortcuts={QUESTION_KEYS.move} onclick={toolbar.onmove}>
-        <Icon name="move-v" size={16} /><span>Move</span><kbd aria-hidden="true">{QUESTION_KEYS.move}</kbd>
-      </button>
-      <button type="button" class="act" aria-keyshortcuts={QUESTION_KEYS.split} disabled={!subParts?.canSplit || rebuilding} onclick={() => subParts && onsubparts(subParts.splitAll)}>
-        <Icon name="scissors" size={16} /><span>Split</span><kbd aria-hidden="true">{QUESTION_KEYS.split}</kbd>
-      </button>
-      <button type="button" class="act" disabled={!subParts?.canMerge || rebuilding} onclick={() => subParts && onsubparts(subParts.mergeAll)}><Icon name="merge" size={16} /><span>Merge</span></button>
-      {@render undo()}
-    </div>
+    <Toolbar.Root aria-label="Question tools">
+      {#snippet child({ props: bar })}
+        <div {...bar} class="seg">
+          <Toolbar.Button>
+            {#snippet child({ props })}
+              <button {...props} type="button" class="act" class:on={toolbar.moving} aria-pressed={toolbar.moving} aria-keyshortcuts={QUESTION_KEYS.move} onclick={toolbar.onmove}>
+                <Icon name="move-v" size={18} /><span>Move</span><kbd aria-hidden="true">{QUESTION_KEYS.move}</kbd>
+              </button>
+            {/snippet}
+          </Toolbar.Button>
+          <Toolbar.Button disabled={!subParts?.canSplit || rebuilding}>
+            {#snippet child({ props })}
+              <button {...props} type="button" class="act" aria-keyshortcuts={QUESTION_KEYS.split} onclick={() => subParts && onsubparts(subParts.splitAll)}>
+                <Icon name="scissors" size={18} /><span>Split</span><kbd aria-hidden="true">{QUESTION_KEYS.split}</kbd>
+              </button>
+            {/snippet}
+          </Toolbar.Button>
+          <Toolbar.Button disabled={!subParts?.canMerge || rebuilding}>
+            {#snippet child({ props })}
+              <button {...props} type="button" class="act" onclick={() => subParts && onsubparts(subParts.mergeAll)}><Icon name="merge" size={18} /><span>Merge</span></button>
+            {/snippet}
+          </Toolbar.Button>
+        </div>
+      {/snippet}
+    </Toolbar.Root>
   {/if}
 </section>
 
@@ -176,22 +194,26 @@
   .qpick[aria-expanded='true'] :global(.icon) {
     transform: rotate(180deg);
   }
-  .quiet {
+  .icon-act,
+  .head :global(.q-more) {
+    display: grid;
+    place-items: center;
     flex: none;
-    min-height: 44px;
-    padding: 0 var(--space-1);
+    width: 44px;
+    height: 44px;
+    min-height: 0;
+    padding: 0;
     border: 0;
     background: transparent;
     box-shadow: none;
-    color: var(--muted);
-    font: 500 13px/1 var(--font-ui);
-    text-decoration: underline;
-    text-decoration-color: var(--line-strong);
-    text-underline-offset: 3px;
+  }
+  .icon-act:disabled,
+  .seg .act:disabled {
+    background: transparent;
   }
   @media (hover: hover) {
     .qpick:hover,
-    .quiet:hover:not(:disabled) {
+    .icon-act:hover:not(:disabled) {
       background: var(--sunken);
       box-shadow: none;
       transform: none;
@@ -301,6 +323,32 @@
     border-color: var(--ink-2);
     box-shadow: var(--inset);
   }
+  .seg {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+    padding: 3px;
+    border-radius: var(--radius-sm);
+    background: var(--sunken);
+  }
+  .seg .act {
+    position: relative;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
+  }
+  .seg .act.on {
+    background: var(--paper);
+  }
+  .seg kbd {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    min-width: 16px;
+    padding: 0 3px;
+    font-size: 10px;
+    line-height: 14px;
+  }
   kbd {
     display: inline-block;
     min-width: 18px;
@@ -315,7 +363,7 @@
     box-sizing: border-box;
   }
   @media (width >= 37.5rem) {
-    .act {
+    .acts .act {
       flex-direction: row;
       gap: var(--space-1);
       min-height: 48px;

@@ -8,6 +8,7 @@ const WORKING_SPACE_FRACTION: Record<Exclude<WorkingSpaceAmount, 'page'>, number
 };
 
 export const PAGE_MARGIN = 36;
+const SHRINKABLE_WORKING_SPACE_FRACTION_OF_PRINTABLE_HEIGHT = 0.1;
 
 export interface Block {
   regions: Region[];
@@ -45,6 +46,7 @@ class BlockWriter {
   readonly #width: number;
   readonly #height: number;
   readonly #workingSpace: number;
+  readonly #shrinkAllowance: number;
   #page!: PDFPage;
   #cursor = 0;
 
@@ -55,20 +57,23 @@ class BlockWriter {
     this.#options = options;
     [this.#width, this.#height] = options.pageSize;
     const amount = options.workingSpace;
-    this.#workingSpace = amount === 'page' ? 0 : Math.min(this.#height * WORKING_SPACE_FRACTION[amount], this.#height - 2 * PAGE_MARGIN);
+    const printableHeight = this.#height - 2 * PAGE_MARGIN;
+    this.#workingSpace = amount === 'page' ? 0 : Math.min(this.#height * WORKING_SPACE_FRACTION[amount], printableHeight);
+    this.#shrinkAllowance = amount === 'quarter' || amount === 'half' ? printableHeight * SHRINKABLE_WORKING_SPACE_FRACTION_OF_PRINTABLE_HEIGHT : 0;
     this.#newPage();
   }
 
   async place(block: Block) {
     const ownPage = this.#options.workingSpace === 'page' && block.workingSpace;
     const space = block.workingSpace ? this.#workingSpace : 0;
+    const shrinkAllowance = space > 0 ? this.#shrinkAllowance : 0;
     const blockHeight = block.regions.reduce((sum, r) => sum + (r.bottom - r.top) * this.#scaleOf(r.page), 0);
-    if (!this.#atTop() && (ownPage || blockHeight + space > this.#remaining())) this.#newPage();
+    if (!this.#atTop() && (ownPage || blockHeight + space > this.#remaining() + shrinkAllowance)) this.#newPage();
     for (const region of block.regions) await this.#placeRegion(region);
     if (ownPage) this.#drawWorkingSpace(this.#height - PAGE_MARGIN);
     else if (space > 0) {
-      if (space > this.#remaining()) this.#newPage();
-      this.#drawWorkingSpace(this.#cursor + space);
+      if (space > this.#remaining() + shrinkAllowance) this.#newPage();
+      this.#drawWorkingSpace(this.#cursor + Math.min(space, this.#remaining()));
     }
   }
 

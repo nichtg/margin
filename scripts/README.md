@@ -27,7 +27,7 @@ Generators for committed assets, run by hand when the source changes and never a
 - Synthetic papers only: real papers are copyrighted.
 - `samplePaper.ts` fixes PDF metadata dates, so the same script always writes the same bytes.
 - Sample paper is inlined as base64, not fetched: `fetch` is banned in `src`.
-- `landingPaper.ts` finds each block on the Worksheet by its longest line, which is unique on the paper. Working Space = gap down to the next block on the same page.
+- `landingPaper.ts` finds each block on the Worksheet by its longest line, which is unique on the paper. Working Space = gap down to the next block on the same page; the last block on a page gets the full gap, or less when shrunk to the foot of the page.
 - Link preview: drawn in plain TypeScript (no browser, no system fonts) so every machine draws the same pixels. The staleness test compares decoded pixels, not PNG bytes, since zlib output can vary between Node versions. Redraw after `npm run landing:paper`, a token change, or a pdfjs-dist upgrade (it changes the fonts).
 - The link preview tags in `index.html` use the live origin (`https://margin-293.pages.dev`, see the root README): chats need absolute image URLs, so branch previews show the live picture.
 - `cffFont.ts` maps characters to glyphs through CFF standard string ids (ASCII, `'`, `²`); it throws on any other character, so add one there when the paper needs it.

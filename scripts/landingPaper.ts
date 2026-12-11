@@ -1,4 +1,5 @@
 import { buildWorksheet, type Region, type RuleSet } from '../src/engine';
+import { PAGE_MARGIN } from '../src/engine/renderWorksheet';
 import { makeSourcePdf, type FixtureLine } from '../tests/fixtures/sourcePdf';
 import { readVisibleText } from '../tests/support/visibleText';
 import { questionNRuleSet } from '../tests/support/ruleSets';
@@ -85,11 +86,12 @@ export async function makeLandingPaper(): Promise<LandingPaper> {
     const next = placed[i + 1];
     return next && next.worksheet.page === b.worksheet.page ? next.worksheet.top - b.bottom : null;
   });
+  const footOfPage = plan.layout.pageSize[1] - PAGE_MARGIN;
   const fullGap = Math.max(...pieces.map((p, i) => (p.workingSpace ? (gaps[i] ?? 0) : 0)));
 
   const blocks: PaperBlock[] = placed.map(({ bottom: _bottom, ...b }, i) => ({
     ...b,
-    workingSpace: pieces[i].workingSpace ? round(gaps[i] ?? fullGap) : 0,
+    workingSpace: pieces[i].workingSpace ? round(gaps[i] ?? Math.min(fullGap, footOfPage - placed[i].bottom)) : 0,
   }));
   return { pageSize: plan.layout.pageSize, blocks };
 }
