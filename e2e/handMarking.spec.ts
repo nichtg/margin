@@ -22,25 +22,30 @@ test('journey 5: mark questions by hand on a scanned paper, undo a change, then 
 
   await page.getByRole('button', { name: 'Mark questions', exact: true }).first().click();
   const editor = page.getByRole('region', { name: 'Editor' });
-  await expect(editor.getByRole('button', { name: 'Mark questions' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(editor.getByRole('button', { name: 'Done marking questions' })).toHaveText('Done');
+  await expect(editor.getByRole('button', { name: 'Mark questions' })).toHaveCount(0);
   const line = page.getByRole('slider', { name: 'Where to mark a question' });
   await expect(line).toBeVisible();
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);
 
   const sheet = (await page.locator('[data-page="1"]').boundingBox())!;
+  await page.mouse.move(sheet.x + sheet.width / 2, sheet.y + sheet.height * 0.1);
+  await expect(line).toHaveText('Question 1 starts');
   await page.mouse.click(sheet.x + sheet.width / 2, sheet.y + sheet.height * 0.1);
   await expect(batch.getByRole('status')).toHaveText(/1 ready\s*1 needs a check/);
   await expect(page.getByRole('button', { name: 'Question 1', exact: true })).toBeVisible();
 
   await line.focus();
   for (let i = 0; i < 4; i++) await page.keyboard.press('Shift+ArrowDown');
+  await expect(line).toHaveText('Question 1 ends·Question 2 starts');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Question 2', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Download 1 of 2' })).toBeEnabled();
 
   await page.keyboard.press('q');
-  await expect(editor.getByRole('button', { name: 'Mark questions' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(editor.getByRole('button', { name: 'Mark questions' })).toBeVisible();
+  await expect(editor.getByRole('button', { name: 'Done marking questions' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Question 2', exact: true }).click();
   const panel = page.getByRole('complementary', { name: 'Selected question' });
   await expect(panel.getByText('Marked by hand. You can rename it.')).toBeVisible();
@@ -124,11 +129,13 @@ test('marks a new question start on a paper whose questions Margin found, straig
 
   await page.keyboard.press('q');
   await expect(editor.getByRole('button', { name: 'Source PDF' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(editor.getByRole('button', { name: 'Mark questions' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(editor.getByRole('button', { name: 'Done marking questions' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Question 2', exact: true })).toBeVisible();
   await expectNoAxeViolations(page);
 
   const sheet = (await page.locator('[data-page="1"]').boundingBox())!;
+  await page.mouse.move(sheet.x + sheet.width / 2, sheet.y + sheet.height * (285 / 842));
+  await expect(page.getByRole('slider', { name: 'Where to mark a question' })).toHaveText('Question 1 ends·Question 1(a) starts');
   await page.mouse.click(sheet.x + sheet.width / 2, sheet.y + sheet.height * (285 / 842));
   await expect(page.getByRole('button', { name: 'Question 1(a)', exact: true })).toBeVisible();
   const batch = page.getByRole('complementary', { name: 'Batch' });
@@ -138,6 +145,8 @@ test('marks a new question start on a paper whose questions Margin found, straig
   await page.keyboard.press('ControlOrMeta+z');
   await expect(page.getByRole('button', { name: 'Question 1(a)', exact: true })).toHaveCount(0);
   await expect(batch.getByRole('button', { name: /Loops\.pdf/ })).toContainText('2 questions');
+  await page.keyboard.press('Escape');
+  await expect(editor.getByRole('button', { name: 'Mark questions' })).toBeVisible();
 
   await batch.getByRole('button', { name: /Scanned midterm\.pdf/ }).click();
   await expect(editor.getByRole('button', { name: 'Worksheet', exact: true })).toHaveAttribute('aria-pressed', 'false');
