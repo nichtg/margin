@@ -159,13 +159,38 @@ describe('the editor’s page view', () => {
 describe('moving and splitting on the page', () => {
   const heights = [800, 600];
 
-  it('offers a handle at the start and the end of a question, named for it', () => {
+  it('names both sides of each edge, the selected Question\'s side marked as its own', () => {
     const q = question('2', { regions: [{ page: 1, top: 500, bottom: 790 }, { page: 2, top: 40, bottom: 120 }] });
+    const plan = planWith([question('1'), q, question('3', { regions: [{ page: 2, top: 120, bottom: 300 }] })]);
 
-    expect(questionEdges(q)).toEqual([
-      { edge: 'start', at: { page: 1, top: 500 }, label: 'Start of Question 2' },
-      { edge: 'end', at: { page: 2, top: 120 }, label: 'End of Question 2' },
+    expect(questionEdges(plan, q)).toEqual([
+      {
+        edge: 'start',
+        at: { page: 1, top: 500 },
+        sides: [
+          { text: 'Question 1 ends', mine: false },
+          { text: 'Question 2 starts', mine: true },
+        ],
+        label: 'Start of Question 2, end of Question 1',
+      },
+      {
+        edge: 'end',
+        at: { page: 2, top: 120 },
+        sides: [
+          { text: 'Question 2 ends', mine: true },
+          { text: 'Question 3 starts', mine: false },
+        ],
+        label: 'End of Question 2, start of Question 3',
+      },
     ]);
+  });
+
+  it('names only the sides that exist: nothing ends above the first Question, nothing starts below the last', () => {
+    const only = question('1', { labelText: 'Q1' });
+    const [start, end] = questionEdges(planWith([only]), only);
+
+    expect([start.sides, start.label]).toEqual([[{ text: 'Q1 starts', mine: true }], 'Start of Q1']);
+    expect([end.sides, end.label]).toEqual([[{ text: 'Q1 ends', mine: true }], 'End of Q1']);
   });
 
   it('nudges a position up or down, across a page break, and never off the paper', () => {

@@ -38,6 +38,7 @@ Source PDF + Rule Set + editor edits → Plan (what Margin found) + Worksheet PD
 - Edit helpers return the **same edits object** when they refuse (empty Question, point outside). Callers compare by reference.
 - A boundary set back where detection had it is dropped, so edits stay minimal. A detected end = next detected start.
 - `subPartSplits` keyed by index of the Sub-part **after** the boundary (1 = between first and second). Indices refer to Sub-parts after any re-cut.
+- A part cut from a Question (`splitQuestion` with no name) has no name of its own: `placeQuestions` names every part cut from the same Question in page order, its label then a letter ("Q3(a)", "Q3(b)"), so names never repeat. The letter is glued to the label, so a cut part's name can read like one of the Question's own Sub-parts.
 - An added Question takes kind and Sub-parts from its parent **as detected**, not as cut by the same edits; otherwise the second half of a split loses its Sub-parts.
 - Every openable paper's Plan has `layout` (unreadable: whole pages are bands), so hand-marked Questions rebuild without detection. `status` keeps what detection found (`unreadable`, `no-questions`) even once hand-marks make a Worksheet.
 - A block is a run of printed marks on a page whose tops and bottoms overlap; tightly set lines of a paragraph make one block. `stepBoundary` moves an edge to the next block's top (the last block's bottom at the end of the paper), through `moveBoundary`, so the same refusals apply.

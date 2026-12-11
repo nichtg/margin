@@ -155,7 +155,7 @@ describe('splitting a Question in two', () => {
 
     expect(split.questions.map((q) => q.id)).toEqual(['d1', 'd2', id, 'd3']);
     expect(id).not.toMatch(/^d/);
-    expect(split.questions[2].labelText).toBe('Question 2 (split)');
+    expect(split.questions[2].labelText).toBe('Question 2(a)');
     expect(await pagesOf(worksheetPdf)).toEqual([
       ['Question 1', 'Find the derivative.', 'Then find its roots.'],
       ['Question 2', 'Sketch the graph.'],
@@ -163,6 +163,25 @@ describe('splitting a Question in two', () => {
       ['Question 3', '(a) State the rule.'],
       ['(b) Prove it.'],
     ]);
+  });
+
+  it('letters the parts cut from a Question in page order, so cutting it again never repeats a name', async () => {
+    const { plan } = await build({});
+    const lower = splitQuestion(plan, {}, { id: 'd2', at: { page: 2, top: 50 }, newId: 'e1' });
+    const once = (await build(lower, plan)).plan;
+    const upper = splitQuestion(once, lower, { id: 'd2', at: { page: 1, top: 508 }, newId: 'e2' });
+    const twice = (await build(upper, once)).plan;
+    const again = splitQuestion(twice, upper, { id: 'e1', at: { page: 2, top: 70 }, newId: 'e3' });
+    const thrice = (await build(again, twice)).plan;
+
+    expect(twice.questions.map((q) => [q.id, q.labelText, q.number])).toEqual([
+      ['d1', 'Question 1', '1'],
+      ['d2', 'Question 2', '2'],
+      ['e2', 'Question 2(a)', '2'],
+      ['e1', 'Question 2(b)', '2'],
+      ['d3', 'Question 3', '3'],
+    ]);
+    expect(thrice.questions.map((q) => q.labelText)).toEqual(['Question 1', 'Question 2', 'Question 2(a)', 'Question 2(b)', 'Question 2(c)', 'Question 3']);
   });
 
   it('shares the Sub-parts out between the two halves', async () => {

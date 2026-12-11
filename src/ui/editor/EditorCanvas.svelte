@@ -34,7 +34,7 @@
   });
 
   const question = $derived(plan.questions.find((q) => q.id === selected) ?? null);
-  const handles = $derived(tool === 'move' && question ? questionEdges(question) : []);
+  const handles = $derived(tool === 'move' && question ? questionEdges(plan, question) : []);
 
   let movingEdge = $state.raw<{ edge: Edge; at: PagePosition } | null>(null);
 
@@ -199,7 +199,9 @@
         onpointercancel={() => ((dragging = null), (movingEdge = null))}
         onkeydown={(e) => nudgeHandle(e, h, heights)}
       >
-        <span class="grip" aria-hidden="true">{h.label}</span>
+        <span class="grip" aria-hidden="true"
+          >{#each h.sides as side, k (side.text)}{#if k > 0}<span class="sep">·</span>{/if}<span class:other={!side.mine}>{side.text}</span>{/each}</span
+        >
       </div>
     {/if}
   {/each}
@@ -362,6 +364,13 @@
     font: 500 12px/24px var(--font-ui);
     white-space: nowrap;
     box-shadow: var(--e1);
+  }
+  .grip .sep,
+  .grip .other {
+    opacity: 0.62;
+  }
+  .grip .sep {
+    margin: 0 var(--space-half);
   }
   .pad {
     position: absolute;
