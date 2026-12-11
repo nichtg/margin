@@ -269,8 +269,9 @@ test('dragging an end past the next question joins it, says so beside the line, 
   await expect(strip).toBeVisible();
   const joinedEnd = page.getByRole('slider', { name: 'End of Question 1, start of Question 3', exact: true });
   await expect(joinedEnd).toHaveText('Question 1 ends·Question 3 starts');
-  const notice = page.getByRole('status').filter({ hasText: 'Removed Question 2 as a question.' });
-  await expect(notice).toBeVisible();
+  const notice = page.locator('.join-notice');
+  await expect(notice).toHaveText('Removed Question 2 as a question.');
+  await expect(page.getByRole('status').filter({ hasText: 'Removed Question 2 as a question.' })).toHaveCount(1);
   const placed = (await notice.boundingBox())!;
   const line = (await joinedEnd.boundingBox())!;
   expect(placed.y - (line.y + line.height / 2)).toBeGreaterThan(0);

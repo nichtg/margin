@@ -30,10 +30,10 @@
     onmarkpart?: (id: QuestionId, at: PagePosition) => void;
     onpromote?: (candidate: RejectedCandidate) => void;
     follow?: Edge | null;
-    removed?: string | null;
+    joinNotice?: string | null;
   }
 
-  let { row, view, question, ruleSetName, readyCount, onview, onselect, ondownload, onfailure, tool = $bindable('select'), onmove, onmark, onmarkpart, onpromote, follow = null, removed = null }: Props = $props();
+  let { row, view, question, ruleSetName, readyCount, onview, onselect, ondownload, onfailure, tool = $bindable('select'), onmove, onmark, onmarkpart, onpromote, follow = null, joinNotice = null }: Props = $props();
 
   const plan = $derived(row.item?.plan ?? null);
   const worksheet = $derived(row.item?.worksheetPdf ?? null);
@@ -188,7 +188,7 @@
   <div class="canvas" tabindex="0" role="region" aria-label="Pages" bind:this={canvas} onscroll={track} onclick={clear}>
     {#if view === 'source' && plan && canEdit}
       <div class:dim={row.rebuilding}>
-        <EditorCanvas source={row.source} {plan} edits={row.edits} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} {tool} {onmove} {onmark} {onmarkpart} {onpromote} {follow} {removed} />
+        <EditorCanvas source={row.source} {plan} edits={row.edits} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} {tool} {onmove} {onmark} {onmarkpart} {onpromote} {follow} {joinNotice} />
       </div>
     {:else if view === 'source' && toCheck}
       {#key row.source}

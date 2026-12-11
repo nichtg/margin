@@ -4,7 +4,7 @@
   import type { Edge } from '../../engine/boundaries';
   import type { EditorEdits, PagePosition, Plan, QuestionId, RejectedCandidate } from '../../engine/types';
   import SourcePages from '../workspace/SourcePages.svelte';
-  import { edgeSidesWhileMoving, editorOverlays, markEdge, markPoint, markTarget, nudge, positionText, questionEdges, type EdgeHandle, type EdgeSide, type Tool } from './editor';
+  import { edgeSidesWhileMoving, editorOverlays, markEdge, markPoint, markTarget, nudge, positionText, questionEdges, type EdgeHandle, type EdgeSide, type MovingEdge, type Tool } from './editor';
 
   interface Props {
     source: BatchSource;
@@ -20,10 +20,10 @@
     onmarkpart?: (id: QuestionId, at: PagePosition) => void;
     onpromote?: (candidate: RejectedCandidate) => void;
     follow?: Edge | null;
-    removed?: string | null;
+    joinNotice?: string | null;
   }
 
-  let { source, plan, edits = {}, selected, onselect, zoom, onpages, tool = 'select', onmove, onmark, onmarkpart, onpromote, follow = null, removed = null }: Props = $props();
+  let { source, plan, edits = {}, selected, onselect, zoom, onpages, tool = 'select', onmove, onmark, onmarkpart, onpromote, follow = null, joinNotice = null }: Props = $props();
 
   let host = $state<HTMLElement>();
 
@@ -38,7 +38,7 @@
   const question = $derived(plan.questions.find((q) => q.id === selected) ?? null);
   const handles = $derived(tool === 'move' && question ? questionEdges(plan, question) : []);
 
-  let movingEdge = $state.raw<{ edge: Edge; at: PagePosition } | null>(null);
+  let movingEdge = $state.raw<MovingEdge | null>(null);
 
   $effect(() => {
     void [plan, selected, tool];
@@ -209,8 +209,8 @@
       </div>
     {/if}
   {/each}
-  {#if removed && endHandle && shownAt(endHandle).page === page}
-    <p class="removed" role="status" style:top={pct(shownAt(endHandle).top / heights[page - 1])}>{removed}</p>
+  {#if joinNotice && endHandle && shownAt(endHandle).page === page}
+    <p class="join-notice" aria-hidden="true" style:top={pct(shownAt(endHandle).top / heights[page - 1])}>{joinNotice}</p>
   {/if}
   {#if tool === 'mark' && heights.length}
     {@const at = markLine(heights)}
@@ -247,6 +247,7 @@
 {/snippet}
 
 <div class="host" bind:this={host}>
+  <p class="sr-only" role="status">{joinNotice ?? ''}</p>
   {#key source}
     <SourcePages {source} {zoom} overlay={regions} {onpages} />
   {/key}
@@ -387,7 +388,7 @@
   .grip .sep {
     margin: 0 var(--space-half);
   }
-  .removed {
+  .join-notice {
     position: absolute;
     right: 12px;
     max-width: calc(100% - 24px);

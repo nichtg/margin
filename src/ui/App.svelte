@@ -144,23 +144,30 @@
     return true;
   }
 
-  const REMOVED_NOTICE_MS = 4000;
-  let removed = $state<string | null>(null);
-  let removedTimer: ReturnType<typeof setTimeout> | undefined;
+  const JOIN_NOTICE_MS = 4000;
+  let joinNotice = $state<string | null>(null);
+  let joinNoticeTimer: ReturnType<typeof setTimeout> | undefined;
 
-  function showRemoved(notice: string | null) {
-    clearTimeout(removedTimer);
-    removed = notice;
-    if (notice) removedTimer = setTimeout(() => (removed = null), REMOVED_NOTICE_MS);
+  function showJoinNotice(notice: string | null) {
+    clearTimeout(joinNoticeTimer);
+    joinNotice = notice;
+    if (notice) joinNoticeTimer = setTimeout(() => (joinNotice = null), JOIN_NOTICE_MS);
   }
 
+  const selectedQuestion = $derived($workspace.selection.question);
+
+  $effect(() => {
+    void [open, selectedQuestion, tool];
+    showJoinNotice(null);
+  });
+
   function applyBoundaryEdits(paper: number, before: Plan, edits: EditorEdits) {
-    showRemoved(removedNotice(before, edits));
+    showJoinNotice(removedNotice(before, edits));
     void workspace.applyEdits(paper, edits);
   }
 
   function undoEdit(paper: number) {
-    showRemoved(null);
+    showJoinNotice(null);
     void workspace.undoEdit(paper);
   }
 
@@ -217,7 +224,7 @@
   }
 
   onDestroy(() => {
-    clearTimeout(removedTimer);
+    clearTimeout(joinNoticeTimer);
     engine.terminate();
   });
 </script>
@@ -358,7 +365,7 @@
             onmarkpart={markPart}
             onpromote={promote}
             {follow}
-            {removed}
+            {joinNotice}
             onfailure={{
               replace: () => replaceInput?.click(),
               remove: () => workspace.remove(open),

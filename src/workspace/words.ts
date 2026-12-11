@@ -43,7 +43,7 @@ export const EDGE_WORDS = {
   end: (name: string, below: string | null) => `End of ${name}${below ? `, start of ${below}` : ''}`,
 };
 
-const listed = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join(''));
+const listed = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]);
 
 export const JOIN_WORDS = {
   removes: (names: string[]) => `Removes ${listed(names)}`,

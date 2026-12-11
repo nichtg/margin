@@ -177,12 +177,18 @@ export interface EdgeHandle {
   label: string;
 }
 
+const side = (text: string, mine: boolean): EdgeSide => ({ text, mine });
+
+export interface MovingEdge {
+  edge: Edge;
+  at: PagePosition;
+}
+
 export function questionEdges(plan: Plan, q: PlannedQuestion): EdgeHandle[] {
   const i = plan.questions.findIndex((other) => other.id === q.id);
   const last = i >= 0 ? lastRunningOn(plan, i) : i;
   const above = plan.questions.slice(0, Math.max(i, 0)).findLast((other) => !other.discarded)?.labelText ?? null;
   const below = last >= 0 ? (plan.questions[last + 1]?.labelText ?? null) : null;
-  const side = (text: string, mine: boolean): EdgeSide => ({ text, mine });
   return [
     {
       edge: 'start',
@@ -208,14 +214,11 @@ export function removedNotice(plan: Plan, edits: EditorEdits): string | null {
   return removed.length ? JOIN_WORDS.removed(removed) : null;
 }
 
-export function edgeSidesWhileMoving(plan: Plan, edits: EditorEdits, q: PlannedQuestion, moving: { edge: Edge; at: PagePosition }): EdgeSide[] | null {
+export function edgeSidesWhileMoving(plan: Plan, edits: EditorEdits, q: PlannedQuestion, moving: MovingEdge): EdgeSide[] | null {
   if (moving.edge !== 'end') return null;
   const removed = removedBy(plan, moveBoundary(plan, edits, { id: q.id, edge: moving.edge, to: moving.at }));
   if (!removed.length) return null;
-  return [
-    { text: EDGE_WORDS.ends(q.labelText), mine: true },
-    { text: JOIN_WORDS.removes(removed), mine: false },
-  ];
+  return [side(EDGE_WORDS.ends(q.labelText), true), side(JOIN_WORDS.removes(removed), false)];
 }
 
 export function nudge(position: PagePosition, by: number, heights: number[]): PagePosition {
@@ -237,7 +240,6 @@ export function markPoint(plan: Plan, heights: number[]): PagePosition {
 }
 
 export function markEdge(plan: Plan, edits: EditorEdits, selected: QuestionId | null, at: PagePosition): EdgeSide[] {
-  const side = (text: string, mine: boolean): EdgeSide => ({ text, mine });
   const named = (ending: string | undefined, starting: string | undefined) => [
     ...(ending ? [side(EDGE_WORDS.ends(ending), false)] : []),
     ...(starting ? [side(EDGE_WORDS.starts(starting), true)] : []),
