@@ -20,7 +20,7 @@ The tool's screens around the Workspace model: set-up (with its Batch list and t
 | `SettingsSheet.svelte` | Narrow Editor: Batch settings (rule set chip included) in a bottom sheet. Closes when the chip opens Rule Set mode or a dialog. |
 | `RebuildStatus.svelte` | Fixed-height status line: what settings apply to, what is rebuilding. |
 | `FailureCard.svelte` | A paper with no Worksheet: reason, fix, next steps. |
-| `FileName.svelte` | File name truncated in the middle, end kept whole; an end too long for the row (a name with no spaces) ends in an ellipsis. |
+| `FileName.svelte` | File name truncated in the middle, end kept whole; a last word over 24 characters (or a name with no spaces) is not kept whole, so the name ends in an ellipsis. |
 | `RuleSetChip.svelte` | Rule set chip (top bar) or picker (set-up card) and its menu (pick, new, import, edit, duplicate, share, save, delete); a bottom sheet below 600px. |
 | `ImportDialog.svelte` | Import a Rule Set from a Share Link or file; name clash choice. |
 | `UndoToast.svelte` | "Removed" toast with Undo; Ctrl/⌘+Z does the same while it shows. |

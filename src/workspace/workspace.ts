@@ -91,7 +91,7 @@ export interface WorkspaceState {
 type Listener = (state: WorkspaceState) => void;
 
 export const UNDO_MS = 6000;
-const MESSAGE_MS = 10_000;
+export const MESSAGE_MS = 10_000;
 
 interface Settings {
   ruleSet: RuleSet;
@@ -195,7 +195,7 @@ export class Workspace {
   }
 
   dismissMessage(): void {
-    this.#say(null);
+    this.#showMessage(null);
     this.#changed();
   }
 
@@ -211,7 +211,7 @@ export class Workspace {
 
     if (this.#rows.length === 0) {
       this.#forgetRemoved();
-      this.#say(null);
+      this.#showMessage(null);
       this.#batchSettings = { ruleSet: this.#ruleSet, options: { ...this.#options } };
     }
     const added = files.map((source) => this.#newRow(source));
@@ -226,7 +226,7 @@ export class Workspace {
     const newWorkingSpace = options.workingSpace === this.#options.workingSpace ? null : options.workingSpace;
     this.#options = options;
     if (this.#rows.length === 0) return this.#changed();
-    this.#say(rerunMessage(this.#rows.length, ruleSet.name, newWorkingSpace));
+    this.#showMessage(rerunMessage(this.#rows.length, ruleSet.name, newWorkingSpace));
     this.#run?.abort.abort();
     this.#forgetRemoved();
     this.#selection = { ...NOTHING_SELECTED, paper: this.#selection.paper };
@@ -282,7 +282,7 @@ export class Workspace {
   startOver(): void {
     this.#askingStartOver = false;
     this.#rerun = null;
-    this.#say(null);
+    this.#showMessage(null);
     this.#refusal = null;
     this.#zipFailed = false;
     this.#clearBatch();
@@ -374,7 +374,7 @@ export class Workspace {
     clock.timer = setTimeout(() => this.dismissUndo(), clock.left);
   }
 
-  #say(message: string | null): void {
+  #showMessage(message: string | null): void {
     clearTimeout(this.#messageTimer);
     this.#message = message;
     if (message) this.#messageTimer = setTimeout(() => this.dismissMessage(), MESSAGE_MS);

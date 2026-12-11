@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BuildRequest, BuildResult, Plan } from '../../src/engine';
-import { FAILURES, ROW_STATUSES, Workspace, type WorkspaceState } from '../../src/workspace';
+import { FAILURES, MESSAGE_MS, ROW_STATUSES, Workspace, type WorkspaceState } from '../../src/workspace';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
 const paper = (name: string, size = 10) => ({
@@ -882,13 +882,13 @@ describe('Workspace: re-run with another rule set', () => {
     expect(current().message).toBeNull();
   });
 
-  it('clears the message by itself after 10 seconds', async () => {
+  it('clears the message by itself after MESSAGE_MS (10 seconds)', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       const { workspace, current } = await finishedBatch(['a.pdf']);
       void workspace.pickRuleSet(otherRuleSet);
 
-      vi.advanceTimersByTime(9900);
+      vi.advanceTimersByTime(MESSAGE_MS - 100);
       expect(current().message).toBe('Running 1 paper again with Q N. Working space is now Full.');
       vi.advanceTimersByTime(100);
       expect(current().message).toBeNull();

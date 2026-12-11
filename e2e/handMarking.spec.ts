@@ -169,14 +169,16 @@ test('Done and Mark questions swap colours in the same frame as their words, so 
     ['Mark questions', 'Done'],
   ]) {
     await expect(mark).toHaveText(from);
-    await page.mouse.move(0, 0);
+    const awayFromTheButton = { x: 0, y: 0 };
+    await page.mouse.move(awayFromTheButton.x, awayFromTheButton.y);
     const [first, settled] = await mark.evaluate(async (button: HTMLElement) => {
-      const look = () => `${getComputedStyle(button).backgroundColor} ${getComputedStyle(button).color}`;
+      const colours = () => `${getComputedStyle(button).backgroundColor} ${getComputedStyle(button).color}`;
       button.click();
       await new Promise(requestAnimationFrame);
-      const firstFrame = look();
-      await new Promise((done) => setTimeout(done, 1000));
-      return [firstFrame, look()];
+      const firstFrame = colours();
+      const longerThanAnyTransition = 1000;
+      await new Promise((done) => setTimeout(done, longerThanAnyTransition));
+      return [firstFrame, colours()];
     });
     await expect(mark).toHaveText(to);
     expect(first).toBe(settled);

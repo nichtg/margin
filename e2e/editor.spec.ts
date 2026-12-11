@@ -270,18 +270,18 @@ test('a file name with no spaces too long for its row ends in an ellipsis inside
   ]);
   await page.getByRole('button', { name: `Open ${long}` }).click();
 
-  const cutInsideRow = async (row: ReturnType<Page['locator']>) => {
+  const expectCutInsideRow = async (row: ReturnType<Page['locator']>) => {
     const name = row.getByTitle(long);
     const [rowBox, nameBox] = [(await row.boundingBox())!, (await name.boundingBox())!];
     expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(rowBox.x + rowBox.width);
-    const cut = await name.evaluate((el) =>
+    const endsInEllipsis = await name.evaluate((el) =>
       [...el.querySelectorAll<HTMLElement>('span')].some((part) => getComputedStyle(part).textOverflow === 'ellipsis' && part.scrollWidth > part.clientWidth),
     );
-    expect(cut).toBe(true);
+    expect(endsInEllipsis).toBe(true);
   };
 
-  await cutInsideRow(page.getByRole('complementary', { name: 'Batch' }).getByRole('button', { name: new RegExp(long) }));
+  await expectCutInsideRow(page.getByRole('complementary', { name: 'Batch' }).getByRole('button', { name: new RegExp(long) }));
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await cutInsideRow(page.getByRole('button', { name: new RegExp(`^${long}`) }).first());
+  await expectCutInsideRow(page.getByRole('button', { name: new RegExp(`^${long}`) }).first());
 });

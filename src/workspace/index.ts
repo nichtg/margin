@@ -3,7 +3,7 @@ export type { DeleteDialog, Editing, ImportDialog, MenuDialog, MenuMessage, Name
 export { receiveSampleRequest, SAMPLE_FRAGMENT } from './sampleArrival';
 export { forwardFromLanding, receiveShareLink } from './shareLinkArrival';
 export type { PageAddress, ShareLinkArrival } from './shareLinkArrival';
-export { Workspace } from './workspace';
+export { MESSAGE_MS, Workspace } from './workspace';
 export { FAILURES, LOOKS_RIGHT, MARK_DONE, NO_WORKSHEET_YET, plural, ROW_STATUSES, STATUS_WORDS, WORKING_SPACE_WORDS } from './words';
 export type { DotClass, Failure, FailureAction, FailureWords, PaperStatus, RowStatus } from './words';
 export type {
