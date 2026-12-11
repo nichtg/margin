@@ -2,7 +2,7 @@ import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem, typ
 import { hasEdits } from '../engine/editorEdits';
 import type { BuildRequest, BuildResult, EditorEdits, QuestionId, RuleSet, WorksheetOptions } from '../engine';
 import { optionsFrom } from '../ruleSets/starters';
-import { FAILURES, ROW_STATUSES, STATUS_WORDS, WAITING, WORKING_HEADING, type CountedStatus, type Failure, type RowStatus } from './words';
+import { FAILURES, ROW_STATUSES, STATUS_WORDS, downloadCaption, plural, rerunMessage, startOverWords, type Failure, type PaperStatus, type RowStatus } from './words';
 
 export type BuildWorksheet = (sourcePdf: Uint8Array, request: BuildRequest) => Promise<BuildResult>;
 
@@ -34,7 +34,7 @@ export interface Row {
 }
 
 export interface RowGroup {
-  status: CountedStatus | 'working';
+  status: PaperStatus;
   heading: string;
   rows: number[];
 }
@@ -56,6 +56,7 @@ export interface DownloadPlan {
   included: number;
   total: number;
   label: string;
+  caption: string;
   skipLine: string | null;
   format: 'pdf' | 'zip';
   disabledReason: string | null;
@@ -68,25 +69,29 @@ export interface PendingRerun {
 }
 
 export interface WorkspaceState {
-  screen: 'setup' | 'progress' | 'workspace';
+  screen: 'setup' | 'workspace';
   ruleSet: RuleSet;
   options: WorksheetOptions;
   rows: readonly Row[];
   progress: Progress | null;
-  counts: Record<CountedStatus, number>;
+  counts: Record<PaperStatus, number>;
   groups: RowGroup[];
   selection: Selection;
   download: DownloadPlan;
   refusal: string | null;
   hasEdits: boolean;
+  canUndoEdit: boolean;
   removed: { name: string } | null;
   rebuilding: number;
   rerun: PendingRerun | null;
+  startOver: readonly string[] | null;
+  message: string | null;
 }
 
 type Listener = (state: WorkspaceState) => void;
 
 export const UNDO_MS = 6000;
+export const MESSAGE_MS = 10_000;
 
 interface Settings {
   ruleSet: RuleSet;
@@ -105,6 +110,17 @@ interface BatchRun {
   building: Settings | null;
 }
 
+interface Removal {
+  row: Row;
+  index: number;
+}
+
+interface UndoClock {
+  left: number;
+  since: number;
+  timer?: ReturnType<typeof setTimeout>;
+}
+
 const NOTHING_SELECTED: Selection = { paper: null, question: null, view: 'worksheet' };
 
 export class Workspace {
@@ -116,7 +132,10 @@ export class Workspace {
   #options: WorksheetOptions;
   #batchSettings: Settings | null = null;
   #builtWith = new Map<number, Built>();
+  #editHistory = new Map<number, readonly EditorEdits[]>();
+  #lookedRight = new Set<number>();
   #rebuildLoop = false;
+  #rebuildsDone = Promise.resolve();
   #run: BatchRun | null = null;
   #opened = false;
   #selection: Selection = NOTHING_SELECTED;
@@ -124,7 +143,11 @@ export class Workspace {
   #zipping = false;
   #zipFailed = false;
   #rerun: PendingRerun | null = null;
-  #removed: { row: Row; index: number; left: number; since: number; timer?: ReturnType<typeof setTimeout> } | null = null;
+  #askingStartOver = false;
+  #message: string | null = null;
+  #messageTimer?: ReturnType<typeof setTimeout>;
+  #removed: Removal[] = [];
+  #undoClock: UndoClock | null = null;
   #state: WorkspaceState;
 
   constructor(deps: WorkspaceDeps) {
@@ -160,7 +183,7 @@ export class Workspace {
   }
 
   async pickRuleSet(ruleSet: RuleSet): Promise<void> {
-    if (this.#rows.length && this.#state.hasEdits) {
+    if (this.#opened && this.#state.hasEdits) {
       this.#rerun = { ruleSet, papers: this.#rows.length };
       return this.#changed();
     }
@@ -169,6 +192,11 @@ export class Workspace {
 
   async confirmRerun(): Promise<void> {
     if (this.#rerun) await this.#rerunWith(this.#rerun.ruleSet);
+  }
+
+  dismissMessage(): void {
+    this.#showMessage(null);
+    this.#changed();
   }
 
   cancelRerun(): void {
@@ -183,31 +211,34 @@ export class Workspace {
 
     if (this.#rows.length === 0) {
       this.#forgetRemoved();
+      this.#showMessage(null);
       this.#batchSettings = { ruleSet: this.#ruleSet, options: { ...this.#options } };
     }
-    const first = this.#rows.length;
     const added = files.map((source) => this.#newRow(source));
     this.#rows = [...this.#rows, ...added];
-    await this.#runRows(added, first);
+    await this.#runRows(added);
   }
 
   async #rerunWith(ruleSet: RuleSet): Promise<void> {
     this.#rerun = null;
     this.#ruleSet = ruleSet;
-    this.#options = { ...optionsFrom(ruleSet), workingSpaceStyle: this.#options.workingSpaceStyle };
+    const options = { ...optionsFrom(ruleSet), workingSpaceStyle: this.#options.workingSpaceStyle };
+    const newWorkingSpace = options.workingSpace === this.#options.workingSpace ? null : options.workingSpace;
+    this.#options = options;
     if (this.#rows.length === 0) return this.#changed();
+    this.#showMessage(rerunMessage(this.#rows.length, ruleSet.name, newWorkingSpace));
     this.#run?.abort.abort();
     this.#forgetRemoved();
-    const paper = this.#selection.paper ?? 0;
-    this.#opened = false;
-    this.#selection = NOTHING_SELECTED;
+    this.#selection = { ...NOTHING_SELECTED, paper: this.#selection.paper };
     this.#batchSettings = { ruleSet, options: { ...this.#options } };
     this.#builtWith.clear();
+    this.#editHistory.clear();
+    this.#lookedRight.clear();
     this.#rows = this.#rows.map((r) => this.#newRow(r.source));
-    await this.#runRows(this.#rows, paper);
+    await this.#runRows(this.#rows);
   }
 
-  async #runRows(rows: readonly Row[], first: number): Promise<void> {
+  async #runRows(rows: readonly Row[]): Promise<void> {
     const run: BatchRun = { abort: new AbortController(), done: 0, total: rows.length, building: null };
     this.#run = run;
     this.#zipFailed = false;
@@ -219,7 +250,7 @@ export class Workspace {
     };
     await runBatch(rows.map((r) => r.source), build, {
       signal: run.abort.signal,
-      onProgress: ({ current }) => this.#updateRow(rows[current - 1].id, { status: 'working', note: 'Working…' }),
+      onProgress: ({ current }) => this.#updateRow(rows[current - 1].id, { status: 'working', note: STATUS_WORDS.finding.label }),
       onItem: (item, index) => {
         run.done++;
         this.#builtWith.set(rows[index].id, { settings: run.building!, edits: rows[index].edits });
@@ -228,19 +259,44 @@ export class Workspace {
     });
     if (this.#run !== run) return;
     this.#run = null;
-    if (!this.#opened) this.#open(first);
     this.#changed();
     void this.#rebuildStale();
   }
 
   cancel(): void {
     if (!this.#run) return;
-    this.#run.abort.abort();
+    this.#clearBatch();
+  }
+
+  askStartOver(): void {
+    if (!this.#opened) return;
+    this.#askingStartOver = true;
+    this.#changed();
+  }
+
+  keepWorking(): void {
+    this.#askingStartOver = false;
+    this.#changed();
+  }
+
+  startOver(): void {
+    this.#askingStartOver = false;
+    this.#rerun = null;
+    this.#showMessage(null);
+    this.#refusal = null;
+    this.#zipFailed = false;
+    this.#clearBatch();
+  }
+
+  #clearBatch(): void {
+    this.#run?.abort.abort();
     this.#run = null;
     this.#forgetRemoved();
     this.#rows = [];
     this.#batchSettings = null;
     this.#builtWith.clear();
+    this.#editHistory.clear();
+    this.#lookedRight.clear();
     this.#opened = false;
     this.#selection = NOTHING_SELECTED;
     this.#changed();
@@ -256,14 +312,15 @@ export class Workspace {
   remove(paper: number): void {
     const row = this.#rows[paper];
     if (!row || row.status === 'waiting' || row.status === 'working') return;
-    this.#forgetRemoved();
     const wasOpen = this.#selection.paper === paper;
     const listed = groupRows(this.#rows).flatMap((group) => group.rows);
     const at = listed.indexOf(paper);
     const open = wasOpen ? (listed[at + 1] ?? listed[at - 1]) : this.#selection.paper;
     const openRow = open === null || open === undefined ? null : this.#rows[open];
     this.#rows = this.#rows.filter((r) => r.id !== row.id);
-    this.#removed = { row, index: paper, left: UNDO_MS, since: 0 };
+    this.#removed = [...this.#removed, { row, index: paper }];
+    clearTimeout(this.#undoClock?.timer);
+    this.#undoClock = { left: UNDO_MS, since: 0 };
     this.#startUndoClock();
     if (this.#rows.length === 0) {
       this.#opened = false;
@@ -276,26 +333,34 @@ export class Workspace {
   }
 
   undo(): void {
-    const removed = this.#removed;
+    const removed = this.#removed.at(-1);
     if (!removed) return;
-    this.#forgetRemoved();
+    this.#removed = this.#removed.slice(0, -1);
+    if (this.#removed.length === 0) this.#forgetRemoved();
     const index = Math.min(removed.index, this.#rows.length);
     this.#rows = [...this.#rows.slice(0, index), removed.row, ...this.#rows.slice(index)];
-    this.#open(index);
+    if (this.#opened) this.#open(index);
     this.#changed();
     void this.#rebuildStale();
   }
 
+  looksRight(paper: number): void {
+    const row = this.#rows[paper];
+    if (row?.status !== 'worksheet-needs-check') return;
+    this.#lookedRight.add(row.id);
+    this.#updateRow(row.id, { status: 'ready' });
+  }
+
   pauseUndo(): void {
-    const removed = this.#removed;
-    if (!removed?.timer) return;
-    clearTimeout(removed.timer);
-    removed.timer = undefined;
-    removed.left -= Date.now() - removed.since;
+    const clock = this.#undoClock;
+    if (!clock?.timer) return;
+    clearTimeout(clock.timer);
+    clock.timer = undefined;
+    clock.left -= Date.now() - clock.since;
   }
 
   resumeUndo(): void {
-    if (this.#removed && !this.#removed.timer) this.#startUndoClock();
+    if (this.#undoClock && !this.#undoClock.timer) this.#startUndoClock();
   }
 
   dismissUndo(): void {
@@ -304,14 +369,21 @@ export class Workspace {
   }
 
   #startUndoClock(): void {
-    const removed = this.#removed!;
-    removed.since = Date.now();
-    removed.timer = setTimeout(() => this.dismissUndo(), removed.left);
+    const clock = this.#undoClock!;
+    clock.since = Date.now();
+    clock.timer = setTimeout(() => this.dismissUndo(), clock.left);
+  }
+
+  #showMessage(message: string | null): void {
+    clearTimeout(this.#messageTimer);
+    this.#message = message;
+    if (message) this.#messageTimer = setTimeout(() => this.dismissMessage(), MESSAGE_MS);
   }
 
   #forgetRemoved(): void {
-    clearTimeout(this.#removed?.timer);
-    this.#removed = null;
+    clearTimeout(this.#undoClock?.timer);
+    this.#undoClock = null;
+    this.#removed = [];
   }
 
   selectQuestion(question: string | null): void {
@@ -326,9 +398,26 @@ export class Workspace {
 
   async applyEdits(paper: number, edits: EditorEdits): Promise<void> {
     const row = this.#rows[paper];
-    if (!row?.item || row.status === 'cant-open' || !this.#batchSettings) return;
+    if (!editable(row) || !this.#batchSettings || edits === row.edits) return;
+    this.#editHistory.set(row.id, [...this.#historyOf(row), row.edits]);
+    await this.#edit(row, edits);
+  }
+
+  async undoEdit(paper: number): Promise<void> {
+    const row = this.#rows[paper];
+    const history = row ? this.#historyOf(row) : [];
+    if (!editable(row) || !this.#batchSettings || history.length === 0) return;
+    this.#editHistory.set(row.id, history.slice(0, -1));
+    await this.#edit(row, history.at(-1)!);
+  }
+
+  async #edit(row: Row, edits: EditorEdits): Promise<void> {
     this.#updateRow(row.id, { edits });
     await this.#rebuildStale();
+  }
+
+  #historyOf(row: Row): readonly EditorEdits[] {
+    return this.#editHistory.get(row.id) ?? [];
   }
 
   async replace(paper: number, source: BatchSource): Promise<void> {
@@ -338,7 +427,9 @@ export class Workspace {
     if (this.#refusal) return this.#changed();
     const settings = this.#batchSettings;
     const fresh = { name: source.name, source, item: null, edits: {}, failure: null };
-    this.#updateRow(row.id, { ...fresh, status: 'working', note: 'Working…', rebuilding: true });
+    this.#editHistory.delete(row.id);
+    this.#lookedRight.delete(row.id);
+    this.#updateRow(row.id, { ...fresh, status: 'working', note: STATUS_WORDS.finding.label, rebuilding: true });
     const item = await buildItem(source, (bytes) => this.#deps.build(bytes, { ...settings, edits: {} }));
     if (!this.#rows.some((r) => r.id === row.id)) return;
     this.#builtWith.set(row.id, { settings, edits: fresh.edits });
@@ -347,29 +438,56 @@ export class Workspace {
   }
 
   async #rebuildStale(): Promise<void> {
-    const stale = (r: Row) => {
-      const built = this.#builtWith.get(r.id);
-      return !!built && !!r.item && (built.edits !== r.edits || (included(r) && built.settings !== this.#batchSettings));
-    };
+    const stale = (r: Row) => this.#stale(r);
     if (this.#rows.some(stale)) {
       this.#rows = this.#rows.map((r) => (stale(r) ? { ...r, rebuilding: true } : r));
       this.#changed();
     }
     if (this.#rebuildLoop) return;
     this.#rebuildLoop = true;
+    this.#rebuildsDone = this.#rebuildEachStale();
+    await this.#rebuildsDone;
+  }
+
+  async #rebuildEachStale(): Promise<void> {
+    const stale = (r: Row) => this.#stale(r);
     for (let row = this.#rows.find(stale); row; row = this.#rows.find(stale)) {
       const settings = this.#batchSettings!;
       const { id, edits, item } = row;
       const rebuilt = await buildItem(row.source, (bytes) => this.#deps.build(bytes, { ...settings, edits, previousPlan: item!.plan ?? undefined }));
       if (!this.#rows.some((r) => r.id === id)) continue;
       this.#builtWith.set(id, { settings, edits });
-      const change = finished(rebuilt);
-      this.#updateRow(id, { ...change, rebuilding: stale({ ...this.#rows.find((r) => r.id === id)!, ...change }) });
+      const current = this.#rows.find((r) => r.id === id)!;
+      const change = this.#rebuilt(current, rebuilt);
+      this.#updateRow(id, { ...change, rebuilding: stale({ ...current, ...change }) });
     }
     this.#rebuildLoop = false;
   }
 
+  #stale(row: Row): boolean {
+    const built = this.#builtWith.get(row.id);
+    return !!built && !!row.item && (built.edits !== row.edits || this.#settingsChanged(row));
+  }
+
+  #settingsChanged(row: Row): boolean {
+    return hasWorksheet(row) && this.#builtWith.get(row.id)?.settings !== this.#batchSettings;
+  }
+
+  #holdsDownload(row: Row): boolean {
+    return row.rebuilding && (!row.item || this.#settingsChanged(row));
+  }
+
+  #rebuilt(row: Row, item: BatchItem): Partial<Row> {
+    const change = finished(item);
+    if (change.failure) return change;
+    if (this.#lookedRight.has(row.id)) return { ...change, status: 'ready' };
+    if (ROW_STATUSES[row.status].status === 'needs-check') return { ...change, status: 'worksheet-needs-check' };
+    return change;
+  }
+
   async download(): Promise<void> {
+    if (this.#state.download.disabledReason) return;
+    await this.#rebuildsDone;
     if (this.#state.download.disabledReason) return;
     const items = this.#rows.filter(included).map((r) => r.item!);
     if (items.length === 1) return this.#savePdf(items[0]);
@@ -408,7 +526,7 @@ export class Workspace {
   }
 
   #newRow(source: BatchSource): Row {
-    return { id: this.#nextId++, name: source.name, source, item: null, edits: {}, rebuilding: false, status: 'waiting', failure: null, note: WAITING };
+    return { id: this.#nextId++, name: source.name, source, item: null, edits: {}, rebuilding: false, status: 'waiting', failure: null, note: STATUS_WORDS.finding.label };
   }
 
   #open(paper: number): void {
@@ -428,14 +546,13 @@ export class Workspace {
 
   #derive(): WorkspaceState {
     const rows = this.#rows;
-    const counts = { ready: 0, 'to-check': 0, 'cant-open': 0 };
-    for (const row of rows) {
-      const counted = ROW_STATUSES[row.status].counted;
-      if (counted) counts[counted]++;
-    }
+    const counts = { ready: 0, finding: 0, 'needs-check': 0, 'cant-open': 0 };
+    for (const row of rows) counts[ROW_STATUSES[row.status].status]++;
     const run = this.#run;
+    const edited = rows.some((r) => hasEdits(r.edits));
+    const lastRemoved = this.#removed.at(-1);
     return {
-      screen: rows.length === 0 ? 'setup' : run && !this.#opened ? 'progress' : 'workspace',
+      screen: this.#opened ? 'workspace' : 'setup',
       ruleSet: this.#ruleSet,
       options: this.#options,
       rows,
@@ -443,23 +560,33 @@ export class Workspace {
       counts,
       groups: groupRows(rows),
       selection: this.#selection,
-      download: this.#downloadPlan(counts),
+      download: this.#downloadPlan(),
       refusal: this.#refusal,
-      hasEdits: rows.some((r) => hasEdits(r.edits)),
-      removed: this.#removed && { name: this.#removed.row.name },
-      rebuilding: rows.filter((r) => r.rebuilding).length,
+      hasEdits: edited,
+      canUndoEdit: this.#canUndoOpenPaper(),
+      removed: lastRemoved ? { name: lastRemoved.row.name } : null,
+      rebuilding: rows.filter((r) => this.#holdsDownload(r)).length,
       rerun: this.#rerun,
+      startOver: this.#askingStartOver ? startOverWords(rows.length, edited) : null,
+      message: this.#message,
     };
   }
 
-  #downloadPlan(counts: Record<CountedStatus, number>): DownloadPlan {
+  #canUndoOpenPaper(): boolean {
+    const paper = this.#selection.paper;
+    const row = paper === null ? undefined : this.#rows[paper];
+    return !!row && this.#historyOf(row).length > 0;
+  }
+
+  #downloadPlan(): DownloadPlan {
     const total = this.#rows.length;
     const includedCount = this.#rows.filter(included).length;
     return {
       included: includedCount,
       total,
-      label: this.#run ? 'Download' : downloadLabel(includedCount, total),
-      skipLine: this.#run ? null : skipLine(counts),
+      label: downloadLabel(includedCount, total),
+      caption: downloadCaption(includedCount),
+      skipLine: skipLine(this.#rows.filter((r) => !included(r))),
       format: includedCount === 1 ? 'pdf' : 'zip',
       disabledReason: this.#disabledReason(includedCount),
       failed: this.#zipFailed,
@@ -467,8 +594,7 @@ export class Workspace {
   }
 
   #disabledReason(includedCount: number): string | null {
-    if (this.#run) return `Download turns on when all ${this.#rows.length} papers are done.`;
-    if (this.#rows.some((r) => r.rebuilding)) return 'Download waits until the worksheets are rebuilt.';
+    if (this.#rows.some((r) => this.#holdsDownload(r))) return 'Download waits until the worksheets are rebuilt.';
     if (this.#zipping) return 'Making the ZIP file…';
     if (includedCount === 0) return 'No worksheets to download yet.';
     return null;
@@ -483,10 +609,10 @@ function finished(item: BatchItem): Partial<Row> {
   const failure = failureOf(item);
   if (failure) return { item, failure, status: FAILURES[failure].status, note: FAILURES[failure].reason };
   const plan = item.plan!;
+  if (plan.warnings.length) return { item, failure: null, status: 'worksheet-needs-check', note: plan.warnings.map((w) => w.message).join(' ') };
   const parts = [plural(plan.questions.filter((q) => !q.discarded).length, 'question', 'questions')];
   if (plan.status !== 'ok') parts.push('marked by hand');
-  if (plan.warnings.length) parts.push(plural(plan.warnings.length, 'warning', 'warnings'));
-  return { item, failure: null, status: plan.warnings.length ? 'ready-with-warnings' : 'ready', note: parts.join(' · ') };
+  return { item, failure: null, status: 'ready', note: parts.join(' · ') };
 }
 
 function failureOf(item: BatchItem): Failure | null {
@@ -499,21 +625,27 @@ function failureOf(item: BatchItem): Failure | null {
   return 'unknown';
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
 function groupRows(rows: readonly Row[]): RowGroup[] {
-  const order = ['to-check', 'cant-open', 'ready', 'working'] as const;
+  const order = ['needs-check', 'cant-open', 'ready', 'finding'] as const;
   return order
     .map((status) => ({
       status,
-      heading: status === 'working' ? WORKING_HEADING : STATUS_WORDS[status].heading,
-      rows: rows.flatMap((row, i) => ((ROW_STATUSES[row.status].counted ?? 'working') === status ? [i] : [])),
+      heading: STATUS_WORDS[status].label,
+      rows: rows.flatMap((row, i) => (ROW_STATUSES[row.status].status === status ? [i] : [])),
     }))
     .filter((group) => group.rows.length > 0);
 }
 
+function editable(row: Row | undefined): row is Row {
+  return !!row?.item && row.status !== 'cant-open';
+}
+
+function hasWorksheet(row: Row): boolean {
+  return !!row.item?.worksheetPdf;
+}
+
 function included(row: Row): boolean {
-  return ROW_STATUSES[row.status].counted === 'ready' && !!row.item?.worksheetPdf;
+  return row.status === 'ready' && hasWorksheet(row);
 }
 
 function downloadLabel(included: number, total: number): string {
@@ -521,11 +653,12 @@ function downloadLabel(included: number, total: number): string {
   return included === 1 ? 'Download worksheet' : `Download ${included} worksheets`;
 }
 
-function skipLine(counts: Record<CountedStatus, number>): string | null {
-  const check = counts['to-check'];
-  const broken = counts['cant-open'];
+function skipLine(skipped: readonly Row[]): string | null {
+  const shownAs = (status: PaperStatus) => skipped.filter((r) => ROW_STATUSES[r.status].status === status).length;
+  const check = shownAs('needs-check');
+  const broken = shownAs('cant-open');
   const parts = [
-    check ? `${plural(check, 'paper', 'papers')} until ${check === 1 ? 'its' : 'their'} questions are marked` : '',
+    check ? `${plural(check, 'paper that needs', 'papers that need')} a check` : '',
     broken ? `${plural(broken, 'file', 'files')} Margin can’t open` : '',
   ].filter(Boolean);
   return parts.length ? `Download skips ${parts.join(', and ')}.` : null;

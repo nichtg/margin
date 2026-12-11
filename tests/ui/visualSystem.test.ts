@@ -1,12 +1,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { allStylesheets, componentStylesheets, contrast, type CssRule, cssRules, globalStylesheet, mix, root, rootTokens } from '../support/css';
+import { MEDIA } from '../../src/ui/breakpoints';
+import { allStylesheets, componentSources, componentStylesheets, contrast, type CssRule, cssRules, globalStylesheet, mix, root, rootTokens } from '../support/css';
 
 const tokens = rootTokens();
 
 function colour(name: string): string {
   const value = tokens.get(name);
+  const alias = /^var\((--[\w-]+)\)$/.exec(value ?? '');
+  if (alias) return colour(alias[1]);
   expect(value, `${name} is a #rrggbb colour token`).toMatch(/^#[0-9a-f]{6}$/i);
   return value!;
 }
@@ -28,6 +31,8 @@ describe('colour tokens meet WCAG 2.2 AA contrast', () => {
     ...pairs(['--ink', '--ink-2', '--muted', '--danger', '--warn-ink', '--ok'], surfaces),
     ['--accent-ink', '--accent'],
     ['--accent-ink', '--accent-hover'],
+    ['--btn-ink', '--btn-bg'],
+    ['--btn-ink', '--btn-bg-hover'],
     ['--danger', '--danger-soft'],
     ['--warn-ink', '--warn-soft'],
     ['--ink', '--highlight'],
@@ -41,7 +46,7 @@ describe('colour tokens meet WCAG 2.2 AA contrast', () => {
     }
   });
 
-  it.each(pairs(['--control', '--accent', '--ok', '--warn', '--danger'], surfaces))(
+  it.each(pairs(['--control', '--accent', '--btn-bg', '--ok', '--warn', '--danger'], surfaces))(
     'control boundary or status mark in %s on %s reaches 3:1',
     (fg, bg) => {
       expect(contrast(colour(fg), colour(bg))).toBeGreaterThanOrEqual(3);
@@ -118,26 +123,113 @@ describe('interaction styles', () => {
   });
 });
 
+function declarations(rule: CssRule, property: string): string[] {
+  return [...rule.body.matchAll(new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`, 'g'))].map((m) => m[1].trim());
+}
+
+function shadowLayers(value: string): string[] {
+  const layers = [''];
+  let depth = 0;
+  for (const ch of value) {
+    depth += ch === '(' ? 1 : ch === ')' ? -1 : 0;
+    if (ch === ',' && depth === 0) layers.push('');
+    else layers[layers.length - 1] += ch;
+  }
+  return layers.map((layer) => layer.trim());
+}
+
+function fills(rule: CssRule): string[] {
+  return [...declarations(rule, 'background'), ...declarations(rule, 'background-color')];
+}
+
+describe('the tool\'s main buttons are Graphite', () => {
+  const toolRules = allStylesheets()
+    .filter((s) => !s.path.startsWith('src/ui/landing/'))
+    .flatMap(cssRules);
+  const mainButtonFills = toolRules
+    .filter((r) => r.selector.split(',').every((part) => /\.btn\b/.test(part)) && !/\.btn(:disabled|\[aria-disabled)|\.danger/.test(r.selector))
+    .flatMap((r) => fills(r).map((fill) => ({ selector: r.selector, fill })));
+
+  it('rest on a solid Graphite fill with Cover Cream text', () => {
+    const resting = toolRules.find((r) => r.path === 'src/ui/app.css' && r.selector === '.btn' && fills(r).length > 0)!;
+    expect(fills(resting)).toEqual(['var(--btn-bg)']);
+    expect(declarations(resting, 'color')).toEqual(['var(--btn-ink)']);
+    expect(tokens.get('--btn-bg')).toBe('var(--ink-2)');
+  });
+
+  it('take every fill, at rest, hovered or pressed, from Graphite and never from the old black', () => {
+    expect(mainButtonFills.filter(({ fill }) => !/^var\(--btn-bg(-hover)?\)$/.test(fill))).toEqual([]);
+  });
+});
+
+describe('the tool\'s buttons rest flat, on a pressed-paper edge', () => {
+  const PRESSED_PAPER_EDGE = /^0 2px 0 /;
+  const edge = (shadow: string) => shadowLayers(shadow).find((layer) => PRESSED_PAPER_EDGE.test(layer) || layer === 'var(--press-edge)');
+  const toolRules = allStylesheets()
+    .filter((s) => !s.path.startsWith('src/ui/landing/'))
+    .flatMap(cssRules);
+  const resting = (selector: string) =>
+    toolRules.find((r) => r.selector.replace(/\s+/g, ' ') === selector && !r.atRules.length && declarations(r, 'box-shadow').length > 0);
+
+  it('keeps the press edge in one token, two pixels of Rule Strong below the button', () => {
+    expect(tokens.get('--press-edge')).toBe('0 2px 0 var(--line-strong)');
+  });
+
+  it.each(['button, .btn', '.btn', 'button.danger', ':global(.chip)'])('%s casts no elevation at rest, only the press edge', (selector) => {
+    const [shadow] = declarations(resting(selector)!, 'box-shadow');
+    expect(shadow).not.toMatch(/var\(--e\d\)/);
+    expect(edge(shadow), shadow).toBeDefined();
+  });
+
+  it('draws the main button\'s edge in Notebook Ink and the destructive button\'s in rust', () => {
+    expect(edge(declarations(resting('.btn')!, 'box-shadow')[0])).toBe('0 2px 0 var(--btn-edge)');
+    expect(edge(declarations(resting('button.danger')!, 'box-shadow')[0])).toMatch(/^0 2px 0 color-mix\(in srgb, var\(--danger\)/);
+  });
+});
+
+describe('the tool\'s breakpoints', () => {
+  const named = new Set<string>(Object.values(MEDIA));
+  const toolSheets = allStylesheets().filter((s) => !s.path.startsWith('src/ui/landing/'));
+  const widthFeature = /\((?:min-|max-)?width\b[^)]*\)/g;
+
+  it('are the named ones in breakpoints.ts, in every stylesheet', () => {
+    const unnamed = toolSheets
+      .flatMap(cssRules)
+      .flatMap((r) => r.atRules.filter((a) => a.startsWith('@media')).flatMap((a) => a.match(widthFeature) ?? []).map((feature) => `${r.path}: ${feature}`))
+      .filter((entry) => !named.has(entry.slice(entry.indexOf(': ') + 2)));
+    expect([...new Set(unnamed)]).toEqual([]);
+  });
+
+  it('are read in scripts from breakpoints.ts, never written out', () => {
+    const written = componentSources()
+      .filter((c) => !c.path.startsWith('src/ui/landing/') && /new MediaQuery\(\s*['"`]/.test(c.source))
+      .map((c) => c.path);
+    expect(written).toEqual([]);
+  });
+});
+
+describe('generated text in the tool', () => {
+  const toolRules = allStylesheets()
+    .filter((s) => !s.path.startsWith('src/ui/landing/'))
+    .flatMap(cssRules);
+
+  it('reads as nothing to screen readers, so they get the same words as on screen', () => {
+    const spoken = toolRules.filter(
+      (r) =>
+        !declarations(r, 'visibility').includes('hidden') &&
+        declarations(r, 'content').some((content) => /'[^']+'|"[^"]+"/.test(content) && !/\/\s*(''|"")$/.test(content)),
+    );
+    expect(spoken.map((r) => `${r.path}: ${r.selector}`)).toEqual([]);
+  });
+});
+
 describe('the landing page follows the Flat Desk Rule', () => {
   const landingRules = componentStylesheets()
     .filter((s) => s.path.startsWith('src/ui/landing/'))
     .flatMap(cssRules);
 
-  function declarations(rule: CssRule, property: string): string[] {
-    return [...rule.body.matchAll(new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`, 'g'))].map((m) => m[1].trim());
-  }
-
   function castsShadow(value: string): boolean {
-    const layers = [''];
-    let depth = 0;
-    for (const ch of value) {
-      depth += ch === '(' ? 1 : ch === ')' ? -1 : 0;
-      if (ch === ',' && depth === 0) layers.push('');
-      else layers[layers.length - 1] += ch;
-    }
-    return layers
-      .map((layer) => layer.trim())
-      .some((layer) => layer !== 'none' && layer !== 'var(--inset)' && !layer.startsWith('inset'));
+    return shadowLayers(value).some((layer) => layer !== 'none' && layer !== 'var(--inset)' && !layer.startsWith('inset'));
   }
 
   const answersTheHand = /:hover|:focus|:active/;

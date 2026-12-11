@@ -5,7 +5,6 @@
   import { takeFiles } from '../files';
 
   interface Props {
-    chip?: Snippet;
     settings?: Snippet;
     batchStarted: boolean;
     download: DownloadPlan;
@@ -14,7 +13,7 @@
     ondownload: () => void;
   }
 
-  let { chip, settings, batchStarted, download, canAdd, onadd, ondownload }: Props = $props();
+  let { settings, batchStarted, download, canAdd, onadd, ondownload }: Props = $props();
 
   let input = $state<HTMLInputElement>();
   const describedBy = $derived(download.disabledReason || download.skipLine ? 'download-why' : undefined);
@@ -23,7 +22,6 @@
 <header class="bar" class:started={batchStarted}>
   <a class="brand" href="/"><span class="mark" aria-hidden="true">M</span><span class="word">Margin</span></a>
   {#if batchStarted}
-    <div class="chip-slot">{@render chip?.()}</div>
     <div class="actions">
       <button type="button" class="add" disabled={!canAdd} onclick={() => input?.click()}>
         <Icon name="file-plus" size={18} /><span class="add-text">Add PDFs</span>
@@ -52,7 +50,6 @@
     padding: 0 var(--space-2);
     background: var(--surface);
     border-bottom: 1px solid var(--line);
-    box-shadow: var(--e1);
     position: relative;
     z-index: 2;
     flex: none;
@@ -77,11 +74,6 @@
     color: var(--accent-ink);
     border-radius: var(--radius-sm);
     font-size: 15px;
-    box-shadow: var(--e1);
-  }
-  .chip-slot {
-    display: flex;
-    min-width: 0;
   }
   .actions {
     display: flex;
@@ -112,7 +104,7 @@
     }
     .bar.started {
       display: grid;
-      grid-template-columns: 44px auto minmax(0, 1fr);
+      grid-template-columns: 44px 44px minmax(0, 1fr) auto;
       gap: var(--space-1);
       height: auto;
       padding: var(--space-1) var(--space-2);
@@ -123,12 +115,8 @@
     .bar.started .brand {
       grid-area: 1 / 1;
     }
-    .bar.started .chip-slot {
-      grid-area: 1 / 2 / 2 / 4;
-      align-items: center;
-    }
     .add {
-      grid-area: 2 / 1;
+      grid-area: 1 / 2;
       width: 44px;
       padding: 0;
       justify-content: center;
@@ -142,10 +130,10 @@
       white-space: nowrap;
     }
     .settings-slot :global(button) {
-      grid-area: 2 / 2;
+      grid-area: 1 / 4;
     }
     .dl {
-      grid-area: 2 / 3;
+      grid-area: 2 / 1 / 3 / 5;
       height: 44px;
       justify-content: center;
     }

@@ -1,5 +1,6 @@
 import type { Plan, RuleSet } from '../../engine';
 import { MIN_CONTENT_FRACTION } from '../../ruleSets/validate';
+import { plural } from '../../workspace/words';
 
 type ManualZones = Extract<RuleSet['ignoreZones'], { mode: 'manual' }>;
 
@@ -42,13 +43,11 @@ export function previewOverlays(plan: Plan, heights: number[]): PreviewBox[][] {
   return pages;
 }
 
-const counted = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 export function readout(plan: Plan): string {
   const questions = plan.status === 'ok' ? plan.questions : [];
   if (questions.length === 0) return 'Finds no questions';
   const parts = questions.reduce((n, q) => n + q.subParts.length, 0);
-  return `Finds ${counted(questions.length, 'question')}${parts ? ` · ${counted(parts, 'sub-part')}` : ''}`;
+  return `Finds ${plural(questions.length, 'question', 'questions')}${parts ? ` · ${plural(parts, 'sub-part', 'sub-parts')}` : ''}`;
 }
 
 export function manualFromAuto(plan: Plan | null, heights: number[]): ManualZones {

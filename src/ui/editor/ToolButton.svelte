@@ -5,13 +5,12 @@
   interface Props {
     label: string;
     keys?: string;
-    pressed?: boolean;
     disabled?: boolean;
     onclick: () => void;
     children: Snippet;
   }
 
-  let { label, keys, pressed, disabled = false, onclick, children }: Props = $props();
+  let { label, keys, disabled = false, onclick, children }: Props = $props();
 </script>
 
 <Tooltip.Root>
@@ -19,7 +18,7 @@
     {#snippet child({ props: trigger })}
       <Toolbar.Button {...trigger} {disabled}>
         {#snippet child({ props })}
-          <button {...props} class="tool" class:on={pressed} aria-label={label} aria-keyshortcuts={keys} aria-pressed={pressed} {onclick}>
+          <button {...props} class="tool" aria-label={label} aria-keyshortcuts={keys} {onclick}>
             {@render children()}
           </button>
         {/snippet}
@@ -49,20 +48,9 @@
     color: var(--ink);
   }
   @media (hover: hover) {
-    .tool:hover:not(:disabled, .on) {
+    .tool:hover:not(:disabled) {
       background: var(--sunken);
       box-shadow: none;
-      transform: none;
-    }
-  }
-  .tool.on {
-    background: var(--accent);
-    color: var(--accent-ink);
-    box-shadow: var(--e1);
-  }
-  @media (hover: hover) {
-    .tool.on:hover {
-      background: var(--accent);
       transform: none;
     }
   }

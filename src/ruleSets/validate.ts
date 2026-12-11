@@ -1,5 +1,6 @@
-import type { RuleSet, WorkingSpaceAmount } from '../engine';
+import type { RuleSet } from '../engine';
 import { SUB_PART_STYLES } from '../engine/subParts';
+import { EVERY_WORKING_SPACE_AMOUNT, WORKING_SPACE_WORDS } from './workingSpaceWords';
 
 export interface RuleSetError {
   field: string;
@@ -88,11 +89,9 @@ const checkEndMarker: Check = (ruleSet) => {
   return [{ field: 'endMarker.text', message: 'Type the words that mark the end of the last question, such as "END OF PAPER".' }];
 };
 
-const workingSpaceAmounts: Record<WorkingSpaceAmount, true> = { page: true, quarter: true, half: true, full: true };
-
 const checkDefaults: Check = (ruleSet) => {
-  if (Object.hasOwn(workingSpaceAmounts, ruleSet.defaults.workingSpace)) return [];
-  return [{ field: 'defaults.workingSpace', message: 'Choose a default working space amount: ¼ page, ½ page, 1 page or own page.' }];
+  if (Object.hasOwn(WORKING_SPACE_WORDS, ruleSet.defaults.workingSpace)) return [];
+  return [{ field: 'defaults.workingSpace', message: `Choose a default working space amount: ${EVERY_WORKING_SPACE_AMOUNT}.` }];
 };
 
 const checks: Check[] = [

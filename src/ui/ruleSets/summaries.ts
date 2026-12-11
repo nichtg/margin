@@ -7,11 +7,22 @@ const exampleNumber: Record<NumberStyle, string> = { '1': '3', '1.': '3.', '1)':
 
 const percent = (fraction: number) => `${Math.round(fraction * 1000) / 10}%`;
 
+const exampleLabel = (label: RuleSet['questionLabel'], punctuation = '') =>
+  [label.words[0], `${exampleNumber[label.numberStyle]}${punctuation}`].filter(Boolean).join(' ');
+
 const labelSummary = ({ questionLabel: label }: RuleSet) => {
   if (label.advancedPattern) return 'Advanced pattern';
-  const example = [label.words[0], `${exampleNumber[label.numberStyle]}${label.trailingPunctuation[0] ?? ''}`].filter(Boolean).join(' ');
-  return `${example} · ${label.startOfLineOnly ? 'start of a line' : 'anywhere'}`;
+  return `${exampleLabel(label, label.trailingPunctuation[0])} · ${label.startOfLineOnly ? 'start of a line' : 'anywhere'}`;
 };
+
+const orList = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} or ${items.at(-1)}` : items[0]);
+
+export function ruleSetCaption({ description, questionLabel: label }: RuleSet): string {
+  if (description?.trim()) return description;
+  if (label.advancedPattern) return 'Labels matched by an advanced pattern.';
+  const punctuation = label.trailingPunctuation.length ? label.trailingPunctuation : [''];
+  return `Labels like ${orList(punctuation.map((p) => `“${exampleLabel(label, p)}”`))}.`;
+}
 
 type Words = { summary: string; detail: string };
 

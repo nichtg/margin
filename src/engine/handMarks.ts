@@ -5,18 +5,22 @@ export function markQuestion(plan: Plan, edits: EditorEdits, at: PagePosition, n
   if (!plan.layout || plan.questions.some((q) => samePosition(startOf(q), at))) return edits;
   const mark: AddedQuestion = { id: newId, start: { page: at.page, top: at.top }, end: { page: at.page, top: at.top }, byHand: true };
   const inside = questionAround(plan, at);
-  if (inside) {
-    const below = edits.added?.find((a) => a.id === inside.id)?.parts?.filter((p) => isBefore(at, p)) ?? [];
-    const split = splitQuestion(plan, edits, { id: inside.id, at, newId });
-    const added = (split.added ?? []).map((a) => {
-      if (a.id === newId) return below.length ? { ...mark, end: a.end, parts: below } : { ...mark, end: a.end };
-      return a.id === inside.id && a.parts ? withParts(a, a.parts.filter((p) => isBefore(p, at))) : a;
-    });
-    return { ...split, added };
-  }
+  if (inside?.byHand) return cutMarked(plan, edits, inside.id, mark);
+  if (inside) return splitQuestion(plan, edits, { id: inside.id, at, newId });
   const end = endFrom(plan, at);
   if (!end) return edits;
   return { ...edits, added: [...(edits.added ?? []), { ...mark, end }] };
+}
+
+function cutMarked(plan: Plan, edits: EditorEdits, id: QuestionId, mark: AddedQuestion): EditorEdits {
+  const at = mark.start;
+  const below = edits.added?.find((a) => a.id === id)?.parts?.filter((p) => isBefore(at, p)) ?? [];
+  const split = splitQuestion(plan, edits, { id, at, newId: mark.id });
+  const added = (split.added ?? []).map((a) => {
+    if (a.id === mark.id) return below.length ? { ...mark, end: a.end, parts: below } : { ...mark, end: a.end };
+    return a.id === id && a.parts ? withParts(a, a.parts.filter((p) => isBefore(p, at))) : a;
+  });
+  return { ...split, added };
 }
 
 export function numberMarked(questions: PlannedQuestion[], edits: EditorEdits): PlannedQuestion[] {

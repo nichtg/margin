@@ -1,34 +1,65 @@
-export type CountedStatus = 'ready' | 'to-check' | 'cant-open';
+import type { WorkingSpaceAmount } from '../engine';
+import { WORKING_SPACE_WORDS } from '../ruleSets/workingSpaceWords';
 
-export const STATUS_WORDS: Record<CountedStatus, { count: string; heading: string }> = {
-  ready: { count: 'ready', heading: 'Ready' },
-  'to-check': { count: 'to check', heading: 'To check' },
-  'cant-open': { count: 'can’t open', heading: 'Can’t open' },
+export { WORKING_SPACE_WORDS };
+
+export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+export type PaperStatus = 'ready' | 'finding' | 'needs-check' | 'cant-open';
+
+export type DotClass = '' | 'busy' | 'warn' | 'bad';
+
+export const STATUS_WORDS: Record<PaperStatus, { label: string; count: (n: number) => string; dot: DotClass }> = {
+  ready: { label: 'Ready', count: (n) => `${n} ready`, dot: '' },
+  finding: { label: 'Finding questions', count: (n) => `${n} finding questions`, dot: 'busy' },
+  'needs-check': { label: 'Needs a check', count: (n) => `${plural(n, 'needs', 'need')} a check`, dot: 'warn' },
+  'cant-open': { label: 'Can’t open', count: (n) => `${n} can’t open`, dot: 'bad' },
 };
 
-export const WORKING_HEADING = 'Working';
+export type RowStatus = 'waiting' | 'working' | 'ready' | 'worksheet-needs-check' | 'needs-check' | 'cant-open';
 
-export const WAITING = 'Waiting';
-
-export type RowStatus = 'waiting' | 'working' | 'ready' | 'ready-with-warnings' | 'to-check' | 'cant-open';
-
-export type DotClass = '' | 'wait' | 'busy' | 'warn' | 'bad';
-
-export const ROW_STATUSES: Record<RowStatus, { counted: CountedStatus | null; dot: DotClass; label: string }> = {
-  waiting: { counted: null, dot: 'wait', label: WAITING },
-  working: { counted: null, dot: 'busy', label: WORKING_HEADING },
-  ready: { counted: 'ready', dot: '', label: STATUS_WORDS.ready.heading },
-  'ready-with-warnings': { counted: 'ready', dot: 'warn', label: `${STATUS_WORDS.ready.heading}, with a warning` },
-  'to-check': { counted: 'to-check', dot: 'warn', label: STATUS_WORDS['to-check'].heading },
-  'cant-open': { counted: 'cant-open', dot: 'bad', label: STATUS_WORDS['cant-open'].heading },
+export const ROW_STATUSES: Record<RowStatus, { status: PaperStatus; label: string; dot: DotClass }> = {
+  waiting: shown('finding'),
+  working: shown('finding'),
+  ready: shown('ready'),
+  'worksheet-needs-check': shown('needs-check'),
+  'needs-check': shown('needs-check'),
+  'cant-open': shown('cant-open'),
 };
+
+function shown(status: PaperStatus) {
+  return { status, label: STATUS_WORDS[status].label, dot: STATUS_WORDS[status].dot };
+}
+
+export const LOOKS_RIGHT = {
+  label: 'Looks right',
+  hint: 'Look over the worksheet. If its questions are right, mark it ready to download.',
+};
+
+export const EDGE_WORDS = {
+  ends: (name: string) => `${name} ends`,
+  starts: (name: string) => `${name} starts`,
+  start: (name: string, above: string | null) => `Start of ${name}${above ? `, end of ${above}` : ''}`,
+  end: (name: string, below: string | null) => `End of ${name}${below ? `, start of ${below}` : ''}`,
+};
+
+const listed = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]);
+
+export const JOIN_WORDS = {
+  removes: (names: string[]) => `Removes ${listed(names)}`,
+  removed: (names: string[]) => `Removed ${listed(names)} as ${names.length > 1 ? 'questions' : 'a question'}.`,
+};
+
+export const MARK_DONE = { label: 'Done', name: 'Done marking questions' };
+
+export const NO_WORKSHEET_YET = 'No worksheet yet. Mark the questions first.';
 
 export type Failure = 'unreadable' | 'no-questions' | 'password' | 'damaged' | 'not-pdf' | 'unknown';
 
 export type FailureAction = 'mark' | 'replace' | 'other-rule-set' | 'remove';
 
 export interface FailureWords {
-  status: 'to-check' | 'cant-open';
+  status: 'needs-check' | 'cant-open';
   reason: string;
   fix: string;
   title: string;
@@ -41,16 +72,16 @@ const REMOVE = { action: 'remove', label: 'Remove from batch' } as const;
 
 export const FAILURES: Record<Failure, FailureWords> = {
   unreadable: {
-    status: 'to-check',
-    reason: 'Scanned, so no text to read',
-    fix: 'Mark them in the editor',
+    status: 'needs-check',
+    reason: 'No text Margin can read.',
+    fix: 'Mark the questions by hand.',
     title: 'This paper is a scan',
     body: () => 'Its pages are pictures, so there is no text for Margin to read. Mark the questions yourself and Margin adds the working space.',
     primary: { action: 'mark', label: 'Mark questions' },
     others: [REMOVE],
   },
   'no-questions': {
-    status: 'to-check',
+    status: 'needs-check',
     reason: 'No questions found',
     fix: 'Mark them in the editor',
     title: 'Margin couldn’t find questions',
@@ -96,3 +127,20 @@ export const FAILURES: Record<Failure, FailureWords> = {
     others: [REMOVE],
   },
 };
+
+const papersWord = (n: number) => plural(n, 'paper', 'papers');
+
+export function rerunMessage(papers: number, ruleSetName: string, newWorkingSpace: WorkingSpaceAmount | null): string {
+  const sentences = [`Running ${papersWord(papers)} again with ${ruleSetName}.`];
+  if (newWorkingSpace) sentences.push(`Working space is now ${WORKING_SPACE_WORDS[newWorkingSpace]}.`);
+  return sentences.join(' ');
+}
+
+export function startOverWords(papers: number, withEdits: boolean): string[] {
+  return [`This clears ${papersWord(papers)}${withEdits ? ' and your edits' : ''}.`, 'Download your worksheets first to keep them.'];
+}
+
+export function downloadCaption(worksheets: number): string {
+  if (worksheets === 0) return 'Nothing to download yet.';
+  return worksheets === 1 ? '1 worksheet as a PDF.' : `${worksheets} worksheets as a ZIP.`;
+}

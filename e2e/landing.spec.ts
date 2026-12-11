@@ -483,7 +483,7 @@ test('the sample link under the hero button opens the tool with the sample paper
   await sample.click();
 
   await expect(page).toHaveURL(`${baseURL}/app`);
-  await expect(page.getByRole('heading', { name: 'sample-paper.pdf' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open sample-paper.pdf' })).toBeVisible();
 });
 
 for (const [width, height, grows] of [

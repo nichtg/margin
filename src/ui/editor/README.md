@@ -1,19 +1,22 @@
 # editor
 
-The Editor on a Source PDF: Questions drawn over its pages, tools to move, split, promote and mark, and the selected Question's panel.
+The Editor on a Source PDF: Questions drawn over its pages, tools to move, promote and mark, and the selected Question's panel with its Question toolbar.
 
 | File | Purpose |
 | --- | --- |
-| `editor.ts` | Helpers: overlay boxes, page range text, warnings, status line, zoom steps, tools, shortcut check, edge handles, nudges, split and mark points. All pure except the shortcut check, which looks for an open dialog in `document`. |
-| `EditorCanvas.svelte` | Source PDF pages with Question buttons, Sub-part lines, skipped matches ("Make this a question"), Move/Split/Mark sliders. |
-| `QuestionPanel.svelte` | Selected Question: name (editable when marked by hand), pages, warnings, Sub-part split switches, "Not a question". |
-| `ToolButton.svelte` | Toolbar button with a Bits tooltip naming the tool and its shortcut key. |
+| `editor.ts` | Helpers: overlay boxes, page range text, warnings, status line, zoom steps, tools, the Question toolbar's keys and its shape (`QuestionToolbar`, shared by panel and dock), Sub-part actions (`subPartActions`: boundaries, Split and Merge), shortcut checks (single keys and Ctrl/⌘+Z), edge handles and their chips (`questionEdges`; an end sits after the "Not a question"s that run on from it), the chip while an end is dragged past the next Question (`edgeSidesWhileMoving`: "Removes Q7") and the words once it is (`removedNotice`), nudges, mark points, and the mark line's chip (`markEdge`: what a click would end and start, named by running the engine's own mark and naming on a copy). All pure except the shortcut check, which looks for an open dialog in `document`. |
+| `EditorCanvas.svelte` | Source PDF pages with Question buttons, Sub-part lines, skipped matches ("Make this a question"), a struck-through strip for each "Not a question", Move/Mark sliders; both carry the same edge chip (the side being made full strength, the other faded); the "Removed Q7 as a question." note under the end line's chip after a join. |
+| `QuestionPanel.svelte` | Selected Question: header with name (editable when marked by hand), pages, Undo and the ⋯ menu; warnings; the Question toolbar as one segmented strip (Move M, Split S, Merge); a switch per Sub-part boundary; "Make it a question again". |
+| `QuestionDock.svelte` | Phones: the Question toolbar docked at the bottom. The selected Question's name and Sub-part count open its Sub-part list (with Previous and Next question), beside Undo and the ⋯ menu; the same segmented Move, Split, Merge strip; Move opens Earlier and Later; "Make it a question again" with Undo; Looks right on a paper that needs a check (the paper panel is hidden on phones). |
+| `QuestionMenu.svelte` | The ⋯ menu ("More question actions", a Bits dropdown menu) holding "Not a question", shared by panel and dock. |
+| `EdgeSteps.svelte` | Earlier and Later for where a Question starts and ends, one block per tap. In the dock, and in the panel while Move is on. |
+| `ToolButton.svelte` | Icon toolbar button (zoom) with a Bits tooltip naming it and its shortcut key. |
 
 ## Connects
 
 - Hosted by `../workspace/PageCanvas.svelte` (toolbar, zoom, tool state, shortcuts) and `../workspace/PaperPanel.svelte` (panel).
 - Draws pages through `../workspace/SourcePages.svelte` → `PdfPages.svelte` with an `overlay` snippet.
-- Edits made with `editQuestion`, `moveBoundary`, `splitQuestion`, `promoteCandidate`, `markQuestion`… in `App.svelte`, imported from engine files directly.
+- Edits made with `editQuestion`, `moveBoundary`, `promoteCandidate`, `markQuestion`… in `App.svelte`, imported from engine files directly.
 
 ## Why and gotchas
 
@@ -22,8 +25,16 @@ The Editor on a Source PDF: Questions drawn over its pages, tools to move, split
 - Only a Question's first region is tabbable; later pages reached through it.
 - Handles: 24px bands (axe target size) with a 2px rule. Arrows move 8pt (about a line), Shift 80pt (a tenth of a page).
 - A handle shows where it was dragged until the rebuilt Plan puts it there; a refused move snaps back.
+- Dropping an end past the next Question joins it (see the engine README); while dragging there the chip reads "Q6 ends · Removes Q7". After a join `App.svelte` shows "Removed Q7 as a question." (`joinNotice`) for a few seconds, as a note under the end line's chip, on the right where a page's text rarely reaches; a hidden `role=status` that is always on the page reads it out. Undo, another paper, Question or tool clears it. Earlier, Later and arrow nudges go through the same engine move, so they join too.
 - Mark line position kept through rebuilds, so marks follow each other down the paper.
-- Mark questions tool only where Margin found no Questions.
+- Mark questions on every paper Margin can edit, also where it found Questions; Q or its button turns it on and off, switching to Source PDF; while it is on the button reads Done with a tick (named "Done marking questions"), and Escape also leaves it once nothing is selected. A mark inside a Question Margin found cuts it (`splitQuestion`): the upper part keeps its label, and the parts cut from it are named in page order from its label and a letter, "Q3(a)", "Q3(b)"… (`placeQuestions` names them on every build, so a later cut above an earlier one letters them again). A cut part keeps its found Sub-parts, but can't be renamed or take hand-marked Sub-parts. Starts go away with "Not a question" or Undo.
+- Earlier and Later step an edge one block (`stepBoundary`); a step the engine would refuse is disabled. After a step the canvas scrolls the moved edge to the middle of the screen (`follow`), so it stays clear of the top bar and the dock.
+- An edge's chip names both sides that exist, "Q4 ends · Q5 starts", the selected Question's side in full ink; above the first Question only "Q1 starts", below the last only "Q5 ends". Its slider is named from the selected Question's side first ("End of Q4, start of Q5"). Words in `EDGE_WORDS`.
+- Dragging an edge is for fine pointers only: a touch on a handle scrolls the page instead.
+- The dock's Sub-part list starts closed below 600px wide and open from 600px; the width is read once, when the dock first shows.
+- Split and Merge only set whether a Question's Sub-parts share Working Space (`subPartSplits`); they never add, remove or join Questions. Undo is disabled until the panel is given `onundo` (only while the open paper has a change to undo). Ctrl/⌘+Z (`isUndoShortcut`) undoes the open paper's last change from `App.svelte`, but only when no removal is waiting: then `UndoToast` takes it.
+- Shortcut labels (`kbd`) hide under `(hover: none) and (pointer: coarse)`, not by width; `aria-keyshortcuts` stays. A scoped `kbd` style needs its own copy of that rule, since it outranks the global one in `app.css`.
+- A "Not a question" is drawn as a 24px strip where it starts, its name struck through; selecting it shows "Make it a question again".
 - Elements with `data-keep-selection` don't clear the selection on canvas click.
 - Bits tooltip content has no `role=tooltip`: e2e finds it by `[data-tooltip-content]`.
 - Yellow `--highlight` marks only the selected Question. A merged Sub-part line is dashed (shares the Working Space before it).

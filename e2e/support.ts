@@ -6,7 +6,7 @@ export interface DroppedFile {
   bytes: Uint8Array;
 }
 
-export async function dropFiles(page: Page, files: DroppedFile[]): Promise<void> {
+export async function dropFiles(page: Page, files: DroppedFile[], target = '.drop'): Promise<void> {
   const payload = files.map((f) => ({ name: f.name, bytes: [...f.bytes] }));
   const dataTransfer = await page.evaluateHandle((items) => {
     const dt = new DataTransfer();
@@ -15,7 +15,7 @@ export async function dropFiles(page: Page, files: DroppedFile[]): Promise<void>
     }
     return dt;
   }, payload);
-  await page.locator('.drop').dispatchEvent('drop', { dataTransfer });
+  await page.locator(target).dispatchEvent('drop', { dataTransfer });
 }
 
 export async function finishTransitions(page: Page): Promise<void> {

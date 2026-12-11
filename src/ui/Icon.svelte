@@ -27,7 +27,13 @@
     | 'chevron-right'
     | 'arrow-left'
     | 'grip'
-    | 'monitor';
+    | 'monitor'
+    | 'open-in'
+    | 'merge'
+    | 'undo'
+    | 'arrow-up'
+    | 'arrow-down'
+    | 'more';
 </script>
 
 <script lang="ts">
@@ -124,6 +130,22 @@
   {:else if name === 'monitor'}
     <rect x="3" y="4" width="18" height="12" rx="2" />
     <path d="M8 20h8M12 16v4" />
+  {:else if name === 'open-in'}
+    <path d="M14 3h7v7M10 14 21 3" />
+    <path d="M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" />
+  {:else if name === 'merge'}
+    <path d="M8 4v4a4 4 0 0 0 4 4 4 4 0 0 0 4-4V4M12 12v8" />
+  {:else if name === 'undo'}
+    <path d="M9 14 4 9l5-5" />
+    <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+  {:else if name === 'arrow-up'}
+    <path d="M12 19V5M6 11l6-6 6 6" />
+  {:else if name === 'arrow-down'}
+    <path d="M12 5v14M6 13l6 6 6-6" />
+  {:else if name === 'more'}
+    <circle cx="5" cy="12" r="1" />
+    <circle cx="12" cy="12" r="1" />
+    <circle cx="19" cy="12" r="1" />
   {/if}
 </svg>
 

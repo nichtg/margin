@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildWorksheet, editQuestion, hasEdits, moveBoundary, nextQuestionId, splitQuestion, type EditorEdits, type Plan } from '../../src/engine';
+import { buildWorksheet, editQuestion, hasEdits, moveBoundary, nextQuestionId, splitQuestion, stepBoundary, type EditorEdits, type Plan } from '../../src/engine';
+import { readPdfGraphics } from '../../src/pdf/readPdfGraphics';
 import { readVisibleText } from '../support/visibleText';
 import { makeSourcePdf } from '../fixtures/sourcePdf';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
@@ -117,10 +118,49 @@ describe('moving a boundary between two Questions', () => {
     expect(moveBoundary(plan, {}, { id: 'd3', edge: 'end', to: { page: 2, top: 500 } }).questions).toEqual({ d3: { end: { page: 2, top: 500 } } });
   });
 
-  it('refuses a move that would leave a Question with nothing in it', async () => {
+  it('joins the next Question when an end is dropped inside the Question after it, making the one passed "Not a question"', async () => {
+    const { plan } = await build({});
+    const edits = moveBoundary(plan, {}, { id: 'd1', edge: 'end', to: { page: 2, top: 450 } });
+    const joined = await build(edits, plan);
+
+    expect(edits.questions).toEqual({ d2: { discarded: true, end: { page: 2, top: 450 } }, d3: { start: { page: 2, top: 450 } } });
+    expect(joined.plan.questions.map((q) => q.discarded)).toEqual([false, true, false]);
+    expect((await pagesOf(joined.worksheetPdf))[0]).toEqual([
+      'Question 1',
+      'Find the derivative.',
+      'Then find its roots.',
+      'Question 2',
+      'Sketch the graph.',
+      'Label both axes.',
+      'Question 3',
+      '(a) State the rule.',
+    ]);
+  });
+
+  it('joins every Question below when an end is dropped past the last one', async () => {
+    const { plan } = await build({});
+    const edits = moveBoundary(plan, {}, { id: 'd1', edge: 'end', to: { page: 2, top: 700 } });
+    const joined = await build(edits, plan);
+
+    expect(edits.questions).toEqual({ d2: { discarded: true }, d3: { discarded: true, end: { page: 2, top: 700 } } });
+    expect(joined.plan.questions.map((q) => q.discarded)).toEqual([false, true, true]);
+  });
+
+  it('moves the end of the joined run when the same end is dragged again', async () => {
+    const { plan } = await build({});
+    const edits = moveBoundary(plan, {}, { id: 'd1', edge: 'end', to: { page: 2, top: 450 } });
+    const joinedPlan = (await build(edits, plan)).plan;
+
+    expect(moveBoundary(joinedPlan, edits, { id: 'd1', edge: 'end', to: { page: 2, top: 500 } }).questions).toEqual({
+      d2: { discarded: true, end: { page: 2, top: 500 } },
+      d3: { start: { page: 2, top: 500 } },
+    });
+  });
+
+  it('refuses to drag a start up past the Question above, which "Not a question" can’t join', async () => {
     const { plan } = await build({});
 
-    expect(moveBoundary(plan, {}, { id: 'd1', edge: 'end', to: { page: 2, top: 450 } })).toEqual({});
+    expect(moveBoundary(plan, {}, { id: 'd3', edge: 'start', to: { page: 1, top: 50 } })).toEqual({});
   });
 
   it('has no edits left once a boundary is moved back where Margin found it', async () => {
@@ -154,7 +194,7 @@ describe('splitting a Question in two', () => {
 
     expect(split.questions.map((q) => q.id)).toEqual(['d1', 'd2', id, 'd3']);
     expect(id).not.toMatch(/^d/);
-    expect(split.questions[2].labelText).toBe('Question 2 (split)');
+    expect(split.questions[2].labelText).toBe('Question 2(a)');
     expect(await pagesOf(worksheetPdf)).toEqual([
       ['Question 1', 'Find the derivative.', 'Then find its roots.'],
       ['Question 2', 'Sketch the graph.'],
@@ -162,6 +202,25 @@ describe('splitting a Question in two', () => {
       ['Question 3', '(a) State the rule.'],
       ['(b) Prove it.'],
     ]);
+  });
+
+  it('letters the parts cut from a Question in page order, so cutting it again never repeats a name', async () => {
+    const { plan } = await build({});
+    const lower = splitQuestion(plan, {}, { id: 'd2', at: { page: 2, top: 50 }, newId: 'e1' });
+    const once = (await build(lower, plan)).plan;
+    const upper = splitQuestion(once, lower, { id: 'd2', at: { page: 1, top: 508 }, newId: 'e2' });
+    const twice = (await build(upper, once)).plan;
+    const again = splitQuestion(twice, upper, { id: 'e1', at: { page: 2, top: 70 }, newId: 'e3' });
+    const thrice = (await build(again, twice)).plan;
+
+    expect(twice.questions.map((q) => [q.id, q.labelText, q.number])).toEqual([
+      ['d1', 'Question 1', '1'],
+      ['d2', 'Question 2', '2'],
+      ['e2', 'Question 2(a)', '2'],
+      ['e1', 'Question 2(b)', '2'],
+      ['d3', 'Question 3', '3'],
+    ]);
+    expect(thrice.questions.map((q) => q.labelText)).toEqual(['Question 1', 'Question 2', 'Question 2(a)', 'Question 2(b)', 'Question 2(c)', 'Question 3']);
   });
 
   it('shares the Sub-parts out between the two halves', async () => {
@@ -202,3 +261,84 @@ describe('splitting a Question in two', () => {
   });
 });
 
+
+describe('moving an edge one block per tap', () => {
+  it('Earlier on an end hands the Question’s last block to the next Question', async () => {
+    const { plan } = await build({});
+    const { worksheetPdf } = await build(stepBoundary(plan, {}, { id: 'd1', edge: 'end', direction: 'earlier' }), plan);
+
+    expect((await pagesOf(worksheetPdf)).slice(0, 2)).toEqual([
+      ['Question 1', 'Find the derivative.'],
+      ['Then find its roots.', 'Question 2', 'Sketch the graph.', 'Label both axes.'],
+    ]);
+  });
+
+  it('Later on a start hands the Question’s first block to the Question before', async () => {
+    const { plan } = await build({});
+    const { worksheetPdf } = await build(stepBoundary(plan, {}, { id: 'd2', edge: 'start', direction: 'later' }), plan);
+
+    expect((await pagesOf(worksheetPdf)).slice(0, 2)).toEqual([
+      ['Question 1', 'Find the derivative.', 'Then find its roots.', 'Question 2'],
+      ['Sketch the graph.', 'Label both axes.'],
+    ]);
+  });
+
+  it('steps across a page break, one block each tap', async () => {
+    const { plan } = await build({});
+    const once = stepBoundary(plan, {}, { id: 'd2', edge: 'end', direction: 'earlier' });
+    const oncePlan = (await build(once, plan)).plan;
+    const twice = await build(stepBoundary(oncePlan, once, { id: 'd2', edge: 'end', direction: 'earlier' }), oncePlan);
+
+    expect((await pagesOf(twice.worksheetPdf)).slice(1, 3)).toEqual([['Question 2'], ['Sketch the graph.', 'Label both axes.', 'Question 3', '(a) State the rule.']]);
+  });
+
+  it('Later on the last end takes in the next block left out of the Worksheet', async () => {
+    const { plan } = await build({});
+    const shortened = stepBoundary(plan, {}, { id: 'd3', edge: 'end', direction: 'earlier' });
+    const shortPlan = (await build(shortened, plan)).plan;
+    const { worksheetPdf } = await build(stepBoundary(shortPlan, shortened, { id: 'd3', edge: 'end', direction: 'later' }), shortPlan);
+
+    expect(await pagesOf(worksheetPdf)).toEqual(await pagesOf((await build({})).worksheetPdf));
+  });
+
+  it('refuses a step that would leave a Question empty, or that has no block to go to', async () => {
+    const { plan } = await build({});
+    const once = stepBoundary(plan, {}, { id: 'd1', edge: 'end', direction: 'earlier' });
+    const oncePlan = (await build(once, plan)).plan;
+    const twice = stepBoundary(oncePlan, once, { id: 'd1', edge: 'end', direction: 'earlier' });
+    const { plan: twicePlan, worksheetPdf } = await build(twice, oncePlan);
+
+    expect((await pagesOf(worksheetPdf))[0]).toEqual(['Question 1']);
+    expect(stepBoundary(twicePlan, twice, { id: 'd1', edge: 'end', direction: 'earlier' })).toBe(twice);
+    expect(stepBoundary(plan, once, { id: 'd3', edge: 'end', direction: 'later' })).toBe(once);
+  });
+
+  it('Earlier on an end that joined the next Question steps back from where the join ends', async () => {
+    const { plan } = await build({});
+    const joined = moveBoundary(plan, {}, { id: 'd1', edge: 'end', to: { page: 2, top: 450 } });
+    const joinedPlan = (await build(joined, plan)).plan;
+    const { worksheetPdf } = await build(stepBoundary(joinedPlan, joined, { id: 'd1', edge: 'end', direction: 'earlier' }), joinedPlan);
+
+    expect(await pagesOf(worksheetPdf)).toEqual([
+      ['Question 1', 'Find the derivative.', 'Then find its roots.', 'Question 2', 'Sketch the graph.', 'Label both axes.', 'Question 3'],
+      ['(a) State the rule.'],
+      ['(b) Prove it.'],
+    ]);
+  });
+
+  it('keeps each Question’s Working Space after its last content', async () => {
+    const lined = { ...options, workingSpaceStyle: 'lined' as const };
+    const { plan } = await buildWorksheet(await sourcePdf(), { ruleSet, options: lined, edits: {} });
+    const edits = stepBoundary(plan, {}, { id: 'd1', edge: 'end', direction: 'earlier' });
+    const { worksheetPdf } = await buildWorksheet(await sourcePdf(), { ruleSet, options: lined, edits, previousPlan: plan });
+    const text = await readVisibleText(worksheetPdf!);
+    const graphics = await readPdfGraphics(worksheetPdf!);
+
+    for (const [i, { items }] of text.slice(0, 2).entries()) {
+      const lastContent = Math.max(...items.map((item) => item.y));
+      const ruled = graphics[i].graphics.filter((g) => g.kind === 'path');
+      expect(ruled.length).toBeGreaterThan(0);
+      expect(Math.min(...ruled.map((g) => g.top))).toBeGreaterThan(lastContent);
+    }
+  });
+});

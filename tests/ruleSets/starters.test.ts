@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { starterRuleSets } from '../../src/ruleSets/starters';
+import { optionsFrom, starterRuleSets } from '../../src/ruleSets/starters';
 
 describe('starter Rule Sets', () => {
   it('are "Question N", "QN" and "N."', () => {
     expect(starterRuleSets.map((r) => r.name)).toEqual(['Question N', 'QN', 'N.']);
+  });
+
+  it('give a quarter page of Working Space and keep the cover page', () => {
+    for (const ruleSet of starterRuleSets) expect(optionsFrom(ruleSet)).toEqual({ workingSpace: 'quarter', workingSpaceStyle: 'blank', keepFrontMatter: true });
   });
 
   it('are read-only, but a copy can be changed', () => {

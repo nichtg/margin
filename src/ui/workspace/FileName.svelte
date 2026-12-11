@@ -1,8 +1,11 @@
 <script lang="ts" module>
+  const LONGEST_WHOLE_END = 24;
+
   export function splitName(name: string): [string, string] {
     const words = name.split(' ');
     const lastTwo = words.slice(-2).join(' ');
-    const tail = words.length > 2 && lastTwo.length <= 16 ? lastTwo : (words.at(-1) ?? name);
+    const lastWord = words.at(-1) ?? name;
+    const tail = words.length > 2 && lastTwo.length <= 16 ? lastTwo : lastWord.length <= LONGEST_WHOLE_END ? lastWord : name;
     return [name.slice(0, name.length - tail.length).trimEnd(), tail];
   }
 </script>
@@ -28,5 +31,8 @@
   }
   .tail {
     flex: none;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 </style>

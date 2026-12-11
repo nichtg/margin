@@ -9,4 +9,4 @@ Rule Set tests: Share Links, the library, starters, validation, and the Rule Set
 | `starters.test.ts` | The three starters, read-only; a copy can change. |
 | `validate.test.ts` | Every validation message and field. |
 | `preview.test.ts` | Preview overlays, readout, manual bands (`src/ui/ruleSets/preview.ts`). |
-| `summaries.test.ts` | Closed-section summaries, Rule Set details rows, and field → section (`src/ui/ruleSets/summaries.ts`). |
+| `summaries.test.ts` | Closed-section summaries, the caption under the picker (description or example Labels), Rule Set details rows, and field → section (`src/ui/ruleSets/summaries.ts`). |

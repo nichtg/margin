@@ -2,12 +2,13 @@
   import { DropdownMenu } from 'bits-ui';
   import { MediaQuery } from 'svelte/reactivity';
   import type { RuleSetMenu } from '../../workspace';
+  import { MEDIA } from '../breakpoints';
   import Icon from '../Icon.svelte';
 
   interface Props {
     menu: RuleSetMenu;
     name: string;
-    kind?: 'bar' | 'big';
+    kind?: 'bar' | 'picker';
     open?: boolean;
   }
 
@@ -15,7 +16,8 @@
 
   const current = $derived($menu.current);
   const mine = $derived(!!current && !current.readOnly);
-  const phone = new MediaQuery('max-width: 40rem');
+  const phone = new MediaQuery(MEDIA.phone);
+  const sheet = new MediaQuery(MEDIA.smallScreen);
 </script>
 
 <DropdownMenu.Root bind:open>
@@ -25,42 +27,51 @@
     <Icon name="chevron-down" size={16} />
   </DropdownMenu.Trigger>
   <DropdownMenu.Portal>
-    <DropdownMenu.Content class="rs-menu" align="start" sideOffset={6} aria-label="Rule sets">
-      <DropdownMenu.RadioGroup value={current?.id ?? ''} onValueChange={(id) => menu.choose(id)}>
-        {#if $menu.own.length}
-          <DropdownMenu.GroupHeading class="label head">Your rule sets</DropdownMenu.GroupHeading>
-          {#each $menu.own as entry (entry.id)}
-            {@render choice(entry.id, entry.ruleSet.name)}
-          {/each}
-        {/if}
-        <DropdownMenu.GroupHeading class="label head">Starters</DropdownMenu.GroupHeading>
-        {#each $menu.starters as entry (entry.id)}
-          {@render choice(entry.id, entry.ruleSet.name)}
-        {/each}
-      </DropdownMenu.RadioGroup>
-      <DropdownMenu.Separator class="sep" />
-      <DropdownMenu.Item class="item" disabled={phone.current} onSelect={() => menu.create()}>
-        <Icon name="plus" size={16} /><span>New{#if phone.current}<span class="why">Needs a larger screen</span>{/if}</span>
-      </DropdownMenu.Item>
-      <DropdownMenu.Item class="item" onSelect={() => menu.openImport()}><Icon name="upload" size={16} />Import</DropdownMenu.Item>
-      <DropdownMenu.Separator class="sep" />
-      <DropdownMenu.Group aria-label="This rule set">
-        <DropdownMenu.GroupHeading class="label head">This rule set</DropdownMenu.GroupHeading>
-        <DropdownMenu.Item class="item" disabled={!mine || phone.current} onSelect={() => menu.edit()}>
-          <Icon name="edit" size={16} /><span
-            >Edit{#if phone.current}<span class="why">Needs a larger screen</span>{:else if current?.readOnly}<span class="why"
-                >Starters can’t be changed. Duplicate one.</span
-              >{/if}</span
-          >
-        </DropdownMenu.Item>
-        <DropdownMenu.Item class="item" disabled={!current} onSelect={() => menu.duplicate()}><Icon name="copy" size={16} />Duplicate</DropdownMenu.Item>
-        <DropdownMenu.Item class="item" disabled={!current} onSelect={() => menu.copyShareLink()}><Icon name="link" size={16} />Copy share link</DropdownMenu.Item>
-        <DropdownMenu.Item class="item" disabled={!current} onSelect={() => menu.saveToFile()}><Icon name="save" size={16} />Save to file</DropdownMenu.Item>
-        <DropdownMenu.Item class="item danger" disabled={!mine} onSelect={() => menu.askDelete()}><Icon name="trash" size={16} />Delete</DropdownMenu.Item>
-      </DropdownMenu.Group>
-    </DropdownMenu.Content>
+    {#if sheet.current}
+      {#if open}<div class="scrim rs-scrim" aria-hidden="true"></div>{/if}
+      <DropdownMenu.ContentStatic class="rs-menu rs-sheet" aria-label="Rule sets">
+        {@render items()}
+      </DropdownMenu.ContentStatic>
+    {:else}
+      <DropdownMenu.Content class="rs-menu" align="start" sideOffset={6} aria-label="Rule sets">
+        {@render items()}
+      </DropdownMenu.Content>
+    {/if}
   </DropdownMenu.Portal>
 </DropdownMenu.Root>
+
+{#snippet items()}
+  <DropdownMenu.RadioGroup value={current?.id ?? ''} onValueChange={(id) => menu.choose(id)}>
+    {#if $menu.own.length}
+      <DropdownMenu.GroupHeading class="label head">Your rule sets</DropdownMenu.GroupHeading>
+      {#each $menu.own as entry (entry.id)}
+        {@render choice(entry.id, entry.ruleSet.name)}
+      {/each}
+    {/if}
+    <DropdownMenu.GroupHeading class="label head">Starters</DropdownMenu.GroupHeading>
+    {#each $menu.starters as entry (entry.id)}
+      {@render choice(entry.id, entry.ruleSet.name)}
+    {/each}
+  </DropdownMenu.RadioGroup>
+  <DropdownMenu.Separator class="sep" />
+  <DropdownMenu.Item class="item" disabled={phone.current} onSelect={() => menu.create()}>
+    <Icon name="plus" size={16} /><span>New{#if phone.current}<span class="why">Needs a larger screen</span>{/if}</span>
+  </DropdownMenu.Item>
+  <DropdownMenu.Item class="item" onSelect={() => menu.openImport()}><Icon name="upload" size={16} />Import</DropdownMenu.Item>
+  <DropdownMenu.Separator class="sep" />
+  <DropdownMenu.Group aria-label="This rule set">
+    <DropdownMenu.GroupHeading class="label head">This rule set</DropdownMenu.GroupHeading>
+    <DropdownMenu.Item class="item" disabled={!current || phone.current} onSelect={() => menu.edit()}>
+      <Icon name="edit" size={16} /><span>Edit{#if phone.current}<span class="why">Needs a larger screen</span>{/if}</span>
+    </DropdownMenu.Item>
+    <DropdownMenu.Item class="item" disabled={!current} onSelect={() => menu.duplicate()}><Icon name="copy" size={16} />Duplicate</DropdownMenu.Item>
+    <DropdownMenu.Item class="item" disabled={!current} onSelect={() => menu.copyShareLink()}><Icon name="link" size={16} />Copy share link</DropdownMenu.Item>
+    <DropdownMenu.Item class="item" disabled={!current} onSelect={() => menu.saveToFile()}><Icon name="save" size={16} />Save to file</DropdownMenu.Item>
+    {#if mine}
+      <DropdownMenu.Item class="item danger" onSelect={() => menu.askDelete()}><Icon name="trash" size={16} />Delete</DropdownMenu.Item>
+    {/if}
+  </DropdownMenu.Group>
+{/snippet}
 
 {#snippet choice(id: string, label: string)}
   <DropdownMenu.RadioItem class="item" value={id}>
@@ -84,19 +95,19 @@
     background: var(--raised);
     color: var(--ink);
     font: 14px/1 var(--font-ui);
-    box-shadow: var(--e1);
+    box-shadow: var(--press-edge);
     transition:
       box-shadow var(--fast),
       border-color var(--fast);
   }
   :global(.chip[aria-expanded='true']) {
     border-color: var(--control);
-    box-shadow: var(--e2);
+    box-shadow: var(--press-edge), var(--e2);
   }
   @media (hover: hover) {
     :global(.chip:hover) {
       border-color: var(--control);
-      box-shadow: var(--e2);
+      box-shadow: var(--press-edge), var(--e2);
     }
   }
   :global(.chip .icon) {
@@ -107,10 +118,19 @@
   :global(.chip[aria-expanded='true'] .icon) {
     transform: rotate(180deg);
   }
-  :global(.chip.big) {
+  :global(.chip.picker) {
+    justify-content: space-between;
+    width: 100%;
     height: 44px;
-    padding: 0 14px 0 18px;
-    font: 500 16px/1 var(--font-ui);
+    padding: 0 12px 0 14px;
+    border-radius: var(--radius-sm);
+    background: var(--paper);
+    box-shadow: var(--press-edge);
+    font: 600 15px/1 var(--font-ui);
+  }
+  :global(.chip.picker[aria-expanded='true']) {
+    border-color: var(--ink-2);
+    box-shadow: var(--press-edge);
   }
   .chip-name {
     overflow: hidden;
@@ -129,12 +149,9 @@
       clip-path: inset(50%);
       white-space: nowrap;
     }
-    :global(.rs-menu .item) {
-      min-height: 44px;
-    }
   }
   :global(.rs-menu) {
-    z-index: 60;
+    z-index: 80;
     width: 288px;
     max-height: min(70vh, 560px);
     overflow: auto;
@@ -185,6 +202,28 @@
   :global(.rs-menu .item.danger:not([data-disabled])),
   :global(.rs-menu .item.danger:not([data-disabled]) .icon) {
     color: var(--danger);
+  }
+  :global(.rs-menu.rs-sheet) {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 81;
+    width: 100%;
+    max-height: 85dvh;
+    padding: var(--space-1) var(--space-1) calc(12px + env(safe-area-inset-bottom));
+    border-bottom: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    overscroll-behavior: contain;
+    animation: sheet-in var(--slow) var(--ease-out);
+  }
+  @media (max-width: 40rem) {
+    :global(.rs-menu .item) {
+      min-height: 44px;
+    }
+  }
+  :global(.rs-scrim) {
+    z-index: 80;
   }
   .tick {
     width: 16px;

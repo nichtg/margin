@@ -32,6 +32,10 @@ export function globalStylesheet(): Stylesheet {
   return { path: relativePath(path), css: readFileSync(path, 'utf8') };
 }
 
+export function componentSources(): { path: string; source: string }[] {
+  return filesUnder(join(root, 'src'), /\.svelte$/).map((path) => ({ path: relativePath(path), source: readFileSync(path, 'utf8') }));
+}
+
 export function componentStylesheets(): Stylesheet[] {
   return filesUnder(join(root, 'src'), /\.svelte$/).flatMap((path) => {
     const source = readFileSync(path, 'utf8');

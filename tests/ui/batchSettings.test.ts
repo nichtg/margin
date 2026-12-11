@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import BatchSettings from '../../src/ui/BatchSettings.svelte';
 import SettingsGroup from '../../src/ui/workspace/SettingsGroup.svelte';
@@ -20,8 +21,9 @@ const noop = () => {};
 describe('the batch settings', () => {
   it('offers every working space amount and style, and the cover page switch', () => {
     const text = visibleText(render(BatchSettings, { props: { options, onchange: noop } }).body);
-    for (const choice of ['Space under each question', '¼ page', '½ page', '1 page', 'Own page', 'Style', 'Blank', 'Lined', 'Grid', 'Keep the cover page'])
+    for (const choice of ['Space under each question', '¼ page', '½ page', 'Full', 'Own page', 'Style', 'Blank', 'Lined', 'Grid', 'Keep the cover page'])
       expect(text).toContain(choice);
+    expect(text).not.toContain('1 page');
   });
 
   it('shows the settings it is given', () => {
@@ -33,9 +35,15 @@ describe('the batch settings', () => {
   });
 });
 
+const ruleSet = createRawSnippet(() => ({ render: () => '<button type="button">Rule set Question N</button>' }));
+
 describe('the batch settings group in the right panel', () => {
   const group = (worksheets: number, rebuilding: number) =>
-    visibleText(render(SettingsGroup, { props: { options, worksheets, rebuilding, onchange: noop } }).body);
+    visibleText(render(SettingsGroup, { props: { options, worksheets, rebuilding, onchange: noop, ruleSet } }).body);
+
+  it('is called Batch settings and holds the same controls as the setup card, the rule set first', () => {
+    expect(group(3, 0)).toMatch(/^Batch settings .*Rule set Question N .*Space under each question .*Style .*Keep the cover page/);
+  });
 
   it('says the settings apply to every worksheet while nothing rebuilds', () => {
     expect(group(3, 0)).toContain('Applies to all 3 worksheets. Changing a setting rebuilds them.');

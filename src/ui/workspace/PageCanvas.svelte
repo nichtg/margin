@@ -4,10 +4,11 @@
   import { MediaQuery } from 'svelte/reactivity';
   import type { Edge } from '../../engine/boundaries';
   import type { PagePosition, QuestionId, RejectedCandidate } from '../../engine/types';
-  import type { FailureAction, Row, View } from '../../workspace';
+  import { MARK_DONE, NO_WORKSHEET_YET, type FailureAction, type Row, type View } from '../../workspace';
   import EditorCanvas from '../editor/EditorCanvas.svelte';
-  import { isShortcut, MARK_TOOL, MAX_ZOOM, MIN_ZOOM, statusLine, TOOLS, zoomStep, type Tool } from '../editor/editor';
+  import { isShortcut, MARK_TOOL, MAX_ZOOM, MIN_ZOOM, statusLine, zoomStep, type Tool } from '../editor/editor';
   import ToolButton from '../editor/ToolButton.svelte';
+  import { MEDIA } from '../breakpoints';
   import Icon from '../Icon.svelte';
   import FailureCard from './FailureCard.svelte';
   import PdfPages from './PdfPages.svelte';
@@ -23,40 +24,43 @@
     onselect: (question: QuestionId | null) => void;
     ondownload: () => void;
     onfailure: Partial<Record<FailureAction, () => void>>;
+    tool?: Tool;
     onmove?: (id: QuestionId, edge: Edge, to: PagePosition) => boolean;
-    onsplit?: (id: QuestionId, at: PagePosition) => void;
     onmark?: (at: PagePosition) => void;
     onmarkpart?: (id: QuestionId, at: PagePosition) => void;
     onpromote?: (candidate: RejectedCandidate) => void;
+    follow?: Edge | null;
+    joinNotice?: string | null;
   }
 
-  let { row, view, question, ruleSetName, readyCount, onview, onselect, ondownload, onfailure, onmove, onsplit, onmark, onmarkpart, onpromote }: Props = $props();
+  let { row, view, question, ruleSetName, readyCount, onview, onselect, ondownload, onfailure, tool = $bindable('select'), onmove, onmark, onmarkpart, onpromote, follow = null, joinNotice = null }: Props = $props();
 
   const plan = $derived(row.item?.plan ?? null);
   const worksheet = $derived(row.item?.worksheetPdf ?? null);
   const canEdit = $derived(!!plan?.layout && row.status !== 'cant-open');
   const markable = $derived(canEdit && plan?.status !== 'ok');
-  const tools = $derived(markable ? [...TOOLS, MARK_TOOL] : TOOLS);
-  const toCheck = $derived(row.status === 'to-check');
-  const failed = $derived(row.status === 'to-check' || row.status === 'cant-open');
+  const toCheck = $derived(row.status === 'needs-check');
+  const failed = $derived(row.status === 'needs-check' || row.status === 'cant-open');
   const selected = $derived(plan?.questions.find((q) => q.id === question) ?? null);
   const editing = $derived(view === 'source' && canEdit);
+  const onWorksheet = $derived(view === 'worksheet' && !!worksheet);
+  const marking = $derived(editing && tool === 'mark');
   const actions = $derived(markable ? { ...onfailure, mark: () => pick('mark') } : onfailure);
 
   $effect(() => {
-    if (!markable && tool === 'mark') tool = 'select';
+    if ((!canEdit && tool === 'mark') || (tool === 'move' && question === null)) tool = 'select';
   });
 
-  let tool = $state<Tool>('select');
   let zoom = $state(100);
   let pageInView = $state(1);
   let pagesShown = $state(0);
   let canvas = $state<HTMLElement>();
   let toolbar = $state<HTMLElement | null>(null);
-  const phone = new MediaQuery('max-width: 40rem');
+  const phone = new MediaQuery(MEDIA.phone);
+  const narrow = new MediaQuery(MEDIA.narrowEditor);
 
   $effect(() => {
-    void [worksheet, canEdit, toCheck, markable, failed, zoom, row.rebuilding, phone.current];
+    void [worksheet, canEdit, toCheck, markable, failed, zoom, row.rebuilding, phone.current, narrow.current];
     void tick().then(keepTabStop);
   });
 
@@ -65,6 +69,11 @@
     const usable = buttons.filter((b) => !b.disabled && b.getClientRects().length > 0);
     if (usable.length === 0 || usable.some((b) => b.tabIndex === 0)) return;
     for (const b of buttons) b.tabIndex = b === usable[0] ? 0 : -1;
+  }
+
+  function toggleMark() {
+    if (tool === MARK_TOOL.tool) tool = 'select';
+    else pick(MARK_TOOL.tool);
   }
 
   function pick(next: Tool) {
@@ -91,11 +100,11 @@
   function onkey(e: KeyboardEvent) {
     if (!canEdit || !isShortcut(e)) return;
     const key = e.key.toLowerCase();
-    const hit = tools.find((t) => t.key.toLowerCase() === key);
-    if (hit) pick(hit.tool);
+    if (key === MARK_TOOL.key.toLowerCase()) toggleMark();
     else if (key === '-') zoom = zoomStep(zoom, -1);
     else if (key === '+' || key === '=') zoom = zoomStep(zoom, 1);
     else if (key === 'escape' && question !== null) onselect(null);
+    else if (key === 'escape' && tool === MARK_TOOL.tool) tool = 'select';
     else return;
     e.preventDefault();
   }
@@ -112,11 +121,16 @@
     <Toolbar.Root aria-label="Editor tools" bind:ref={toolbar}>
       {#snippet child({ props: bar })}
         <div {...bar} class="tools">
-          {#if !phone.current}
-            <div class="seg" role="group" aria-label="Show">
+          <div class="seg" role="group" aria-label="Show">
               <Toolbar.Button disabled={!worksheet}>
                 {#snippet child({ props })}
-                  <button {...props} class:on={view === 'worksheet'} aria-pressed={view === 'worksheet'} onclick={() => onview('worksheet')}>Worksheet</button>
+                  <button
+                    {...props}
+                    class:on={onWorksheet}
+                    aria-pressed={onWorksheet}
+                    title={!worksheet && markable ? NO_WORKSHEET_YET : undefined}
+                    onclick={() => onview('worksheet')}>Worksheet</button
+                  >
                 {/snippet}
               </Toolbar.Button>
               <Toolbar.Button disabled={!canEdit && !toCheck}>
@@ -125,33 +139,30 @@
                 {/snippet}
               </Toolbar.Button>
             </div>
-            <span class="divider edit-only"></span>
-            <div class="toolset edit-only">
-              {#each TOOLS as t (t.tool)}
-                <ToolButton label={t.label} keys={t.key} pressed={editing && tool === t.tool} disabled={!canEdit} onclick={() => pick(t.tool)}>
-                  <Icon name={t.icon} size={18} />
-                </ToolButton>
-              {/each}
-              {#if markable}
+          {#if !phone.current}
+            {#if canEdit}
+              <span class="divider edit-only"></span>
+              <div class="toolset edit-only">
                 <Toolbar.Button>
                   {#snippet child({ props })}
                     <button
                       {...props}
                       class="mark"
-                      class:on={editing && tool === 'mark'}
-                      aria-pressed={editing && tool === 'mark'}
+                      class:btn={marking}
+                      class:small={marking}
+                      aria-label={marking ? MARK_DONE.name : undefined}
                       aria-keyshortcuts={MARK_TOOL.key}
-                      onclick={() => pick('mark')}
+                      onclick={toggleMark}
                     >
-                      <Icon name={MARK_TOOL.icon} size={18} />{MARK_TOOL.label}
+                      <Icon name={marking ? 'check' : MARK_TOOL.icon} size={18} />{marking ? MARK_DONE.label : MARK_TOOL.label}
                     </button>
                   {/snippet}
                 </Toolbar.Button>
-              {/if}
-            </div>
+              </div>
+            {/if}
           {/if}
           <div class="grow"></div>
-          {#if !phone.current}
+          {#if !narrow.current}
             <div class="zoomer edit-only">
               <ToolButton label="Zoom out" keys="-" disabled={failed || zoom <= MIN_ZOOM} onclick={() => (zoom = zoomStep(zoom, -1))}>
                 <Icon name="minus" size={18} />
@@ -177,7 +188,7 @@
   <div class="canvas" tabindex="0" role="region" aria-label="Pages" bind:this={canvas} onscroll={track} onclick={clear}>
     {#if view === 'source' && plan && canEdit}
       <div class:dim={row.rebuilding}>
-        <EditorCanvas source={row.source} {plan} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} {tool} {onmove} {onsplit} {onmark} {onmarkpart} {onpromote} />
+        <EditorCanvas source={row.source} {plan} edits={row.edits} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} {tool} {onmove} {onmark} {onmarkpart} {onpromote} {follow} {joinNotice} />
       </div>
     {:else if view === 'source' && toCheck}
       {#key row.source}
@@ -204,7 +215,7 @@
     {:else}
       <span>{row.note}</span>
     {/if}
-    {#if row.status !== 'cant-open'}<span class="phone-only">Open Margin on a tablet or computer to use the editor.</span>{/if}
+    {#if markable}<span class="phone-only">Open Margin on a tablet or computer to mark questions by hand.</span>{/if}
   </div>
 </section>
 
@@ -247,7 +258,6 @@
   .seg button.on {
     background: var(--accent);
     color: var(--accent-ink);
-    box-shadow: var(--e1);
   }
   .seg button:focus-visible {
     outline-offset: -2px;
@@ -299,11 +309,10 @@
     margin-left: var(--space-half);
     padding: 0 12px 0 var(--space-1);
     font-size: 13px;
+    transition: transform var(--fast) var(--ease-out);
   }
-  .mark.on {
-    background: var(--accent);
-    color: var(--accent-ink);
-    border-color: var(--accent);
+  .mark.btn {
+    padding: 0 14px 0 var(--space-1);
   }
   .canvas {
     flex: 1;
@@ -341,11 +350,15 @@
   .phone-only {
     display: none;
   }
-  @media (max-width: 40rem) {
+  @media (max-width: 56.25rem) {
     .editor {
       flex: none;
     }
-    .seg,
+    .canvas {
+      overflow: visible;
+    }
+  }
+  @media (max-width: 40rem) {
     .edit-only {
       display: none;
     }
@@ -357,7 +370,6 @@
       min-height: 44px;
     }
     .canvas {
-      overflow: visible;
       padding: var(--space-2);
     }
     .status {

@@ -25,7 +25,7 @@ A group of **Source PDFs** that are processed together with one **Rule Set**, gi
 _Avoid_: Bulk job, multi-upload
 
 **Editor**:
-Where a student changes how a **Source PDF** is divided into **Questions** before downloading its **Worksheet**: moving where a **Question** starts or ends, splitting or merging **Sub-parts**, discarding a false **Question**, turning a skipped label match into one, or marking **Questions** and **Sub-parts** by hand when Margin found none. Checking a **Batch** means opening its **Worksheets** in the Editor. The Editor never changes the content of the **Source PDF** itself.
+Where a student changes how a **Source PDF** is divided into **Questions** before downloading its **Worksheet**: moving where a **Question** starts or ends, splitting or merging **Sub-parts** (whether they share Working Space), marking a false **Question** "Not a question", turning a skipped label match into one, or marking **Questions** and **Sub-parts** by hand when Margin found none. Checking a **Batch** means opening its **Worksheets** in the Editor. The Editor never changes the content of the **Source PDF** itself.
 _Avoid_: Review, check step, correction
 
 **Unreadable PDF**:

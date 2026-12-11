@@ -1,3 +1,4 @@
+import { editQuestion } from './editorEdits';
 import { frontMatterBefore, regionsBetween, type PageFrame } from './questionRanges';
 import type {
   AddedQuestion,
@@ -53,8 +54,25 @@ export function placeQuestions(detected: readonly PlannedQuestion[], edits: Edit
     unfitted.set(added.id, whole);
     placed.push(fitBetween(whole, edit?.start ?? added.start, edit?.end ?? added.end, frames));
   }
-  return placed.map((q, i) => ({ q, i })).sort((a, b) => order(a.q, b.q) || a.i - b.i).map(({ q }) => q);
+  const sorted = placed.map((q, i) => ({ q, i })).sort((a, b) => order(a.q, b.q) || a.i - b.i);
+  return nameCutParts(sorted.map(({ q }) => q), edits);
 }
+
+function nameCutParts(questions: PlannedQuestion[], edits: EditorEdits): PlannedQuestion[] {
+  const cuts = new Map((edits.added ?? []).filter((a) => a.from && !a.name && !a.byHand).map((a) => [a.id, a.from!]));
+  const rootOf = (id: QuestionId): QuestionId => (cuts.has(id) ? rootOf(cuts.get(id)!) : id);
+  const roots = new Map(questions.map((q) => [q.id, q]));
+  const lettered = new Map<QuestionId, number>();
+  return questions.map((q) => {
+    const root = cuts.has(q.id) ? roots.get(rootOf(q.id)) : undefined;
+    if (!root) return q;
+    const k = lettered.get(root.id) ?? 0;
+    lettered.set(root.id, k + 1);
+    return { ...q, number: root.number, labelText: `${root.labelText}(${letter(k)})` };
+  });
+}
+
+const letter = (k: number) => String.fromCharCode(97 + k);
 
 const order = (a: PlannedQuestion, b: PlannedQuestion) => (isBefore(startOf(a), startOf(b)) ? -1 : isBefore(startOf(b), startOf(a)) ? 1 : 0);
 
@@ -72,7 +90,7 @@ function fromAdded(added: AddedQuestion, parent: PlannedQuestion | undefined): P
 
 function markedSubParts(added: AddedQuestion): PlannedSubPart[] {
   if (!added.parts?.length) return [];
-  return [added.start, ...added.parts].map((at, k) => ({ label: `(${String.fromCharCode(97 + k)})`, page: at.page, top: at.top, regions: [], split: k > 0 }));
+  return [added.start, ...added.parts].map((at, k) => ({ label: `(${letter(k)})`, page: at.page, top: at.top, regions: [], split: k > 0 }));
 }
 
 function fitBetween(q: PlannedQuestion, start: PagePosition, end: PagePosition, frames: PageFrame[]): PlannedQuestion {
@@ -96,6 +114,53 @@ export interface BoundaryMove {
   to: PagePosition;
 }
 
+export type StepDirection = 'earlier' | 'later';
+
+export interface EdgeStep {
+  id: QuestionId;
+  edge: Edge;
+  direction: StepDirection;
+}
+
+export function stepBoundary(plan: Plan, edits: EditorEdits, { id, edge, direction }: EdgeStep): EditorEdits {
+  const moved = plan.questions.findIndex((q) => q.id === id);
+  if (moved < 0 || !plan.layout) return edits;
+  const i = edge === 'end' ? lastRunningOn(plan, moved) : moved;
+  const question = plan.questions[i];
+  const next = plan.questions[i + 1];
+  const from = edge === 'start' ? startOf(question) : next ? startOf(next) : endOf(question);
+  const to = (direction === 'earlier' ? blockBefore : blockAfter)(printedBlocks(plan.layout), from);
+  return to ? moveBoundary(plan, edits, { id, edge, to }) : edits;
+}
+
+type Block = Band & { page: number };
+
+function printedBlocks(layout: PlanLayout): Block[] {
+  return framesOf(layout).flatMap((frame) => {
+    const blocks: Block[] = [];
+    for (const mark of [...frame.marks].sort((a, b) => a.top - b.top)) {
+      const last = blocks.at(-1);
+      if (last && mark.top <= last.bottom) last.bottom = Math.max(last.bottom, mark.bottom);
+      else blocks.push({ page: frame.page, top: mark.top, bottom: mark.bottom });
+    }
+    return blocks;
+  });
+}
+
+const topOf = (block: Block): PagePosition => ({ page: block.page, top: block.top });
+
+function blockBefore(blocks: Block[], from: PagePosition): PagePosition | null {
+  const block = blocks.findLast((b) => isBefore(topOf(b), from));
+  return block ? topOf(block) : null;
+}
+
+function blockAfter(blocks: Block[], from: PagePosition): PagePosition | null {
+  const current = blocks.findIndex((b) => !isBefore(topOf(b), from));
+  if (current < 0) return null;
+  const following = blocks[current + 1];
+  return following ? topOf(following) : { page: blocks[current].page, top: blocks[current].bottom };
+}
+
 export interface QuestionSplit {
   id: QuestionId;
   at: PagePosition;
@@ -104,10 +169,17 @@ export interface QuestionSplit {
 }
 
 export function moveBoundary(plan: Plan, edits: EditorEdits, { id, edge, to }: BoundaryMove): EditorEdits {
-  const i = plan.questions.findIndex((q) => q.id === id);
-  if (i < 0) return edits;
-  const above = plan.questions[edge === 'start' ? i - 1 : i];
-  const below = plan.questions[edge === 'start' ? i : i + 1];
+  const moved = plan.questions.findIndex((q) => q.id === id);
+  if (moved < 0) return edits;
+  if (edge === 'start') return moveBoundaryBelow(plan, edits, moved - 1, to);
+  const last = lastRunningOn(plan, moved);
+  const passed = questionsPassed(plan, last, to);
+  return passed.length ? joinThrough(plan, edits, passed, to) : moveBoundaryBelow(plan, edits, last, to);
+}
+
+function moveBoundaryBelow(plan: Plan, edits: EditorEdits, i: number, to: PagePosition): EditorEdits {
+  const above = plan.questions[i];
+  const below = plan.questions[i + 1];
   if ((above && !isBefore(startOf(above), to)) || (below && !isBefore(to, endOf(below)))) return edits;
   let next = edits;
   if (above) next = setBoundary(plan, next, { id: above.id, edge: 'end', to });
@@ -115,12 +187,29 @@ export function moveBoundary(plan: Plan, edits: EditorEdits, { id, edge, to }: B
   return next;
 }
 
+export function lastRunningOn(plan: Plan, i: number): number {
+  let last = i;
+  while (plan.questions[last + 1]?.discarded) last++;
+  return last;
+}
+
+function questionsPassed(plan: Plan, i: number, to: PagePosition): PlannedQuestion[] {
+  const below = plan.questions.slice(i + 1);
+  const stillAhead = below.findIndex((q) => isBefore(to, endOf(q)));
+  return stillAhead < 0 ? below : below.slice(0, stillAhead);
+}
+
+function joinThrough(plan: Plan, edits: EditorEdits, passed: PlannedQuestion[], to: PagePosition): EditorEdits {
+  const discarded = passed.reduce((next, q) => (q.discarded ? next : editQuestion(plan, next, q.id, { discarded: true })), edits);
+  return moveBoundary(plan, discarded, { id: passed[passed.length - 1].id, edge: 'end', to });
+}
+
 export function splitQuestion(plan: Plan, edits: EditorEdits, { id, at, newId, name }: QuestionSplit): EditorEdits {
   const q = plan.questions.find((q) => q.id === id);
   if (!q || !isBefore(startOf(q), at) || !isBefore(at, endOf(q))) return edits;
   const added: AddedQuestion = {
     id: newId,
-    name: name ?? { number: q.number, labelText: `${q.labelText} (split)` },
+    ...(name ? { name } : {}),
     start: { page: at.page, top: at.top },
     end: boundaryOf(plan, edits, id, 'end'),
     from: id,

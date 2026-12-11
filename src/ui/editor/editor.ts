@@ -1,5 +1,8 @@
-import { endOf, framesOf, questionAround, samePosition, startOf, type Edge } from '../../engine/boundaries';
-import type { PagePosition, Plan, PlannedQuestion, QuestionId, Region, RejectedCandidate, RejectedReason } from '../../engine/types';
+import { endOf, framesOf, lastRunningOn, moveBoundary, nextQuestionId, questionAround, samePosition, startOf, type Edge, type StepDirection } from '../../engine/boundaries';
+import { applyEditorEdits } from '../../engine/editorEdits';
+import { markQuestion, markSubPart } from '../../engine/handMarks';
+import { EDGE_WORDS, JOIN_WORDS, plural } from '../../workspace/words';
+import type { EditorEdits, PagePosition, Plan, PlannedQuestion, QuestionId, Region, RejectedCandidate, RejectedReason } from '../../engine/types';
 
 export type EditorBox =
   | { kind: 'question'; id: QuestionId; top: number; bottom: number; label: string; first: boolean; discarded: boolean }
@@ -35,15 +38,22 @@ export function editorOverlays(plan: Plan, heights: number[]): EditorBox[][] {
 }
 
 function questionBoxes(question: PlannedQuestion, fractionOfPage: PageFraction): PlacedBox[] {
-  const showSubParts = question.subParts.some((subPart) => subPart.split) && !question.discarded;
+  if (question.discarded) return [notAQuestionStrip(question, fractionOfPage)];
+  const showSubParts = question.subParts.some((subPart) => subPart.split);
   return question.regions.flatMap((region, regionIndex) => {
-    const label = `${question.labelText}${regionIndex > 0 ? ' (cont.)' : ''}${question.discarded ? ' (not a question)' : ''}`;
+    const label = `${question.labelText}${regionIndex > 0 ? ' (cont.)' : ''}`;
     const questionBox: PlacedBox = {
       page: region.page,
-      box: { kind: 'question', id: question.id, top: fractionOfPage(region.page, region.top), bottom: fractionOfPage(region.page, region.bottom), label, first: regionIndex === 0, discarded: question.discarded },
+      box: { kind: 'question', id: question.id, top: fractionOfPage(region.page, region.top), bottom: fractionOfPage(region.page, region.bottom), label, first: regionIndex === 0, discarded: false },
     };
     return showSubParts ? [questionBox, ...subPartBoxes(question, region, fractionOfPage)] : [questionBox];
   });
+}
+
+function notAQuestionStrip(question: PlannedQuestion, fractionOfPage: PageFraction): PlacedBox {
+  const { page, top: points } = startOf(question);
+  const top = fractionOfPage(page, points);
+  return { page, box: { kind: 'question', id: question.id, top, bottom: top, label: question.labelText, first: true, discarded: true } };
 }
 
 function subPartBoxes(question: PlannedQuestion, questionRegion: Region, fractionOfPage: PageFraction): PlacedBox[] {
@@ -94,7 +104,7 @@ export function questionWarnings(plan: Plan, q: PlannedQuestion): string[] {
 
 export function statusLine(plan: Plan, selected: PlannedQuestion | null, pageInView: number, pagesShown: number): string {
   const kept = plan.questions.filter((q) => !q.discarded).length;
-  const count = `${kept} ${kept === 1 ? 'question' : 'questions'}`;
+  const count = plural(kept, 'question', 'questions');
   if (selected) return `${selected.labelText} · ${pageRange(selected).toLowerCase()} · ${count}`;
   return `Page ${pageInView} of ${pagesShown} · ${count}`;
 }
@@ -104,33 +114,112 @@ export const MAX_ZOOM = 200;
 
 export const zoomStep = (zoom: number, direction: 1 | -1) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom + direction * 10));
 
-export type Tool = 'select' | 'move' | 'split' | 'mark';
+export type Tool = 'select' | 'move' | 'mark';
+
+export const QUESTION_KEYS = { move: 'M', split: 'S' } as const;
+
+export interface QuestionToolbar {
+  moving: boolean;
+  onmove: () => void;
+  canStep: (edge: Edge, direction: StepDirection) => boolean;
+  onstep: (edge: Edge, direction: StepDirection) => void;
+  onundo?: () => void;
+  onlooksright: () => void;
+}
+
+const subPartBoundaries = (q: PlannedQuestion) => q.subParts.map((subPart, subPartIndex) => ({ ...subPart, subPartIndex })).slice(1);
+
+const splitsAtEvery = (q: PlannedQuestion, split: boolean): Record<number, boolean> =>
+  Object.fromEntries(subPartBoundaries(q).map((boundary) => [boundary.subPartIndex, split]));
+
+export function subPartActions(q: PlannedQuestion) {
+  const boundaries = subPartBoundaries(q);
+  return {
+    boundaries,
+    canSplit: boundaries.some((b) => !b.split),
+    canMerge: boundaries.some((b) => b.split),
+    splitAll: splitsAtEvery(q, true),
+    mergeAll: splitsAtEvery(q, false),
+  };
+}
+
+const UNDO_KEY = 'Z';
+
+export const UNDO_KEYS = `Control+${UNDO_KEY} Meta+${UNDO_KEY}`;
 
 const DIALOG = '[role="dialog"], [role="alertdialog"]';
 const TYPING_OR_MENU = `input, textarea, select, [contenteditable], ${DIALOG}, [role="menu"]`;
 
 export function isShortcut(e: KeyboardEvent): boolean {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return false;
+  return awayFromTypingAndDialogs(e);
+}
+
+export function isUndoShortcut(e: KeyboardEvent): boolean {
+  const undoKeys = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toUpperCase() === UNDO_KEY;
+  return !e.defaultPrevented && undoKeys && awayFromTypingAndDialogs(e);
+}
+
+function awayFromTypingAndDialogs(e: KeyboardEvent): boolean {
   const target = e.target instanceof Element ? e.target : null;
   return !target?.closest(TYPING_OR_MENU) && !document.querySelector(DIALOG);
 }
 
-export const TOOLS: readonly { tool: Tool; icon: 'pointer' | 'move-v' | 'scissors'; label: string; key: string }[] = [
-  { tool: 'select', icon: 'pointer', label: 'Select a question', key: 'V' },
-  { tool: 'move', icon: 'move-v', label: 'Move where a question starts or ends', key: 'M' },
-  { tool: 'split', icon: 'scissors', label: 'Split here', key: 'S' },
-];
+export interface EdgeSide {
+  text: string;
+  mine: boolean;
+}
 
 export interface EdgeHandle {
   edge: Edge;
   at: PagePosition;
+  sides: EdgeSide[];
   label: string;
 }
 
-export const questionEdges = (q: PlannedQuestion): EdgeHandle[] => [
-  { edge: 'start', at: startOf(q), label: `Start of ${q.labelText}` },
-  { edge: 'end', at: endOf(q), label: `End of ${q.labelText}` },
-];
+const side = (text: string, mine: boolean): EdgeSide => ({ text, mine });
+
+export interface MovingEdge {
+  edge: Edge;
+  at: PagePosition;
+}
+
+export function questionEdges(plan: Plan, q: PlannedQuestion): EdgeHandle[] {
+  const i = plan.questions.findIndex((other) => other.id === q.id);
+  const last = i >= 0 ? lastRunningOn(plan, i) : i;
+  const above = plan.questions.slice(0, Math.max(i, 0)).findLast((other) => !other.discarded)?.labelText ?? null;
+  const below = last >= 0 ? (plan.questions[last + 1]?.labelText ?? null) : null;
+  return [
+    {
+      edge: 'start',
+      at: startOf(q),
+      sides: [...(above ? [side(EDGE_WORDS.ends(above), false)] : []), side(EDGE_WORDS.starts(q.labelText), true)],
+      label: EDGE_WORDS.start(q.labelText, above),
+    },
+    {
+      edge: 'end',
+      at: endOf(plan.questions[last] ?? q),
+      sides: [side(EDGE_WORDS.ends(q.labelText), true), ...(below ? [side(EDGE_WORDS.starts(below), false)] : [])],
+      label: EDGE_WORDS.end(q.labelText, below),
+    },
+  ];
+}
+
+export function removedBy(plan: Plan, edits: EditorEdits): string[] {
+  return plan.questions.filter((q) => !q.discarded && edits.questions?.[q.id]?.discarded).map((q) => q.labelText);
+}
+
+export function removedNotice(plan: Plan, edits: EditorEdits): string | null {
+  const removed = removedBy(plan, edits);
+  return removed.length ? JOIN_WORDS.removed(removed) : null;
+}
+
+export function edgeSidesWhileMoving(plan: Plan, edits: EditorEdits, q: PlannedQuestion, moving: MovingEdge): EdgeSide[] | null {
+  if (moving.edge !== 'end') return null;
+  const removed = removedBy(plan, moveBoundary(plan, edits, { id: q.id, edge: moving.edge, to: moving.at }));
+  if (!removed.length) return null;
+  return [side(EDGE_WORDS.ends(q.labelText), true), side(JOIN_WORDS.removes(removed), false)];
+}
 
 export function nudge(position: PagePosition, by: number, heights: number[]): PagePosition {
   let { page, top } = position;
@@ -143,16 +232,28 @@ export function nudge(position: PagePosition, by: number, heights: number[]): Pa
 export const positionText = (position: PagePosition, heights: number[]) =>
   `Page ${position.page}, ${Math.round((position.top / heights[position.page - 1]) * 100)}% down`;
 
-export function splitPoint(q: PlannedQuestion): PagePosition {
-  const first = q.regions[0];
-  return { page: first.page, top: (first.top + first.bottom) / 2 };
-}
-
 export const MARK_TOOL = { tool: 'mark', icon: 'plus', label: 'Mark questions', key: 'Q' } as const;
 
 export function markPoint(plan: Plan, heights: number[]): PagePosition {
   const last = plan.questions[plan.questions.length - 1];
   return last ? endOf(last) : { page: 1, top: heights[0] / 10 };
+}
+
+export function markEdge(plan: Plan, edits: EditorEdits, selected: QuestionId | null, at: PagePosition): EdgeSide[] {
+  const named = (ending: string | undefined, starting: string | undefined) => [
+    ...(ending ? [side(EDGE_WORDS.ends(ending), false)] : []),
+    ...(starting ? [side(EDGE_WORDS.starts(starting), true)] : []),
+  ];
+  if (selected && markTarget(plan, selected, at) === 'sub-part') {
+    const parts = applyEditorEdits(plan.detected, markSubPart(plan, edits, selected, at), plan.layout).find((q) => q.id === selected)?.subParts ?? [];
+    const k = parts.findIndex((s) => samePosition(s, at));
+    return named(parts[k - 1]?.label, parts[k]?.label);
+  }
+  const id = nextQuestionId(edits);
+  const cut = questionAround(plan, at)?.id;
+  const after = applyEditorEdits(plan.detected, markQuestion(plan, edits, at, id), plan.layout);
+  const made = after.find((q) => q.id === id);
+  return made ? named(after.find((q) => q.id === cut)?.labelText, made.labelText) : [];
 }
 
 export function markTarget(plan: Plan, selected: QuestionId | null, at: PagePosition): 'question' | 'sub-part' {

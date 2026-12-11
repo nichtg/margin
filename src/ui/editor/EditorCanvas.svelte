@@ -1,38 +1,48 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import type { BatchSource } from '../../batch';
   import type { Edge } from '../../engine/boundaries';
-  import type { PagePosition, Plan, QuestionId, RejectedCandidate } from '../../engine/types';
+  import type { EditorEdits, PagePosition, Plan, QuestionId, RejectedCandidate } from '../../engine/types';
   import SourcePages from '../workspace/SourcePages.svelte';
-  import { editorOverlays, markPoint, markTarget, nudge, positionText, questionEdges, splitPoint, type EdgeHandle, type Tool } from './editor';
+  import { edgeSidesWhileMoving, editorOverlays, markEdge, markPoint, markTarget, nudge, positionText, questionEdges, type EdgeHandle, type EdgeSide, type MovingEdge, type Tool } from './editor';
 
   interface Props {
     source: BatchSource;
     plan: Plan;
+    edits?: EditorEdits;
     selected: QuestionId | null;
     onselect: (id: QuestionId) => void;
     zoom: number;
     onpages?: (count: number) => void;
     tool?: Tool;
     onmove?: (id: QuestionId, edge: Edge, to: PagePosition) => boolean;
-    onsplit?: (id: QuestionId, at: PagePosition) => void;
     onmark?: (at: PagePosition) => void;
     onmarkpart?: (id: QuestionId, at: PagePosition) => void;
     onpromote?: (candidate: RejectedCandidate) => void;
+    follow?: Edge | null;
+    joinNotice?: string | null;
   }
 
-  let { source, plan, selected, onselect, zoom, onpages, tool = 'select', onmove, onsplit, onmark, onmarkpart, onpromote }: Props = $props();
+  let { source, plan, edits = {}, selected, onselect, zoom, onpages, tool = 'select', onmove, onmark, onmarkpart, onpromote, follow = null, joinNotice = null }: Props = $props();
+
+  let host = $state<HTMLElement>();
+
+  const showEdge = (edge: Edge) => host?.querySelector(`[data-edge="${edge}"]`)?.scrollIntoView({ block: 'center' });
+
+  $effect(() => {
+    void plan;
+    const edge = follow;
+    if (edge) void tick().then(() => showEdge(edge));
+  });
 
   const question = $derived(plan.questions.find((q) => q.id === selected) ?? null);
-  const handles = $derived(tool === 'move' && question ? questionEdges(question) : []);
+  const handles = $derived(tool === 'move' && question ? questionEdges(plan, question) : []);
 
-  let movingEdge = $state.raw<{ edge: Edge; at: PagePosition } | null>(null);
-  let cutAt = $state.raw<PagePosition | null>(null);
-  const splitLine = $derived(tool === 'split' && question ? (cutAt ?? splitPoint(question)) : null);
+  let movingEdge = $state.raw<MovingEdge | null>(null);
 
   $effect(() => {
     void [plan, selected, tool];
     movingEdge = null;
-    cutAt = null;
   });
 
   let markAt = $state.raw<PagePosition | null>(null);
@@ -59,6 +69,10 @@
 
   const shownAt = (h: EdgeHandle) => (movingEdge?.edge === h.edge ? movingEdge.at : h.at);
 
+  const shownSides = (h: EdgeHandle) => (movingEdge?.edge === h.edge && question && edgeSidesWhileMoving(plan, edits, question, movingEdge)) || h.sides;
+
+  const endHandle = $derived(handles.find((h) => h.edge === 'end'));
+
   const step = (e: KeyboardEvent) => (({ ArrowUp: -1, ArrowDown: 1 })[e.key] ?? 0) * (e.shiftKey ? 80 : 8);
 
   function positionUnder(event: MouseEvent, heights: number[]): PagePosition {
@@ -75,6 +89,7 @@
   let dragging: Edge | null = null;
 
   function startDrag(event: PointerEvent, edge: Edge) {
+    if (event.pointerType === 'touch') return;
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     dragging = edge;
     event.preventDefault();
@@ -102,26 +117,12 @@
     commit(h.edge, at);
   }
 
-  function splitKeys(event: KeyboardEvent, at: PagePosition, heights: number[]) {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      if (question) onsplit?.(question.id, at);
-      return;
-    }
-    const by = step(event);
-    if (!by) return;
-    event.preventDefault();
-    cutAt = nudge(at, by, heights);
-  }
-
-  function followPointer(event: PointerEvent, id: QuestionId | null, heights: number[]) {
-    if (tool === 'split' && id !== null && id === selected) cutAt = positionUnder(event, heights);
+  function followPointer(event: PointerEvent, heights: number[]) {
     if (tool === 'mark') markAt = positionUnder(event, heights);
   }
 
   function pick(event: MouseEvent, id: QuestionId, heights: number[]) {
     if (tool === 'mark' && event.detail > 0) mark(positionUnder(event, heights));
-    else if (tool === 'split' && id === selected && event.detail > 0) onsplit?.(id, positionUnder(event, heights));
     else onselect(id);
   }
 
@@ -136,7 +137,7 @@
     <div
       class="pad"
       data-keep-selection
-      onpointermove={(e) => followPointer(e, null, heights)}
+      onpointermove={(e) => followPointer(e, heights)}
       onclick={(e) => mark(positionUnder(e, heights))}
     ></div>
   {/if}
@@ -148,14 +149,15 @@
         class:sel={box.id === selected}
         class:discarded={box.discarded}
         style:top={pct(box.top)}
-        style:height={pct(box.bottom - box.top)}
-        aria-label={box.label}
+        style:height={box.discarded ? undefined : pct(box.bottom - box.top)}
+        aria-label={box.discarded ? `${box.label}, not a question` : box.label}
         aria-pressed={box.id === selected}
         tabindex={box.first ? 0 : -1}
         onclick={(e) => pick(e, box.id, heights)}
-        onpointermove={(e) => followPointer(e, box.id, heights)}
+        onpointermove={(e) => followPointer(e, heights)}
       >
         <span class="tag" aria-hidden="true">{box.label}</span>
+        {#if box.discarded}<span class="why" aria-hidden="true">Not a question</span>{/if}
       </button>
     {:else if box.kind === 'sub-part'}
       <div class="part" class:merged={box.merged} style:top={pct(box.top)} style:height={pct(box.bottom - box.top)} aria-hidden="true">
@@ -187,6 +189,7 @@
       <div
         class="line edge"
         data-keep-selection
+        data-edge={h.edge}
         style:top={pct(at.top / heights[page - 1])}
         role="slider"
         tabindex="0"
@@ -202,31 +205,12 @@
         onpointercancel={() => ((dragging = null), (movingEdge = null))}
         onkeydown={(e) => nudgeHandle(e, h, heights)}
       >
-        <span class="grip" aria-hidden="true">{h.label}</span>
+        {@render grip(shownSides(h))}
       </div>
     {/if}
   {/each}
-  {#if question && splitLine?.page === page}
-    {@const at = splitLine}
-    <div
-      class="line cut"
-      data-keep-selection
-      style:top={pct(at.top / heights[page - 1])}
-      role="slider"
-      tabindex="0"
-      aria-label="Where to split {question.labelText}"
-      aria-keyshortcuts="Enter"
-      aria-orientation="vertical"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={percentThrough(at, heights)}
-      aria-valuetext={positionText(at, heights)}
-      onkeydown={(e) => splitKeys(e, at, heights)}
-      onpointermove={(e) => followPointer(e, question.id, heights)}
-      onclick={() => onsplit?.(question.id, at)}
-    >
-      <span class="grip" aria-hidden="true">Split here</span>
-    </div>
+  {#if joinNotice && endHandle && shownAt(endHandle).page === page}
+    <p class="join-notice" aria-hidden="true" style:top={pct(shownAt(endHandle).top / heights[page - 1])}>{joinNotice}</p>
   {/if}
   {#if tool === 'mark' && heights.length}
     {@const at = markLine(heights)}
@@ -245,20 +229,34 @@
         aria-valuenow={percentThrough(at, heights)}
         aria-valuetext={positionText(at, heights)}
         onkeydown={(e) => markKeys(e, at, heights)}
-        onpointermove={(e) => followPointer(e, null, heights)}
+        onpointermove={(e) => followPointer(e, heights)}
         onclick={() => mark(at)}
       >
-        <span class="grip" aria-hidden="true">{markName(at) === 'sub-part' ? 'Sub-part starts here' : 'Question starts here'}</span>
+        {@render grip(markEdge(plan, edits, selected, at))}
       </div>
     {/if}
   {/if}
 {/snippet}
 
-{#key source}
-  <SourcePages {source} {zoom} overlay={regions} {onpages} />
-{/key}
+{#snippet grip(sides: EdgeSide[])}
+  {#if sides.length}
+    <span class="grip" aria-hidden="true"
+      >{#each sides as side, k (side.text)}{#if k > 0}<span class="sep">·</span>{/if}<span class:other={!side.mine}>{side.text}</span>{/each}</span
+    >
+  {/if}
+{/snippet}
+
+<div class="host" bind:this={host}>
+  <p class="sr-only" role="status">{joinNotice ?? ''}</p>
+  {#key source}
+    <SourcePages {source} {zoom} overlay={regions} {onpages} />
+  {/key}
+</div>
 
 <style>
+  .host {
+    display: contents;
+  }
   .q {
     position: absolute;
     left: 0;
@@ -294,8 +292,14 @@
     z-index: 1;
   }
   .q.discarded {
-    border-style: dotted;
+    height: 24px;
+    margin-top: -1px;
+    border-style: dashed;
+    border-color: var(--line-strong);
     background: var(--overlay-muted);
+  }
+  .q.discarded.sel {
+    border: 2px solid var(--accent);
   }
   .q:focus-visible {
     outline-offset: 1px;
@@ -314,6 +318,15 @@
   }
   .q.discarded .tag {
     background: var(--ink-2);
+    text-decoration: line-through;
+  }
+  .why {
+    position: absolute;
+    top: 0;
+    right: var(--space-1);
+    font: 500 11px/20px var(--font-ui);
+    color: var(--ink-2);
+    white-space: nowrap;
   }
   .part {
     position: absolute;
@@ -343,6 +356,12 @@
   .edge {
     cursor: ns-resize;
   }
+  @media (pointer: coarse) {
+    .edge {
+      touch-action: auto;
+      cursor: default;
+    }
+  }
   .cut {
     cursor: pointer;
   }
@@ -361,6 +380,27 @@
     font: 500 12px/24px var(--font-ui);
     white-space: nowrap;
     box-shadow: var(--e1);
+  }
+  .grip .sep,
+  .grip .other {
+    opacity: 0.62;
+  }
+  .grip .sep {
+    margin: 0 var(--space-half);
+  }
+  .join-notice {
+    position: absolute;
+    right: 12px;
+    max-width: calc(100% - 24px);
+    margin: 18px 0 0;
+    padding: var(--space-half) 10px;
+    border-radius: var(--radius-xs);
+    background: var(--accent);
+    color: var(--accent-ink);
+    font: 500 13px/20px var(--font-ui);
+    box-shadow: var(--e3);
+    z-index: 4;
+    pointer-events: none;
   }
   .pad {
     position: absolute;

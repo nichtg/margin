@@ -1,7 +1,8 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import type { QuestionEdit, QuestionId, WorksheetOptions } from '../../engine';
-  import type { Row } from '../../workspace';
-  import { rejectedReason } from '../editor/editor';
+  import { LOOKS_RIGHT, plural, STATUS_WORDS, type Row } from '../../workspace';
+  import { rejectedReason, type QuestionToolbar } from '../editor/editor';
   import QuestionPanel from '../editor/QuestionPanel.svelte';
   import Icon from '../Icon.svelte';
   import SettingsGroup from './SettingsGroup.svelte';
@@ -12,6 +13,8 @@
     worksheets: number;
     rebuilding: number;
     onoptions: (options: WorksheetOptions) => void;
+    ruleSet: Snippet;
+    toolbar: QuestionToolbar;
     downloadNote: string | null;
     question: QuestionId | null;
     onselect: (question: QuestionId | null) => void;
@@ -19,7 +22,7 @@
     onrename?: (question: QuestionId, name: string) => void;
   }
 
-  let { row, options, worksheets, rebuilding, onoptions, downloadNote, question, onselect, onedit, onrename }: Props = $props();
+  let { row, options, worksheets, rebuilding, onoptions, ruleSet, toolbar, downloadNote, question, onselect, onedit, onrename }: Props = $props();
 
   const plan = $derived(row.item?.plan ?? null);
   const selected = $derived(plan?.layout ? (plan.questions.find((q) => q.id === question) ?? null) : null);
@@ -31,14 +34,17 @@
       {plan}
       question={selected}
       rebuilding={row.rebuilding}
+      {toolbar}
       onsubparts={(subPartSplits) => onedit(selected.id, { subPartSplits })}
       ondiscard={(discarded) => onedit(selected.id, { discarded })}
       onback={() => onselect(null)}
       onrename={(name) => onrename?.(selected.id, name)}
     />
+    {@render looksRight()}
     {#if downloadNote}
       <p class="sr-only" id="download-why">{downloadNote}</p>
     {/if}
+    {@render batchSettings()}
   </aside>
 {:else}
   <aside class="inspector" aria-label="Paper">
@@ -47,6 +53,7 @@
     </div>
     <div class="group">
       <p class="note">{row.note}</p>
+      {@render looksRight()}
       {#if downloadNote}
         <p class="muted" id="download-why">{downloadNote}</p>
       {/if}
@@ -55,7 +62,7 @@
       {/each}
       {#if plan?.rejectedCandidates.length}
         <details>
-          <summary>{plan.rejectedCandidates.length} label {plan.rejectedCandidates.length === 1 ? 'match' : 'matches'} not taken as questions</summary>
+          <summary>{plural(plan.rejectedCandidates.length, 'label match', 'label matches')} not taken as questions</summary>
           <ul>
             {#each plan.rejectedCandidates as c, i (i)}
               <li>Page {c.page}: “{c.lineText}”, {rejectedReason(c.reason)}</li>
@@ -64,7 +71,7 @@
         </details>
       {/if}
     </div>
-    <SettingsGroup {options} {worksheets} {rebuilding} onchange={onoptions} />
+    {@render batchSettings()}
     {#if plan?.layout && plan.status !== 'ok' && row.status !== 'cant-open'}
       <p class="hint-select"><Icon name="plus" size={16} />With Mark questions on, click where each question starts. Each one runs to the next.</p>
     {/if}
@@ -73,6 +80,20 @@
     {/if}
   </aside>
 {/if}
+
+{#snippet batchSettings()}
+  <SettingsGroup {options} {worksheets} {rebuilding} onchange={onoptions} {ruleSet} />
+{/snippet}
+
+{#snippet looksRight()}
+  {#if row.status === 'worksheet-needs-check'}
+    <div class="check" role="group" aria-labelledby="looks-right-status">
+      <p class="state"><span class="dot warn" aria-hidden="true"></span><strong id="looks-right-status">{STATUS_WORDS['needs-check'].label}</strong></p>
+      <p class="muted">{LOOKS_RIGHT.hint}</p>
+      <button type="button" disabled={row.rebuilding} onclick={toolbar.onlooksright}>{LOOKS_RIGHT.label}</button>
+    </div>
+  {/if}
+{/snippet}
 
 <style>
   .inspector {
@@ -118,6 +139,33 @@
     border-radius: var(--radius-sm);
     font-size: 13px;
     line-height: 20px;
+  }
+  .check {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    margin: 0 var(--space-2) var(--space-2);
+    padding: 12px;
+    background: var(--warn-soft);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .group .check {
+    margin: 0;
+  }
+  .check p {
+    margin: 0;
+  }
+  .check .state {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .check strong {
+    color: var(--warn-ink);
+    font-weight: 600;
   }
   .hint-select {
     display: flex;

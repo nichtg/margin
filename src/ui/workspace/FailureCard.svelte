@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FAILURES, type Failure, type FailureAction, type Row } from '../../workspace';
+  import { FAILURES, plural, type Failure, type FailureAction, type Row } from '../../workspace';
   import Icon, { type IconName } from '../Icon.svelte';
   import FileName from './FileName.svelte';
   import SourcePages from './SourcePages.svelte';
@@ -15,7 +15,7 @@
 
   const failure = $derived(row.failure ?? 'unknown');
   const words = $derived(FAILURES[failure]);
-  const readable = $derived(words.status === 'to-check');
+  const readable = $derived(words.status === 'needs-check');
   const pageCount = $derived(row.item?.plan?.pageCount ?? 0);
   const actions = $derived([words.primary, ...words.others].filter((a) => on[a.action]));
 
@@ -45,7 +45,7 @@
       {/each}
     </div>
     {#if readable && pageCount}
-      <p class="foot">{pageCount} {pageCount === 1 ? 'page' : 'pages'}{foot ? ` · ${foot}` : ''}</p>
+      <p class="foot">{plural(pageCount, 'page', 'pages')}{foot ? ` · ${foot}` : ''}</p>
     {:else if foot}
       <p class="foot">{foot[0].toUpperCase()}{foot.slice(1)}</p>
     {/if}
