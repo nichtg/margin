@@ -13,7 +13,7 @@ Engine tests, all through `buildWorksheet` (the public seam) unless noted.
 | `ignoreZones.test.ts` | Auto and Manual Ignore Zones; Regions stay clear of them. |
 | `endMarker.test.ts` | End Marker in Auto, Manual and None. |
 | `fileIssues.test.ts` | Not a PDF, damaged, password, owner-password-only, Unreadable PDF; two-column warning. |
-| `workingSpace.test.ts` | Working Space amount and style on the page. |
+| `workingSpace.test.ts` | Working Space amount and style on the page; shrunk to share a page when a Question nearly fits. |
 | `worksheetLayout.test.ts` | Worksheet page layout: margins, blocks per page, wide pages scaled. |
 | `editorEdits.test.ts` | Question ids stable through rebuilds; discard (folds into the Question before), Sub-part splits that never change the Questions; edits re-applied afresh; `editQuestion`, `hasEdits`. |
 | `boundaries.test.ts` | Moving starts and ends, shared boundaries, splitting a Question; Earlier and Later one block per tap, Working Space still after the last content. |

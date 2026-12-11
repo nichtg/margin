@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildWorksheet, type WorkingSpaceAmount, type WorkingSpaceStyle } from '../../src/engine';
 import { readPdfGraphics } from '../../src/pdf/readPdfGraphics';
 import { readVisibleText } from '../support/visibleText';
-import { makeSourcePdf } from '../fixtures/sourcePdf';
+import { A4, makeSourcePdf } from '../fixtures/sourcePdf';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
 const LETTER: [number, number] = [612, 792];
@@ -119,5 +119,50 @@ describe('Working Space style', () => {
       for (const line of lines) expect(inside(line, ownPageSpaces[i])).toBe(true);
       expect(Math.max(...lines.map((l) => l.bottom))).toBeGreaterThan(792 - MARGIN - 30);
     }
+  });
+});
+
+describe('Working Space when a Question nearly fits', () => {
+  const A4_HEIGHT = 841.89;
+
+  const discussions = (lastLineOfTwo: number) =>
+    makeSourcePdf({
+      pageSize: A4,
+      pages: [
+        {
+          lines: [
+            { text: 'Question 1', x: 72, y: 100, size: 12 },
+            { text: 'Body one', x: 90, y: 160 },
+            { text: 'Question 2', x: 72, y: 250, size: 12 },
+            ...Array.from({ length: 13 }, (_, i) => ({ text: `Line ${i}`, x: 90, y: 260 + 20 * i })),
+            { text: 'Last line of two', x: 90, y: lastLineOfTwo },
+            { text: 'Question 3', x: 72, y: 760, size: 12 },
+            { text: 'Body three', x: 90, y: 780 },
+          ],
+        },
+      ],
+    });
+
+  async function quarterPageLayout(lastLineOfTwo: number) {
+    const options = { ...defaultOptions, keepFrontMatter: false, workingSpace: 'quarter' as const, workingSpaceStyle: 'lined' as const };
+    const { worksheetPdf } = await buildWorksheet(await discussions(lastLineOfTwo), { ruleSet: questionNRuleSet, options, edits: {} });
+    const text = (await readVisibleText(worksheetPdf!)).map((p) => p.items.map((i) => i.text).filter((t) => t.startsWith('Question')));
+    const rules = (await readPdfGraphics(worksheetPdf!)).map((p) => p.graphics.filter((g) => g.kind === 'path'));
+    return { text, rules };
+  }
+
+  it('¼ page: a Question that misses the space left by a little (14pt) shares the page, its Working Space shrunk to end at the bottom margin', async () => {
+    const { text, rules } = await quarterPageLayout(515.5);
+
+    expect(text).toEqual([['Question 1', 'Question 2'], ['Question 3']]);
+    const lowestRule = Math.max(...rules[0].map((r) => r.bottom));
+    expect(lowestRule).toBeLessThanOrEqual(A4_HEIGHT - MARGIN);
+    expect(lowestRule).toBeGreaterThan(A4_HEIGHT - MARGIN - 24);
+  });
+
+  it('¼ page: a Question that misses the space left by more than a tenth of the page starts a new page', async () => {
+    const { text } = await quarterPageLayout(600);
+
+    expect(text).toEqual([['Question 1'], ['Question 2', 'Question 3']]);
   });
 });
