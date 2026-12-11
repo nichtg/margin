@@ -20,7 +20,7 @@ Tool state, between files dropped and Worksheets downloaded. Plain TypeScript st
 ## Why and gotchas
 
 - Store contract (`subscribe` + `state`): components use `$workspace`. State is an immutable snapshot, rebuilt on each change.
-- `#batchSettings` is replaced, never mutated, on each change. `#builtWith` records the settings and edits object each row was built with; a row is stale when either differs (reference compare). Anything that builds a row must record it, or the stale loop builds it again.
+- `#batchSettings` is replaced, never mutated, on each change. `#builtWith` records the settings and edits object each row was built with; a row is stale when either differs (reference compare). A settings change rebuilds every paper that has a Worksheet, Ready or not, so Questions marked by hand under Needs a check follow the Batch settings too; a paper with no Worksheet waits for its next edit. Anything that builds a row must record it, or the stale loop builds it again.
 - One sequential rebuild loop. Edits or settings changed mid-rebuild leave the row stale, so it builds once more with the newest.
 - Screens: `setup` until a paper is opened (papers listed or not), then `workspace`. A finished Batch never opens a paper on its own; removing every paper goes back to `setup`.
 - Re-run with another Rule Set gives every row a **new id**, so in-flight rebuilds can't land on re-run rows. Drops all edits; asks first only in the Editor with edits, never on the set-up card. Leaves a message saying how many papers run again, and the new Working Space when the Rule Set's default changes it.
