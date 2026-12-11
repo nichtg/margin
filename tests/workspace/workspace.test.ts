@@ -1161,6 +1161,40 @@ describe('Workspace: questions marked by hand', () => {
     await unmarking;
     expect(current().rows[0]).toMatchObject({ status: 'needs-check', failure: 'no-questions' });
   });
+
+  it('rebuilds a paper with marked questions when a Batch setting changes, before Looks right', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('none.pdf')]);
+    await gate.finish('none.pdf', { plan: marked('no-questions', 0), worksheetPdf: null });
+    await running;
+    const marking = workspace.applyEdits(0, mark);
+    await gate.finish('none.pdf', { plan: marked('no-questions', 1), worksheetPdf: new Uint8Array([3]) });
+    await marking;
+
+    workspace.setOptions({ workingSpace: 'quarter', workingSpaceStyle: 'lined', keepFrontMatter: false });
+    expect(current().rows[0].rebuilding).toBe(true);
+    await gate.finish('none.pdf', { plan: marked('no-questions', 1), worksheetPdf: new Uint8Array([4]) });
+
+    expect(gate.requests.at(-1)!.request).toMatchObject({
+      edits: mark,
+      options: { workingSpace: 'quarter', workingSpaceStyle: 'lined', keepFrontMatter: false },
+    });
+    expect(current().rows[0]).toMatchObject({ status: 'worksheet-needs-check', rebuilding: false });
+  });
+
+  it('leaves a paper with no questions found and none marked alone when a Batch setting changes', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    const running = workspace.add([paper('none.pdf')]);
+    await gate.finish('none.pdf', { plan: marked('no-questions', 0), worksheetPdf: null });
+    await running;
+
+    workspace.setOptions({ ...defaultOptions, workingSpace: 'page' });
+
+    expect(current().rows[0].rebuilding).toBe(false);
+    expect(gate.requests).toHaveLength(1);
+  });
 });
 
 describe('Workspace: Undo in the editor', () => {
