@@ -431,7 +431,7 @@ export class Workspace {
   async #rebuildStale(): Promise<void> {
     const stale = (r: Row) => {
       const built = this.#builtWith.get(r.id);
-      return !!built && !!r.item && (built.edits !== r.edits || (included(r) && built.settings !== this.#batchSettings));
+      return !!built && !!r.item && (built.edits !== r.edits || (hasWorksheet(r) && built.settings !== this.#batchSettings));
     };
     if (this.#rows.some(stale)) {
       this.#rows = this.#rows.map((r) => (stale(r) ? { ...r, rebuilding: true } : r));
@@ -613,8 +613,12 @@ function editable(row: Row | undefined): row is Row {
   return !!row?.item && row.status !== 'cant-open';
 }
 
+function hasWorksheet(row: Row): boolean {
+  return !!row.item?.worksheetPdf;
+}
+
 function included(row: Row): boolean {
-  return row.status === 'ready' && !!row.item?.worksheetPdf;
+  return row.status === 'ready' && hasWorksheet(row);
 }
 
 function downloadLabel(included: number, total: number): string {
