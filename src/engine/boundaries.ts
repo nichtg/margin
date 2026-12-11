@@ -53,8 +53,25 @@ export function placeQuestions(detected: readonly PlannedQuestion[], edits: Edit
     unfitted.set(added.id, whole);
     placed.push(fitBetween(whole, edit?.start ?? added.start, edit?.end ?? added.end, frames));
   }
-  return placed.map((q, i) => ({ q, i })).sort((a, b) => order(a.q, b.q) || a.i - b.i).map(({ q }) => q);
+  const sorted = placed.map((q, i) => ({ q, i })).sort((a, b) => order(a.q, b.q) || a.i - b.i);
+  return nameCutParts(sorted.map(({ q }) => q), edits);
 }
+
+function nameCutParts(questions: PlannedQuestion[], edits: EditorEdits): PlannedQuestion[] {
+  const cuts = new Map((edits.added ?? []).filter((a) => a.from && !a.name && !a.byHand).map((a) => [a.id, a.from!]));
+  const rootOf = (id: QuestionId): QuestionId => (cuts.has(id) ? rootOf(cuts.get(id)!) : id);
+  const roots = new Map(questions.map((q) => [q.id, q]));
+  const lettered = new Map<QuestionId, number>();
+  return questions.map((q) => {
+    const root = cuts.has(q.id) ? roots.get(rootOf(q.id)) : undefined;
+    if (!root) return q;
+    const k = lettered.get(root.id) ?? 0;
+    lettered.set(root.id, k + 1);
+    return { ...q, number: root.number, labelText: `${root.labelText}(${letter(k)})` };
+  });
+}
+
+const letter = (k: number) => String.fromCharCode(97 + k);
 
 const order = (a: PlannedQuestion, b: PlannedQuestion) => (isBefore(startOf(a), startOf(b)) ? -1 : isBefore(startOf(b), startOf(a)) ? 1 : 0);
 
@@ -72,7 +89,7 @@ function fromAdded(added: AddedQuestion, parent: PlannedQuestion | undefined): P
 
 function markedSubParts(added: AddedQuestion): PlannedSubPart[] {
   if (!added.parts?.length) return [];
-  return [added.start, ...added.parts].map((at, k) => ({ label: `(${String.fromCharCode(97 + k)})`, page: at.page, top: at.top, regions: [], split: k > 0 }));
+  return [added.start, ...added.parts].map((at, k) => ({ label: `(${letter(k)})`, page: at.page, top: at.top, regions: [], split: k > 0 }));
 }
 
 function fitBetween(q: PlannedQuestion, start: PagePosition, end: PagePosition, frames: PageFrame[]): PlannedQuestion {
@@ -166,7 +183,7 @@ export function splitQuestion(plan: Plan, edits: EditorEdits, { id, at, newId, n
   if (!q || !isBefore(startOf(q), at) || !isBefore(at, endOf(q))) return edits;
   const added: AddedQuestion = {
     id: newId,
-    name: name ?? { number: q.number, labelText: `${q.labelText} (split)` },
+    ...(name ? { name } : {}),
     start: { page: at.page, top: at.top },
     end: boundaryOf(plan, edits, id, 'end'),
     from: id,
