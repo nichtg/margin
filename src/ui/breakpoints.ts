@@ -5,4 +5,5 @@ export const MEDIA = {
   narrowEditor: '(max-width: 56.25rem)',
   failureCardStacked: '(max-width: 64rem)',
   compactDesktop: '(max-width: 75rem)',
+  toastBesideCard: '(min-width: 90rem)',
 } as const;

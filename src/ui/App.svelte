@@ -234,6 +234,10 @@
     ruleSet={sheetChip}
   />
 {/snippet}
+{#snippet setupFoot()}
+  <DownloadBar download={$workspace.download} ondownload={() => workspace.download()} notice={$workspace.removed ? undoToast : undefined} />
+{/snippet}
+
 {#snippet undoToast()}
   {#if $workspace.removed}
     <UndoToast
@@ -266,6 +270,7 @@
       ruleSet={$workspace.ruleSet}
       chip={setupChip}
       batch={$workspace.rows.length ? setupBatch : undefined}
+      foot={$workspace.rows.length ? setupFoot : undefined}
       onedit={() => menu.edit()}
       options={$workspace.options}
       onoptions={setOptions}
@@ -273,16 +278,13 @@
       onfiles={(files) => workspace.add(files)}
       focusChoose={cleared}
     />
-    {#if $workspace.rows.length}
-      {#if $workspace.download.failed}
-        <ZipFailure
-          worksheets={$workspace.download.included}
-          onretry={() => workspace.download()}
-          onseparately={() => workspace.downloadSeparately()}
-          ondismiss={() => workspace.dismissDownloadError()}
-        />
-      {/if}
-      <DownloadBar download={$workspace.download} ondownload={() => workspace.download()} notice={$workspace.removed ? undoToast : undefined} />
+    {#if $workspace.rows.length && $workspace.download.failed}
+      <ZipFailure
+        worksheets={$workspace.download.included}
+        onretry={() => workspace.download()}
+        onseparately={() => workspace.downloadSeparately()}
+        ondismiss={() => workspace.dismissDownloadError()}
+      />
     {/if}
   {:else}
     <div class="work" class:single style:--dock-height="{dockHeight}px">

@@ -12,6 +12,7 @@
     ruleSet: RuleSet;
     chip?: Snippet;
     batch?: Snippet;
+    foot?: Snippet;
     onedit: () => void;
     options: WorksheetOptions;
     onoptions: (options: WorksheetOptions) => void;
@@ -21,7 +22,7 @@
     focusChoose?: boolean;
   }
 
-  let { ruleSet, chip, batch, onedit, options, onoptions, settingsOpen = $bindable(false), refusal, onfiles, focusChoose = false }: Props = $props();
+  let { ruleSet, chip, batch, foot, onedit, options, onoptions, settingsOpen = $bindable(false), refusal, onfiles, focusChoose = false }: Props = $props();
 
   const uid = $props.id();
   let settings = $state<HTMLElement>();
@@ -79,6 +80,7 @@
       <p class="refusal" role="alert">{refusal}</p>
     {/if}
     <PrivacyNote />
+    {@render foot?.()}
   </section>
 </main>
 
@@ -87,7 +89,7 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: var(--space-4) var(--space-3) var(--space-6);
+    padding: var(--space-4) var(--space-3) 0;
   }
   .card {
     position: relative;
@@ -95,7 +97,7 @@
     flex-direction: column;
     gap: 20px;
     width: min(46rem, 100%);
-    margin: 0 auto;
+    margin: 0 auto var(--space-6);
     padding: 28px var(--space-4);
     border: 1.5px dashed color-mix(in srgb, var(--control) 55%, transparent);
     border-radius: var(--radius-sm);
@@ -201,9 +203,11 @@
   }
   @media (max-width: 40rem) {
     .setup {
-      padding: 12px 14px var(--space-3);
+      overflow: visible;
+      padding: 12px 14px 0;
     }
     .card {
+      margin-bottom: var(--space-3);
       gap: 14px;
       padding: 0;
       border: 0;
