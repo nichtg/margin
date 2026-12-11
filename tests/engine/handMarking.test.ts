@@ -163,7 +163,7 @@ describe('marking a Question start on a paper whose Questions Margin found', () 
     expect(plan.status).toBe('ok');
     expect(plan.questions.map((q) => [q.labelText, q.number])).toEqual([
       ['Question 1', '1'],
-      ['Question 1 (split)', '1'],
+      ['Question 1(a)', '1'],
       ['Question 2', '2'],
     ]);
     expect(plan.questions.map((q) => q.subParts.map((s) => s.label))).toEqual([['(a)', '(b)'], ['(c)', '(d)'], []]);

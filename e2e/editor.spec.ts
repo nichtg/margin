@@ -102,8 +102,9 @@ test('journey 4: move a boundary, promote, merge and split sub-parts, and mark o
 
   await page.keyboard.press('m');
   await expect(actions.getByRole('button', { name: 'Move', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  const end = page.getByRole('slider', { name: 'End of Question 2' });
+  const end = page.getByRole('slider', { name: 'End of Question 2', exact: true });
   await expect(end).toBeVisible();
+  await expect(end).toHaveText('Question 2 ends');
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);
 
@@ -126,7 +127,8 @@ test('journey 4: move a boundary, promote, merge and split sub-parts, and mark o
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);
 
-  const start = page.getByRole('slider', { name: 'Start of Question 2' });
+  const start = page.getByRole('slider', { name: 'Start of Question 2, end of Question 1', exact: true });
+  await expect(start).toHaveText('Question 1 ends·Question 2 starts');
   await start.focus();
   await page.keyboard.press('Shift+ArrowUp');
   await expect(start).toHaveAttribute('aria-valuetext', 'Page 1, 27% down');
