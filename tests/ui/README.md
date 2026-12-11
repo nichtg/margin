@@ -8,8 +8,8 @@ UI tests: server-side render or pure helpers; no browser.
 | `setupBatch.test.ts` | The set-up card's Batch list (heading counts, Open / Check / × per status, names in titles, re-run message) and its download bar (count-only caption, quiet until a paper is Ready). |
 | `failures.test.ts` | Batch list groups, failure cards, Remove and ZIP messages. |
 | `batchSettings.test.ts` | Batch settings radios and switch; the panel's settings group, rule set first. |
-| `editor.test.ts` | Editor overlays (a "Not a question" as a strip), page ranges, status line, zoom, handles, mark helpers, Question panel and its toolbar wording (Undo on only with a change to undo), Earlier and Later while moving, Looks right in the paper panel; the top bar's Worksheet tab with no Worksheet, and Mark questions on found papers. |
-| `phone.test.ts` | Phone Batch list (collapsed), preview line, the docked Question toolbar (Sub-part list closed, Earlier and Later, Not a question, Looks right), drop button, set-up card. |
+| `editor.test.ts` | Editor overlays (a "Not a question" as a strip), page ranges, status line, zoom, handles, mark helpers, Question panel and its segmented toolbar, Undo and ⋯ menu in the header (Undo on only with a change to undo), Earlier and Later while moving, Looks right in the paper panel; the top bar's Worksheet tab with no Worksheet, and Mark questions on found papers. |
+| `phone.test.ts` | Phone Batch list (collapsed), preview line, the docked Question toolbar (Sub-part list closed, Undo and the ⋯ menu, Earlier and Later, Looks right), drop button, set-up card. |
 | `previewPapers.test.ts` | Which papers the preview can show, start paper, picker groups. |
 | `landing.test.ts` | Landing page wording; banned claims; where its links go. |
 | `readyToWrite.test.ts` | The desk's two pages: which Questions fit with a quarter or half page of Working Space, ruled lined or grid. |

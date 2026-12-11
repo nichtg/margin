@@ -213,6 +213,14 @@ describe('the selected question’s panel', () => {
       keys: /aria-keyshortcuts="([^"]+)"/.exec(attributes)?.[1] ?? null,
       disabled: /\sdisabled/.test(attributes),
     }));
+  const buttons = (html: string) =>
+    [...html.matchAll(/<button([^>]*)>(.*?)<\/button>/gs)].map(([, attributes, content]) => ({
+      name: /aria-label="([^"]+)"/.exec(attributes)?.[1] ?? visibleText(content),
+      keys: /aria-keyshortcuts="([^"]+)"/.exec(attributes)?.[1] ?? null,
+      menu: /aria-haspopup="menu"/.test(attributes),
+      disabled: /\sdisabled/.test(attributes),
+    }));
+  const header = (html: string) => buttons(html).filter(({ name }) => ['Undo', 'More question actions'].includes(name));
   const tools = { moving: false, onmove: () => {}, canStep: () => true, onstep: () => {}, onlooksright: () => {} };
   const props = { rebuilding: false, toolbar: tools, onsubparts: () => {}, ondiscard: () => {}, onback: () => {} };
   const panel = (q: PlannedQuestion, plan = planWith([q])) => render(QuestionPanel, { props: { ...props, plan, question: q } }).body;
@@ -227,27 +235,30 @@ describe('the selected question’s panel', () => {
 
     expect(text).toContain('Question 4');
     expect(text).toContain('Pages 2–3');
-    expect(text).toContain('Move M changes where it starts or ends. Split S gives each sub-part its own working space; Merge makes them share one.');
+    expect(text).toContain('Move changes where it starts or ends. Split gives each sub-part its own working space; Merge makes them share one.');
+    expect(text).not.toContain('Move M changes');
     expect(text).not.toContain('cuts it in two');
   });
 
-  it('has a question toolbar of Move, Split, Merge, Undo and a quieter “Not a question”, with no Discard or Join', () => {
+  it('has a segmented toolbar of Move and Split, with their keys, and Merge; Undo and a menu holding “Not a question” sit by the name; no Discard or Join', () => {
     const html = panel(question('2', twoParts));
 
     expect(actions(html).map(({ name, keys }) => [name, keys])).toEqual([
       ['Move', 'M'],
       ['Split', 'S'],
       ['Merge', null],
-      ['Undo', 'Control+Z Meta+Z'],
-      ['Not a question', null],
     ]);
-    expect(toolbar(html)).toMatch(/class="[^"]*tertiary[^"]*"[^>]*>\s*Not a question/);
+    expect(header(html).map(({ name, keys, menu }) => [name, keys, menu])).toEqual([
+      ['Undo', 'Control+Z Meta+Z', false],
+      ['More question actions', null, true],
+    ]);
+    expect(visibleText(html)).not.toContain('Not a question');
     expect(visibleText(html)).not.toMatch(/Discard|Join/);
   });
 
   it('turns Undo on only when the paper has a change to step back from', () => {
     const undo = (onundo?: () => void) =>
-      actions(render(QuestionPanel, { props: { ...props, toolbar: { ...tools, onundo }, plan: planWith([question('1')]), question: question('1') } }).body).find((a) => a.name === 'Undo')?.disabled;
+      header(render(QuestionPanel, { props: { ...props, toolbar: { ...tools, onundo }, plan: planWith([question('1')]), question: question('1') } }).body).find((a) => a.name === 'Undo')?.disabled;
 
     expect(undo()).toBe(true);
     expect(undo(() => {})).toBe(false);
@@ -312,8 +323,8 @@ describe('the selected question’s panel', () => {
 
     expect(text).toContain('Not a question: its content joins the question before it.');
     expect(text).toContain('Make it a question again');
-    expect(text).not.toContain('Move M');
-    expect(actions(html).map(({ name }) => name)).not.toContain('Not a question');
+    expect(actions(html)).toEqual([]);
+    expect(header(html).map(({ name }) => name)).toEqual(['Undo']);
   });
 });
 

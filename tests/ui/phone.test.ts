@@ -143,15 +143,18 @@ describe('the Question toolbar docked on a phone', () => {
     render(QuestionDock, { props: { ...props, plan: plan('ok', { questions: [question('1'), threeParts, question('3')] }), question: selected, ...change } }).body;
   const buttons = (html: string) =>
     [...html.matchAll(/<button([^>]*)>(.*?)<\/button>/gs)].map(([, attributes, content]) => ({
-      name: visibleText(content.replace(/<kbd[^>]*aria-hidden="true"[^>]*>.*?<\/kbd>/gs, '')),
+      name: /aria-label="([^"]+)"/.exec(attributes)?.[1] ?? visibleText(content.replace(/<kbd[^>]*aria-hidden="true"[^>]*>.*?<\/kbd>/gs, '')),
+      menu: /aria-haspopup="menu"/.test(attributes),
       expanded: /aria-expanded="(\w+)"/.exec(attributes)?.[1] ?? null,
       disabled: /\sdisabled/.test(attributes),
     }));
 
-  it('names the selected Question with its Sub-part count, and offers Move, Split, Merge, Undo and “Not a question”', () => {
+  it('names the selected Question with its Sub-part count beside Undo and a menu holding “Not a question”, over a segmented Move, Split and Merge', () => {
     const html = dock(threeParts);
 
-    expect(buttons(html).map(({ name }) => name)).toEqual(['Question 2 3 sub-parts', 'Not a question', 'Move', 'Split', 'Merge', 'Undo']);
+    expect(buttons(html).map(({ name }) => name)).toEqual(['Question 2 3 sub-parts', 'Undo', 'More question actions', 'Move', 'Split', 'Merge']);
+    expect(buttons(html).find(({ name }) => name === 'More question actions')?.menu).toBe(true);
+    expect(html).toMatch(/role="toolbar"[^>]*aria-label="Question tools"|aria-label="Question tools"[^>]*role="toolbar"/);
     expect(html).toMatch(/aria-label="Question toolbar"/);
   });
 

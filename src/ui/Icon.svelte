@@ -32,7 +32,8 @@
     | 'merge'
     | 'undo'
     | 'arrow-up'
-    | 'arrow-down';
+    | 'arrow-down'
+    | 'more';
 </script>
 
 <script lang="ts">
@@ -141,6 +142,10 @@
     <path d="M12 19V5M6 11l6-6 6 6" />
   {:else if name === 'arrow-down'}
     <path d="M12 5v14M6 13l6 6 6-6" />
+  {:else if name === 'more'}
+    <circle cx="5" cy="12" r="1" />
+    <circle cx="12" cy="12" r="1" />
+    <circle cx="19" cy="12" r="1" />
   {/if}
 </svg>
 

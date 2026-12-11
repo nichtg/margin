@@ -89,10 +89,12 @@ test('journey 4: move a boundary, promote, merge and split sub-parts, and mark o
   const panel = page.getByRole('complementary', { name: 'Selected question' });
   await expect(panel.getByRole('heading', { name: 'Question 2' })).toBeVisible();
   await expect(panel).toContainText('Page 1');
-  await expect(panel).toContainText('Move M changes where it starts or ends. Split S gives each sub-part its own working space; Merge makes them share one.');
+  await expect(panel).toContainText('Move changes where it starts or ends. Split gives each sub-part its own working space; Merge makes them share one.');
   await expect(status).toHaveText('Question 2 · page 1 · 2 questions · 100%');
   const actions = panel.getByRole('toolbar', { name: 'Question tools' });
-  await expect(actions.getByRole('button')).toHaveText(['Move M', 'Split S', 'Merge', 'Undo', 'Not a question']);
+  await expect(actions.getByRole('button')).toHaveText(['Move M', 'Split S', 'Merge']);
+  await expect(panel.getByRole('button', { name: 'Undo' })).toHaveAttribute('aria-keyshortcuts', 'Control+Z Meta+Z');
+  await expect(panel.getByRole('button', { name: 'More question actions' })).toHaveAttribute('aria-haspopup', 'menu');
   await expect(actions.getByRole('button', { name: 'Move', exact: true })).toHaveAttribute('aria-keyshortcuts', 'M');
   await expect(actions.getByRole('button', { name: 'Split', exact: true })).toHaveAttribute('aria-keyshortcuts', 'S');
   await expect(actions.getByRole('button', { name: 'Split', exact: true })).toBeDisabled();
@@ -183,7 +185,15 @@ test('journey 4: move a boundary, promote, merge and split sub-parts, and mark o
   expect(at('Compare them.').page !== at('Define a queue.').page || at('Compare them.').y - at('Define a queue.').y > 30).toBe(true);
 
   await page.getByRole('button', { name: 'Question 7', exact: true }).click();
-  await panel.getByRole('button', { name: 'Not a question' }).click();
+  const more = panel.getByRole('button', { name: 'More question actions' });
+  await more.focus();
+  await page.keyboard.press('Enter');
+  const notAQuestion = page.getByRole('menu').getByRole('menuitem', { name: /^Not a question/ });
+  await expect(notAQuestion).toBeFocused();
+  await expect(notAQuestion).toContainText('Its content joins the question before it.');
+  await expectNoAxeViolations(page);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(panel).toContainText('Not a question: its content joins the question before it.');
   await expect(status).toHaveText('Question 7 · page 1 · 2 questions · 100%');
   await expect(page.getByRole('button', { name: 'This worksheet', exact: true })).toBeEnabled();
