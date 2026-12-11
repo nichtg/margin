@@ -18,4 +18,4 @@ Engine tests, all through `buildWorksheet` (the public seam) unless noted.
 | `editorEdits.test.ts` | Question ids stable through rebuilds; discard (folds into the Question before), Sub-part splits that never change the Questions; edits re-applied afresh; `editQuestion`, `hasEdits`. |
 | `boundaries.test.ts` | Moving starts and ends, shared boundaries, splitting a Question; Earlier and Later one block per tap, Working Space still after the last content. |
 | `promote.test.ts` | Making a skipped label match a Question. |
-| `handMarking.test.ts` | Marking Questions and Sub-parts by hand on scans and no-Questions papers; numbering; renaming. |
+| `handMarking.test.ts` | Marking Questions and Sub-parts by hand on scans and no-Questions papers, and Question starts on papers whose Questions were found; numbering; renaming. |

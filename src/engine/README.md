@@ -20,7 +20,7 @@ Source PDF + Rule Set + editor edits → Plan (what Margin found) + Worksheet PD
 | `questionKinds.ts` | Name and Split Policy setting per Question kind. |
 | `editorEdits.ts` | Applies EditorEdits to detected Questions; `editQuestion`, `hasEdits`. PDF-free. |
 | `boundaries.ts` | Moved starts/ends and added Questions: `placeQuestions`, `moveBoundary`, `stepBoundary` (one block per tap), `splitQuestion`, `promoteCandidate`, `nextQuestionId`. PDF-free. |
-| `handMarks.ts` | Hand-marking: `markQuestion`, `markSubPart`, `renameQuestion`, numbering in page order. PDF-free. |
+| `handMarks.ts` | Hand-marking: `markQuestion` (inside a found Question it splits it, keeping its Sub-parts), `markSubPart`, `renameQuestion`, numbering in page order. PDF-free. |
 | `workingSpacePieces.ts` | Splits a Question into pieces that each get Working Space (one per run of merged Sub-parts). |
 | `renderWorksheet.ts` | Lays blocks onto Worksheet pages with pdf-lib; draws lined or grid Working Space. |
 

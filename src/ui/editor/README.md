@@ -25,7 +25,7 @@ The Editor on a Source PDF: Questions drawn over its pages, tools to move, promo
 - Handles: 24px bands (axe target size) with a 2px rule. Arrows move 8pt (about a line), Shift 80pt (a tenth of a page).
 - A handle shows where it was dragged until the rebuilt Plan puts it there; a refused move snaps back.
 - Mark line position kept through rebuilds, so marks follow each other down the paper.
-- Mark questions tool only where Margin found no Questions; Q or its button turns it on and off.
+- Mark questions on every paper Margin can edit, also where it found Questions; Q or its button turns it on and off, switching to Source PDF. A mark inside a Question Margin found cuts it (`splitQuestion`): the lower part is named "<label> (split)" and keeps its found Sub-parts, but can't be renamed or take hand-marked Sub-parts. Starts go away with "Not a question" or Undo.
 - Earlier and Later step an edge one block (`stepBoundary`); a step the engine would refuse is disabled. After a step the canvas scrolls the moved edge to the middle of the screen (`follow`), so it stays clear of the top bar and the dock.
 - Dragging an edge is for fine pointers only: a touch on a handle scrolls the page instead.
 - The dock's Sub-part list starts closed below 600px wide and open from 600px; the width is read once, when the dock first shows.

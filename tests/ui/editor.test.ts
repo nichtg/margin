@@ -3,8 +3,9 @@ import { render } from 'svelte/server';
 import type { Plan, PlannedQuestion, RejectedCandidate, RejectedReason } from '../../src/engine';
 import { editorOverlays, markPoint, markTarget, nudge, pageRange, positionText, questionEdges, questionWarnings, statusLine, zoomStep } from '../../src/ui/editor/editor';
 import QuestionPanel from '../../src/ui/editor/QuestionPanel.svelte';
+import PageCanvas from '../../src/ui/workspace/PageCanvas.svelte';
 import PaperPanel from '../../src/ui/workspace/PaperPanel.svelte';
-import type { Row } from '../../src/workspace';
+import { NO_WORKSHEET_YET, type Row } from '../../src/workspace';
 import { createRawSnippet } from 'svelte';
 
 const question = (number: string, change: Partial<PlannedQuestion> = {}): PlannedQuestion => ({
@@ -363,5 +364,48 @@ describe('Looks right in the editor', () => {
 
     expect(html).toMatch(/<h2[^>]*>Batch settings<\/h2>/);
     expect(html).toContain('Rule set Question N');
+  });
+});
+
+describe('the editor’s top bar', () => {
+  const layout = { pageSize: [600, 800], printed: [[]], bands: [{ top: 0, bottom: 800 }] } as unknown as Plan['layout'];
+  const rowWith = (plan: Plan, worksheetPdf: Uint8Array | null, status: Row['status']): Row => ({
+    id: 1,
+    name: 'Midterm.pdf',
+    source: { name: 'Midterm.pdf', size: 1, arrayBuffer: async () => new ArrayBuffer(0) },
+    item: { name: 'Midterm.pdf', plan, worksheetPdf } as Row['item'],
+    edits: {},
+    rebuilding: false,
+    status,
+    failure: null,
+    note: '',
+  });
+  const scan = rowWith(planWith([], { status: 'unreadable', layout }), null, 'needs-check');
+  const found = rowWith(planWith([question('1')], { layout }), new Uint8Array([1]), 'ready');
+  const bar = (row: Row, view: 'worksheet' | 'source' = 'worksheet') =>
+    render(PageCanvas, {
+      props: { row, view, ruleSetName: 'Question N', readyCount: 0, question: null, onview: () => {}, onselect: () => {}, ondownload: () => {}, onfailure: {} },
+    }).body;
+  const button = (html: string, name: string) => new RegExp(`<button[^>]*>\\s*(?:<[^>]+>\\s*)*${name}\\s*</button>`).exec(html)?.[0] ?? '';
+
+  it('shows Worksheet as unavailable, not chosen, and says why, while a paper has no worksheet', () => {
+    const worksheet = button(bar(scan), 'Worksheet');
+
+    expect(worksheet).toMatch(/\sdisabled/);
+    expect(worksheet).toContain('aria-pressed="false"');
+    expect(worksheet).not.toMatch(/class="[^"]*\bon\b/);
+    expect(worksheet).toContain(`title="${NO_WORKSHEET_YET}"`);
+  });
+
+  it('shows Worksheet as chosen on a paper that has one, with no reason attached', () => {
+    const worksheet = button(bar(found), 'Worksheet');
+
+    expect(worksheet).toContain('aria-pressed="true"');
+    expect(worksheet).not.toContain('title=');
+  });
+
+  it('offers Mark questions on every paper Margin can edit, including one whose questions it found', () => {
+    expect(button(bar(found), 'Mark questions')).toContain('aria-keyshortcuts="Q"');
+    expect(button(bar(scan), 'Mark questions')).toContain('aria-keyshortcuts="Q"');
   });
 });
