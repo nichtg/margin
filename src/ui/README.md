@@ -7,7 +7,8 @@ Svelte 5 components and styles for the landing page and the tool.
 | `App.svelte` | The tool: builds the Workspace and rule set menu, wires worker and downloads, lays out top bar, batch list, canvas, panel; Rule Set mode over it. Holds the note naming Questions a boundary move removed, for a few seconds. |
 | `app.css` | Design tokens and global classes (buttons, form controls, dots, dialogs, sheets, tooltips, reveal). |
 | `breakpoints.ts` | `MEDIA`: every width the tool's layout changes at, by name. |
-| `BatchSettings.svelte` | Working Space amount, style, keep-cover-page switch; selected options pressed into the paper. Used in the set-up card, side panel and phone sheet. |
+| `BatchSettings.svelte` | Working Space amount, style, keep-cover-page switch; selected options pressed into the paper; the changed-for-this-batch note when given `changed`. Used in the set-up card, side panel and phone sheet. |
+| `BatchChangeNote.svelte` | "Changed for this batch · Reset" under a Batch setting that differs from the Rule Set's default. |
 | `WorkingSpaceKeys.svelte` | "Space under each question or sub-part": the four Working Space keys. Shared by `BatchSettings` and the Rule Set Editor's Worksheet defaults. |
 | `CoverPageSwitch.svelte` | "Keep the cover page" switch row with its help line. Shared like `WorkingSpaceKeys`. |
 | `Icon.svelte` | Inline stroke icon set; `IconName` type. Decorative: label the control holding one. |

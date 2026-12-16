@@ -1,16 +1,18 @@
 <script lang="ts">
   import type { WorksheetOptions } from '../../engine';
+  import { NO_BATCH_CHANGES, type BatchChanges } from '../../workspace';
   import Icon from '../Icon.svelte';
   import { workingSpaceAmounts, workingSpaceStyles } from '../workingSpaceChoices';
 
   interface Props {
     options: WorksheetOptions;
+    changed?: BatchChanges;
     controls: string;
     onopen: () => void;
     ref?: HTMLButtonElement;
   }
 
-  let { options, controls, onopen, ref = $bindable() }: Props = $props();
+  let { options, changed = NO_BATCH_CHANGES, controls, onopen, ref = $bindable() }: Props = $props();
 
   const amount = $derived(workingSpaceAmounts.find((a) => a.value === options.workingSpace)?.text ?? options.workingSpace);
   const style = $derived(workingSpaceStyles.find((s) => s.value === options.workingSpaceStyle)?.text ?? options.workingSpaceStyle);
@@ -18,11 +20,11 @@
 
 <button bind:this={ref} type="button" class="summary" aria-expanded="false" aria-controls={controls} onclick={onopen}>
   <span class="tiles">
-    <span class="tile"><span class="tl">Working space</span><span class="tv">{amount}</span></span>
+    <span class="tile"><span class="tl">Working space {#if changed.workingSpace}<span class="changed">· changed</span>{/if}</span><span class="tv">{amount}</span></span>
     <span class="tile"
       ><span class="tl">Style</span><span class="tv"><span class="swatch {options.workingSpaceStyle}" aria-hidden="true"></span>{style}</span></span
     >
-    <span class="tile"><span class="tl">Cover page</span><span class="tv">{options.keepFrontMatter ? 'Kept' : 'Removed'}</span></span>
+    <span class="tile"><span class="tl">Cover page {#if changed.keepFrontMatter}<span class="changed">· changed</span>{/if}</span><span class="tv">{options.keepFrontMatter ? 'Kept' : 'Removed'}</span></span>
   </span>
   <span class="change"><span class="change-word">Change</span><Icon name="chevron-down" size={18} /></span>
 </button>
@@ -88,6 +90,12 @@
     color: var(--muted);
     font: 500 13px/18px var(--font-ui);
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .changed {
+    color: var(--warn-ink);
+    font-weight: 600;
   }
   .tv {
     display: flex;

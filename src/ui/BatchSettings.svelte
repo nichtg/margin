@@ -1,6 +1,9 @@
 <script lang="ts">
   import { RadioGroup } from 'bits-ui';
+  import { tick } from 'svelte';
   import type { WorkingSpaceStyle, WorksheetOptions } from '../engine';
+  import { NO_BATCH_CHANGES, type BatchChanges, type RuleSetSetting } from '../workspace';
+  import BatchChangeNote from './BatchChangeNote.svelte';
   import CoverPageSwitch from './CoverPageSwitch.svelte';
   import { workingSpaceStyles } from './workingSpaceChoices';
   import WorkingSpaceKeys from './WorkingSpaceKeys.svelte';
@@ -8,16 +11,35 @@
   interface Props {
     options: WorksheetOptions;
     onchange: (options: WorksheetOptions) => void;
+    changed?: BatchChanges;
+    onreset?: (setting: RuleSetSetting) => void;
   }
 
-  let { options, onchange }: Props = $props();
+  let { options, onchange, changed = NO_BATCH_CHANGES, onreset = () => {} }: Props = $props();
 
   const uid = $props.id();
+  let settings = $state<HTMLElement>();
+
+  const RESET_FOCUS: Record<RuleSetSetting, string> = {
+    workingSpace: '.amounts [role="radio"][aria-checked="true"]',
+    keepFrontMatter: '[role="switch"]',
+  };
+
+  async function reset(setting: RuleSetSetting) {
+    onreset(setting);
+    await tick();
+    settings?.querySelector<HTMLElement>(RESET_FOCUS[setting])?.focus();
+  }
 </script>
 
 <div class="bc">
-  <div class="batch">
-    <WorkingSpaceKeys value={options.workingSpace} onchange={(workingSpace) => onchange({ ...options, workingSpace })} />
+  <div class="batch" bind:this={settings}>
+    <div class="setting">
+      <WorkingSpaceKeys value={options.workingSpace} onchange={(workingSpace) => onchange({ ...options, workingSpace })} />
+      {#if changed.workingSpace}
+        <BatchChangeNote setting="working space" onreset={() => reset('workingSpace')} />
+      {/if}
+    </div>
     <div class="f-field">
       <span class="f-label" id="{uid}-style">Style</span>
       <RadioGroup.Root
@@ -35,7 +57,12 @@
         {/each}
       </RadioGroup.Root>
     </div>
-    <CoverPageSwitch checked={options.keepFrontMatter} onchange={(keepFrontMatter) => onchange({ ...options, keepFrontMatter })} />
+    <div class="setting cover-setting">
+      <CoverPageSwitch checked={options.keepFrontMatter} onchange={(keepFrontMatter) => onchange({ ...options, keepFrontMatter })} />
+      {#if changed.keepFrontMatter}
+        <BatchChangeNote setting="cover page" onreset={() => reset('keepFrontMatter')} />
+      {/if}
+    </div>
   </div>
 </div>
 
@@ -54,9 +81,14 @@
       grid-template-columns: 1.25fr 1fr;
       column-gap: var(--space-3);
     }
-    .batch :global(.cover) {
+    .cover-setting {
       grid-column: 1 / -1;
     }
+  }
+  .setting {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
   }
   .batch :global(.styles) {
     grid-template-columns: repeat(3, minmax(0, 1fr));

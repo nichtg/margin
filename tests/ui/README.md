@@ -4,7 +4,7 @@ UI tests: server-side render or pure helpers; no browser.
 
 | File | Checks |
 | --- | --- |
-| `workspaceShell.test.ts` | Set-up card (picker caption, Edit rule set, settings tiles, open settings with Done, drop area pattern, Choose PDFs shortcut), top bar and batch list wording. |
+| `workspaceShell.test.ts` | Set-up card (picker caption, Edit rule set, settings tiles, open settings with Done, changed-for-this-batch notes and “· changed” tiles, drop area pattern, Choose PDFs shortcut), top bar and batch list wording. |
 | `setupBatch.test.ts` | The set-up card's Batch list (heading counts, Open / Check / × per status, names in titles, re-run message) and its download bar (count-only caption, quiet until a paper is Ready). |
 | `failures.test.ts` | Batch list groups, failure cards, Remove and ZIP messages. |
 | `fileName.test.ts` | Which end of a long file name stays whole (last two words, a last word up to 24 characters, else none, so the name is cut at its end). |
