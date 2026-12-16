@@ -8,6 +8,8 @@ Svelte 5 components and styles for the landing page and the tool.
 | `app.css` | Design tokens and global classes (buttons, form controls, dots, dialogs, sheets, tooltips, reveal). |
 | `breakpoints.ts` | `MEDIA`: every width the tool's layout changes at, by name. |
 | `BatchSettings.svelte` | Working Space amount, style, keep-cover-page switch; selected options pressed into the paper. Used in the set-up card, side panel and phone sheet. |
+| `WorkingSpaceKeys.svelte` | "Space under each question or sub-part": the four Working Space keys. Shared by `BatchSettings` and the Rule Set Editor's Worksheet defaults. |
+| `CoverPageSwitch.svelte` | "Keep the cover page" switch row with its help line. Shared like `WorkingSpaceKeys`. |
 | `Icon.svelte` | Inline stroke icon set; `IconName` type. Decorative: label the control holding one. |
 | `PrivacyNote.svelte` | The privacy line where files are handed over. |
 | `files.ts` | `download` (save bytes as a file), `takeFiles` (file input change). |
@@ -30,6 +32,8 @@ Svelte 5 components and styles for the landing page and the tool.
 
 ## Why and gotchas
 
+- Working Space words live in `../ruleSets/workingSpaceWords.ts`; its key order is the order on screen (¼ page, ½ page, 1 page, 2 pages). "1 page" stores `page`, "2 pages" stores `full`: only the words changed, never the stored values.
+- `.keys` / `.key` (pressed-into-the-paper choice keys) are global in `app.css`, so every settings surface and the Rule Set Editor's toggles share one look. In the Rule Set Editor only Done, the selected view tab and the cover-page switch are black-filled (`tests/ui/visualSystem.test.ts`); toggles and mode switches press in, never fill with `--accent`.
 - Tokens only: components never hard-code colours (`tests/ui/visualSystem.test.ts` fails). New colour → token in `app.css`.
 - `:hover` only inside `@media (hover: hover)`; tapped controls on phones don't stay highlighted.
 - Never `outline: none`; no `@font-face` or `@import`: system fonts only.

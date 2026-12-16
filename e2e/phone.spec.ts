@@ -120,11 +120,11 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   await expectTouchTargets(page);
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);
-  await sheet.getByRole('radio', { name: 'Own page' }).click();
-  await expect(sheet.getByRole('radio', { name: 'Own page' })).toHaveAttribute('aria-checked', 'true');
+  await sheet.getByRole('radio', { name: '1 page' }).click();
+  await expect(sheet.getByRole('radio', { name: '1 page' })).toHaveAttribute('aria-checked', 'true');
   await sheet.getByRole('button', { name: 'Done' }).click();
   await expect(sheet).toHaveCount(0);
-  await expect(page.getByText('Working space: Own page, blank · cover page kept')).toBeVisible();
+  await expect(page.getByText('Working space: 1 page, blank · cover page kept')).toBeVisible();
 
   await expect(download).not.toHaveAttribute('aria-disabled', 'true');
   const [file] = await Promise.all([page.waitForEvent('download'), download.click()]);
