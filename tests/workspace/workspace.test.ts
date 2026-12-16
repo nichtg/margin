@@ -860,7 +860,7 @@ describe('Workspace: re-run with another rule set', () => {
 
     void workspace.pickRuleSet(otherRuleSet);
 
-    expect(current().message).toBe('Running 2 papers again with Q N. Working space is now Full.');
+    expect(current().message).toBe('Running 2 papers again with Q N. Working space is now 2 pages.');
   });
 
   it('leaves the Working Space out of the message when the new rule set keeps it', async () => {
@@ -889,7 +889,7 @@ describe('Workspace: re-run with another rule set', () => {
       void workspace.pickRuleSet(otherRuleSet);
 
       vi.advanceTimersByTime(MESSAGE_MS - 100);
-      expect(current().message).toBe('Running 1 paper again with Q N. Working space is now Full.');
+      expect(current().message).toBe('Running 1 paper again with Q N. Working space is now 2 pages.');
       vi.advanceTimersByTime(100);
       expect(current().message).toBeNull();
     } finally {

@@ -1,20 +1,22 @@
 <script lang="ts">
-  import { workingSpaceAmounts as amounts } from '../../workingSpaceChoices';
+  import CoverPageSwitch from '../../CoverPageSwitch.svelte';
+  import WorkingSpaceKeys from '../../WorkingSpaceKeys.svelte';
   import type { SectionProps } from './types';
 
   let { ruleSet = $bindable() }: SectionProps = $props();
 </script>
 
-<label class="f-field">
-  <span class="f-label">Working space under each question</span>
-  <select class="f-input" bind:value={ruleSet.defaults.workingSpace}>
-    {#each amounts as a (a.value)}
-      <option value={a.value}>{a.text}</option>
-    {/each}
-  </select>
-  <span class="f-help">Each batch starts with this. You can change it before you drop.</span>
-</label>
-<label class="f-check">
-  <input type="checkbox" bind:checked={ruleSet.defaults.keepFrontMatter} />
-  Keep the cover page and instructions
-</label>
+<p class="f-help">Each batch made with this rule set starts with these. Changing them for one batch leaves the rule set as it is.</p>
+<div class="defaults">
+  <WorkingSpaceKeys value={ruleSet.defaults.workingSpace} onchange={(workingSpace) => (ruleSet.defaults.workingSpace = workingSpace)} />
+  <CoverPageSwitch checked={ruleSet.defaults.keepFrontMatter} onchange={(keepFrontMatter) => (ruleSet.defaults.keepFrontMatter = keepFrontMatter)} />
+</div>
+
+<style>
+  .defaults {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+</style>
