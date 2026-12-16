@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Not production code; mock data only.
+     Question: does a quiet "Changed for this batch · Reset" note on each setup card setting make clear that the Batch
+       differs from the Rule Set's default, and that Reset puts it back?
+     The card copies master's setup card after PR #83 (SetupCard.svelte, SettingsTiles.svelte, BatchSettings.svelte keys,
+       RuleSetChip kind="picker", SetupBatch.svelte, DownloadBar.svelte, app.css buttons), with the agreed labels:
+       "Space under each question or sub-part" and ¼ page · ½ page · 1 page · 2 pages.
+     Model: a Rule Set holds the default Working Space and Keep the cover page. The Batch holds an override per setting
+       (null = follow the Rule Set). Picking the Rule Set's own value clears the override. Switching Rule Set, or the Rule
+       Set's default changing, leaves overrides alone: untouched settings follow the new default, and an override that now
+       equals the new default is forgotten (Q24). No extra message after a switch (Q25). A new Batch starts from the Rule
+       Set's values (Q26). Style (blank, lined, grid) is Batch-only, so it never shows the note.
+     Open by double-clicking. Every state is reachable from the page and the PROTOTYPE dock (bottom right). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Margin prototype: setup card, changed for this batch</title>
+<style>
+/* Tokens: master src/ui/app.css */
+:root {
+  --bg: #f3efe6; --surface: #faf7f1; --raised: #fdfbf7; --sunken: #ebe6da; --paper: #fffdf9;
+  --ink: #23201b; --ink-2: #4a443a; --muted: #615b50; --line: #e0d9ca; --line-strong: #c4bba8; --control: #8c8373;
+  --accent: #2a2620; --accent-hover: #110f0c; --accent-ink: #faf7f1; --accent-soft: #f3e8b8; --highlight: #f5d76e;
+  --btn-bg: var(--ink-2); --btn-bg-hover: #413c33; --btn-ink: var(--accent-ink); --btn-edge: var(--ink);
+  --ok: #38714b; --warn: #9a6a08; --warn-ink: #7a5206; --danger: #a3361f;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Iowan Old Style', 'Charter', 'Cambria', Georgia, serif;
+  --r-lg: 20px; --r: 14px; --r-sm: 10px; --r-xs: 6px;
+  --e1: 0 1px 1px rgb(60 45 20 / 0.05), 0 2px 6px rgb(60 45 20 / 0.06);
+  --e2: 0 1px 2px rgb(60 45 20 / 0.06), 0 8px 24px -6px rgb(60 45 20 / 0.14);
+  --e3: 0 2px 4px rgb(60 45 20 / 0.06), 0 24px 48px -12px rgb(60 45 20 / 0.25);
+  --inset: inset 0 1px 2px rgb(60 45 20 / 0.12);
+  --press-edge: 0 2px 0 var(--line-strong);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1); --fast: 140ms; --base: 240ms;
+  --paper-lined: repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--accent) 14%, transparent) 31px 32px) 0 13px;
+  --paper-grid: linear-gradient(to right, color-mix(in srgb, var(--accent) 10%, transparent) 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(to bottom, color-mix(in srgb, var(--accent) 10%, transparent) 1px, transparent 1px) 0 0 / 16px 16px;
+  --swatch-lined: repeating-linear-gradient(to bottom, transparent 0 6px, var(--line-strong) 6px 7px);
+  --swatch-grid: repeating-linear-gradient(to bottom, transparent 0 6px, var(--line) 6px 7px), repeating-linear-gradient(to right, transparent 0 6px, var(--line) 6px 7px);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.25 0 0 0 0 0.15 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: #d9d3c6; color: var(--ink); font: 15px/1.5 var(--font-ui); -webkit-font-smoothing: antialiased; overflow: hidden; }
+h1, h2, p { margin: 0; }
+[hidden] { display: none !important; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#frame { container: app / inline-size; height: 100%; margin: 0 auto; background: var(--grain), var(--bg); display: flex; flex-direction: column; overflow: hidden; }
+#frame.sim { border-left: 1px solid var(--line-strong); border-right: 1px solid var(--line-strong); }
+
+/* Buttons: master app.css button / .btn (secondary rests on a 2px press edge; .btn is the dark primary) */
+button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid var(--line-strong); background: var(--raised); color: var(--ink); font: 500 14px/1 var(--font-ui); white-space: nowrap; box-shadow: var(--press-edge); cursor: pointer; transition: transform var(--fast) var(--ease-out), box-shadow var(--fast) var(--ease-out), background-color var(--fast), border-color var(--fast); }
+button:active { background: var(--sunken); box-shadow: var(--inset); }
+button:hover:not(:disabled) { background: var(--paper); border-color: var(--ink-2); box-shadow: var(--press-edge), var(--e2); transform: translateY(-1px); }
+.btn { height: 44px; padding: 0 20px; border-color: var(--btn-edge); background: var(--btn-bg); color: var(--btn-ink); font-size: 15px; box-shadow: 0 2px 0 var(--btn-edge); }
+.btn:hover:not(:disabled) { background: var(--btn-bg-hover); border-color: var(--btn-edge); box-shadow: 0 2px 0 var(--btn-edge); transform: none; }
+.btn:active { background: var(--btn-bg-hover); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.3); transform: none; }
+.ic { width: 16px; height: 16px; flex: none; }
+.f-label { font: 500 13px/18px var(--font-ui); color: var(--ink); }
+.f-help { margin: 0; font: 12px/17px var(--font-ui); color: var(--muted); }
+.f-field { display: flex; flex-direction: column; gap: 6px; }
+
+/* Top bar */
+.bar { flex: none; display: flex; align-items: center; height: 56px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--line); position: relative; z-index: 2; }
+.brand { display: flex; gap: 10px; align-items: center; font: 600 19px/1 var(--font-display); color: var(--ink); text-decoration: none; }
+.mark { width: 28px; height: 28px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); border-radius: var(--r-sm); font-size: 15px; }
+
+/* Setup card: master SetupCard.svelte */
+.setup { flex: 1; min-height: 0; overflow: auto; padding: 32px 24px 0; }
+.card { position: relative; display: flex; flex-direction: column; gap: 20px; width: min(46rem, 100%); margin: 0 auto 48px; padding: 28px 32px; border: 1.5px dashed color-mix(in srgb, var(--control) 55%, transparent); border-radius: var(--r-sm); background: var(--grain), color-mix(in srgb, var(--paper) 55%, transparent); }
+.card h1 { font: 600 30px/1.15 var(--font-display); letter-spacing: -0.012em; }
+.rs { position: relative; display: grid; grid-template-columns: auto minmax(0, 300px) minmax(0, 1fr); grid-template-areas: 'label picker edit' '. cap cap'; align-items: center; gap: 4px 14px; }
+.rs-label { grid-area: label; }
+.picker { grid-area: picker; min-width: 0; }
+.rs-cap { grid-area: cap; font-size: 14px; line-height: 20px; }
+.link { grid-area: edit; justify-self: start; gap: 6px; min-height: 44px; padding: 0 8px; border-color: transparent; background: transparent; box-shadow: none; color: var(--ink-2); font: 600 15px/1 var(--font-ui); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; }
+.link .ic { color: var(--muted); }
+.link:hover:not(:disabled) { border-color: transparent; background: transparent; box-shadow: none; color: var(--ink); text-decoration-color: var(--ink-2); transform: none; }
+
+/* Rule set picker: master RuleSetChip.svelte kind="picker" */
+.chip { display: flex; gap: 8px; align-items: center; justify-content: space-between; width: 100%; height: 44px; padding: 0 12px 0 14px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--paper); color: var(--ink); font: 600 15px/1 var(--font-ui); box-shadow: var(--press-edge); }
+.chip:hover:not(:disabled) { border-color: var(--control); box-shadow: var(--press-edge), var(--e2); transform: none; background: var(--paper); }
+.chip[aria-expanded='true'] { border-color: var(--ink-2); box-shadow: var(--press-edge); }
+.chip .chev { width: 8px; height: 8px; border-right: 1.6px solid var(--muted); border-bottom: 1.6px solid var(--muted); transform: rotate(45deg) translateY(-3px); transition: transform var(--base); }
+.chip[aria-expanded='true'] .chev { transform: rotate(-135deg) translate(-2px, -2px); }
+.chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rs-menu { position: absolute; top: 50px; left: 0; z-index: 20; width: 288px; padding: 6px; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--e3); }
+.rs-menu .head { display: block; padding: 8px 10px 4px; font: 600 11px/16px var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.rs-menu .item { display: flex; justify-content: flex-start; gap: 10px; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--r-xs); background: none; box-shadow: none; text-align: left; font: 14px/20px var(--font-ui); }
+.rs-menu .item:hover:not(:disabled) { background: var(--sunken); border: 0; box-shadow: none; transform: none; }
+.rs-menu .item:disabled { background: none; color: var(--muted); }
+.rs-menu .tick { width: 16px; flex: none; font-size: 13px; }
+.rs-menu .sep { height: 1px; margin: 6px 0; background: var(--line); }
+
+/* Settings summary: master SettingsTiles.svelte */
+.summary { display: flex; justify-content: flex-start; align-items: center; gap: 12px; width: 100%; min-height: 0; padding: 12px 0; border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; font-weight: 400; text-align: left; white-space: normal; }
+.summary:hover:not(:disabled) { border-color: var(--line); background: transparent; box-shadow: none; transform: none; }
+.summary:hover .tile { border-color: var(--line-strong); }
+.summary:active { background: transparent; box-shadow: none; }
+.summary:active .tile { background: var(--sunken); box-shadow: var(--inset); }
+.tiles { flex: 1 1 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 456px; min-width: 0; }
+.tiles .tile { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 7px 11px 8px; border: 1px solid var(--line); border-radius: var(--r-xs); background: color-mix(in srgb, var(--paper) 70%, transparent); transition: border-color var(--fast); }
+.tl { color: var(--muted); font: 500 13px/18px var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv { display: flex; align-items: center; gap: 7px; overflow: hidden; color: var(--ink); font: 600 15px/22px var(--font-ui); white-space: nowrap; }
+.tv .swatch { flex: none; width: 15px; height: 18px; border-radius: 2px; background-color: var(--paper); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.change { flex: none; display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--ink-2); font: 600 15px/1 var(--font-ui); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; }
+/* The note when the settings are closed: the summary is one button, so no Reset here; a quiet "changed" on the tile. */
+.tl .chg { color: var(--warn-ink); font-weight: 600; }
+
+/* Open settings: master SetupCard .settings + BatchSettings.svelte */
+.settings { display: flex; flex-direction: column; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.settings-foot { display: flex; align-items: center; gap: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.applied { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; }
+.done { min-height: 44px; padding: 0 22px; font-weight: 600; }
+.bc { container-type: inline-size; }
+.batch { display: flex; flex-direction: column; gap: 16px; }
+@container (min-width: 520px) { .batch { display: grid; grid-template-columns: 1.25fr 1fr; column-gap: 24px; row-gap: 16px; } .batch .full { grid-column: 1 / -1; } }
+.keys { display: grid; gap: 8px; }
+.amounts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.styles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@container (max-width: 320px) { .amounts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.key { min-width: 0; min-height: 44px; height: auto; padding: 8px 4px; border-color: var(--line-strong); background: var(--raised); color: var(--ink-2); font: 500 14px/1.1 var(--font-ui); white-space: normal; box-shadow: var(--press-edge); }
+.key.tile { flex-direction: column; gap: 6px; }
+.key[aria-checked='true'] { border-color: var(--accent); background: var(--sunken); color: var(--ink); font-weight: 650; box-shadow: inset 0 0 0 1px var(--accent), var(--inset); transform: translateY(2px); }
+.key:hover:not(:disabled) { border-color: var(--ink-2); background: var(--paper); box-shadow: var(--press-edge); transform: none; }
+.key[aria-checked='true']:hover:not(:disabled) { border-color: var(--accent); background: var(--sunken); box-shadow: inset 0 0 0 1px var(--accent), var(--inset); transform: translateY(2px); }
+.key .swatch { width: 100%; max-width: 56px; height: 28px; border-radius: 3px; background-color: var(--paper); box-shadow: 0 0 0 1px var(--line); }
+.swatch.lined { background-image: var(--swatch-lined); }
+.swatch.grid { background-image: var(--swatch-grid); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; height: auto; margin: -4px -8px; padding: 4px 8px; width: calc(100% + 16px); border: 0; border-radius: var(--r-sm); background: transparent; color: var(--ink); font: 14px/20px var(--font-ui); text-align: left; box-shadow: none; }
+.row:hover:not(:disabled) { background: var(--sunken); box-shadow: none; transform: none; border: 0; }
+.rtext { display: flex; flex-direction: column; }
+.f-switch { flex: none; width: 36px; height: 20px; padding: 3px; border-radius: 999px; background: var(--raised); box-shadow: inset 0 0 0 1.5px var(--control); transition: background-color var(--base), box-shadow var(--base); }
+.f-switch::after { content: ''; display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--control); transition: transform var(--base) var(--ease-out), background-color var(--base); }
+.f-switch.on { background: var(--accent); box-shadow: none; }
+.f-switch.on::after { background: var(--paper); box-shadow: var(--e1); transform: translateX(16px); }
+
+/* The note: "Changed for this batch · Reset". Help-text size and colour, no fill, no icon. */
+.ovr { font: 12px/17px var(--font-ui); color: var(--muted); }
+.ovr .sepdot { margin: 0 2px; }
+.ovr.under-row { margin-top: 6px; }
+.linkbtn { display: inline; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--ink); font: 500 12px/17px var(--font-ui); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 2px; }
+.linkbtn:hover:not(:disabled) { background: none; border: 0; box-shadow: none; transform: none; text-decoration-color: currentColor; }
+
+/* Drop zone: master DropZone.svelte */
+.drop { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 280px; padding: 32px 24px; border: 1.5px solid var(--line-strong); border-radius: var(--r-xs); background: var(--grain), var(--paper); text-align: center; }
+.drop::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.drop[data-style='lined']::before { background: var(--paper-lined); }
+.drop[data-style='grid']::before { background: var(--paper-grid); }
+.drop > * { position: relative; }
+.sheets { position: relative; width: 48px; height: 60px; margin-bottom: 16px; }
+.s { position: absolute; inset: 0; background: var(--paper); border: 1.5px solid var(--line-strong); border-radius: var(--r-xs); }
+.s3 { border-color: var(--control); background: repeating-linear-gradient(to bottom, var(--line-strong) 0 1.5px, transparent 1.5px 9px) 9px 12px / 28px 28px no-repeat, var(--paper); }
+.s1 { transform: rotate(-9deg) translateX(-8px); } .s2 { transform: rotate(7deg) translateX(8px); }
+.big { font: 600 26px/1.2 var(--font-display); letter-spacing: -0.01em; }
+.hint { max-width: 44ch; margin: 6px 0 20px; color: var(--ink-2); font-size: 15px; }
+.choose { height: 48px; padding: 0 22px; font-size: 16px; font-weight: 600; }
+
+/* Batch list: master SetupBatch.svelte */
+.blist { border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: var(--paper); }
+.bhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 8px 12px 8px 16px; border-bottom: 1px solid var(--line); }
+.bhead h2 { font: 600 21px/1.2 var(--font-display); letter-spacing: -0.01em; }
+.bhead .counts { display: block; margin-top: 2px; font: 14px/1.4 var(--font-ui); color: var(--muted); }
+.bhead .add { min-height: 44px; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.brow { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; min-height: 64px; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); }
+.dot { justify-self: center; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.dot.warn { background: var(--warn); }
+.txt { min-width: 0; padding: 0 12px 0 4px; }
+.bname { display: block; font: 600 15px/24px var(--font-ui); }
+.bstat { display: block; font: 14px/24px var(--font-ui); color: var(--muted); }
+.word { font-weight: 600; color: var(--ok); }
+.word.warn { color: var(--warn-ink); }
+.act { display: grid; grid-template-columns: 104px 44px; align-items: center; gap: 4px; }
+.go { width: 100%; min-height: 44px; padding: 0 12px; }
+.rm { width: 44px; min-height: 44px; padding: 0; border-color: transparent; background: transparent; box-shadow: none; color: var(--muted); font-size: 18px; }
+.bhint { padding: 12px 12px 10px 16px; font-size: 14px; color: var(--muted); }
+.privacy { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+.lock { width: 10px; height: 8px; border: 1.5px solid var(--ok); border-radius: 2px; position: relative; margin-top: 4px; }
+.lock::before { content: ''; position: absolute; left: 1px; top: -6px; width: 5px; height: 5px; border: 1.5px solid var(--ok); border-bottom: 0; border-radius: 4px 4px 0 0; }
+/* Download bar: master DownloadBar.svelte */
+.foot { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 0 calc(-32px - 1.5px) calc(-28px - 1.5px); padding: 14px calc(32px + 1.5px) calc(14px + 1.5px); background: var(--grain), var(--surface); border-top: 1px solid var(--line-strong); border-radius: 0 0 var(--r-sm) var(--r-sm); }
+.foot .cap { flex: 1; max-width: 46ch; font: 650 15px/1.45 var(--font-ui); color: var(--ink); }
+.foot .dl { min-height: 48px; padding: 0 22px; font-size: 16px; font-weight: 600; }
+
+@container app (max-width: 640px) {
+  .setup { padding: 12px 14px 0; }
+  .card { margin-bottom: 24px; gap: 14px; padding: 0; border: 0; background: none; }
+  .card h1 { font-size: 24px; }
+  .rs { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'label' 'picker' 'cap'; gap: 6px; }
+  .link { display: none; }
+  .summary { gap: 6px; padding: 10px 0; }
+  .tiles { gap: 6px; }
+  .tiles .tile { padding: 6px 8px 7px; }
+  .tl { font-size: 12px; line-height: 16px; }
+  .tv { gap: 5px; font-size: 14px; line-height: 20px; }
+  .change { width: 24px; justify-content: center; }
+  .change-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .key.tile { min-height: 64px; }
+  .foot { margin: 0 -14px; padding: 10px 14px; border-radius: 0; }
+}
+
+/* PROTOTYPE dock: pink, clearly not part of the design */
+.proto { position: fixed; right: 10px; bottom: 12px; z-index: 100; font: 500 13px/1.3 system-ui, sans-serif; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.proto button { all: unset; box-sizing: border-box; }
+.proto .pill { height: 30px; padding: 0 12px; border-radius: 999px; background: #ff4fa3; color: #0d0d0f; font: 800 11px/30px system-ui, sans-serif; letter-spacing: .1em; cursor: pointer; }
+.proto-panel { width: min(360px, calc(100vw - 20px)); max-height: calc(100vh - 120px); overflow: auto; padding: 12px; border-radius: 12px; background: #0d0d0f; color: #fff; display: flex; flex-direction: column; gap: 8px; border: 1px solid #3a3a40; }
+.proto-panel .dh { margin: 4px 0 0; font: 700 11px/1 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #ff9bcb; }
+.proto-panel .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.proto-panel button { min-height: 32px; padding: 7px 10px; background: #1c1c21; color: #fff; border: 1px solid #3a3a40; border-radius: 8px; font: 600 12px/1.2 system-ui, sans-serif; cursor: pointer; }
+.proto-panel button[aria-pressed='true'] { background: #ff4fa3; color: #0d0d0f; border-color: #ff4fa3; }
+.proto-panel pre { margin: 0; padding: 8px; background: #1c1c21; border-radius: 8px; font: 11px/1.45 ui-monospace, Consolas, monospace; color: #cfcfd6; white-space: pre-wrap; }
+.proto-panel .w { color: #a9a9b3; font-size: 12px; }
+.proto-panel .log { color: #ffd0e6; font-size: 12px; min-height: 16px; }
+</style>
+</head>
+<body>
+<div id="frame">
+  <header class="bar"><a class="brand" href="#" onclick="return false"><span class="mark" aria-hidden="true">M</span><span>Margin</span></a></header>
+  <main class="setup" id="setup">
+    <section class="card" aria-labelledby="cardT">
+      <h1 id="cardT">Make worksheets</h1>
+      <div class="rs">
+        <span class="f-label rs-label">Rule set</span>
+        <div class="picker"><button class="chip" type="button" id="chip" aria-haspopup="menu" aria-expanded="false"><span class="chip-name" id="chipName"></span><span class="chev" aria-hidden="true"></span></button></div>
+        <button type="button" class="link" id="editRs"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M10.5 2.5l3 3L5 14H2v-3z"/></svg>Edit rule set</button>
+        <p class="f-help rs-cap" id="rsSum"></p>
+        <div class="rs-menu" id="rsMenu" role="menu" aria-label="Rule sets" hidden></div>
+      </div>
+      <div id="settingsSlot"></div>
+      <div id="batchSlot"></div>
+      <p class="privacy"><span class="lock" aria-hidden="true"></span>Your PDFs are never sent to us.</p>
+      <div id="footSlot"></div>
+    </section>
+  </main>
+</div>
+
+<nav class="proto" aria-label="Prototype controls">
+  <div class="proto-panel" id="protoPanel" hidden>
+    <div class="w">Throwaway prototype. The card is live: Change opens the settings, Reset puts one back, the rule set field switches rule set. The dock jumps to states and simulates what the card can't.</div>
+    <p class="dh">Jump to a state (rule set: CS2040 tutorials)</p>
+    <div class="opts" id="scenarios"></div>
+    <p class="dh">Settings</p>
+    <div class="opts" id="openOpts"></div>
+    <p class="dh">Switch rule set (keeps this batch's changes)</p>
+    <div class="opts" id="switchTo"></div>
+    <p class="dh">Simulate: CS2040 tutorials' defaults are edited</p>
+    <div class="opts" id="editDefaults"></div>
+    <p class="dh">Batch</p>
+    <div class="opts" id="batchOpts"></div>
+    <p class="dh">Note wording</p>
+    <div class="opts" id="wording"></div>
+    <p class="dh">Screen width</p>
+    <div class="opts" id="widths"></div>
+    <div class="log" id="log"></div>
+    <pre id="stateOut"></pre>
+  </div>
+  <button class="pill" type="button" id="protoBtn" aria-expanded="false" aria-controls="protoPanel">PROTOTYPE</button>
+</nav>
+
+<script>
+/* Working Space amounts in size order, with the new labels. Values are the code's: 'page' is the old "Own page", 'full' the old "Full"/"1 page". */
+const AMOUNTS = [['quarter', '¼ page'], ['half', '½ page'], ['page', '1 page'], ['full', '2 pages']];
+const STYLES = [['blank', 'Blank'], ['lined', 'Lined'], ['grid', 'Grid']];
+const amtText = v => AMOUNTS.find(a => a[0] === v)[1];
+const PAPERS = [['tut1.pdf', 'ready', '2 questions'], ['tut2.pdf', 'ready', '2 questions'], ['tut3.pdf', 'warn', 'No questions found']];
+
+const RULE_SETS = () => ({
+  cs2040t: { name: 'CS2040 tutorials', own: true, desc: 'Labels like "Q1" or "Q1." · sub-parts (a), (b)', workingSpace: 'half', keepFrontMatter: true },
+  ma1521f: { name: 'MA1521 finals', own: true, desc: 'Labels like "Question 3" · sub-parts (i), (ii)', workingSpace: 'page', keepFrontMatter: false },
+  qn: { name: 'Question N', own: false, desc: 'Labels like "Question 3", "Question 3:" or "Question 7A".', workingSpace: 'half', keepFrontMatter: true },
+  q: { name: 'QN', own: false, desc: 'Labels like "Q3" or "Q3."', workingSpace: 'half', keepFrontMatter: true },
+  n: { name: 'N.', own: false, desc: 'Labels like "3." at the start of a line.', workingSpace: 'quarter', keepFrontMatter: true },
+});
+let ruleSets = RULE_SETS();
+// Batch: which Rule Set, plus an override per Rule-Set-held setting (null = follow the Rule Set). Style is Batch-only.
+let batch = { ruleSet: 'cs2040t', override: { workingSpace: null, keepFrontMatter: null }, style: 'blank' };
+let ui = { wording: 'short', width: 'fit', menuOpen: false, log: '', settingsOpen: true, papers: true };
+
+const $ = id => document.getElementById(id);
+const rs = () => ruleSets[batch.ruleSet];
+const value = k => batch.override[k] ?? rs()[k];
+const changed = k => batch.override[k] !== null && batch.override[k] !== rs()[k];
+const show = (k, v) => k === 'workingSpace' ? amtText(v) : (v ? 'on' : 'off');
+const chev = '<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
+
+function setSetting(k, v) { batch.override[k] = v === rs()[k] ? null : v; render(); }
+function reconcile(why) {
+  const parts = [];
+  for (const k of ['workingSpace', 'keepFrontMatter']) {
+    const name = k === 'workingSpace' ? 'working space' : 'cover page';
+    if (batch.override[k] === null) { parts.push(`${name} followed (${show(k, rs()[k])})`); continue; }
+    if (batch.override[k] === rs()[k]) { batch.override[k] = null; parts.push(`${name} now equals the default, change forgotten`); }
+    else parts.push(`${name} kept the batch's ${show(k, batch.override[k])}`);
+  }
+  ui.log = why + ': ' + parts.join('; ') + '. (Dock only: the card shows no message, Q25.)';
+}
+function note(k, under) {
+  if (!changed(k)) return '';
+  const tail = ui.wording === 'short' ? 'Reset' : `Reset to ${show(k, rs()[k])}`;
+  const aria = `Reset to the rule set's ${k === 'workingSpace' ? amtText(rs()[k]) : (rs()[k] ? 'cover page kept' : 'cover page left out')}`;
+  return `<p class="ovr ${under ? 'under-row' : ''}">Changed for this batch<span class="sepdot"> · </span><button type="button" class="linkbtn" data-reset="${k}" aria-label="${aria}">${tail}</button></p>`;
+}
+function focus(sel) { const el = document.querySelector(sel); if (el) el.focus(); }
+
+function renderSettings() {
+  const ws = value('workingSpace'), fm = value('keepFrontMatter');
+  if (!ui.settingsOpen) {
+    const chg = k => changed(k) ? ' <span class="chg">· changed</span>' : '';
+    $('settingsSlot').innerHTML = `<button type="button" class="summary" id="summary" aria-expanded="false" aria-controls="settings">
+      <span class="tiles">
+        <span class="tile"><span class="tl">Working space${chg('workingSpace')}</span><span class="tv">${amtText(ws)}</span></span>
+        <span class="tile"><span class="tl">Style</span><span class="tv"><span class="swatch ${batch.style}" aria-hidden="true"></span>${STYLES.find(s => s[0] === batch.style)[1]}</span></span>
+        <span class="tile"><span class="tl">Cover page${chg('keepFrontMatter')}</span><span class="tv">${fm ? 'Kept' : 'Removed'}</span></span>
+      </span>
+      <span class="change"><span class="change-word">Change</span>${chev}</span></button>`;
+    $('summary').onclick = () => { ui.settingsOpen = true; render(); focus('[role="radio"][aria-checked="true"]'); };
+    return;
+  }
+  $('settingsSlot').innerHTML = `<div class="settings" id="settings"><div class="bc"><div class="batch">
+    <div class="f-field">
+      <span class="f-label" id="amtL">Space under each question or sub-part</span>
+      <div class="keys amounts" role="radiogroup" aria-labelledby="amtL">${AMOUNTS.map(([v, t]) => `<button type="button" class="key" role="radio" data-amt="${v}" aria-checked="${ws === v}">${t}</button>`).join('')}</div>
+      ${note('workingSpace')}
+    </div>
+    <div class="f-field">
+      <span class="f-label" id="styleL">Style</span>
+      <div class="keys styles" role="radiogroup" aria-labelledby="styleL">${STYLES.map(([v, t]) => `<button type="button" class="key tile" role="radio" data-style-tile="${v}" aria-checked="${batch.style === v}"><span class="swatch ${v}" aria-hidden="true"></span>${t}</button>`).join('')}</div>
+    </div>
+    <div class="full">
+      <button class="row" type="button" role="switch" aria-checked="${fm}" data-fm aria-describedby="fmHelp">
+        <span class="rtext"><span>Keep the cover page</span><span class="f-help" id="fmHelp">Cover and instructions stay at the start</span></span>
+        <span class="f-switch ${fm ? 'on' : ''}" aria-hidden="true"></span>
+      </button>
+      ${note('keepFrontMatter', true)}
+    </div></div></div>
+    <div class="settings-foot"><p class="f-help applied">Changes apply as you make them.</p><button type="button" class="done" id="setDone">Done</button></div></div>`;
+  document.querySelectorAll('[data-amt]').forEach(b => b.onclick = () => { setSetting('workingSpace', b.dataset.amt); focus(`[data-amt="${b.dataset.amt}"]`); });
+  document.querySelectorAll('[data-style-tile]').forEach(b => b.onclick = () => { batch.style = b.dataset.styleTile; render(); focus(`[data-style-tile="${b.dataset.styleTile}"]`); });
+  document.querySelector('[data-fm]').onclick = () => { setSetting('keepFrontMatter', !value('keepFrontMatter')); focus('[data-fm]'); };
+  document.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => {
+    const k = b.dataset.reset; batch.override[k] = null; ui.log = `Reset ${k === 'workingSpace' ? 'working space' : 'cover page'} to the rule set's value.`; render();
+    focus(k === 'workingSpace' ? '[data-amt][aria-checked="true"]' : '[data-fm]');
+  });
+  $('setDone').onclick = () => { ui.settingsOpen = false; render(); focus('#summary'); };
+}
+
+function renderBatch() {
+  if (!ui.papers) {
+    $('batchSlot').innerHTML = `<div class="drop" data-style="${batch.style}"><span class="sheets" aria-hidden="true"><span class="s s1"></span><span class="s s2"></span><span class="s s3"></span></span>
+      <p class="big">Drop PDFs here</p><p class="hint">Past-year papers and tutorial sheets, up to 100 at once.</p>
+      <button type="button" class="btn choose" id="choose">Choose PDFs</button></div>`;
+    $('choose').onclick = () => { ui.papers = true; render(); };
+    $('footSlot').innerHTML = '';
+    return;
+  }
+  $('batchSlot').innerHTML = `<section class="blist" aria-labelledby="bh"><div class="bhead"><h2 id="bh">3 papers<span class="counts">2 ready · 1 needs a check</span></h2><button type="button" class="add">Add PDFs</button></div>
+    <ul class="rows">${PAPERS.map(([n, s, d]) => `<li class="brow"><span class="dot ${s === 'warn' ? 'warn' : ''}" aria-hidden="true"></span><span class="txt"><span class="bname">${n}</span><span class="bstat"><span class="word ${s === 'warn' ? 'warn' : ''}">${s === 'warn' ? 'Needs a check' : 'Ready'}</span> · ${d}</span></span><span class="act"><button type="button" class="go">${s === 'warn' ? 'Check' : 'Open'}</button><button type="button" class="rm" aria-label="Remove ${n}">×</button></span></li>`).join('')}</ul>
+    <p class="bhint">Drop more PDFs anywhere on this page.</p></section>`;
+  $('footSlot').innerHTML = `<div class="foot"><p class="cap">2 worksheets as a ZIP.</p><button type="button" class="btn dl">Download worksheets</button></div>`;
+}
+
+function renderMenu() {
+  $('chipName').textContent = rs().name;
+  $('rsSum').textContent = rs().desc;
+  $('chip').setAttribute('aria-expanded', String(ui.menuOpen));
+  $('rsMenu').hidden = !ui.menuOpen;
+  const item = id => `<button class="item" role="menuitemradio" aria-checked="${batch.ruleSet === id}" data-rs="${id}" type="button"><span class="tick">${batch.ruleSet === id ? '✓' : ''}</span>${ruleSets[id].name}</button>`;
+  const ids = Object.keys(ruleSets);
+  $('rsMenu').innerHTML = `<span class="head">Your rule sets</span>${ids.filter(i => ruleSets[i].own).map(item).join('')}<span class="head">Starters</span>${ids.filter(i => !ruleSets[i].own).map(item).join('')}<div class="sep"></div><button class="item" type="button" disabled>New</button><button class="item" type="button" disabled>Import</button>`;
+  document.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { switchTo(b.dataset.rs); ui.menuOpen = false; render(); $('chip').focus(); });
+}
+function switchTo(id) { const from = rs().name; batch.ruleSet = id; reconcile(`Switched from ${from} to ${rs().name}`); }
+function newBatch() { batch.override = { workingSpace: null, keepFrontMatter: null }; batch.style = 'blank'; ui.papers = false; ui.log = `New batch: starts from ${rs().name}'s values (${amtText(rs().workingSpace)}, cover ${rs().keepFrontMatter ? 'on' : 'off'}). This batch's changes don't carry over.`; }
+
+const SCENARIOS = [
+  ['none', 'Nothing changed', () => {}],
+  ['ws', 'Working space changed (1 page)', () => { batch.override.workingSpace = 'page'; }],
+  ['fm', 'Cover page changed (off)', () => { batch.override.keepFrontMatter = false; }],
+  ['both', 'Both changed', () => { batch.override.workingSpace = 'page'; batch.override.keepFrontMatter = false; }],
+  ['switch', 'Working space changed, then switch to MA1521 finals', () => { batch.override.workingSpace = 'quarter'; switchTo('ma1521f'); }],
+];
+function renderDock() {
+  $('scenarios').innerHTML = SCENARIOS.map(([k, l]) => `<button type="button" data-sc="${k}">${l}</button>`).join('');
+  $('openOpts').innerHTML = [['open', 'Open (after Change)'], ['closed', 'Closed (summary tiles)']].map(([k, l]) => `<button type="button" data-open="${k}" aria-pressed="${ui.settingsOpen === (k === 'open')}">${l}</button>`).join('');
+  $('switchTo').innerHTML = Object.keys(ruleSets).map(id => `<button type="button" data-sw="${id}" aria-pressed="${batch.ruleSet === id}">${ruleSets[id].name} · ${amtText(ruleSets[id].workingSpace)}, cover ${ruleSets[id].keepFrontMatter ? 'on' : 'off'}</button>`).join('');
+  const t = ruleSets.cs2040t;
+  $('editDefaults').innerHTML = AMOUNTS.map(([v, l]) => `<button type="button" data-ed-ws="${v}" aria-pressed="${t.workingSpace === v}">${l}</button>`).join('') + `<button type="button" data-ed-fm aria-pressed="${t.keepFrontMatter}">Cover page ${t.keepFrontMatter ? 'on' : 'off'}</button>`;
+  $('batchOpts').innerHTML = `<button type="button" data-papers="on" aria-pressed="${ui.papers}">3 papers</button><button type="button" data-papers="off" aria-pressed="${!ui.papers}">Empty (drop zone)</button><button type="button" id="newBatch">Start a new batch</button>`;
+  $('wording').innerHTML = [['short', 'Changed for this batch · Reset'], ['named', '… · Reset to ½ page']].map(([k, l]) => `<button type="button" data-wd="${k}" aria-pressed="${ui.wording === k}">${l}</button>`).join('');
+  $('widths').innerHTML = [['fit', 'Fit window'], ['1280', 'Desktop 1280'], ['390', 'Phone 390']].map(([k, l]) => `<button type="button" data-w="${k}" aria-pressed="${ui.width === k}">${l}</button>`).join('');
+  $('log').textContent = ui.log;
+  $('stateOut').textContent = JSON.stringify({
+    ruleSet: { name: rs().name, workingSpace: rs().workingSpace, keepFrontMatter: rs().keepFrontMatter },
+    batchOverrides: batch.override, style: batch.style,
+    shown: { workingSpace: amtText(value('workingSpace')), keepFrontMatter: value('keepFrontMatter') },
+    notes: { workingSpace: changed('workingSpace'), keepFrontMatter: changed('keepFrontMatter') },
+  }, null, 1);
+  document.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => {
+    ruleSets = RULE_SETS(); batch = { ruleSet: 'cs2040t', override: { workingSpace: null, keepFrontMatter: null }, style: batch.style }; ui.log = '';
+    SCENARIOS.find(s => s[0] === b.dataset.sc)[2](); render();
+  });
+  document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { ui.settingsOpen = b.dataset.open === 'open'; render(); });
+  document.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { switchTo(b.dataset.sw); render(); });
+  document.querySelectorAll('[data-ed-ws]').forEach(b => b.onclick = () => { ruleSets.cs2040t.workingSpace = b.dataset.edWs; if (batch.ruleSet === 'cs2040t') reconcile('CS2040 tutorials default working space is now ' + amtText(b.dataset.edWs)); render(); });
+  document.querySelectorAll('[data-ed-fm]').forEach(b => b.onclick = () => { ruleSets.cs2040t.keepFrontMatter = !ruleSets.cs2040t.keepFrontMatter; if (batch.ruleSet === 'cs2040t') reconcile('CS2040 tutorials default cover page is now ' + (ruleSets.cs2040t.keepFrontMatter ? 'on' : 'off')); render(); });
+  document.querySelectorAll('[data-papers]').forEach(b => b.onclick = () => { ui.papers = b.dataset.papers === 'on'; render(); });
+  $('newBatch').onclick = () => { newBatch(); render(); };
+  document.querySelectorAll('[data-wd]').forEach(b => b.onclick = () => { ui.wording = b.dataset.wd; render(); });
+  document.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { ui.width = b.dataset.w; render(); });
+}
+
+function render() {
+  const f = $('frame'); f.style.maxWidth = ui.width === 'fit' ? '' : ui.width + 'px'; f.classList.toggle('sim', ui.width !== 'fit');
+  renderMenu(); renderSettings(); renderBatch(); renderDock();
+}
+
+$('chip').onclick = () => { ui.menuOpen = !ui.menuOpen; render(); };
+$('editRs').onclick = () => { ui.log = 'Edit rule set: opens the rule set editor (see prototypes/rule-set-editor).'; render(); };
+document.addEventListener('click', e => { if (ui.menuOpen && !e.composedPath().some(n => n.id === 'rsMenu' || n.id === 'chip')) { ui.menuOpen = false; render(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.menuOpen) { ui.menuOpen = false; render(); $('chip').focus(); } });
+$('protoBtn').onclick = () => { const p = $('protoPanel'); p.hidden = !p.hidden; $('protoBtn').setAttribute('aria-expanded', String(!p.hidden)); };
+render();
+</script>
+</body>
+</html>
