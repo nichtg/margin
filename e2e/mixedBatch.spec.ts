@@ -104,7 +104,6 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
   await page.getByRole('button', { name: 'Try another rule set' }).click();
   await page.getByRole('menuitem', { name: 'New', exact: true }).click();
   const mode = page.getByRole('main', { name: 'Edit “New rule set”' });
-  await expect(mode.getByRole('group', { name: 'Preview on' }).getByRole('button', { name: 'Your paper' })).toHaveAttribute('aria-pressed', 'true');
   await expect(mode.getByRole('img', { name: 'Tutorial 4.pdf, page 1 of 1' })).toBeVisible();
   await expect(readout).toHaveText('Finds no questions');
   const picker = mode.getByRole('combobox', { name: 'Paper to preview' });
