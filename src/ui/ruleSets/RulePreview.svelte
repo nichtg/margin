@@ -338,7 +338,7 @@
     background: var(--raised)
       repeating-linear-gradient(to right, transparent 0 15px, var(--control) 15px 16px, transparent 16px 19px, var(--control) 19px 20px, transparent 20px 23px, var(--control) 23px 24px, transparent 24px)
       center / 100% 8px no-repeat;
-    box-shadow: var(--e1);
+    box-shadow: var(--press-edge);
     transition:
       border-color var(--fast),
       box-shadow var(--fast);
@@ -349,7 +349,7 @@
     padding: 2px 8px;
     background: var(--raised);
     border-radius: 999px;
-    box-shadow: var(--e1);
+    box-shadow: 0 0 0 1px var(--line);
     color: var(--muted);
     font: 500 11px/1.3 var(--font-ui);
     white-space: nowrap;

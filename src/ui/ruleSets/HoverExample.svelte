@@ -48,6 +48,7 @@
 
   function closeOnEscape(event: KeyboardEvent) {
     if (event.key !== 'Escape') return;
+    event.preventDefault();
     event.stopPropagation();
     hide();
     trigger?.focus();
