@@ -9,9 +9,9 @@ One component per collapsible section of Rule Set mode's settings.
 | `NameSection.svelte` | Rule Set name. |
 | `QuestionLabelSection.svelte` | Label words, number style, "Labels look like" toggles (symbols after the number, letter suffix, "+ Other" custom symbols), line start, advanced pattern. |
 | `SubPartsSection.svelte` | Sub-part styles (toggles: (a), a., (i), 1.) and Split Policy. |
-| `DefaultsSection.svelte` | Default Working Space and Front Matter. |
 | `IgnoreZonesSection.svelte` | Ignore Zones: auto, manual bands, none. |
 | `EndMarkerSection.svelte` | End Marker: auto, manual text, none. |
+| `DefaultsSection.svelte` | Worksheet defaults, the last section: the setup card's Working Space keys and cover-page switch (`../../WorkingSpaceKeys.svelte`, `../../CoverPageSwitch.svelte`), no Style (Style is Batch-only). |
 | `FieldError.svelte` | A field's validation message. |
 
 ## Connects

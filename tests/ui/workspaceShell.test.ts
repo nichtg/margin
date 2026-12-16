@@ -70,7 +70,7 @@ describe('the set-up card', () => {
     expect(text).not.toContain('Done');
 
     const other = visibleText(card({ options: { workingSpace: 'page', workingSpaceStyle: 'grid', keepFrontMatter: false } }));
-    expect(other).toContain('Working space Own page Style Grid Cover page Removed');
+    expect(other).toContain('Working space 1 page Style Grid Cover page Removed');
   });
 
   it('while the settings are open, hides the tiles and puts Done after the settings', () => {

@@ -390,8 +390,8 @@ details > summary {
 }
 .f-seg button[aria-pressed='true'],
 .f-seg button[aria-checked='true'] {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--raised);
+  color: var(--ink);
   box-shadow: var(--e1);
 }
 .f-seg button:focus-visible {
@@ -457,19 +457,33 @@ details > summary {
   flex-wrap: wrap;
   gap: 6px;
 }
+.keys {
+  display: grid;
+  gap: var(--space-1);
+}
+.key,
 .f-toggles button {
-  min-width: 48px;
-  min-height: 40px;
   height: auto;
-  padding: var(--space-1) 12px;
   border-color: var(--line-strong);
-  border-radius: var(--radius-sm);
   background: var(--raised);
   color: var(--ink-2);
   font: 500 14px/1.1 var(--font-ui);
-  white-space: nowrap;
   box-shadow: var(--press-edge);
 }
+.key {
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-half);
+  white-space: normal;
+}
+.f-toggles button {
+  min-width: 48px;
+  min-height: 40px;
+  padding: var(--space-1) 12px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+.key[aria-checked='true'],
 .f-toggles button[aria-pressed='true'] {
   border-color: var(--accent);
   background: var(--sunken);
@@ -489,12 +503,14 @@ details > summary {
   cursor: not-allowed;
 }
 @media (hover: hover) {
+  .key:hover:not(:disabled),
   .f-toggles button:hover:not(:disabled) {
     border-color: var(--ink-2);
     background: var(--paper);
     box-shadow: var(--press-edge);
     transform: none;
   }
+  .key[aria-checked='true']:hover:not(:disabled),
   .f-toggles button[aria-pressed='true']:hover:not(:disabled) {
     border-color: var(--accent);
     background: var(--sunken);
@@ -512,8 +528,8 @@ details > summary {
   }
   .f-seg button[aria-checked='true']:hover:not(:disabled),
   .f-seg button[aria-pressed='true']:hover:not(:disabled) {
-    background: var(--accent);
-    color: var(--accent-ink);
+    background: var(--raised);
+    color: var(--ink);
   }
 }
 
