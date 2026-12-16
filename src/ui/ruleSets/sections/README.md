@@ -1,6 +1,6 @@
 # sections
 
-One component per collapsible section of Rule Set mode's settings.
+One component per collapsible section of Rule Set Editor's settings.
 
 | File | Purpose |
 | --- | --- |
@@ -17,7 +17,7 @@ One component per collapsible section of Rule Set mode's settings.
 ## Connects
 
 - Rendered by `../RuleFields.svelte`; summaries in `../summaries.ts` (`sectionSummary`, `sectionFor`).
-- Each edits Rule Set mode's draft `ruleSet` in place; `../RulePreview.svelte` re-runs on change.
+- Each edits Rule Set Editor's draft `ruleSet` in place; `../RulePreview.svelte` re-runs on change.
 
 ## Why and gotchas
 

@@ -39,7 +39,19 @@ export type MenuDialog = ImportDialog | DeleteDialog;
 
 export interface Editing {
   id: string;
+  draft: RuleSet;
+  dirty: boolean;
+  discarding: boolean;
+  saveError: string | null;
+}
+
+interface Session {
+  id: string;
   fresh: boolean;
+  saved: RuleSet;
+  draft: RuleSet;
+  discarding: boolean;
+  saveError: string | null;
 }
 
 export interface MenuMessage {
@@ -66,7 +78,7 @@ export class RuleSetMenu {
   #workspace: Workspace | null = null;
   #dialog: MenuDialog | null = null;
   #message: MenuMessage | null = null;
-  #editing: Editing | null = null;
+  #editing: Session | null = null;
   #state: RuleSetMenuState;
 
   constructor(deps: RuleSetMenuDeps) {
@@ -119,18 +131,48 @@ export class RuleSetMenu {
     if (!current) return;
     const entry = current.readOnly ? this.#chooseCopy() : current;
     if (!entry) return;
-    this.#editing = { id: entry.id, fresh: false };
+    this.#open(entry, false);
     this.#changed();
   }
 
-  editorClosed(saved: boolean): void {
-    const editing = this.#editing;
-    this.#editing = null;
-    if (!editing) return;
-    const entry = this.#deps.library.get(editing.id);
-    if (saved && entry) this.#hand(entry);
-    else if (editing.fresh && entry) this.#deps.library.remove(editing.id);
+  updateDraft(ruleSet: RuleSet): void {
+    if (!this.#editing) return;
+    this.#editing = { ...this.#editing, draft: structuredClone(ruleSet), saveError: null };
     this.#changed();
+  }
+
+  cancelEditing(): void {
+    const editing = this.#editing;
+    if (!editing) return;
+    if (!sameRuleSet(editing.draft, editing.saved)) {
+      this.#editing = { ...editing, discarding: true };
+      this.#changed();
+      return;
+    }
+    this.#close(false);
+  }
+
+  keepEditing(): void {
+    if (!this.#editing?.discarding) return;
+    this.#editing = { ...this.#editing, discarding: false };
+    this.#changed();
+  }
+
+  discardChanges(): void {
+    if (this.#editing) this.#close(false);
+  }
+
+  done(): void {
+    const editing = this.#editing;
+    if (!editing) return;
+    try {
+      this.#deps.library.save(editing.id, editing.draft);
+    } catch (e) {
+      this.#editing = { ...editing, saveError: messageOf(e) };
+      this.#changed();
+      return;
+    }
+    this.#close(true);
   }
 
   askDelete(): void {
@@ -212,11 +254,24 @@ export class RuleSetMenu {
 
   #editFresh(make: () => LibraryEntry): void {
     try {
-      const entry = make();
-      this.#editing = { id: entry.id, fresh: true };
+      this.#open(make(), true);
     } catch (e) {
       this.#message = { tone: 'error', text: messageOf(e) };
     }
+    this.#changed();
+  }
+
+  #open(entry: LibraryEntry, fresh: boolean): void {
+    this.#editing = { id: entry.id, fresh, saved: entry.ruleSet, draft: structuredClone(entry.ruleSet), discarding: false, saveError: null };
+  }
+
+  #close(saved: boolean): void {
+    const editing = this.#editing;
+    this.#editing = null;
+    if (!editing) return;
+    const entry = this.#deps.library.get(editing.id);
+    if (saved && entry) this.#hand(entry);
+    else if (editing.fresh && entry) this.#deps.library.remove(editing.id);
     this.#changed();
   }
 
@@ -276,9 +331,26 @@ export class RuleSetMenu {
       current: entries.find((e) => e.id === this.#currentId) ?? null,
       dialog: this.#dialog,
       message: this.#message,
-      editing: this.#editing,
+      editing: this.#editing && editingOf(this.#editing),
     };
   }
 }
+
+const editingOf = ({ id, saved, draft, discarding, saveError }: Session): Editing => ({
+  id,
+  draft,
+  dirty: !sameRuleSet(draft, saved),
+  discarding,
+  saveError,
+});
+
+const sameRuleSet = (a: RuleSet, b: RuleSet) => canonical(a) === canonical(b);
+
+const canonical = (ruleSet: RuleSet) =>
+  JSON.stringify(ruleSet, (_, value: unknown) =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
+      : value,
+  );
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));

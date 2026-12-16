@@ -82,7 +82,7 @@ describe('the landing page', () => {
     ],
     [
       'What about scanned papers?',
-      "Margin can't read the text on a scan, so it can't find the questions itself. You can still mark them by hand in the editor.",
+      "Margin can't read the text on a scan, so it can't find the questions itself. You can still mark them by hand in the question editor.",
     ],
   ])('answers "%s"', (question, answer) => {
     expect(text).toContain(`${question} ${answer}`);
