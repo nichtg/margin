@@ -37,8 +37,8 @@ describe('Rule Set preview', () => {
     expect(previewOverlays(plan, [800, 800])).toEqual([
       [
         { kind: 'ignore', top: 0.95, bottom: 1 },
-        { kind: 'question', top: 0.125, bottom: 0.625, label: 'Question 1' },
-        { kind: 'question', top: 0.625, bottom: 0.95, label: 'Question 2' },
+        { kind: 'question', top: 0.125, bottom: 0.625, label: 'Question 1 · 1 working space' },
+        { kind: 'question', top: 0.625, bottom: 0.95, label: 'Question 2 · 1 working space' },
       ],
       [
         { kind: 'ignore', top: 0, bottom: 0.1 },
@@ -82,11 +82,29 @@ describe('Rule Set preview', () => {
     };
     expect(previewOverlays(split, [800])).toEqual([
       [
-        { kind: 'question', top: 0.125, bottom: 0.625, label: 'Question 1' },
+        { kind: 'question', top: 0.125, bottom: 0.625, label: 'Question 1 · 2 working spaces' },
         { kind: 'part', top: 0.125, bottom: 0.375, label: '(a)' },
         { kind: 'part', top: 0.375, bottom: 0.625, label: '(b)' },
       ],
     ]);
+  });
+
+  it('tags each question with the working spaces the Split Policy gives it', () => {
+    const structured = (split: boolean): Plan => ({
+      ...plan,
+      ignoreZones: { mode: 'auto', zones: [] },
+      endMarker: null,
+      questions: [
+        {
+          ...plan.questions[0],
+          kind: 'structured',
+          subParts: ['(a)', '(b)', '(c)'].map((label, i) => ({ label, page: 1, top: 100 + i * 100, regions: [{ page: 1, top: 100 + i * 100, bottom: 200 + i * 100 }], split })),
+        },
+      ],
+    });
+    const tag = (p: Plan) => previewOverlays(p, [800])[0].find((b) => b.kind === 'question')?.label;
+    expect(tag(structured(true))).toBe('Question 1 · 3 working spaces');
+    expect(tag(structured(false))).toBe('Question 1 · 1 working space');
   });
 
   it('reads out what the rules find', () => {

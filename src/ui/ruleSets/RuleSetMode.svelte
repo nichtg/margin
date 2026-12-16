@@ -1,15 +1,15 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import type { BatchSource } from '../../batch';
   import type { RuleSet } from '../../engine';
   import type { RuleSetLibrary } from '../../ruleSets/library';
   import type { Editing } from '../../workspace';
   import { takeFiles } from '../files';
   import Icon from '../Icon.svelte';
   import FileName from '../workspace/FileName.svelte';
-  import { paperGroups, startPaper, type PreviewPaper } from './previewPapers';
+  import { paperGroups, startPaper, withPreviewOnly, type PreviewPaper } from './previewPapers';
   import RuleFields from './RuleFields.svelte';
   import RulePreview from './RulePreview.svelte';
-  import { samplePaper } from './samplePaper';
   import type { SampleRun } from './sections/types';
 
   interface Props {
@@ -30,20 +30,24 @@
   let sample = $state.raw<SampleRun>({ plan: null, heights: [] });
   let heading = $state<HTMLElement>();
 
+  const PREVIEW_ONLY = 'preview-only';
+  const keyOf = (paper: PreviewPaper) => (paper.id === null ? PREVIEW_ONLY : String(paper.id));
+
   // svelte-ignore state_referenced_locally
   const start = startPaper(papers, selected);
-  let on = $state<'sample' | 'yours'>(start ? 'yours' : 'sample');
-  let pickedId = $state(start?.id ?? null);
-  let previewOnlyPaper = $state.raw<PreviewPaper | null>(null);
+  let picked = $state(start ? keyOf(start) : null);
+  let previewOnly = $state.raw<BatchSource | null>(null);
   let chooser = $state<HTMLInputElement>();
 
-  const yours = $derived(papers.length ? (papers.find((p) => p.id === pickedId) ?? papers[0]) : previewOnlyPaper);
-  const shown = $derived(on === 'sample' ? samplePaper : yours);
+  const all = $derived(withPreviewOnly(papers, previewOnly));
+  const shown = $derived(all.find((p) => keyOf(p) === picked) ?? all[0] ?? null);
   const groups = $derived(paperGroups(papers));
 
   function choose(event: Event) {
     const [file] = takeFiles(event);
-    if (file) previewOnlyPaper = { id: null, name: file.name, source: file };
+    if (!file) return;
+    previewOnly = file;
+    picked = PREVIEW_ONLY;
   }
 
   onMount(() => heading?.focus());
@@ -83,53 +87,34 @@
     <section class="stage" aria-label="Preview">
       <RulePreview paper={shown} bind:ruleSet={draft} {errors} onrun={(run) => (sample = run)}>
         {#snippet source()}
-          <div class="f-seg source" role="group" aria-label="Preview on">
-            <button type="button" aria-pressed={on === 'sample'} onclick={() => (on = 'sample')}>Sample paper</button>
-            <button type="button" aria-pressed={on === 'yours'} onclick={() => (on = 'yours')}>Your paper</button>
-          </div>
-        {/snippet}
-        {#if on === 'yours'}
-          {#if yours}
-            <div class="srcbar">
-              {#if papers.length > 1}
-                <label class="ppick">
-                  <span class="ppick-name"><FileName name={yours.name} /></span>
-                  <span class="ppick-pos">{papers.indexOf(yours) + 1} of {papers.length}</span>
-                  <Icon name="chevron-down" size={16} />
-                  <select aria-label="Paper to preview" bind:value={pickedId}>
-                    {#if groups}
-                      {#each groups as group (group.course)}
-                        <optgroup label={group.course}>
-                          {#each group.papers as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
-                        </optgroup>
-                      {/each}
-                    {:else}
-                      {#each papers as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
-                    {/if}
-                  </select>
-                </label>
-                <span class="srcnote">From this batch</span>
-              {:else}
-                <span class="pfile"><FileName name={yours.name} /></span>
-                {#if papers.length === 0}
-                  <button type="button" class="link" onclick={() => chooser?.click()}>Choose another…</button>
-                  <span class="srcnote">Only for this preview. It isn’t added to your batch.</span>
-                {:else}
-                  <span class="srcnote">From this batch</span>
-                {/if}
-              {/if}
-            </div>
-          {:else}
-            <div class="choose-own">
-              <div class="choose-card">
-                <span class="cc-icon"><Icon name="file-plus" size={22} /></span>
-                <h2>Preview on one of your PDFs</h2>
-                <p>See what these rules find on a paper from your course. It’s only for this preview and isn’t added to your batch.</p>
-                <button type="button" class="btn" onclick={() => chooser?.click()}><Icon name="file-plus" size={18} />Choose a PDF…</button>
-                <p class="cc-quiet"><Icon name="lock" size={14} />Your PDFs are never sent to us.</p>
-              </div>
+          {#if shown}
+            <div class="picker">
+              <label class="ppick">
+                <span class="ppick-name"><FileName name={shown.name} /></span>
+                <Icon name="chevron-down" size={16} />
+                <select aria-label="Paper to preview" bind:value={picked}>
+                  {#if groups}
+                    {#each groups as group (group.course)}
+                      <optgroup label={group.course}>
+                        {#each group.papers as p (p.id)}<option value={keyOf(p)}>{p.name}</option>{/each}
+                      </optgroup>
+                    {/each}
+                  {:else}
+                    {#each papers as p (p.id)}<option value={keyOf(p)}>{p.name}</option>{/each}
+                  {/if}
+                  {#if previewOnly}<option value={PREVIEW_ONLY}>{previewOnly.name} (preview only)</option>{/if}
+                </select>
+              </label>
+              <button type="button" onclick={() => chooser?.click()}>Choose a PDF…</button>
             </div>
           {/if}
+        {/snippet}
+        {#if !shown}
+          <div class="empty">
+            <h2>No paper to preview</h2>
+            <p>Pick a PDF to see what this rule set finds. It’s only for the preview and isn’t added to your batch.</p>
+            <button type="button" onclick={() => chooser?.click()}>Choose a PDF to preview</button>
+          </div>
         {/if}
       </RulePreview>
       <input bind:this={chooser} type="file" accept="application/pdf,.pdf" hidden onchange={choose} />
@@ -208,46 +193,11 @@
     min-height: 0;
     background: var(--sunken);
   }
-  .source {
-    width: 240px;
-  }
-  .srcbar {
+  .picker {
     display: flex;
     align-items: center;
-    gap: 12px;
-    min-height: 48px;
-    box-sizing: border-box;
-    padding: 6px var(--space-3);
-    background: color-mix(in srgb, var(--surface) 55%, var(--sunken));
-    border-bottom: 1px solid var(--line);
-    font-size: 13px;
-    flex: none;
+    gap: var(--space-1);
     min-width: 0;
-  }
-  .srcnote {
-    color: var(--muted);
-    min-width: 0;
-  }
-  .pfile {
-    font-weight: 500;
-    min-width: 0;
-  }
-  .link {
-    min-height: 0;
-    height: auto;
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-    color: var(--ink);
-    font: inherit;
-    font-weight: 500;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    text-decoration-color: var(--line-strong);
-  }
-  .link:focus-visible {
-    text-decoration-color: currentColor;
   }
   .ppick {
     position: relative;
@@ -255,8 +205,9 @@
     align-items: center;
     gap: 10px;
     height: 36px;
-    width: min(340px, 100%);
-    min-width: 0;
+    width: 240px;
+    min-width: 120px;
+    flex: 0 1 auto;
     padding: 0 10px 0 12px;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-sm);
@@ -273,11 +224,6 @@
     min-width: 0;
     font-weight: 500;
   }
-  .ppick-pos {
-    flex: none;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
   .ppick :global(.icon) {
     flex: none;
     color: var(--muted);
@@ -290,65 +236,30 @@
     opacity: 0;
     cursor: pointer;
   }
-  .choose-own {
-    flex: 1;
-    overflow: auto;
-    display: grid;
-    grid-template-columns: minmax(0, 30rem);
-    justify-content: center;
-    align-content: start;
-    padding: 10vh var(--space-4) var(--space-4);
-  }
-  .choose-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    padding: 36px var(--space-4) var(--space-3);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--e2);
+  .empty {
+    align-self: center;
+    width: min(420px, calc(100% - 2 * var(--space-3)));
+    margin-top: 8vh;
+    box-sizing: border-box;
+    padding: var(--space-4) var(--space-3);
+    border: 2px dashed var(--control);
+    border-radius: var(--radius);
+    background: var(--raised);
     text-align: center;
   }
-  .cc-icon {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: var(--sunken);
-    box-shadow: inset 0 0 0 1px var(--line);
+  .empty h2 {
+    margin: 0 0 var(--space-1);
+    font: 500 20px/1.25 var(--font-display);
   }
-  .choose-card h2 {
-    margin: var(--space-half) 0 0;
-    font: 500 22px/1.25 var(--font-display);
-  }
-  .choose-card p {
-    margin: 0;
+  .empty p {
+    margin: 0 0 var(--space-2);
     color: var(--muted);
+    font-size: 14px;
     line-height: 1.55;
-    font-size: 15px;
-  }
-  .choose-card .btn {
-    margin-top: var(--space-1);
-  }
-  .choose-card .cc-quiet {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: var(--space-1);
-    font-size: 13px;
-  }
-  .cc-quiet :global(.icon) {
-    color: var(--ok);
   }
   @media (hover: hover) {
     .ppick:hover {
       border-color: var(--control);
-    }
-    .link:hover {
-      text-decoration-color: currentColor;
     }
   }
   .phone-block {

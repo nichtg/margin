@@ -21,6 +21,10 @@ export function previewPapers(rows: readonly Pick<Row, 'id' | 'name' | 'source' 
   return rows.filter(readable).map((r) => ({ id: r.id, name: r.name, source: r.source }));
 }
 
+export function withPreviewOnly(papers: readonly PreviewPaper[], previewOnly: BatchSource | null): PreviewPaper[] {
+  return previewOnly ? [...papers, { id: null, name: previewOnly.name, source: previewOnly }] : [...papers];
+}
+
 export function startPaper(papers: readonly PreviewPaper[], selectedId: number | null): PreviewPaper | null {
   return papers.find((p) => p.id === selectedId) ?? papers[0] ?? null;
 }

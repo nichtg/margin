@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BuildResult, Plan } from '../../src/engine';
-import { paperGroups, previewPapers, startPaper } from '../../src/ui/ruleSets/previewPapers';
+import { paperGroups, previewPapers, startPaper, withPreviewOnly } from '../../src/ui/ruleSets/previewPapers';
 import { Workspace, type WorkspaceState } from '../../src/workspace';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
@@ -57,6 +57,33 @@ describe('papers the rule set preview can show', () => {
     const state = await batchOf(mixed);
     const [first] = previewPapers(state.rows);
     expect(new TextDecoder().decode(await first.source.arrayBuffer())).toBe('CS2040 AY23-24 Sem 1.pdf');
+  });
+});
+
+describe('a PDF chosen only for the preview', () => {
+  const chosen = { name: 'Tutorial 4.pdf', size: 1, arrayBuffer: async () => new ArrayBuffer(1) };
+
+  it('is listed after the batch papers, marked as not part of the batch', async () => {
+    const state = await batchOf(mixed);
+    const papers = withPreviewOnly(previewPapers(state.rows), chosen);
+    expect(names(papers)).toEqual(['CS2040 AY23-24 Sem 1.pdf', 'Practice set.pdf', 'MA1521 Tutorial 3.pdf', 'Tutorial 4.pdf']);
+    expect(papers.map((p) => p.id === null)).toEqual([false, false, false, true]);
+    expect(papers[3].source).toBe(chosen);
+  });
+
+  it('leaves the list alone until one is chosen', async () => {
+    const state = await batchOf(mixed);
+    expect(names(withPreviewOnly(previewPapers(state.rows), null))).toEqual(['CS2040 AY23-24 Sem 1.pdf', 'Practice set.pdf', 'MA1521 Tutorial 3.pdf']);
+  });
+
+  it('doesn’t take the preview off the open paper', async () => {
+    const state = await batchOf(mixed);
+    const open = state.rows.find((r) => r.name === 'Practice set.pdf')!;
+    expect(startPaper(withPreviewOnly(previewPapers(state.rows), chosen), open.id)?.name).toBe('Practice set.pdf');
+  });
+
+  it('is the paper shown when the batch is empty', () => {
+    expect(startPaper(withPreviewOnly([], chosen), null)?.name).toBe('Tutorial 4.pdf');
   });
 });
 
