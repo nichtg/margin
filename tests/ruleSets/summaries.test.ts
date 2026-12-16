@@ -43,7 +43,7 @@ describe('Rule set section summaries', () => {
     });
     expect(sectionSummary('zones', manual)).toBe('Top 9% · bottom 7.5%');
     expect(sectionSummary('end', manual)).toBe('“End of paper”');
-    expect(sectionSummary('defaults', manual)).toBe('Own page · no cover page');
+    expect(sectionSummary('defaults', manual)).toBe('1 page · no cover page');
     expect(sectionSummary('end', edited((r) => (r.endMarker = { mode: 'none' })))).toBe('None');
   });
 
@@ -94,5 +94,10 @@ describe('Rule set details', () => {
       r.splitPolicy = { structured: false, mcq: false };
     });
     expect([detail(none, 'End marker'), detail(none, 'Split into sub-parts')]).toEqual(['none', 'never']);
+  });
+
+  it('name the working space as the settings do, not by its stored value', () => {
+    expect(detail(edited((r) => (r.defaults.workingSpace = 'page')), 'Working space')).toBe('1 page');
+    expect(detail(edited((r) => (r.defaults.workingSpace = 'full')), 'Working space')).toBe('2 pages');
   });
 });

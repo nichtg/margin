@@ -393,8 +393,9 @@ details > summary {
 }
 .f-seg button[aria-pressed='true'],
 .f-seg button[aria-checked='true'] {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line-strong);
 }
 .f-seg button:focus-visible {
   outline-offset: -2px;
@@ -472,10 +473,32 @@ details > summary {
 .f-toggles button.word {
   font-family: var(--font-ui);
 }
+.keys {
+  display: grid;
+  gap: var(--space-1);
+}
+.key {
+  min-width: 0;
+  min-height: 44px;
+  height: auto;
+  padding: var(--space-1) var(--space-half);
+  border-color: var(--line-strong);
+  background: var(--raised);
+  color: var(--ink-2);
+  font: 500 14px/1.1 var(--font-ui);
+  white-space: normal;
+  box-shadow: var(--press-edge);
+}
+.key[aria-checked='true'],
 .f-toggles button[aria-pressed='true'] {
-  background: var(--accent);
   border-color: var(--accent);
-  color: var(--accent-ink);
+  background: var(--sunken);
+  color: var(--ink);
+  font-weight: 650;
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    var(--inset);
+  transform: translateY(2px);
 }
 @media (hover: hover) {
   .f-toggles button:hover:not(:disabled) {
@@ -484,9 +507,20 @@ details > summary {
     box-shadow: none;
     transform: none;
   }
+  .key:hover:not(:disabled) {
+    border-color: var(--ink-2);
+    background: var(--paper);
+    box-shadow: var(--press-edge);
+    transform: none;
+  }
+  .key[aria-checked='true']:hover:not(:disabled),
   .f-toggles button[aria-pressed='true']:hover:not(:disabled) {
-    background: var(--accent-hover);
-    border-color: var(--accent-hover);
+    border-color: var(--accent);
+    background: var(--sunken);
+    box-shadow:
+      inset 0 0 0 1px var(--accent),
+      var(--inset);
+    transform: translateY(2px);
   }
   .f-seg button:hover:not(:disabled) {
     border: 0;
@@ -497,8 +531,8 @@ details > summary {
   }
   .f-seg button[aria-checked='true']:hover:not(:disabled),
   .f-seg button[aria-pressed='true']:hover:not(:disabled) {
-    background: var(--accent);
-    color: var(--accent-ink);
+    background: var(--raised);
+    color: var(--ink);
   }
 }
 

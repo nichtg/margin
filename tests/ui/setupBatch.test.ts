@@ -99,9 +99,9 @@ describe('the set-up card’s Batch list', () => {
   });
 
   it('shows the re-run message', async () => {
-    const html = list(await batch(['Final.pdf']), 'Running 1 paper again with QN. Working space is now Full.');
+    const html = list(await batch(['Final.pdf']), 'Running 1 paper again with QN. Working space is now 2 pages.');
 
-    expect(visibleText(html)).toContain('Running 1 paper again with QN. Working space is now Full.');
+    expect(visibleText(html)).toContain('Running 1 paper again with QN. Working space is now 2 pages.');
   });
 });
 

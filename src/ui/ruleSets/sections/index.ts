@@ -18,5 +18,5 @@ export const editorSections: EditorSection[] = [
   { key: 'zones', title: 'Ignore zones', component: IgnoreZonesSection },
   { key: 'end', title: 'End marker', component: EndMarkerSection },
   { key: 'parts', title: 'Sub-parts', component: SubPartsSection },
-  { key: 'defaults', title: 'Defaults', component: DefaultsSection },
+  { key: 'defaults', title: 'Worksheet defaults', component: DefaultsSection },
 ];

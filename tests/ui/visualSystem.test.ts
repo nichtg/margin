@@ -188,6 +188,22 @@ describe('the tool\'s buttons rest flat, on a pressed-paper edge', () => {
   });
 });
 
+describe('the rule set editor\'s controls', () => {
+  const BLACK_FILL = /var\(--accent(-hover)?\)/;
+  const EDITOR_CONTROLS = /\.f-toggles|\.f-seg|\.key\b/;
+  const blackFills = (rules: CssRule[]) =>
+    rules.flatMap((r) => fills(r).filter((fill) => BLACK_FILL.test(fill)).map((fill) => `${r.path} ${r.selector}: ${fill}`));
+
+  it('fill nothing black but Done, the selected view tab and the cover page switch when on', () => {
+    const shared = cssRules(globalStylesheet()).filter((r) => EDITOR_CONTROLS.test(r.selector));
+    const own = componentStylesheets()
+      .filter((s) => s.path.startsWith('src/ui/ruleSets/'))
+      .flatMap(cssRules)
+      .filter((r) => !/^\.tag\b/.test(r.selector));
+    expect(blackFills([...shared, ...own])).toEqual([]);
+  });
+});
+
 describe('the tool\'s breakpoints', () => {
   const named = new Set<string>(Object.values(MEDIA));
   const toolSheets = allStylesheets().filter((s) => !s.path.startsWith('src/ui/landing/'));

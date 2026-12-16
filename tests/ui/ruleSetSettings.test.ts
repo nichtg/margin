@@ -28,7 +28,7 @@ describe('the Rule Set Editor settings column', () => {
   });
 
   it('orders the sections labels, ignore zones, end marker, sub-parts, then the worksheet defaults', () => {
-    expect(sectionHeads(settings()).map((s) => s.title)).toEqual(['Question labels', 'Ignore zones', 'End marker', 'Sub-parts', 'Defaults']);
+    expect(sectionHeads(settings()).map((s) => s.title)).toEqual(['Question labels', 'Ignore zones', 'End marker', 'Sub-parts', 'Worksheet defaults']);
   });
 
   it('opens only the question labels when nothing needs a fix, and sums up the closed sections', () => {

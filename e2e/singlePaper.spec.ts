@@ -35,12 +35,12 @@ test('journey 1: drop one paper and download its worksheet from the set-up card,
 
   const tiles = page.getByRole('button', { name: /Working space ¼ page Style Blank Cover page Kept Change/ });
   await tiles.click();
-  await page.getByRole('radio', { name: 'Own page' }).click();
-  await expect(page.getByRole('radio', { name: 'Own page' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('radio', { name: '1 page' }).click();
+  await expect(page.getByRole('radio', { name: '1 page' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('button', { name: /Working space/ })).toHaveCount(0);
   await expectNoAxeViolations(page);
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByRole('button', { name: /Working space Own page/ })).toBeFocused();
+  await expect(page.getByRole('button', { name: /Working space 1 page/ })).toBeFocused();
 
   await dropFiles(page, [{ name: 'calculus.pdf', bytes: await calculus() }]);
 
@@ -63,7 +63,7 @@ test('journey 1: drop one paper and download its worksheet from the set-up card,
   await expect(page.getByRole('complementary', { name: 'Batch' })).toHaveCount(0);
   const settings = page.getByRole('region', { name: 'Batch settings' });
   await expect(settings.getByRole('status')).toHaveText('Applies to this worksheet. Changing a setting rebuilds it.');
-  await expect(settings.getByRole('radio', { name: 'Own page' })).toHaveAttribute('aria-checked', 'true');
+  await expect(settings.getByRole('radio', { name: '1 page' })).toHaveAttribute('aria-checked', 'true');
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);
 
