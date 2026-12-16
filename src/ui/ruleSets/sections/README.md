@@ -6,7 +6,6 @@ One component per collapsible section of Rule Set mode's settings.
 | --- | --- |
 | `index.ts` | `editorSections`: key, title and component, top to bottom. |
 | `types.ts` | `SectionProps`, `SampleRun` (preview's latest Plan and page heights), `errorFor`. |
-| `NameSection.svelte` | Rule Set name. |
 | `QuestionLabelSection.svelte` | Label words, number style, punctuation, line start, advanced pattern. |
 | `SubPartsSection.svelte` | Sub-part styles (toggles) and Split Policy. |
 | `DefaultsSection.svelte` | Default Working Space and Front Matter. |

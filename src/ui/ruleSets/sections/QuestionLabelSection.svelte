@@ -43,8 +43,8 @@
 </script>
 
 <div class="f-field">
-  <span class="f-label"><label for="label-words">Label words</label> <HoverExample example={labelExamples.discussionN} /></span>
-  <input id="label-words" class="f-input" value={wordsText} placeholder="Question, Q" oninput={(e) => setWords(e.currentTarget.value)} />
+  <span class="f-label"><label for="label-words">Label words</label> <HoverExample example={labelExamples.discussionN} name="label words" /></span>
+  <input id="label-words" class="f-input" value={wordsText} placeholder="e.g. Question, Q" oninput={(e) => setWords(e.currentTarget.value)} />
   <span class="f-help">Separate words with commas. Leave empty for bare numbers.</span>
 </div>
 <FieldError message={errorFor(errors, 'questionLabel.words')} />
@@ -59,7 +59,7 @@
 </div>
 
 <div class="f-field">
-  <span class="f-label"><span id="after-number">After the number</span> <HoverExample example={labelExamples.qn} /></span>
+  <span class="f-label"><span id="after-number">After the number</span> <HoverExample example={labelExamples.qn} name="after the number" /></span>
   <div class="f-toggles" role="group" aria-labelledby="after-number">
     {#each punctuationOptions as p (p)}
       <button type="button" class:word={p === ''} aria-pressed={label.trailingPunctuation.includes(p)} onclick={() => togglePunctuation(p)}>
@@ -71,7 +71,7 @@
 
 <label class="f-check">
   <input type="checkbox" bind:checked={label.allowLetterSuffix} />
-  <span>Allow a letter after the number, like 7A <HoverExample example={labelExamples.textbookNumbered} /></span>
+  <span>Allow a letter after the number, like 7A <HoverExample example={labelExamples.textbookNumbered} name="a letter after the number" /></span>
 </label>
 <label class="f-check">
   <input type="checkbox" bind:checked={label.startOfLineOnly} />

@@ -257,7 +257,7 @@
     position: relative;
     background: var(--paper);
     border-radius: var(--radius-xs);
-    box-shadow: var(--e2);
+    box-shadow: 0 0 0 1px var(--line-strong);
   }
   .page-image {
     height: 100%;

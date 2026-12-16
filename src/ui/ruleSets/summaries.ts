@@ -1,7 +1,7 @@
 import type { NumberStyle, RuleSet } from '../../engine';
 import { workingSpaceAmounts } from '../workingSpaceChoices';
 
-export type SectionKey = 'name' | 'labels' | 'parts' | 'defaults' | 'zones' | 'end';
+export type SectionKey = 'labels' | 'parts' | 'defaults' | 'zones' | 'end';
 
 const exampleNumber: Record<NumberStyle, string> = { '1': '3', '1.': '3.', '1)': '3)', '(1)': '(3)', roman: 'iii' };
 
@@ -46,7 +46,6 @@ const partsSummary = ({ subPartStyles, splitPolicy }: RuleSet) =>
   subPartStyles.length === 0 ? 'None' : `${subPartStyles.join(' ')} · ${splitWords(splitPolicy).summary}`;
 
 const SUMMARIES: Record<SectionKey, (ruleSet: RuleSet) => string> = {
-  name: (ruleSet) => ruleSet.name.trim() || 'No name yet',
   labels: labelSummary,
   parts: partsSummary,
   defaults: ({ defaults }) => {
@@ -80,7 +79,6 @@ export function ruleSetDetails(ruleSet: RuleSet): [string, string][] {
 }
 
 const sectionOfField: Record<string, SectionKey> = {
-  name: 'name',
   questionLabel: 'labels',
   subPartStyles: 'parts',
   defaults: 'defaults',
@@ -88,6 +86,6 @@ const sectionOfField: Record<string, SectionKey> = {
   endMarker: 'end',
 };
 
-export function sectionFor(field: string): SectionKey {
-  return sectionOfField[field.split('.')[0]] ?? 'name';
+export function sectionFor(field: string): SectionKey | undefined {
+  return sectionOfField[field.split('.')[0]];
 }
