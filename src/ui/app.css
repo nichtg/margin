@@ -458,33 +458,50 @@ details > summary {
   gap: 6px;
 }
 .f-toggles button {
-  min-width: 40px;
-  min-height: 0;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: var(--radius-xs);
-  background: var(--paper);
-  font: 500 13px/1 var(--font-mono);
-  box-shadow: none;
-}
-.f-toggles button.word {
-  font-family: var(--font-ui);
+  min-width: 48px;
+  min-height: 40px;
+  height: auto;
+  padding: var(--space-1) 12px;
+  border-color: var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+  color: var(--ink-2);
+  font: 500 14px/1.1 var(--font-ui);
+  white-space: nowrap;
+  box-shadow: var(--press-edge);
 }
 .f-toggles button[aria-pressed='true'] {
-  background: var(--accent);
   border-color: var(--accent);
-  color: var(--accent-ink);
+  background: var(--sunken);
+  color: var(--ink);
+  font-weight: 650;
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    var(--inset);
+  transform: translateY(2px);
+}
+.f-toggles button:disabled {
+  border-color: var(--line-strong);
+  background: var(--sunken);
+  color: var(--muted);
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
 }
 @media (hover: hover) {
   .f-toggles button:hover:not(:disabled) {
+    border-color: var(--ink-2);
     background: var(--paper);
-    border-color: var(--control);
-    box-shadow: none;
+    box-shadow: var(--press-edge);
     transform: none;
   }
   .f-toggles button[aria-pressed='true']:hover:not(:disabled) {
-    background: var(--accent-hover);
-    border-color: var(--accent-hover);
+    border-color: var(--accent);
+    background: var(--sunken);
+    box-shadow:
+      inset 0 0 0 1px var(--accent),
+      var(--inset);
+    transform: translateY(2px);
   }
   .f-seg button:hover:not(:disabled) {
     border: 0;
