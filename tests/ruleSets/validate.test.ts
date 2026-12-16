@@ -33,7 +33,7 @@ describe('Rule Set validation', () => {
     const errors = validateRuleSet(ruleSet((r) => ((r.defaults as { workingSpace: string }).workingSpace = 'double')));
 
     expect(errors.map((p) => p.field)).toEqual(['defaults.workingSpace']);
-    expect(errors[0].message).toBe('Choose a default working space amount: ¼ page, ½ page, Full or Own page.');
+    expect(errors[0].message).toBe('Choose a default working space amount: ¼ page, ½ page, 1 page or 2 pages.');
     for (const amount of ['quarter', 'half', 'full', 'page'] as const) {
       expect(validateRuleSet(ruleSet((r) => (r.defaults.workingSpace = amount)))).toEqual([]);
     }

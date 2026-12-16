@@ -58,10 +58,10 @@ describe('the phone paper picker', () => {
 
     expect(visibleText(picker(state))).toContain('Working space: ½ page, blank · cover page kept');
     expect(visibleText(picker(state, { workingSpace: 'page', workingSpaceStyle: 'grid', keepFrontMatter: false }))).toContain(
-      'Working space: Own page, grid · no cover page',
+      'Working space: 1 page, grid · no cover page',
     );
     expect(visibleText(picker(state, { workingSpace: 'full', workingSpaceStyle: 'lined', keepFrontMatter: true }))).toContain(
-      'Working space: Full, lined · cover page kept',
+      'Working space: 2 pages, lined · cover page kept',
     );
   });
 
