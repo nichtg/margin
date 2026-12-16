@@ -64,8 +64,7 @@ describe('the settings column’s hints', () => {
     const names = [...settings().matchAll(/aria-label="(Example: [^"]*)"/g)].map(([, name]) => name);
     expect(names).toEqual([
       'Example: label words',
-      'Example: after the number',
-      'Example: a letter after the number',
+      'Example: labels look like',
       'Example: sub-part styles',
       'Example: a sub-part on the label’s line',
       'Example: multiple-choice questions',

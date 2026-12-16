@@ -22,6 +22,18 @@ const checkName: Check = (ruleSet, { takenNames = [] }) => {
   return [];
 };
 
+const PLAIN_PATTERN_ERRORS: [RegExp, string][] = [
+  [/Unterminated group|missing \)/i, 'unclosed bracket'],
+  [/Unmatched '\)'/i, 'a closing bracket has no opening one'],
+  [/Unterminated character class/i, 'unclosed square bracket'],
+  [/Nothing to repeat/i, '*, + or ? has nothing before it'],
+  [/at end of pattern/i, 'it ends with a lone \\'],
+  [/Invalid group/i, '“(?” starts a kind of group Margin doesn’t know'],
+];
+
+const plainPatternError = (browserMessage: string) =>
+  PLAIN_PATTERN_ERRORS.find(([test]) => test.test(browserMessage))?.[1] ?? 'it can’t be read';
+
 const checkAdvancedPattern: Check = (ruleSet) => {
   const source = ruleSet.questionLabel.advancedPattern?.trim();
   if (!source) return [];
@@ -30,8 +42,7 @@ const checkAdvancedPattern: Check = (ruleSet) => {
   try {
     pattern = new RegExp(source, 'u');
   } catch (e) {
-    const reason = (e as Error).message.split(': ').pop()!;
-    return [{ field, message: `The advanced pattern isn't valid: ${reason}.` }];
+    return [{ field, message: `The advanced pattern isn't valid: ${plainPatternError((e as Error).message)}.` }];
   }
   if (pattern.test('')) {
     return [{ field, message: 'The advanced pattern must not match empty text. Make sure it needs at least one character.' }];

@@ -14,12 +14,18 @@ describe('Rule Set validation', () => {
     for (const starter of starterRuleSets) expect(validateRuleSet(starter)).toEqual([]);
   });
 
-  it('explains a broken advanced pattern in plain words', () => {
-    const errors = validateRuleSet(ruleSet((r) => (r.questionLabel.advancedPattern = 'Q(\d+')));
+  it.each([
+    ['Q(\\d+', 'unclosed bracket'],
+    ['Q\\d+)', 'a closing bracket has no opening one'],
+    ['Q[0-9', 'unclosed square bracket'],
+    ['*Q\\d', '*, + or ? has nothing before it'],
+    ['Q\\d+\\', 'it ends with a lone \\'],
+    ['(?Q\\d)', '“(?” starts a kind of group Margin doesn’t know'],
+    ['Q\\d{2,1}', 'it can’t be read'],
+  ])('explains the broken advanced pattern %s in plain words: %s', (pattern, message) => {
+    const errors = validateRuleSet(ruleSet((r) => (r.questionLabel.advancedPattern = pattern)));
 
-    expect(errors).toEqual([
-      { field: 'questionLabel.advancedPattern', message: "The advanced pattern isn't valid: Unterminated group." },
-    ]);
+    expect(errors).toEqual([{ field: 'questionLabel.advancedPattern', message: `The advanced pattern isn't valid: ${message}.` }]);
   });
 
   it('rejects an advanced pattern that matches empty text', () => {

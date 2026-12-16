@@ -31,8 +31,8 @@ test('a keyboard user skips the settings: one Tab past the header reaches “Ski
 test('hovering a “?” example shows it, moving away hides it, and a click keeps it open', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const mode = await openTheEditor(page);
-  const trigger = mode.getByRole('button', { name: 'Example: after the number' });
-  const example = page.getByRole('dialog', { name: 'Example: after the number' });
+  const trigger = mode.getByRole('button', { name: 'Example: labels look like' });
+  const example = page.getByRole('dialog', { name: 'Example: labels look like' });
 
   await trigger.hover();
   await expect(example).toBeVisible();

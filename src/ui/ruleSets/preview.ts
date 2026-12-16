@@ -1,4 +1,5 @@
 import type { Plan, RuleSet } from '../../engine';
+import { workingSpacePieces } from '../../engine/workingSpacePieces';
 import { MIN_CONTENT_FRACTION } from '../../ruleSets/validate';
 import { plural } from '../../workspace/words';
 
@@ -27,7 +28,7 @@ export function previewOverlays(plan: Plan, heights: number[]): PreviewBox[][] {
   }
   for (const q of plan.questions) {
     q.regions.forEach((r, i) => {
-      const label = i === 0 ? q.labelText : `${q.labelText} (cont.)`;
+      const label = i === 0 ? `${q.labelText} · ${plural(workingSpacePieces(q).length, 'working space', 'working spaces')}` : `${q.labelText} (cont.)`;
       at(r.page)?.push({ kind: 'question', top: frac(r.page, r.top), bottom: frac(r.page, r.bottom), label });
     });
     if (!q.subParts.some((s) => s.split)) continue;

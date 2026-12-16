@@ -289,14 +289,16 @@
   }
   .tag {
     position: absolute;
+    z-index: 1;
     top: 0;
     right: var(--space-1);
     transform: translateY(-50%);
-    padding: 2px 8px;
+    padding: 3px 7px;
+    border: 1px solid var(--control);
     border-radius: 999px;
-    background: var(--accent);
-    color: var(--accent-ink);
-    font: 600 10px/1.2 var(--font-ui);
+    background: var(--raised);
+    color: var(--ink);
+    font: 600 11px/1.2 var(--font-ui);
     white-space: nowrap;
   }
   .ignore {
@@ -312,9 +314,6 @@
   }
   .end {
     border-top: 2px dashed var(--ink-2);
-  }
-  .end .tag {
-    background: var(--ink-2);
   }
   .handle {
     position: absolute;
