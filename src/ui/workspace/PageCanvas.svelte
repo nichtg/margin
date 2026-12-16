@@ -116,9 +116,9 @@
 
 <svelte:window onkeydown={onkey} onscroll={track} />
 
-<section class="editor" aria-label="Editor">
+<section class="editor" aria-label="Question editor">
   <Tooltip.Provider delayDuration={400}>
-    <Toolbar.Root aria-label="Editor tools" bind:ref={toolbar}>
+    <Toolbar.Root aria-label="Question editor tools" bind:ref={toolbar}>
       {#snippet child({ props: bar })}
         <div {...bar} class="tools">
           <div class="seg" role="group" aria-label="Show">

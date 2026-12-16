@@ -83,11 +83,11 @@ test('journey 4: move a boundary, promote, merge and split sub-parts, and mark o
   await page.getByRole('button', { name: 'Source PDF' }).click();
   expect((await worksheetLines(page)).map((l) => l.text)).toContain('Formula sheet');
 
-  const editor = page.getByRole('region', { name: 'Editor' });
+  const editor = page.getByRole('region', { name: 'Question editor' });
   const status = editor.getByRole('status').locator('span').first();
   await expect(status).toHaveText('Page 1 of 1 · 2 questions · 100%');
 
-  const tools = page.getByRole('toolbar', { name: 'Editor tools' });
+  const tools = page.getByRole('toolbar', { name: 'Question editor tools' });
   await tools.getByRole('button', { name: 'Zoom in' }).hover();
   await expect(page.locator('[data-tooltip-content]')).toHaveText('Zoom in +');
   await tools.getByRole('button', { name: 'Source PDF' }).focus();
@@ -315,11 +315,11 @@ test.describe('on a touch tablet', () => {
   });
 });
 
-test('choosing another rule set in the Editor says the batch runs again', async ({ page }) => {
+test('choosing another rule set in the Question Editor says the batch runs again', async ({ page }) => {
   await page.goto('/app');
   await dropFiles(page, await papers());
   await page.getByRole('button', { name: 'Open tutorial.pdf' }).click();
-  await expect(page.getByRole('region', { name: 'Editor' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Question editor' })).toBeVisible();
 
   await page.getByRole('complementary', { name: 'Paper' }).getByRole('button', { name: /Rule set/ }).click();
   await page.getByRole('menuitemradio', { name: 'QN', exact: true }).click();

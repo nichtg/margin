@@ -1,10 +1,10 @@
 # ruleSets (ui)
 
-Rule Set mode: edit a Rule Set's settings beside a live preview on the sample paper or the student's own.
+Rule Set Editor: edit a Rule Set's settings beside a live preview on the sample paper or the student's own.
 
 | File | Purpose |
 | --- | --- |
-| `RuleSetMode.svelte` | Takes over the window: header (Cancel, Done), settings aside, preview; Sample paper / Your paper switch and picker. |
+| `RuleSetMode.svelte` | Takes over the window: header (Cancel, Done), settings aside, preview; Sample paper / Your paper switch and picker; Escape as Cancel; the "Discard your changes?" dialog. |
 | `RuleFields.svelte` | Collapsible settings sections with closed-state summaries and "Needs a fix". |
 | `RulePreview.svelte` | Runs the rules on a paper in its own engine worker (debounced), draws pages, overlays and manual band handles. |
 | `RuleSetSummary.svelte` | Read-only table of a Rule Set's rules (import dialog). |
@@ -20,22 +20,23 @@ Rule Set mode: edit a Rule Set's settings beside a live preview on the sample pa
 
 ## Connects
 
-- Opened by `../App.svelte` when `$menu.editing` is set; closing calls `menu.editorClosed(saved)`.
+- Opened by `../App.svelte` when `$menu.editing` is set. The menu owns the editing session: every draft change goes to `menu.updateDraft`, and Cancel, Escape, Discard changes, Keep editing and Done call the menu, which closes the editor.
 - Library logic in `../../ruleSets/`; validation errors map to sections via `summaries.ts`.
 - `sections/` holds one component per settings section.
 
 ## Why and gotchas
 
+- Escape cancels only when nothing else took it: bits-ui dialogs and popovers `preventDefault` it on the document first, so the window listener sees `defaultPrevented`.
 - Sample paper inlined as base64: `fetch` is banned by the privacy test.
 - Engine takes ownership of bytes sent: `samplePaperBytes()` decodes a fresh copy each call.
 - Preview reloads only when the paper's `File` changes identity, not on each new workspace snapshot.
-- pdf.js loads on the main thread only once Rule Set mode opens (dynamic import).
+- pdf.js loads on the main thread only once the Rule Set Editor opens (dynamic import).
 - A broken draft isn't run.
 - Closed sections stay mounted (`hidden`), so typed text survives closing.
 - A PDF chosen only for the preview never joins the Batch.
 - Scans excluded from preview even once hand-marked: no text to run rules on.
 - Only `browserLibrary.ts` touches localStorage (privacy test allow-list).
 - Picker: native `select` laid invisibly over a styled face, so system list and keyboard work.
-- Preview outlines graphite, no fill: yellow is kept for the Editor's selected Question.
-- Rule Set mode is created per edit (keyed on its id), so reading `editing` once is fine.
+- Preview outlines graphite, no fill: yellow is kept for the Question Editor's selected Question.
+- The Rule Set Editor is created per edit (keyed on its id), so it reads the opening draft from `editing` once.
 - Manual band handles: whole edge grabbable; keyboard step 0.5% of page height.

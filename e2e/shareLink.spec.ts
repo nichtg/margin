@@ -157,6 +157,7 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expectButtonLabelsInOneRun(page);
 
   await fresh.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('alertdialog', { name: 'Discard your changes?' }).getByRole('button', { name: 'Discard changes' }).click();
   await expect(fresh).toHaveCount(0);
   await page.getByRole('button', { name: 'Rule set: CS2040 Tutorials' }).click();
   await expect(page.getByRole('menuitemradio', { name: /New rule set/ })).toHaveCount(0);

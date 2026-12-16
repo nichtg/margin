@@ -2,7 +2,8 @@
   import { onMount } from 'svelte';
   import type { RuleSet } from '../../engine';
   import type { RuleSetLibrary } from '../../ruleSets/library';
-  import type { Editing } from '../../workspace';
+  import type { Editing, RuleSetMenu } from '../../workspace';
+  import ConfirmDialog from '../dialogs/ConfirmDialog.svelte';
   import { takeFiles } from '../files';
   import Icon from '../Icon.svelte';
   import FileName from '../workspace/FileName.svelte';
@@ -14,19 +15,22 @@
 
   interface Props {
     library: RuleSetLibrary;
+    menu: RuleSetMenu;
     editing: Editing;
-    onclose: (saved: boolean) => void;
     papers?: PreviewPaper[];
     selected?: number | null;
   }
 
-  let { library, editing, onclose, papers = [], selected = null }: Props = $props();
+  let { library, menu, editing, papers = [], selected = null }: Props = $props();
 
   // svelte-ignore state_referenced_locally
-  const entry = library.get(editing.id)!;
-  let draft = $state(structuredClone(entry.ruleSet));
-  const errors = $derived(library.validate(entry.id, $state.snapshot(draft) as RuleSet));
-  let saveError = $state('');
+  const { id, draft: opened } = editing;
+  let draft = $state(structuredClone(opened));
+  const snapshot = $derived($state.snapshot(draft) as RuleSet);
+  const errors = $derived(library.validate(id, snapshot));
+
+  $effect(() => menu.updateDraft(snapshot));
+
   let sample = $state.raw<SampleRun>({ plan: null, heights: [] });
   let heading = $state<HTMLElement>();
 
@@ -48,17 +52,16 @@
 
   onMount(() => heading?.focus());
 
-  function done() {
-    try {
-      library.save(entry.id, $state.snapshot(draft) as RuleSet);
-      onclose(true);
-    } catch (e) {
-      saveError = e instanceof Error ? e.message : String(e);
-    }
+  function cancelByEscape(event: KeyboardEvent) {
+    if (event.key !== 'Escape' || event.defaultPrevented || editing.discarding) return;
+    event.preventDefault();
+    menu.cancelEditing();
   }
 </script>
 
-<main class="mode" aria-label="Edit “{entry.ruleSet.name}”">
+<svelte:window onkeydown={cancelByEscape} />
+
+<main class="mode" aria-label="Edit “{opened.name}”">
   <header class="bar">
     <div class="title">
       <span class="label">Editing rule set</span>
@@ -68,11 +71,11 @@
     {#if errors.length}
       <span class="hint" id="done-why">Fix the sections marked “Needs a fix” to save.</span>
     {/if}
-    {#if saveError}
-      <span class="hint bad" role="alert">{saveError}</span>
+    {#if editing.saveError}
+      <span class="hint bad" role="alert">{editing.saveError}</span>
     {/if}
-    <button type="button" onclick={() => onclose(false)}>Cancel</button>
-    <button type="button" class="btn small" disabled={errors.length > 0} aria-describedby={errors.length ? 'done-why' : undefined} onclick={done}>
+    <button type="button" aria-keyshortcuts="Escape" onclick={() => menu.cancelEditing()}>Cancel</button>
+    <button type="button" class="btn small" disabled={errors.length > 0} aria-describedby={errors.length ? 'done-why' : undefined} onclick={() => menu.done()}>
       <Icon name="check" size={18} />Done
     </button>
   </header>
@@ -139,9 +142,21 @@
     <Icon name="monitor" size={28} />
     <h2>Editing rule sets needs a larger screen</h2>
     <p>Open Margin on a tablet or computer to change this rule set. You can still pick, import and share rule sets here.</p>
-    <button type="button" onclick={() => onclose(false)}><Icon name="arrow-left" size={18} />Back</button>
+    <button type="button" onclick={() => menu.cancelEditing()}><Icon name="arrow-left" size={18} />Back</button>
   </div>
 </main>
+
+{#if editing.discarding}
+  <ConfirmDialog
+    title="Discard your changes?"
+    body="Your changes to {draft.name.trim() || 'this rule set'} haven’t been saved."
+    cancel="Keep editing"
+    confirm="Discard changes"
+    plain
+    onconfirm={() => menu.discardChanges()}
+    oncancel={() => menu.keepEditing()}
+  />
+{/if}
 
 <style>
   .mode {

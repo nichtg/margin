@@ -21,7 +21,7 @@ test('journey 5: mark questions by hand on a scanned paper, undo a change, then 
   await expect(page.getByRole('heading', { name: 'This paper is a scan' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Mark questions', exact: true }).first().click();
-  const editor = page.getByRole('region', { name: 'Editor' });
+  const editor = page.getByRole('region', { name: 'Question editor' });
   await expect(editor.getByRole('button', { name: 'Done marking questions' })).toHaveText('Done');
   await expect(editor.getByRole('button', { name: 'Mark questions' })).toHaveCount(0);
   const line = page.getByRole('slider', { name: 'Where to mark a question' });
@@ -124,7 +124,7 @@ test('marks a new question start on a paper whose questions Margin found, straig
     { name: 'Scanned midterm.pdf', bytes: await makeSourcePdf({ pages: [scanPage] }) },
   ]);
   await page.getByRole('button', { name: 'Open Loops.pdf' }).click();
-  const editor = page.getByRole('region', { name: 'Editor' });
+  const editor = page.getByRole('region', { name: 'Question editor' });
   await expect(editor.getByRole('button', { name: 'Worksheet', exact: true })).toHaveAttribute('aria-pressed', 'true');
 
   await page.keyboard.press('q');
@@ -161,7 +161,7 @@ test('Done and Mark questions swap colours in the same frame as their words, so 
   ]);
   await page.getByRole('button', { name: 'Check Scanned midterm.pdf' }).click();
   await page.getByRole('button', { name: 'Mark questions', exact: true }).first().click();
-  const editor = page.getByRole('region', { name: 'Editor' });
+  const editor = page.getByRole('region', { name: 'Question editor' });
   const mark = editor.locator('.tools .mark');
 
   for (const [from, to] of [

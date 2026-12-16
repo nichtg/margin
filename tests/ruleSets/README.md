@@ -1,6 +1,6 @@
 # ruleSets
 
-Rule Set tests: Share Links, the library, starters, validation, and the Rule Set mode helpers.
+Rule Set tests: Share Links, the library, starters, validation, and the Rule Set Editor helpers.
 
 | File | Checks |
 | --- | --- |
