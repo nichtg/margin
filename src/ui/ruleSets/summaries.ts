@@ -9,8 +9,12 @@ const amountWords = (amount: WorkingSpaceAmount) => workingSpaceAmounts.find((a)
 
 const percent = (fraction: number) => `${Math.round(fraction * 1000) / 10}%`;
 
-const exampleLabel = (label: RuleSet['questionLabel'], punctuation = '') =>
-  [label.words[0], `${exampleNumber[label.numberStyle]}${punctuation}`].filter(Boolean).join(' ');
+const EXAMPLE_LETTER = 'A';
+
+export const exampleLabel = (label: RuleSet['questionLabel'], punctuation = '', withLetter = false) => {
+  const number = exampleNumber[label.numberStyle].replace(/\d+/, (digits) => (withLetter ? digits + EXAMPLE_LETTER : digits));
+  return [label.words[0], `${number}${punctuation}`].filter(Boolean).join(' ');
+};
 
 const labelSummary = ({ questionLabel: label }: RuleSet) => {
   if (label.advancedPattern) return 'Advanced pattern';

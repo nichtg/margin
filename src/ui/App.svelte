@@ -61,11 +61,12 @@
     if ($menu.editing || $menu.dialog) settingsOpen = false;
   });
 
-  async function closeRuleSetMode(saved: boolean) {
-    menu.editorClosed(saved);
-    await tick();
-    chipSlot?.querySelector('button')?.focus();
-  }
+  let wasEditing = false;
+  $effect(() => {
+    const editing = !!$menu.editing;
+    if (wasEditing && !editing) void tick().then(() => chipSlot?.querySelector('button')?.focus());
+    wasEditing = editing;
+  });
 
   function toggleMove() {
     follow = null;
@@ -218,7 +219,7 @@
   }
 
   function warnBeforeLeaving(event: BeforeUnloadEvent) {
-    if (workspace.state.rows.length === 0) return;
+    if (workspace.state.rows.length === 0 && !menu.state.editing?.dirty) return;
     event.preventDefault();
     event.returnValue = '';
   }
@@ -443,8 +444,8 @@
   {#key $menu.editing.id}
     <RuleSetMode
       library={browserLibrary}
+      {menu}
       editing={$menu.editing}
-      onclose={closeRuleSetMode}
       papers={previewPapers($workspace.rows)}
       selected={row?.id ?? null}
     />
@@ -466,7 +467,7 @@
 {#if $workspace.rerun}
   <ConfirmDialog
     title="Re-run the batch with {$workspace.rerun.ruleSet.name}?"
-    body="All {$workspace.rerun.papers} papers run again with the new rule set. Your edits in the editor will be discarded."
+    body="All {$workspace.rerun.papers} papers run again with the new rule set. Your edits in the question editor will be discarded."
     confirm="Re-run batch"
     danger
     onconfirm={() => workspace.confirmRerun()}

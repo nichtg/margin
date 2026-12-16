@@ -249,6 +249,14 @@ describe('number styles and the advanced pattern', () => {
     expect(plan.questions.map((q) => q.labelText)).toEqual(['i.', 'ii.', 'iii)']);
   });
 
+  it('matches a custom symbol after the number, with or without a space after the word', async () => {
+    const source = await pdfWithLines(['Question 1* Warm up', 'Question 2 Not a label.', 'Question2* Harder', 'Question 3*Not a label.']);
+
+    const plan = await numbersOf(source, withLabel({ words: ['Question'], numberStyle: '1', trailingPunctuation: ['*'] }));
+
+    expect(plan.questions.map((q) => q.labelText)).toEqual(['Question 1*', 'Question2*']);
+  });
+
   it('uses the advanced pattern instead of the form, taking the number from its first group', async () => {
     const source = await pdfWithLines(['Ex 1-1 Warm up', 'Ex 1-2 Harder', 'Ex 1-2A Extra', 'see Ex 1-3', 'Ex 1-3 Last']);
 

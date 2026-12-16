@@ -1577,7 +1577,7 @@ describe('Workspace: start over', () => {
     return { ...setup, gate };
   }
 
-  it('asks in the Editor, saying how many papers it clears', async () => {
+  it('asks in the Question Editor, saying how many papers it clears', async () => {
     const { workspace, current } = await editorOpen(['a.pdf', 'b.pdf']);
 
     workspace.askStartOver();
@@ -1585,7 +1585,7 @@ describe('Workspace: start over', () => {
     expect(current().startOver).toEqual(['This clears 2 papers.', 'Download your worksheets first to keep them.']);
   });
 
-  it('says 1 paper and mentions edits when the Editor has changes', async () => {
+  it('says 1 paper and mentions edits when the Question Editor has changes', async () => {
     const { workspace, current, gate } = await editorOpen(['a.pdf']);
     const rebuild = workspace.applyEdits(0, { questions: { d2: { discarded: true } } });
     await gate.finish('a.pdf');

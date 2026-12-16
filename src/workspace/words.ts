@@ -80,10 +80,10 @@ export const FAILURES: Record<Failure, FailureWords> = {
   'no-questions': {
     status: 'needs-check',
     reason: 'No questions found',
-    fix: 'Mark them in the editor',
+    fix: 'Mark them in the question editor',
     title: 'Margin couldn’t find questions',
     body: (ruleSetName) =>
-      `None of the text matched the labels in ${ruleSetName}. Mark the questions yourself in the editor, or try a rule set that fits this paper.`,
+      `None of the text matched the labels in ${ruleSetName}. Mark the questions yourself in the question editor, or try a rule set that fits this paper.`,
     primary: { action: 'mark', label: 'Mark questions' },
     others: [{ action: 'other-rule-set', label: 'Try another rule set' }, REMOVE],
   },
