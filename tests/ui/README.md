@@ -9,6 +9,7 @@ UI tests: server-side render or pure helpers; no browser.
 | `failures.test.ts` | Batch list groups, failure cards, Remove and ZIP messages. |
 | `fileName.test.ts` | Which end of a long file name stays whole (last two words, a last word up to 24 characters, else none, so the name is cut at its end). |
 | `batchSettings.test.ts` | Batch settings radios and switch; the panel's settings group, rule set first. |
+| `questionLabelSection.test.ts` | Question labels toggles ("Labels look like" with the first label word and a space, custom symbols removable, "+ Other"), the closed Advanced pattern and the options it turns off; the four offered Sub-part styles plus any kept. |
 | `editor.test.ts` | Editor overlays (a "Not a question" as a strip), page ranges, status line, zoom, handles (an end after the "Not a question"s that run on from it, the chip and note when a drag removes Questions), mark helpers (the mark line's chip), Question panel and its segmented toolbar, Undo and ⋯ menu in the header (Undo on only with a change to undo), Earlier and Later while moving, Looks right in the paper panel; the top bar's Worksheet tab with no Worksheet, Mark questions on found papers, and Done while marking. |
 | `phone.test.ts` | Phone Batch list (collapsed), preview line, the docked Question toolbar (Sub-part list closed, Undo and the ⋯ menu, Earlier and Later, Looks right), drop button, set-up card. |
 | `previewPapers.test.ts` | Which papers the preview can show, start paper, picker groups. |

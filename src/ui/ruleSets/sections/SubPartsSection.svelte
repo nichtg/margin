@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { SUB_PART_STYLES } from '../../../engine/subParts';
   import HoverExample from '../HoverExample.svelte';
   import { labelExamples } from '../labelExamples';
   import FieldError from './FieldError.svelte';
@@ -7,10 +6,9 @@
 
   let { ruleSet = $bindable(), errors }: SectionProps = $props();
 
-  const styleOptions = $derived([
-    ...SUB_PART_STYLES,
-    ...ruleSet.subPartStyles.filter((s) => !(SUB_PART_STYLES as readonly string[]).includes(s)),
-  ]);
+  const OFFERED_STYLES = ['(a)', 'a.', '(i)', '1.'];
+
+  const styleOptions = $derived([...OFFERED_STYLES, ...ruleSet.subPartStyles.filter((s) => !OFFERED_STYLES.includes(s))]);
 
   function toggleStyle(style: string) {
     const on = ruleSet.subPartStyles.includes(style);
