@@ -8,6 +8,7 @@
   --ink: #23201b;
   --ink-2: #4a443a;
   --muted: #615b50;
+  --placeholder: #776f62;
   --line: #e0d9ca;
   --line-strong: #c4bba8;
   --control: #8c8373;
@@ -321,7 +322,9 @@ select {
 }
 input::placeholder,
 textarea::placeholder {
-  color: var(--muted);
+  color: var(--placeholder);
+  font-style: italic;
+  opacity: 1;
 }
 input:disabled,
 textarea:disabled,
@@ -392,7 +395,7 @@ details > summary {
 .f-seg button[aria-checked='true'] {
   background: var(--raised);
   color: var(--ink);
-  box-shadow: var(--e1);
+  box-shadow: 0 0 0 1px var(--line-strong);
 }
 .f-seg button:focus-visible {
   outline-offset: -2px;

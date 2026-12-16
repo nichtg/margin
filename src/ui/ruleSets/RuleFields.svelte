@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import type { RuleSet } from '../../engine';
   import type { RuleSetError } from '../../ruleSets/validate';
   import Icon from '../Icon.svelte';
+  import NameFields from './NameFields.svelte';
   import { editorSections } from './sections';
   import type { SampleRun } from './sections/types';
   import { sectionFor, sectionSummary, type SectionKey } from './summaries';
@@ -14,12 +16,25 @@
 
   let { ruleSet = $bindable(), errors, sample }: Props = $props();
 
-  let opened = $state<SectionKey[]>(['name', 'labels']);
-  const toggle = (key: SectionKey) => (opened = opened.includes(key) ? opened.filter((k) => k !== key) : [...opened, key]);
   const broken = $derived(new Set(errors.map((e) => sectionFor(e.field))));
+  const firstToFix = $derived(editorSections.find((s) => broken.has(s.key))?.key);
+
+  // svelte-ignore state_referenced_locally
+  let opened = $state<SectionKey[]>([firstToFix ?? 'labels']);
+  const toggle = (key: SectionKey) => (opened = opened.includes(key) ? opened.filter((k) => k !== key) : [...opened, key]);
+
+  const openSection = (key: SectionKey) => {
+    if (!opened.includes(key)) opened = [...opened, key];
+  };
+
+  $effect(() => {
+    const key = firstToFix;
+    if (key) untrack(() => openSection(key));
+  });
 </script>
 
 <div class="fields">
+  <NameFields bind:ruleSet {errors} />
   {#each editorSections as section (section.key)}
     {@const open = opened.includes(section.key)}
     {@const Section = section.component}

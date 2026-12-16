@@ -12,7 +12,6 @@ const edited = (change: (r: RuleSet) => void): RuleSet => {
 
 describe('Rule set section summaries', () => {
   it('sum up the Question N starter in one line per closed section', () => {
-    expect(sectionSummary('name', questionN)).toBe('Question N');
     expect(sectionSummary('labels', questionN)).toBe('Question 3 · start of a line');
     expect(sectionSummary('parts', questionN)).toBe('(a) a. · split');
     expect(sectionSummary('defaults', questionN)).toBe('¼ page · cover page kept');
@@ -46,11 +45,10 @@ describe('Rule set section summaries', () => {
     expect(sectionSummary('end', manual)).toBe('“End of paper”');
     expect(sectionSummary('defaults', manual)).toBe('1 page · no cover page');
     expect(sectionSummary('end', edited((r) => (r.endMarker = { mode: 'none' })))).toBe('None');
-    expect(sectionSummary('name', edited((r) => (r.name = '  ')))).toBe('No name yet');
   });
 
-  it('find the section that holds a field with an error', () => {
-    expect(sectionFor('name')).toBe('name');
+  it('find the section that holds a field with an error, and none for the name above the sections', () => {
+    expect(sectionFor('name')).toBeUndefined();
     expect(sectionFor('questionLabel.advancedPattern')).toBe('labels');
     expect(sectionFor('subPartStyles')).toBe('parts');
     expect(sectionFor('defaults.workingSpace')).toBe('defaults');

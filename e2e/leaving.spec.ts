@@ -108,7 +108,7 @@ test('the Rule Set Editor asks before Cancel or Escape throws away changes, and 
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Edit rule set' }).click();
-  const name = mode.getByRole('textbox', { name: 'Name' });
+  const name = mode.getByRole('textbox', { name: 'Name', exact: true });
   await name.fill('Mine');
   await mode.getByRole('button', { name: 'Cancel' }).click();
   const discard = page.getByRole('alertdialog', { name: 'Discard your changes?' });
@@ -141,7 +141,7 @@ test('reloading warns before leaving while a rule set draft has changes', async 
   expect(asked).toEqual([]);
 
   await page.getByRole('button', { name: 'Edit rule set' }).click();
-  await mode.getByRole('textbox', { name: 'Name' }).fill('Mine');
+  await mode.getByRole('textbox', { name: 'Name', exact: true }).fill('Mine');
   await page.reload();
   expect(asked).toEqual(['beforeunload']);
 });
