@@ -1,9 +1,11 @@
-import type { NumberStyle, RuleSet } from '../../engine';
+import type { NumberStyle, RuleSet, WorkingSpaceAmount } from '../../engine';
 import { workingSpaceAmounts } from '../workingSpaceChoices';
 
 export type SectionKey = 'name' | 'labels' | 'parts' | 'defaults' | 'zones' | 'end';
 
 const exampleNumber: Record<NumberStyle, string> = { '1': '3', '1.': '3.', '1)': '3)', '(1)': '(3)', roman: 'iii' };
+
+const amountWords = (amount: WorkingSpaceAmount) => workingSpaceAmounts.find((a) => a.value === amount)?.text ?? amount;
 
 const percent = (fraction: number) => `${Math.round(fraction * 1000) / 10}%`;
 
@@ -49,10 +51,7 @@ const SUMMARIES: Record<SectionKey, (ruleSet: RuleSet) => string> = {
   name: (ruleSet) => ruleSet.name.trim() || 'No name yet',
   labels: labelSummary,
   parts: partsSummary,
-  defaults: ({ defaults }) => {
-    const amount = workingSpaceAmounts.find((a) => a.value === defaults.workingSpace)?.text ?? '';
-    return `${amount} · ${defaults.keepFrontMatter ? 'cover page kept' : 'no cover page'}`;
-  },
+  defaults: ({ defaults }) => `${amountWords(defaults.workingSpace)} · ${defaults.keepFrontMatter ? 'cover page kept' : 'no cover page'}`,
   zones: ({ ignoreZones }) => ignoreZonesWords(ignoreZones).summary,
   end: ({ endMarker }) => endMarkerWords(endMarker).summary,
 };
@@ -74,7 +73,7 @@ export function ruleSetDetails(ruleSet: RuleSet): [string, string][] {
     ['Ignore zones', ignoreZonesWords(ruleSet.ignoreZones).detail],
     ['End marker', endMarkerWords(ruleSet.endMarker).detail],
     ['Split into sub-parts', splitWords(ruleSet.splitPolicy).detail],
-    ['Working space', ruleSet.defaults.workingSpace],
+    ['Working space', amountWords(ruleSet.defaults.workingSpace)],
     ['Front matter', ruleSet.defaults.keepFrontMatter ? 'kept' : 'left out'],
   ];
 }
