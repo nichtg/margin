@@ -4,10 +4,10 @@ import { allowedSymbols, withLabelFix } from '../../engine/questionLabels';
 import { workingSpacePieces } from '../../engine/workingSpacePieces';
 import { MIN_CONTENT_FRACTION } from '../../ruleSets/validate';
 import type { BuildWorksheet } from '../../workspace';
+import { foundQuestions, papersFindingNothing } from '../../workspace/previewPapers';
 import { plural } from '../../workspace/words';
-import { optionsFrom } from '../../ruleSets/starters';
 
-type ManualZones = Extract<RuleSet['ignoreZones'], { mode: 'manual' }>;
+export type ManualZones = Extract<RuleSet['ignoreZones'], { mode: 'manual' }>;
 
 export interface PreviewBox {
   kind: 'ignore' | 'question' | 'part' | 'end';
@@ -49,8 +49,6 @@ export function previewOverlays(plan: Plan, heights: number[]): PreviewBox[][] {
 }
 
 const NO_QUESTIONS = 'No questions found';
-
-const foundQuestions = (plan: Plan) => (plan.status === 'ok' ? plan.questions : []);
 
 export function readout(plan: Plan): string {
   const questions = foundQuestions(plan);
@@ -169,17 +167,8 @@ export function fixResult(found: number, batch: BatchFinding | null): string {
 }
 
 export async function batchFinding(papers: readonly { source: BatchSource }[], ruleSet: RuleSet, build: BuildWorksheet): Promise<BatchFinding> {
-  const request = { ruleSet, options: optionsFrom(ruleSet), edits: {} };
-  const finds = async ({ source }: { source: BatchSource }) => {
-    try {
-      return foundQuestions((await build(new Uint8Array(await source.arrayBuffer()), request)).plan).length > 0;
-    } catch {
-      return false;
-    }
-  };
-  let finding = 0;
-  for (const paper of papers) if (await finds(paper)) finding++;
-  return { finding, total: papers.length };
+  const failing = await papersFindingNothing(papers, ruleSet, build);
+  return { finding: papers.length - failing.length, total: papers.length };
 }
 
 export interface NearMissBox {

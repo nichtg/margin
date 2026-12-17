@@ -1,11 +1,12 @@
 import type { BatchSource } from '../batch';
 import type { RuleSet } from '../engine';
-import { blankRuleSet, optionsFrom } from '../ruleSets/starters';
-import { encodeShareLink, fromAny, ruleSetFileName, toFile } from '../ruleSets/codec';
+import { blankRuleSet } from '../ruleSets/starters';
+import { encodeShareLink, fromAny, ruleSetFileName, sameRuleSet, toFile } from '../ruleSets/codec';
 import type { KeyValueStore, LibraryEntry, RuleSetLibrary } from '../ruleSets/library';
 import type { RuleSetField } from '../ruleSets/validate';
-import { paperKey, PREVIEW_ONLY, previewPapers, withPreviewOnly, type PreviewPaper } from './previewPapers';
+import { paperKey, papersFindingNothing, PREVIEW_ONLY, previewPapers, withPreviewOnly, type PreviewPaper } from './previewPapers';
 import type { ShareLinkArrival } from './shareLinkArrival';
+import { messageOf } from './words';
 import type { BuildWorksheet, SavedFile, Workspace } from './workspace';
 
 export const LAST_USED_KEY = 'margin.lastRuleSet';
@@ -322,20 +323,9 @@ export class RuleSetMenu {
     };
   }
 
-  async #findingNothing(ruleSet: RuleSet, previewOnly: BatchSource | null): Promise<PreviewPaper[]> {
+  #findingNothing(ruleSet: RuleSet, previewOnly: BatchSource | null): Promise<PreviewPaper[]> {
     const papers = withPreviewOnly(previewPapers(this.#workspace?.state.rows ?? []), previewOnly);
-    const request = { ruleSet, options: optionsFrom(ruleSet), edits: {} };
-    const findsNothing = async ({ source }: PreviewPaper) => {
-      try {
-        const { plan } = await this.#deps.build(new Uint8Array(await source.arrayBuffer()), request);
-        return plan.status !== 'ok' || plan.questions.length === 0;
-      } catch {
-        return true;
-      }
-    };
-    const failing: PreviewPaper[] = [];
-    for (const paper of papers) if (await findsNothing(paper)) failing.push(paper);
-    return failing;
+    return papersFindingNothing(papers, ruleSet, this.#deps.build);
   }
 
   #store({ id, draft }: Session): LibraryEntry {
@@ -413,14 +403,3 @@ const editingOf = ({ saved, ...session }: Session): Editing => ({
   ...session,
   dirty: !sameRuleSet(session.draft, saved),
 });
-
-const sameRuleSet = (a: RuleSet, b: RuleSet) => canonical(a) === canonical(b);
-
-const canonical = (ruleSet: RuleSet) =>
-  JSON.stringify(ruleSet, (_, value: unknown) =>
-    value && typeof value === 'object' && !Array.isArray(value)
-      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
-      : value,
-  );
-
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));

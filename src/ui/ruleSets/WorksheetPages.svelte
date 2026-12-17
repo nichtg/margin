@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { PAGE_MARGIN, type Slice } from '../../engine/worksheetLayout';
+  import { PAGE_MARGIN, type Slice, type WorksheetPageLayout } from '../../engine/worksheetLayout';
   import type { PDFDocumentProxy } from '../../pdf/pdfjs';
-  import { workingSpaceKeys, type WorksheetPreviewPage } from './worksheetPreview';
+  import { RENDER_SCALE } from '../pageImages';
+  import { workingSpaceKeys } from './worksheetPreview';
 
   interface Props {
     doc: PDFDocumentProxy;
-    pages: WorksheetPreviewPage[];
+    pages: WorksheetPageLayout[];
     pageSize: [number, number];
     sizes: { width: number; height: number }[];
     flashing: Set<string>;
@@ -13,8 +14,6 @@
   }
 
   let { doc, pages, pageSize, sizes, flashing, name }: Props = $props();
-
-  const RENDER_SCALE = 1.5;
 
   const keys = $derived(workingSpaceKeys(pages));
   const [width, height] = $derived(pageSize);

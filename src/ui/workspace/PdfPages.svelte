@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount, type Snippet } from 'svelte';
   import type { PDFDocumentProxy } from '../../pdf/pdfjs';
+  import { drawPage } from '../pageImages';
 
   interface Props {
     pdf: Uint8Array;
@@ -12,8 +13,6 @@
   }
 
   let { pdf, name, kind = 'worksheet', zoom = 100, overlay, onpages }: Props = $props();
-
-  const RENDER_SCALE = 1.5;
 
   let doc = $state.raw<PDFDocumentProxy | null>(null);
   let sizes = $state.raw<{ width: number; height: number }[]>([]);
@@ -45,18 +44,7 @@
     doc?.loadingTask.destroy();
   });
 
-  function renderPage(canvas: HTMLCanvasElement, pageNumber: number) {
-    let task: { cancel: () => void } | null = null;
-    doc?.getPage(pageNumber).then((page) => {
-      const viewport = page.getViewport({ scale: RENDER_SCALE });
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
-      const render = page.render({ canvas, viewport });
-      task = render;
-      render.promise.catch(() => {});
-    });
-    return { destroy: () => task?.cancel() };
-  }
+  const renderPage = (canvas: HTMLCanvasElement, pageNumber: number) => drawPage(doc, canvas, pageNumber);
 </script>
 
 {#if error}

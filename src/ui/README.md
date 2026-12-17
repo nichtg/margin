@@ -10,9 +10,10 @@ Svelte 5 components and styles for the landing page and the tool.
 | `BatchSettings.svelte` | Working Space amount, style, keep-cover-page switch; selected options pressed into the paper; the changed-for-this-batch note when given `changed`. Used in the set-up card, side panel and phone sheet. |
 | `BatchChangeNote.svelte` | "Changed for this batch · Reset" under a Batch setting that differs from the Rule Set's default. |
 | `WorkingSpaceKeys.svelte` | "Space under each question or sub-part": the four Working Space keys. Shared by `BatchSettings` and the Rule Set Editor's Worksheet defaults. |
-| `CoverPageSwitch.svelte` | "Keep the cover page" switch row with its help line. Shared like `WorkingSpaceKeys`. |
+| `FrontMatterSwitch.svelte` | "Keep the cover page" switch row (whether the Worksheet keeps the Front Matter) with its help line. Shared like `WorkingSpaceKeys`. |
 | `Icon.svelte` | Inline stroke icon set; `IconName` type. Decorative: label the control holding one. |
 | `PrivacyNote.svelte` | The privacy line where files are handed over. |
+| `pageImages.ts` | `RENDER_SCALE` (canvas pixels per PDF point) and `drawPage`, which draws one pdf.js page into a canvas; shared by every page preview. |
 | `files.ts` | `download` (save bytes as a file), `takeFiles` (file input change). |
 | `workingSpaceChoices.ts` | Working Space amounts and styles as the student sees them; one-line settings summary. |
 

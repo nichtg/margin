@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { buildWorksheet, type RuleSet, type WorkingSpaceAmount, type WorksheetOptions } from '../../src/engine';
 import { readPdfText, type PdfTextPage } from '../../src/pdf/readPdfText';
-import { affectedView, changedWorkingSpaces, previewSummary, switchNote, worksheetPreview, type WorksheetPreviewPage } from '../../src/ui/ruleSets/worksheetPreview';
+import type { WorksheetPageLayout } from '../../src/engine/worksheetLayout';
+import type { PreviewBox } from '../../src/ui/ruleSets/preview';
+import { affectedView, changedWorkingSpaces, previewSummary, switchNote, worksheetPreview } from '../../src/ui/ruleSets/worksheetPreview';
 import { makeSourcePdf } from '../fixtures/sourcePdf';
 import { questionNRuleSet } from '../support/ruleSets';
 import { readVisibleText } from '../support/visibleText';
@@ -58,7 +60,7 @@ const allText = async (pdf: Uint8Array) =>
 
 const round = (n: number) => Math.round(n * 10) / 10;
 
-function textShownBy(pages: WorksheetPreviewPage[], source: PdfTextPage[]) {
+function textShownBy(pages: WorksheetPageLayout[], source: PdfTextPage[]) {
   return pages.map((page) => {
     if (page.sourcePage !== null) return source[page.sourcePage - 1].items.map((i) => [i.text, round(i.y)]);
     return page.slices.flatMap((slice) =>
@@ -67,7 +69,9 @@ function textShownBy(pages: WorksheetPreviewPage[], source: PdfTextPage[]) {
   });
 }
 
-const labels = (pages: WorksheetPreviewPage[]) => pages.map((p) => p.workingSpaces.map((w) => w.label));
+const foundBoxes = (labels: string): PreviewBox[][] => [labels.split(' ').map((label) => ({ kind: 'question', top: 0, bottom: 1, label }))];
+
+const labels = (pages: WorksheetPageLayout[]) => pages.map((p) => p.workingSpaces.map((w) => w.label));
 
 describe('the Worksheet view of the Rule Set preview', () => {
   const cases: Settings[] = [];
@@ -108,7 +112,7 @@ describe('the Worksheet view of the Rule Set preview', () => {
   });
 });
 
-const page = (...spaces: [string, number, number][]): WorksheetPreviewPage => ({
+const page = (...spaces: [string, number, number][]): WorksheetPageLayout => ({
   sourcePage: null,
   slices: [],
   workingSpaces: spaces.map(([label, top, bottom]) => ({ label, top, bottom })),
@@ -128,7 +132,7 @@ describe('what a rule set change shows', () => {
   });
 
   const ruleSet = questionNRuleSet;
-  const views = (found: string, worksheet: WorksheetPreviewPage[]) => ({ found, worksheet });
+  const views = (found: string, worksheet: WorksheetPageLayout[]) => ({ found: foundBoxes(found), worksheet });
 
   it('offers the worksheet when a change shows only there', () => {
     const after = { ...ruleSet, defaults: { ...ruleSet.defaults, workingSpace: 'full' as const } };
@@ -169,7 +173,7 @@ describe('what a rule set change shows', () => {
 
 describe('the view a rule set change affects', () => {
   const ruleSet = questionNRuleSet;
-  const showing = (found: string, worksheet: WorksheetPreviewPage[]) => ({ ruleSet, found, worksheet });
+  const showing = (found: string, worksheet: WorksheetPageLayout[]) => ({ ruleSet, found: foundBoxes(found), worksheet });
 
   it('is the questions found when what Margin finds changes', () => {
     expect(affectedView(showing('q', [page()]), showing('q end', [page(), page()]))).toBe('found');

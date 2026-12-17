@@ -139,3 +139,5 @@ export function downloadCaption(worksheets: number): string {
   if (worksheets === 0) return 'Nothing to download yet.';
   return worksheets === 1 ? '1 worksheet as a PDF.' : `${worksheets} worksheets as a ZIP.`;
 }
+
+export const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));

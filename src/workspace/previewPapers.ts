@@ -1,5 +1,7 @@
 import type { BatchSource } from '../batch';
-import type { Row } from './workspace';
+import type { BuildRequest, Plan, RuleSet } from '../engine';
+import { optionsFrom } from '../ruleSets/starters';
+import type { BuildWorksheet, Row } from './workspace';
 
 export interface PreviewPaper {
   id: number | null;
@@ -44,4 +46,22 @@ export function paperGroups(papers: readonly PreviewPaper[]): PaperGroup[] | nul
   return [...byCourse]
     .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
     .map(([course, list]) => ({ course, papers: list }));
+}
+
+export const previewRequest = (ruleSet: RuleSet): BuildRequest => ({ ruleSet, options: optionsFrom(ruleSet), edits: {} });
+
+export const foundQuestions = (plan: Plan) => (plan.status === 'ok' ? plan.questions : []);
+
+export async function papersFindingNothing<Paper extends Pick<PreviewPaper, 'source'>>(papers: readonly Paper[], ruleSet: RuleSet, build: BuildWorksheet): Promise<Paper[]> {
+  const request = previewRequest(ruleSet);
+  const findsNothing = async ({ source }: Paper) => {
+    try {
+      return foundQuestions((await build(new Uint8Array(await source.arrayBuffer()), request)).plan).length === 0;
+    } catch {
+      return true;
+    }
+  };
+  const failing: Paper[] = [];
+  for (const paper of papers) if (await findsNothing(paper)) failing.push(paper);
+  return failing;
 }

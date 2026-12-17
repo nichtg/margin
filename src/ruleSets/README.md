@@ -9,7 +9,7 @@ Rule Sets: the starters, the student's library, validation, and Share Link / Rul
 | `validate.ts` | `validateRuleSet`: every check before save, each error tied to a field path. |
 | `shape.ts` | Checks a decoded value has the fields and types of a Rule Set. |
 | `workingSpaceWords.ts` | Working Space amounts as the student sees them, in their order; shared by validation and the tool. |
-| `codec.ts` | Share Link (`#rule-set=1…`) and Rule Set File (`.margin.json`) encode/decode, with format migrations. |
+| `codec.ts` | Share Link (`#rule-set=1…`) and Rule Set File (`.margin.json`) encode/decode, with format migrations; `canonicalJson` and `sameRuleSet` compare Rule Sets whatever their key order. |
 
 ## Connects
 

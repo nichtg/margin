@@ -4,12 +4,13 @@
   import type { RuleSet } from '../../engine';
   import type { RuleSetLibrary } from '../../ruleSets/library';
   import type { RuleSetField } from '../../ruleSets/validate';
-  import { paperGroups, paperKey, plural, PREVIEW_ONLY, startPaper, withPreviewOnly, type Editing, type EditingKind, type PreviewPaper, type RuleSetMenu } from '../../workspace';
+  import { paperKey, startPaper, withPreviewOnly, type Editing, type EditingKind, type PreviewPaper, type RuleSetMenu } from '../../workspace';
   import { MEDIA } from '../breakpoints';
   import ConfirmDialog from '../dialogs/ConfirmDialog.svelte';
   import { takeFiles } from '../files';
   import Icon from '../Icon.svelte';
-  import FileName from '../workspace/FileName.svelte';
+  import NoQuestionsWarning from './NoQuestionsWarning.svelte';
+  import PreviewPicker from './PreviewPicker.svelte';
   import RuleFields from './RuleFields.svelte';
   import RulePreview from './RulePreview.svelte';
   import type { SampleRun } from './sections/types';
@@ -65,17 +66,11 @@
 
   const all = $derived(withPreviewOnly(papers, previewOnly));
   const shown = $derived(all.find((p) => paperKey(p) === picked) ?? all[0] ?? null);
-  const groups = $derived(paperGroups(papers));
 
   function choose(event: Event) {
     const [file] = takeFiles(event);
     if (file) menu.choosePreviewOnly(file);
   }
-
-  const noQuestions = $derived(editing.noQuestions);
-  const warningTitle = (papers: PreviewPaper[]) =>
-    `${plural(papers.length, 'paper', 'papers')}${papers.every((p) => p.id !== null) ? ' in your batch' : ''} would find no questions`;
-  const warningNames = (papers: PreviewPaper[]) => papers.map((p) => (p.id === null ? `${p.name} (preview only)` : p.name)).join(', ');
 
   onMount(() => heading?.focus());
 
@@ -155,25 +150,7 @@
         {/snippet}
         {#snippet source()}
           {#if shown}
-            <div class="picker">
-              <label class="ppick">
-                <span class="ppick-name"><FileName name={shown.name} /></span>
-                <Icon name="chevron-down" size={16} />
-                <select aria-label="Paper to preview" value={picked} onchange={(e) => menu.previewPaper(e.currentTarget.value)}>
-                  {#if groups}
-                    {#each groups as group (group.course)}
-                      <optgroup label={group.course}>
-                        {#each group.papers as p (p.id)}<option value={paperKey(p)}>{p.name}</option>{/each}
-                      </optgroup>
-                    {/each}
-                  {:else}
-                    {#each papers as p (p.id)}<option value={paperKey(p)}>{p.name}</option>{/each}
-                  {/if}
-                  {#if previewOnly}<option value={PREVIEW_ONLY}>{previewOnly.name} (preview only)</option>{/if}
-                </select>
-              </label>
-              <button type="button" onclick={() => chooser?.click()}>Choose a PDF…</button>
-            </div>
+            <PreviewPicker {shown} {picked} {papers} {previewOnly} onpick={(key) => menu.previewPaper(key)} onchoose={() => chooser?.click()} />
           {/if}
         {/snippet}
         {#if !shown}
@@ -205,15 +182,8 @@
   />
 {/if}
 
-{#if noQuestions}
-  <ConfirmDialog
-    title={warningTitle(noQuestions)}
-    body={[warningNames(noQuestions), 'You can still save. Those papers will need their questions marked in the question editor.']}
-    cancel="Keep editing"
-    confirm="Save anyway"
-    onconfirm={() => menu.saveAnyway()}
-    oncancel={() => menu.keepEditing()}
-  />
+{#if editing.noQuestions}
+  <NoQuestionsWarning papers={editing.noQuestions} onsave={() => menu.saveAnyway()} onkeepediting={() => menu.keepEditing()} />
 {/if}
 
 <style>
@@ -304,49 +274,6 @@
     min-height: 0;
     background: var(--sunken);
   }
-  .picker {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-width: 0;
-  }
-  .ppick {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 36px;
-    width: 240px;
-    min-width: 120px;
-    flex: 0 1 auto;
-    padding: 0 10px 0 12px;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-sm);
-    background: var(--raised);
-    box-shadow: var(--press-edge);
-    box-sizing: border-box;
-  }
-  .ppick:has(select:focus-visible) {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-  .ppick-name {
-    flex: 1;
-    min-width: 0;
-    font-weight: 500;
-  }
-  .ppick :global(.icon) {
-    flex: none;
-    color: var(--muted);
-  }
-  .ppick select {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: pointer;
-  }
   .empty {
     align-self: center;
     width: min(420px, calc(100% - 2 * var(--space-3)));
@@ -367,11 +294,6 @@
     color: var(--muted);
     font-size: 14px;
     line-height: 1.55;
-  }
-  @media (hover: hover) {
-    .ppick:hover {
-      border-color: var(--control);
-    }
   }
   .nbar,
   .back {
@@ -443,9 +365,6 @@
       align-items: center;
       min-height: 44px;
       box-sizing: border-box;
-    }
-    .ppick {
-      height: 44px;
     }
   }
 </style>

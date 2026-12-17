@@ -3,38 +3,31 @@
   import type { BatchSource } from '../../batch';
   import type { Plan, RuleSet } from '../../engine';
   import type { PDFDocumentProxy } from '../../pdf/pdfjs';
+  import { canonicalJson } from '../../ruleSets/codec';
   import { optionsFrom } from '../../ruleSets/starters';
   import type { RuleSetError, RuleSetField } from '../../ruleSets/validate';
   import { EngineClient } from '../../worker/engineClient';
+  import { foundQuestions, messageOf, previewRequest, type PreviewPaper } from '../../workspace';
+  import { drawPage } from '../pageImages';
+  import { addedFixes, fixResultLine, undoableFix, withFix, withoutLatest, type BatchCount, type FixUpdate, type LabelFixStep } from './fixHistory';
   import NearMisses from './NearMisses.svelte';
-  import {
-    applyNearMissFix,
-    batchFinding,
-    dragBand,
-    fixResult,
-    nearMissBoxes,
-    nearMissReport,
-    previewOverlays,
-    readout,
-    type AddedFix,
-    type BatchFinding,
-    type NearMissReport,
-  } from './preview';
-  import type { PreviewPaper } from '../../workspace';
+  import { batchFinding, nearMissBoxes, nearMissReport, previewOverlays, readout, type NearMissReport } from './preview';
   import type { SampleRun } from './sections/types';
   import WorksheetPages from './WorksheetPages.svelte';
   import {
+    affectedView,
     changedWorkingSpaces,
+    PREVIEW_WAITING,
+    previewSummary,
     switchNote,
     workingSpaceCount,
     worksheetPreview,
-    affectedView,
-    previewSummary,
     type PreviewShowing,
     type PreviewSummary,
     type PreviewView,
     type SwitchNote,
   } from './worksheetPreview';
+  import ZoneHandles from './ZoneHandles.svelte';
 
   interface Props {
     paper: PreviewPaper | null;
@@ -68,9 +61,7 @@
     children,
   }: Props = $props();
 
-  const RENDER_SCALE = 1.5;
   const DEBOUNCE_MS = 250;
-  const KEY_STEP = 0.005;
   const FLASH_MS = 700;
 
   let bytes = $state.raw<Uint8Array | null>(null);
@@ -95,57 +86,43 @@
     !paper
       ? ''
       : errors.length
-        ? 'Fix the rule set to update the preview'
+        ? PREVIEW_WAITING.broken
         : !plan
-          ? 'Reading the paper…'
+          ? PREVIEW_WAITING.reading
           : shownView === 'worksheet'
             ? workingSpaceCount(worksheet)
             : readout(plan),
   );
 
-  type QuestionLabel = RuleSet['questionLabel'];
-  interface Fix {
-    source: BatchSource;
-    form: string;
-    page: number;
-    before: QuestionLabel;
-    after: QuestionLabel;
-  }
-
-  let fixes = $state.raw<Fix[]>([]);
-  let batchFound = $state.raw<{ key: string; finding: BatchFinding } | null>(null);
+  let fixes = $state.raw<LabelFixStep[]>([]);
+  let batchCount = $state.raw<BatchCount | null>(null);
   let focusFix: string | null = null;
   let nearMissList = $state<HTMLElement>();
 
-  const ruleSetKey = (r: RuleSet) => JSON.stringify(r);
-  const currentKey = $derived(ruleSetKey($state.snapshot(ruleSet) as RuleSet));
-  const latest = $derived(fixes.at(-1));
-  const canUndo = $derived(!!latest && latest.source === paper?.source && JSON.stringify(latest.after) === JSON.stringify(ruleSet.questionLabel));
-  const added = $derived<AddedFix[]>(fixes.filter((f) => f.source === paper?.source).map((f) => ({ form: f.form, page: f.page, undo: canUndo && f === latest })));
-  const result = $derived(
-    canUndo && plan && builtWith && ruleSetKey(builtWith) === currentKey
-      ? fixResult(plan.questions.length, batchFound?.key === currentKey ? batchFound.finding : null)
-      : null,
-  );
+  const drafted = $derived($state.snapshot(ruleSet) as RuleSet);
+  const undoable = $derived(undoableFix(fixes, paper?.source, drafted.questionLabel));
+  const added = $derived(addedFixes(fixes, paper?.source, undoable));
+  const result = $derived(fixResultLine({ undoable, plan, builtWith, ruleSet: drafted, batchCount }));
 
   const NO_REPORT: NearMissReport = { kind: 'none' };
   const report = $derived(plan && !errors.length ? nearMissReport(plan, ruleSet, added) : NO_REPORT);
 
   async function fix(group: number) {
     if (report.kind !== 'fixable' || !paper) return;
-    const { form, nearMisses } = report.groups[group];
-    const before = $state.snapshot(ruleSet.questionLabel) as QuestionLabel;
-    ruleSet.questionLabel = applyNearMissFix($state.snapshot(ruleSet) as RuleSet, report.groups[group]).questionLabel;
-    fixes = [...fixes, { source: paper.source, form, page: nearMisses[0].page, before, after: $state.snapshot(ruleSet.questionLabel) as QuestionLabel }];
+    apply(withFix(fixes, drafted, report.groups[group], paper.source));
     await tick();
     nearMissList?.querySelector<HTMLElement>('[data-undo]')?.focus();
   }
 
   function undo() {
-    if (!latest || !canUndo) return;
-    ruleSet.questionLabel = structuredClone(latest.before);
-    focusFix = latest.form;
-    fixes = fixes.slice(0, -1);
+    if (!undoable) return;
+    focusFix = undoable.form;
+    apply(withoutLatest(fixes, undoable));
+  }
+
+  function apply(update: FixUpdate) {
+    fixes = update.steps;
+    ruleSet.questionLabel = update.questionLabel;
   }
 
   $effect(() => {
@@ -157,16 +134,16 @@
   });
 
   $effect(() => {
-    if (!canUndo || !batch.length || errors.length) return;
-    const snapshot = $state.snapshot(ruleSet) as RuleSet;
-    const key = ruleSetKey(snapshot);
+    if (!undoable || !batch.length || errors.length) return;
+    const snapshot = drafted;
+    const key = canonicalJson(snapshot);
     const papers = batch;
     let stale = false;
     const timer = setTimeout(async () => {
       engine ??= new EngineClient();
       const client = engine;
       const finding = await batchFinding(papers, snapshot, (bytes, request) => client.build(bytes, request));
-      if (!stale) batchFound = { key, finding };
+      if (!stale) batchCount = { key, finding };
     }, DEBOUNCE_MS);
     return () => {
       stale = true;
@@ -184,7 +161,7 @@
     pagesView?.querySelector(`[data-near-miss="${group}"]`)?.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
   }
 
-  const nothingFound = $derived(!errors.length && plan !== null && (plan.status !== 'ok' || plan.questions.length === 0));
+  const nothingFound = $derived(!errors.length && plan !== null && foundQuestions(plan).length === 0);
 
   let pdfjsLoad: Promise<typeof import('../../pdf/pdfjs')> | null = null;
   function loadPdfjs() {
@@ -244,12 +221,12 @@
     const timer = setTimeout(async () => {
       try {
         engine ??= new EngineClient();
-        const result = await engine.build(source.slice(), { ruleSet: snapshot, options: optionsFrom(snapshot), edits: {} });
+        const result = await engine.build(source.slice(), previewRequest(snapshot));
         if (run !== runId) return;
         plan = findsNone ? { ...result.plan, questions: [] } : result.plan;
         builtWith = snapshot;
       } catch (e) {
-        if (run === runId) error = e instanceof Error ? e.message : String(e);
+        if (run === runId) error = messageOf(e);
       }
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
@@ -287,45 +264,9 @@
     note = null;
   }
 
-  function renderPage(canvas: HTMLCanvasElement, pageNumber: number) {
-    let task: { cancel: () => void } | null = null;
-    doc?.getPage(pageNumber).then((page) => {
-      const viewport = page.getViewport({ scale: RENDER_SCALE });
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
-      const render = page.render({ canvas, viewport });
-      task = render;
-      render.promise.catch(() => {});
-    });
-    return { destroy: () => task?.cancel() };
-  }
-
-  let drag: { edge: 'top' | 'bottom'; page: HTMLElement } | null = null;
-
-  function startDrag(event: PointerEvent, edge: 'top' | 'bottom') {
-    const handle = event.currentTarget as HTMLElement;
-    handle.setPointerCapture(event.pointerId);
-    drag = { edge, page: handle.closest('.page') as HTMLElement };
-    event.preventDefault();
-  }
-
-  function moveDrag(event: PointerEvent) {
-    if (!drag || !manual) return;
-    const rect = drag.page.getBoundingClientRect();
-    ruleSet.ignoreZones = dragBand(manual, drag.edge, (event.clientY - rect.top) / rect.height);
-  }
-
-  function nudge(event: KeyboardEvent, edge: 'top' | 'bottom') {
-    if (!manual) return;
-    const step = { ArrowUp: -KEY_STEP, ArrowDown: KEY_STEP }[event.key];
-    if (step === undefined) return;
-    event.preventDefault();
-    const y = edge === 'top' ? manual.top + step : 1 - manual.bottom + step;
-    ruleSet.ignoreZones = dragBand(manual, edge, y);
-  }
+  const renderPage = (canvas: HTMLCanvasElement, pageNumber: number) => drawPage(doc, canvas, pageNumber);
 
   const pct = (fraction: number) => `${fraction * 100}%`;
-  const percent = (fraction: number) => Math.round(fraction * 1000) / 10;
 
   onDestroy(() => {
     runId++;
@@ -397,28 +338,7 @@
           {#if manual}
             <div class="box ignore top" style:top="0" style:height={pct(manual.top)} aria-hidden="true"></div>
             <div class="box ignore bottom" style:top={pct(1 - manual.bottom)} style:height={pct(manual.bottom)} aria-hidden="true"></div>
-            {#each [{ edge: 'top' as const, at: manual.top, value: manual.top }, { edge: 'bottom' as const, at: 1 - manual.bottom, value: manual.bottom }] as h (h.edge)}
-              <div
-                class="handle {h.edge}"
-                style:top={pct(h.at)}
-                role="slider"
-                tabindex="0"
-                aria-label="{h.edge === 'top' ? 'Top' : 'Bottom'} ignore zone edge, page {i + 1}"
-                aria-orientation="vertical"
-                aria-valuemin={0}
-                aria-valuemax={90}
-                aria-valuenow={percent(h.value)}
-                aria-valuetext="{percent(h.value)}% of the page"
-                onpointerdown={(e) => startDrag(e, h.edge)}
-                onpointermove={moveDrag}
-                onpointerup={() => (drag = null)}
-                onpointercancel={() => (drag = null)}
-                onkeydown={(e) => nudge(e, h.edge)}
-              >
-                <span class="grip" aria-hidden="true"></span>
-                <span class="zlabel" aria-hidden="true">Ignored · {percent(h.value)}%</span>
-              </div>
-            {/each}
+            <ZoneHandles zones={manual} page={i + 1} onmove={(zones) => (ruleSet.ignoreZones = zones)} />
           {/if}
         </div>
       {/each}
@@ -588,63 +508,6 @@
   }
   .end {
     border-top: 2px dashed var(--ink-2);
-  }
-  .handle {
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 16px;
-    margin-top: -8px;
-    cursor: ns-resize;
-    touch-action: none;
-  }
-  .grip {
-    position: absolute;
-    left: 50%;
-    top: 0;
-    width: 44px;
-    height: 16px;
-    margin-left: -22px;
-    box-sizing: border-box;
-    border: 1px solid var(--control);
-    border-radius: 999px;
-    background: var(--raised)
-      repeating-linear-gradient(to right, transparent 0 15px, var(--control) 15px 16px, transparent 16px 19px, var(--control) 19px 20px, transparent 20px 23px, var(--control) 23px 24px, transparent 24px)
-      center / 100% 8px no-repeat;
-    box-shadow: var(--press-edge);
-    transition:
-      border-color var(--fast),
-      box-shadow var(--fast);
-  }
-  .zlabel {
-    position: absolute;
-    left: calc(50% + 32px);
-    padding: 2px 8px;
-    background: var(--raised);
-    border-radius: 999px;
-    box-shadow: 0 0 0 1px var(--line);
-    color: var(--muted);
-    font: 500 11px/1.3 var(--font-ui);
-    white-space: nowrap;
-  }
-  .handle.top .zlabel {
-    bottom: 12px;
-  }
-  .handle.bottom .zlabel {
-    top: 12px;
-  }
-  .handle:focus-visible {
-    outline-offset: 0;
-  }
-  .handle:focus-visible .grip {
-    border-color: var(--ink);
-    box-shadow: var(--e2);
-  }
-  @media (hover: hover) {
-    .handle:hover .grip {
-      border-color: var(--ink);
-      box-shadow: var(--e2);
-    }
   }
   @media (max-width: 75rem) {
     .pages {
