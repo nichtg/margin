@@ -101,6 +101,13 @@ describe('the set-up card', () => {
     expect(text).not.toContain('changed');
   });
 
+  it('keeps the “·” of a “· changed” tile out of the closed tiles’ spoken name', () => {
+    const spoken = (html: string) => visibleText(html.replace(/<(\w+)[^>]*aria-hidden="true"[^>]*>.*?<\/\1>/gs, ''));
+    expect(spoken(card({ changed: { workingSpace: true, keepFrontMatter: true } }))).toContain(
+      'Working space changed ½ page Style Blank Cover page changed Kept Change',
+    );
+  });
+
   it('draws the drop area on the paper of the chosen style', () => {
     expect(html).toMatch(/class="[^"]*\bdrop\b[^"]*"[^>]*data-style="blank"/);
     expect(card({ options: { ...defaultOptions, workingSpaceStyle: 'lined' } })).toMatch(/data-style="lined"/);
