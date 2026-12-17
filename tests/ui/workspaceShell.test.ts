@@ -80,6 +80,27 @@ describe('the set-up card', () => {
     expect(open).toMatch(/Space under each question .* Style .* Keep the cover page .* Done Drop PDFs here/);
   });
 
+  it('notes under each open setting changed for this batch, with Reset, and only there', () => {
+    const changedCard = (changed: { workingSpace: boolean; keepFrontMatter: boolean }) => card({ settingsOpen: true, changed });
+
+    expect(visibleText(changedCard({ workingSpace: false, keepFrontMatter: false }))).not.toContain('Changed for this batch');
+    expect(visibleText(changedCard({ workingSpace: true, keepFrontMatter: false }))).toMatch(
+      /Space under each question or sub-part ¼ page ½ page 1 page 2 pages Changed for this batch · Reset Style .* Cover and instructions stay at the start Changes apply/,
+    );
+    expect(visibleText(changedCard({ workingSpace: false, keepFrontMatter: true }))).toMatch(
+      /2 pages Style .* Cover and instructions stay at the start Changed for this batch · Reset Changes apply/,
+    );
+    expect(changedCard({ workingSpace: true, keepFrontMatter: true })).toMatch(
+      /<button[^>]*aria-label="Reset working space to the rule set’s value"[^>]*>Reset<\/button>[\s\S]*<button[^>]*aria-label="Reset cover page to the rule set’s value"[^>]*>Reset<\/button>/,
+    );
+  });
+
+  it('adds “· changed” to a closed tile only for a setting changed for this batch, never to Style', () => {
+    expect(visibleText(card({ changed: { workingSpace: true, keepFrontMatter: false } }))).toContain('Working space · changed ½ page Style Blank Cover page Kept Change');
+    expect(visibleText(card({ changed: { workingSpace: false, keepFrontMatter: true } }))).toContain('Working space ½ page Style Blank Cover page · changed Kept Change');
+    expect(text).not.toContain('changed');
+  });
+
   it('draws the drop area on the paper of the chosen style', () => {
     expect(html).toMatch(/class="[^"]*\bdrop\b[^"]*"[^>]*data-style="blank"/);
     expect(card({ options: { ...defaultOptions, workingSpaceStyle: 'lined' } })).toMatch(/data-style="lined"/);

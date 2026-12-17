@@ -305,6 +305,8 @@
       onedit={() => menu.edit()}
       options={$workspace.options}
       onoptions={setOptions}
+      changed={$workspace.changed}
+      onreset={(setting) => workspace.reset(setting)}
       refusal={$workspace.refusal}
       onfiles={(files) => workspace.add(files)}
       focusChoose={cleared}
