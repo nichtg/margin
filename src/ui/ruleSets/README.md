@@ -5,7 +5,7 @@ Rule Set Editor: edit a Rule Set's settings beside a live preview on the student
 | File | Purpose |
 | --- | --- |
 | `RuleSetMode.svelte` | Takes over the window: header (Cancel, Done), settings aside with "Skip to preview" first, preview; paper picker (Batch papers plus a preview-only PDF) and the "Choose a PDF to preview" empty state; Escape as Cancel; the "Discard your changes?" dialog. |
-| `RuleFields.svelte` | Name and description, then the collapsible settings sections with closed-state summaries and "Needs a fix"; opens the first section that needs a fix. |
+| `RuleFields.svelte` | Name and description, then the collapsible settings sections with closed-state summaries and "Needs a fix"; opens the first section that needs a fix, else the sections for how the editor opened (own: Sub-parts and Worksheet defaults; a starter's copy: none; New: Question labels). |
 | `NameFields.svelte` | Name and description, above the sections. |
 | `RulePreview.svelte` | Runs the rules on a paper in its own engine worker (debounced), draws pages, overlays and manual band handles. |
 | `RuleSetSummary.svelte` | Read-only table of a Rule Set's rules (import dialog). |
@@ -31,7 +31,7 @@ Rule Set Editor: edit a Rule Set's settings beside a live preview on the student
 - Engine takes ownership of bytes sent: `samplePaperBytes()` decodes a fresh copy each call.
 - Preview reloads only when the paper's `File` changes identity, not on each new workspace snapshot.
 - pdf.js loads on the main thread only once the Rule Set Editor opens (dynamic import).
-- A broken draft isn't run, but a missing or taken name never stops the preview: the name doesn't change what's found.
+- A broken draft isn't run, but a missing or taken name never stops the preview (the name doesn't change what's found), and a draft that still needs a label word previews as finding no Questions (`labelsMissing`): without a word, any number starting a line would count, which Done never saves.
 - Field errors and "Needs a fix" show only for the name or the sections the student has left (`focusout`, keyed by `data-place`), or for all of them once Done was pressed (`shownErrors`). Done is never disabled: it refuses, opens the first section to fix, opens the "Advanced pattern" disclosure when the pattern is the problem, and focuses the field marked `data-field`.
 - Closed sections stay mounted (`hidden`), so typed text survives closing.
 - Only the first section that needs a fix opens by itself, never every broken one; a name error opens nothing, since the name sits above the sections (`sectionFor` gives no section).

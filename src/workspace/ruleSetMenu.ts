@@ -4,6 +4,7 @@ import { optionsFrom } from '../ruleSets/starters';
 import { encodeShareLink, fromAny, ruleSetFileName, toFile } from '../ruleSets/codec';
 import type { KeyValueStore, LibraryEntry, RuleSetLibrary } from '../ruleSets/library';
 import { paperKey, PREVIEW_ONLY, previewPapers, withPreviewOnly, type PreviewPaper } from './previewPapers';
+import { blankRuleSet } from '../ruleSets/starters';
 import type { ShareLinkArrival } from './shareLinkArrival';
 import type { BuildWorksheet, SavedFile, Workspace } from './workspace';
 
@@ -41,12 +42,15 @@ export interface DeleteDialog {
 
 export type MenuDialog = ImportDialog | DeleteDialog;
 
+export type EditingKind = 'own' | 'copy' | 'new';
+
 export interface FieldToFix {
   field: string;
 }
 
 export interface Editing {
-  id: string;
+  id: string | null;
+  kind: EditingKind;
   draft: RuleSet;
   dirty: boolean;
   discarding: boolean;
@@ -60,7 +64,6 @@ export interface Editing {
 }
 
 interface Session extends Omit<Editing, 'dirty'> {
-  fresh: boolean;
   saved: RuleSet;
 }
 
@@ -128,7 +131,8 @@ export class RuleSetMenu {
   }
 
   create(): void {
-    this.#editFresh(() => this.#deps.library.create('New rule set'));
+    this.#open(null, 'new', blankRuleSet());
+    this.#changed();
   }
 
   duplicate(): void {
@@ -139,9 +143,10 @@ export class RuleSetMenu {
   edit(): void {
     const current = this.#state.current;
     if (!current) return;
-    const entry = current.readOnly ? this.#chooseCopy() : current;
-    if (!entry) return;
-    this.#open(entry, false);
+    if (current.readOnly) {
+      const name = this.#deps.library.uniqueName(`${current.ruleSet.name} (copy)`);
+      this.#open(null, 'copy', { ...structuredClone(current.ruleSet), name });
+    } else this.#open(current.id, 'own', current.ruleSet);
     this.#changed();
   }
 
@@ -159,7 +164,7 @@ export class RuleSetMenu {
       this.#changed();
       return;
     }
-    this.#close(false);
+    this.#close(null);
   }
 
   keepEditing(): void {
@@ -184,7 +189,7 @@ export class RuleSetMenu {
   }
 
   discardChanges(): void {
-    if (this.#editing) this.#close(false);
+    if (this.#editing) this.#close(null);
   }
 
   async done(): Promise<void> {
@@ -216,14 +221,15 @@ export class RuleSetMenu {
   #save(): void {
     const editing = this.#editing;
     if (!editing) return;
+    let saved: LibraryEntry;
     try {
-      this.#deps.library.save(editing.id, editing.draft);
+      saved = this.#store(editing);
     } catch (e) {
       this.#editing = { ...editing, checking: false, noQuestions: null, saveError: messageOf(e) };
       this.#changed();
       return;
     }
-    this.#close(true);
+    this.#close(saved);
   }
 
   askDelete(): void {
@@ -303,21 +309,12 @@ export class RuleSetMenu {
     this.#changed();
   }
 
-  #editFresh(make: () => LibraryEntry): void {
-    try {
-      this.#open(make(), true);
-    } catch (e) {
-      this.#message = { tone: 'error', text: messageOf(e) };
-    }
-    this.#changed();
-  }
-
-  #open(entry: LibraryEntry, fresh: boolean): void {
+  #open(id: string | null, kind: EditingKind, ruleSet: RuleSet): void {
     this.#editing = {
-      id: entry.id,
-      fresh,
-      saved: entry.ruleSet,
-      draft: structuredClone(entry.ruleSet),
+      id,
+      kind,
+      saved: ruleSet,
+      draft: structuredClone(ruleSet),
       discarding: false,
       saveError: null,
       triedDone: false,
@@ -345,13 +342,13 @@ export class RuleSetMenu {
     return failing;
   }
 
-  #close(saved: boolean): void {
-    const editing = this.#editing;
+  #store({ id, draft }: Session): LibraryEntry {
+    return id === null ? this.#deps.library.create(draft) : this.#deps.library.save(id, draft);
+  }
+
+  #close(saved: LibraryEntry | null): void {
     this.#editing = null;
-    if (!editing) return;
-    const entry = this.#deps.library.get(editing.id);
-    if (saved && entry) this.#hand(entry);
-    else if (editing.fresh && entry) this.#deps.library.remove(editing.id);
+    if (saved) this.#hand(saved);
     this.#changed();
   }
 
@@ -416,7 +413,7 @@ export class RuleSetMenu {
   }
 }
 
-const editingOf = ({ fresh: _, saved, ...session }: Session): Editing => ({
+const editingOf = ({ saved, ...session }: Session): Editing => ({
   ...session,
   dirty: !sameRuleSet(session.draft, saved),
 });

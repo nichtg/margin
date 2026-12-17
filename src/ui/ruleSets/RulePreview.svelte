@@ -14,12 +14,13 @@
     paper: PreviewPaper | null;
     ruleSet: RuleSet;
     errors: RuleSetError[];
+    labelsMissing?: boolean;
     onrun?: (run: SampleRun) => void;
     source: Snippet;
     children?: Snippet;
   }
 
-  let { paper, ruleSet = $bindable(), errors, onrun, source, children }: Props = $props();
+  let { paper, ruleSet = $bindable(), errors, labelsMissing = false, onrun, source, children }: Props = $props();
 
   const RENDER_SCALE = 1.5;
   const DEBOUNCE_MS = 250;
@@ -89,6 +90,7 @@
   $effect(() => {
     const snapshot = $state.snapshot(ruleSet) as RuleSet;
     const source = bytes;
+    const findsNone = labelsMissing;
     const run = ++runId;
     if (errors.length > 0 || !source) return;
     const timer = setTimeout(async () => {
@@ -96,7 +98,7 @@
         engine ??= new EngineClient();
         const result = await engine.build(source.slice(), { ruleSet: snapshot, options: optionsFrom(snapshot), edits: {} });
         if (run !== runId) return;
-        plan = result.plan;
+        plan = findsNone ? { ...result.plan, questions: [] } : result.plan;
       } catch (e) {
         if (run === runId) error = e instanceof Error ? e.message : String(e);
       }

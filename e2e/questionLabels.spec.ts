@@ -6,6 +6,7 @@ test('adds a custom symbol after the number, keeps it through Done, removes it, 
   await page.goto('/app');
   await page.getByRole('button', { name: 'Edit rule set' }).click();
   const mode = page.getByRole('main', { name: 'Edit “Question N (copy)”' });
+  await mode.getByRole('button', { name: /^Question labels/ }).click();
   const looks = mode.getByRole('group', { name: 'Labels look like' });
   await expect(looks.getByRole('button')).toHaveText([
     'Question 3',
@@ -34,6 +35,7 @@ test('adds a custom symbol after the number, keeps it through Done, removes it, 
   await mode.getByRole('button', { name: 'Done' }).click();
   await expect(mode).toHaveCount(0);
   await page.getByRole('button', { name: 'Edit rule set' }).click();
+  await mode.getByRole('button', { name: /^Question labels/ }).click();
   await expect(custom).toBeVisible();
   await custom.click();
   await expect(custom).toHaveCount(0);

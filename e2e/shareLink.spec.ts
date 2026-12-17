@@ -79,6 +79,7 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);
 
+  await mode.getByRole('button', { name: /^Question labels/ }).click();
   await mode.getByRole('textbox', { name: 'Label words' }).fill('Q');
   await expect(readout(page)).toHaveText('Finds no questions');
   await mode.getByRole('textbox', { name: 'Label words' }).fill('Question');
@@ -123,10 +124,12 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expect(page.getByRole('button', { name: 'Rule set: CS2040 Tutorials' })).toBeVisible();
 
   await fromChip(page, 'Rule set: CS2040 Tutorials', 'New');
-  const fresh = page.getByRole('main', { name: 'Edit “New rule set”' });
+  const fresh = page.getByRole('main', { name: 'New rule set' });
   await expect(fresh.getByRole('heading', { name: 'No paper to preview' })).toBeVisible();
   const [fresher] = await Promise.all([page.waitForEvent('filechooser'), fresh.getByRole('button', { name: 'Choose a PDF to preview' }).click()]);
   await fresher.setFiles([pdf('MA1521 Tutorial 3.pdf', await paperWith(3))]);
+  await fresh.getByRole('textbox', { name: 'Name', exact: true }).fill('MA1521 Tutorials');
+  await fresh.getByRole('textbox', { name: 'Label words' }).fill('Question');
   await expect(readout(page)).toHaveText('Finds 3 questions');
   await fresh.getByRole('button', { name: /^Ignore zones/ }).click();
   const zones = fresh.getByRole('group', { name: 'Ignore zones' });

@@ -312,6 +312,131 @@ describe('Rule set menu: editing safely', () => {
   });
 });
 
+describe('Rule set menu: starter copies and new rule sets', () => {
+  it('Edit on a starter opens a draft named “<name> (copy)” and adds nothing to the library', async () => {
+    const { menu, workspace, current, ws, built } = menuWith();
+    await workspace.add([paper('a.pdf')]);
+
+    menu.edit();
+    await settle();
+
+    expect(current().editing?.kind).toBe('copy');
+    expect(current().editing?.draft).toEqual({ ...starterRuleSets[0], name: 'Question N (copy)' });
+    expect(current().editing?.dirty).toBe(false);
+    expect(current().own).toEqual([]);
+    expect(current().current?.ruleSet.name).toBe('Question N');
+    expect(ws().ruleSet.name).toBe('Question N');
+    expect(built).toEqual(['a.pdf with Question N']);
+  });
+
+  it('names the starter copy past the names already taken', () => {
+    const store = memoryStore();
+    new RuleSetLibrary(store).import(named('Question N (copy)'));
+    const { menu, current } = menuWith(store);
+
+    menu.edit();
+
+    expect(current().editing?.draft.name).toBe('Question N (copy) (2)');
+  });
+
+  it('Cancel on an untouched starter copy closes without asking and leaves no copy', () => {
+    const { menu, current } = menuWith();
+
+    menu.edit();
+    menu.cancelEditing();
+
+    expect(current().editing).toBeNull();
+    expect(current().own).toEqual([]);
+    expect(current().current?.ruleSet.name).toBe('Question N');
+  });
+
+  it('Done on a starter copy saves it and switches the batch to it', async () => {
+    const { menu, workspace, current, ws } = menuWith();
+    await workspace.add([paper('a.pdf')]);
+
+    menu.edit();
+    menu.done();
+    await settle();
+
+    expect(current().editing).toBeNull();
+    const [copy] = current().own;
+    expect(copy.ruleSet.name).toBe('Question N (copy)');
+    expect(current().current?.id).toBe(copy.id);
+    expect(ws().ruleSet.name).toBe('Question N (copy)');
+  });
+
+  it('Edit on the student’s own rule set edits it in place', () => {
+    const store = memoryStore();
+    const mine = new RuleSetLibrary(store).import(named('Mine'));
+    const { menu, current } = menuWith(store);
+    menu.choose(mine.id);
+
+    menu.edit();
+
+    expect(current().editing?.kind).toBe('own');
+    expect(current().editing?.draft).toEqual(mine.ruleSet);
+  });
+
+  it('New opens a blank draft with automatic settings, whatever rule set is chosen, and adds nothing', () => {
+    const store = memoryStore();
+    const mine = new RuleSetLibrary(store).import({ ...named('Mine'), questionLabel: { ...named('Mine').questionLabel, words: ['Problem'] } });
+    const { menu, current } = menuWith(store);
+    menu.choose(mine.id);
+
+    menu.create();
+
+    expect(current().editing?.kind).toBe('new');
+    expect(current().editing?.draft).toEqual({
+      formatVersion: 1,
+      name: '',
+      questionLabel: { words: [], numberStyle: '1', trailingPunctuation: ['', '.', ':'], allowLetterSuffix: true, startOfLineOnly: true },
+      subPartStyles: ['(a)', 'a.'],
+      ignoreZones: { mode: 'auto' },
+      endMarker: { mode: 'auto' },
+      splitPolicy: { structured: true, mcq: false },
+      defaults: { workingSpace: 'quarter', keepFrontMatter: true },
+    });
+    expect(current().editing?.dirty).toBe(false);
+    expect(current().own.map((e) => e.ruleSet.name)).toEqual(['Mine']);
+  });
+
+  it('cancelling an untouched new rule set leaves nothing behind', () => {
+    const { menu, current } = menuWith();
+
+    menu.create();
+    menu.cancelEditing();
+
+    expect(current().editing).toBeNull();
+    expect(current().own).toEqual([]);
+    expect(current().current?.ruleSet.name).toBe('Question N');
+  });
+
+  it('Done on a new rule set saves it and switches the batch to it', async () => {
+    const { menu, current, ws } = menuWith();
+    menu.create();
+
+    menu.updateDraft({ ...current().editing!.draft, name: 'CS2040 Tutorials', questionLabel: { ...current().editing!.draft.questionLabel, words: ['Tutorial'] } });
+    menu.done();
+    await settle();
+
+    expect(current().editing).toBeNull();
+    expect(current().own.map((e) => e.ruleSet.name)).toEqual(['CS2040 Tutorials']);
+    expect(current().current?.ruleSet.name).toBe('CS2040 Tutorials');
+    expect(ws().ruleSet.name).toBe('CS2040 Tutorials');
+  });
+
+  it('Done on a new rule set with a taken name keeps the editor open with the reason and saves nothing', () => {
+    const { menu, current } = menuWith();
+    menu.create();
+
+    menu.updateDraft({ ...current().editing!.draft, name: 'QN' });
+    menu.done();
+
+    expect(current().editing?.saveError).toMatch(/QN/);
+    expect(current().own).toEqual([]);
+  });
+});
+
 describe('Rule set menu: acting on the current rule set', () => {
   it('Delete asks in a dialog first, and Cancel keeps the rule set', () => {
     const store = memoryStore();
@@ -367,18 +492,6 @@ describe('Rule set menu: acting on the current rule set', () => {
     expect(current().message?.text).not.toMatch(/run/i);
   });
 
-  it('New makes a rule set and opens it; cancelling the editor leaves nothing behind', () => {
-    const { menu, current } = menuWith();
-
-    menu.create();
-    expect(current().own.map((e) => e.ruleSet.name)).toEqual(['New rule set']);
-    menu.cancelEditing();
-
-    expect(current().editing).toBeNull();
-    expect(current().own).toEqual([]);
-    expect(current().current?.ruleSet.name).toBe('Question N');
-  });
-
   it('Done refuses a name another rule set has, and points at the name', async () => {
     const store = memoryStore();
     const mine = new RuleSetLibrary(store).import(named('Mine'));
@@ -391,33 +504,6 @@ describe('Rule set menu: acting on the current rule set', () => {
 
     expect(current().editing?.fix).toEqual({ field: 'name' });
     expect(current().current?.ruleSet.name).toBe('Mine');
-  });
-
-  it('Edit on a starter makes “<name> (copy)”, chooses it without re-running, and opens the copy in the editor', async () => {
-    const { menu, workspace, current, ws, built } = menuWith();
-    await workspace.add([paper('a.pdf')]);
-
-    menu.edit();
-    await settle();
-
-    const [copy] = current().own;
-    expect(copy.ruleSet.name).toBe('Question N (copy)');
-    expect(current().current?.id).toBe(copy.id);
-    expect(ws().ruleSet.name).toBe('Question N (copy)');
-    expect(current().editing?.id).toBe(copy.id);
-    expect(current().editing?.draft.name).toBe('Question N (copy)');
-    expect(built).toEqual(['a.pdf with Question N']);
-    expect(ws().rerun).toBeNull();
-  });
-
-  it('closing the editor on an unchanged starter copy keeps the copy chosen', () => {
-    const { menu, current } = menuWith();
-
-    menu.edit();
-    menu.cancelEditing();
-
-    expect(current().own.map((e) => e.ruleSet.name)).toEqual(['Question N (copy)']);
-    expect(current().current?.ruleSet.name).toBe('Question N (copy)');
   });
 
   it('copies a Share Link to the clipboard and says so', async () => {

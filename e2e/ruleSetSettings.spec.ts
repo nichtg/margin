@@ -6,6 +6,7 @@ async function openTheEditor(page: Page): Promise<Locator> {
   await page.getByRole('button', { name: 'Edit rule set' }).click();
   const mode = page.getByRole('main', { name: 'Edit “Question N (copy)”' });
   await expect(mode).toBeVisible();
+  await mode.getByRole('button', { name: /^Question labels/ }).click();
   return mode;
 }
 

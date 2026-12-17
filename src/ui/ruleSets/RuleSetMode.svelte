@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import type { RuleSet } from '../../engine';
   import type { RuleSetLibrary } from '../../ruleSets/library';
-  import { paperGroups, paperKey, plural, PREVIEW_ONLY, startPaper, withPreviewOnly, type Editing, type PreviewPaper, type RuleSetMenu } from '../../workspace';
+  import { paperGroups, paperKey, plural, PREVIEW_ONLY, startPaper, withPreviewOnly, type Editing, type EditingKind, type PreviewPaper, type RuleSetMenu } from '../../workspace';
   import ConfirmDialog from '../dialogs/ConfirmDialog.svelte';
   import { takeFiles } from '../files';
   import Icon from '../Icon.svelte';
@@ -23,11 +23,13 @@
   let { library, menu, editing, papers = [], selected = null }: Props = $props();
 
   // svelte-ignore state_referenced_locally
-  const { id, draft: opened } = editing;
+  const { id, kind, draft: opened } = editing;
   let draft = $state(structuredClone(opened));
   const snapshot = $derived($state.snapshot(draft) as RuleSet);
   const errors = $derived(library.validate(id, snapshot));
-  const previewErrors = $derived(errors.filter((e) => e.field !== 'name'));
+  const PREVIEW_RUNS_WITHOUT = ['name', 'questionLabel.words'];
+  const previewErrors = $derived(errors.filter((e) => !PREVIEW_RUNS_WITHOUT.includes(e.field)));
+  const labelsMissing = $derived(errors.some((e) => e.field === 'questionLabel.words'));
   let left = $state<FieldPlace[]>([]);
   const shownToFix = $derived(shownErrors(errors, left, editing.triedDone));
   const leave = (place: FieldPlace) => {
@@ -35,6 +37,8 @@
   };
 
   $effect(() => menu.updateDraft(snapshot));
+
+  const EYEBROWS: Record<EditingKind, string> = { own: 'Editing rule set', copy: 'Editing a copy', new: 'New rule set' };
 
   let sample = $state.raw<SampleRun>({ plan: null, heights: [] });
   let heading = $state<HTMLElement>();
@@ -76,11 +80,11 @@
 
 <svelte:window onkeydown={cancelByEscape} />
 
-<main class="mode" aria-label="Edit “{opened.name}”">
+<main class="mode" aria-label={kind === 'new' ? EYEBROWS.new : `Edit “${opened.name}”`}>
   <header class="bar">
     <div class="title">
-      <span class="label">Editing rule set</span>
-      <h1 bind:this={heading} tabindex="-1">{draft.name.trim() || 'Untitled rule set'}</h1>
+      <span class="label">{EYEBROWS[kind]}</span>
+      <h1 bind:this={heading} tabindex="-1" class:untitled={!draft.name.trim()}>{draft.name.trim() || 'Untitled rule set'}</h1>
     </div>
     <div class="grow"></div>
     {#if editing.checking}
@@ -97,10 +101,10 @@
   <div class="body">
     <aside class="side" aria-label="Rule set settings">
       <a class="skip" href="#rule-preview" onclick={skipToPreview}>Skip to preview</a>
-      <RuleFields bind:ruleSet={draft} errors={shownToFix} fix={editing.fix} {sample} onleave={leave} />
+      <RuleFields bind:ruleSet={draft} {kind} errors={shownToFix} fix={editing.fix} {sample} onleave={leave} />
     </aside>
     <section bind:this={stage} class="stage" id="rule-preview" aria-label="Preview" tabindex="-1">
-      <RulePreview paper={shown} bind:ruleSet={draft} errors={previewErrors} onrun={(run) => (sample = run)}>
+      <RulePreview paper={shown} bind:ruleSet={draft} errors={previewErrors} {labelsMissing} onrun={(run) => (sample = run)}>
         {#snippet source()}
           {#if shown}
             <div class="picker">
@@ -200,6 +204,10 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  h1.untitled {
+    color: var(--muted);
+    font-style: italic;
   }
   .grow {
     flex: 1;
