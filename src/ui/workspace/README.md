@@ -6,7 +6,7 @@ The tool's screens around the Workspace model: set-up (with its Batch list and t
 | --- | --- |
 | `TopBar.svelte` | Brand, Add PDFs, Download; phone Settings button. No rule set control: that lives in Batch settings. |
 | `SetupCard.svelte` | The set-up card: Rule Set picker with its caption and "Edit rule set", settings tiles that open the settings in place (Done at the bottom), then the drop area, or the Batch list in its place once papers are added, and the foot (Download) last. |
-| `SettingsTiles.svelte` | Working space, Style (with swatch) and Cover page tiles; one button that opens the settings. |
+| `SettingsTiles.svelte` | Working space, Style (with swatch) and Cover page tiles, “· changed” on a setting changed for this Batch; one button that opens the settings. |
 | `DropZone.svelte` | Drop area on the paper of the chosen Style; Choose PDFs (Ctrl/⌘+U), PDFs only; `focusChoose` focuses Choose PDFs when it shows. |
 | `SetupBatch.svelte` | The set-up card's Batch list: paper count and a count per status, Add PDFs, one row per paper with Open or Check and ×, the re-run message; drops anywhere on the page add papers. |
 | `DownloadBar.svelte` | The set-up card's foot: Download with a count-only caption, inside the card under the Batch list, shown once papers are listed; sticks to the screen's bottom only while the card is taller than the screen. Holds the Undo toast. |
