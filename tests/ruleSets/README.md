@@ -8,5 +8,5 @@ Rule Set tests: Share Links, the library, starters, validation, and the Rule Set
 | `library.test.ts` | Library CRUD, starters read-only, importing with name clashes. |
 | `starters.test.ts` | The three starters, read-only; a copy can change. |
 | `validate.test.ts` | Every validation message and field. |
-| `preview.test.ts` | Preview overlays, readout, manual bands; near-misses grouped by fix in page order on PDF fixtures, nothing fixable, advanced pattern, highlight boxes (`src/ui/ruleSets/preview.ts`). |
+| `preview.test.ts` | Preview overlays, readout, manual bands; near-misses grouped by fix in page order on PDF fixtures, nothing fixable, advanced pattern, highlight boxes; one-tap fixes for a missing word, preset and custom symbol, "Added …" lines, headline hiding, the result line and the Batch count (`src/ui/ruleSets/preview.ts`). |
 | `summaries.test.ts` | Closed-section summaries, the caption under the picker (description or example Labels), Rule Set details rows, and field → section (`src/ui/ruleSets/summaries.ts`). |

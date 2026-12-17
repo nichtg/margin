@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, type Snippet } from 'svelte';
+  import { onDestroy, tick, type Snippet } from 'svelte';
   import type { BatchSource } from '../../batch';
   import type { Plan, RuleSet } from '../../engine';
   import type { PDFDocumentProxy } from '../../pdf/pdfjs';
@@ -7,12 +7,26 @@
   import type { RuleSetError } from '../../ruleSets/validate';
   import { EngineClient } from '../../worker/engineClient';
   import NearMisses from './NearMisses.svelte';
-  import { dragBand, nearMissBoxes, nearMissReport, previewOverlays, readout, type LabelField, type NearMissReport } from './preview';
+  import {
+    applyNearMissFix,
+    batchFinding,
+    dragBand,
+    fixResult,
+    nearMissBoxes,
+    nearMissReport,
+    previewOverlays,
+    readout,
+    type AddedFix,
+    type BatchFinding,
+    type LabelField,
+    type NearMissReport,
+  } from './preview';
   import type { PreviewPaper } from './previewPapers';
   import type { SampleRun } from './sections/types';
 
   interface Props {
     paper: PreviewPaper | null;
+    batch: PreviewPaper[];
     ruleSet: RuleSet;
     errors: RuleSetError[];
     onrun?: (run: SampleRun) => void;
@@ -21,7 +35,7 @@
     children?: Snippet;
   }
 
-  let { paper, ruleSet = $bindable(), errors, onrun, onshowfield, source, children }: Props = $props();
+  let { paper, batch, ruleSet = $bindable(), errors, onrun, onshowfield, source, children }: Props = $props();
 
   const RENDER_SCALE = 1.5;
   const DEBOUNCE_MS = 250;
@@ -31,6 +45,7 @@
   let doc = $state.raw<PDFDocumentProxy | null>(null);
   let sizes = $state.raw<{ width: number; height: number }[]>([]);
   let plan = $state.raw<Plan | null>(null);
+  let plannedFor = $state('');
   let error = $state('');
   let engine: EngineClient | null = null;
   let runId = 0;
@@ -39,8 +54,76 @@
   const overlays = $derived(plan ? previewOverlays(plan, heights) : []);
   const manual = $derived(ruleSet.ignoreZones.mode === 'manual' ? ruleSet.ignoreZones : null);
   const status = $derived(!paper ? '' : errors.length ? 'Fix the rule set to update the preview' : plan ? readout(plan) : 'Reading the paper…');
+  type QuestionLabel = RuleSet['questionLabel'];
+  interface Fix {
+    source: BatchSource;
+    form: string;
+    page: number;
+    before: QuestionLabel;
+    after: QuestionLabel;
+  }
+
+  let fixes = $state.raw<Fix[]>([]);
+  let batchFound = $state.raw<{ key: string; finding: BatchFinding } | null>(null);
+  let focusFix: string | null = null;
+  let nearMissList = $state<HTMLElement>();
+
+  const ruleSetKey = (r: RuleSet) => JSON.stringify(r);
+  const currentKey = $derived(ruleSetKey($state.snapshot(ruleSet) as RuleSet));
+  const latest = $derived(fixes.at(-1));
+  const canUndo = $derived(!!latest && latest.source === paper?.source && JSON.stringify(latest.after) === JSON.stringify(ruleSet.questionLabel));
+  const added = $derived<AddedFix[]>(fixes.filter((f) => f.source === paper?.source).map((f) => ({ form: f.form, page: f.page, undo: canUndo && f === latest })));
+  const result = $derived(
+    canUndo && plan && plannedFor === currentKey
+      ? fixResult(plan.questions.length, batchFound?.key === currentKey ? batchFound.finding : null)
+      : null,
+  );
+
   const NO_REPORT: NearMissReport = { kind: 'none' };
-  const report = $derived(plan && !errors.length ? nearMissReport(plan, ruleSet) : NO_REPORT);
+  const report = $derived(plan && !errors.length ? nearMissReport(plan, ruleSet, added) : NO_REPORT);
+
+  async function fix(group: number) {
+    if (report.kind !== 'fixable' || !paper) return;
+    const { form, nearMisses } = report.groups[group];
+    const before = $state.snapshot(ruleSet.questionLabel) as QuestionLabel;
+    ruleSet.questionLabel = applyNearMissFix($state.snapshot(ruleSet) as RuleSet, report.groups[group]).questionLabel;
+    fixes = [...fixes, { source: paper.source, form, page: nearMisses[0].page, before, after: $state.snapshot(ruleSet.questionLabel) as QuestionLabel }];
+    await tick();
+    nearMissList?.querySelector<HTMLElement>('[data-undo]')?.focus();
+  }
+
+  function undo() {
+    if (!latest || !canUndo) return;
+    ruleSet.questionLabel = structuredClone(latest.before);
+    focusFix = latest.form;
+    fixes = fixes.slice(0, -1);
+  }
+
+  $effect(() => {
+    if (report.kind !== 'fixable' || focusFix === null) return;
+    const button = nearMissList?.querySelector<HTMLElement>(`[data-fix="${CSS.escape(focusFix)}"]`);
+    if (!button) return;
+    focusFix = null;
+    button.focus();
+  });
+
+  $effect(() => {
+    if (!canUndo || !batch.length || errors.length) return;
+    const snapshot = $state.snapshot(ruleSet) as RuleSet;
+    const key = ruleSetKey(snapshot);
+    const papers = batch;
+    let stale = false;
+    const timer = setTimeout(async () => {
+      engine ??= new EngineClient();
+      const client = engine;
+      const finding = await batchFinding(papers, snapshot, (bytes, request) => client.build(bytes, request));
+      if (!stale) batchFound = { key, finding };
+    }, DEBOUNCE_MS);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  });
   const highlights = $derived(nearMissBoxes(report, sizes));
   let pointed = $state<number | null>(null);
   let pagesView = $state<HTMLElement>();
@@ -112,6 +195,7 @@
         const result = await engine.build(source.slice(), { ruleSet: snapshot, options: optionsFrom(snapshot), edits: {} });
         if (run !== runId) return;
         plan = result.plan;
+        plannedFor = ruleSetKey(snapshot);
       } catch (e) {
         if (run === runId) error = e instanceof Error ? e.message : String(e);
       }
@@ -186,7 +270,7 @@
   {#key doc}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div class="pages" role="region" aria-label="Pages of {paper.name}" tabindex="0" bind:this={pagesView}>
-      <NearMisses {report} onpoint={point} {onshowfield} />
+      <NearMisses bind:list={nearMissList} {report} {result} onpoint={point} {onshowfield} onfix={fix} onundo={undo} />
       {#each sizes as size, i (i)}
         <div class="page" style:aspect-ratio="{size.width} / {size.height}">
           <div class="page-image" role="img" aria-label="{paper.name}, page {i + 1} of {sizes.length}">

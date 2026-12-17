@@ -96,7 +96,7 @@
       <RuleFields bind:this={fields} bind:ruleSet={draft} {errors} {sample} />
     </aside>
     <section bind:this={stage} class="stage" id="rule-preview" aria-label="Preview" tabindex="-1">
-      <RulePreview paper={shown} bind:ruleSet={draft} {errors} onrun={(run) => (sample = run)} onshowfield={(field) => fields?.showField('labels', field)}>
+      <RulePreview paper={shown} batch={papers} bind:ruleSet={draft} {errors} onrun={(run) => (sample = run)} onshowfield={(field) => fields?.showField('labels', field)}>
         {#snippet source()}
           {#if shown}
             <div class="picker">

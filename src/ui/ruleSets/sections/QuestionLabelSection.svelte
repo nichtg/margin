@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import type { NumberStyle } from '../../../engine';
   import HoverExample from '../HoverExample.svelte';
   import { labelExamples } from '../labelExamples';
@@ -49,13 +49,23 @@
   let otherText = $state('');
   let otherButton: HTMLButtonElement | undefined = $state();
 
-  function setWords(text: string) {
-    wordsText = text;
-    label.words = text
+  const wordsIn = (text: string) =>
+    text
       .split(',')
       .map((w) => w.trim())
       .filter(Boolean);
+
+  function setWords(text: string) {
+    wordsText = text;
+    label.words = wordsIn(text);
   }
+
+  $effect(() => {
+    const words = label.words.join(', ');
+    untrack(() => {
+      if (wordsIn(wordsText).join(', ') !== words) wordsText = words;
+    });
+  });
 
   function toggleSymbol(symbol: string) {
     label.trailingPunctuation = symbols.includes(symbol) ? symbols.filter((q) => q !== symbol) : [...symbols, symbol];

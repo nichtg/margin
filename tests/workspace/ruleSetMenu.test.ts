@@ -3,6 +3,7 @@ import type { Plan, RuleSet } from '../../src/engine';
 import { encodeShareLink, fromFile, toFile } from '../../src/ruleSets/codec';
 import { RuleSetLibrary, type KeyValueStore } from '../../src/ruleSets/library';
 import { starterRuleSets } from '../../src/ruleSets/starters';
+import { applyNearMissFix } from '../../src/ui/ruleSets/preview';
 import { RuleSetMenu, Workspace, type ImportDialog, type RuleSetMenuState, type SavedFile, type WorkspaceState } from '../../src/workspace';
 
 function memoryStore(): KeyValueStore & { data: Map<string, string> } {
@@ -374,6 +375,24 @@ describe('Rule set menu: acting on the current rule set', () => {
     expect(current().editing).toBeNull();
     expect(current().current?.ruleSet.name).toBe('Mine, edited');
     expect(built).toEqual(['a.pdf with Mine', 'a.pdf with Mine, edited']);
+  });
+
+  it('Done after a one-tap near-miss fix saves the fix with the rest of the draft', async () => {
+    const store = memoryStore();
+    const mine = new RuleSetLibrary(store).import(named('Mine'));
+    const { menu, library, current } = menuWith(store);
+    menu.choose(mine.id);
+
+    menu.edit();
+    const draft = current().editing!.draft;
+    menu.updateDraft(applyNearMissFix({ ...draft, name: 'Mine, fixed' }, { fix: { word: 'Qn', symbol: '*' } }));
+    await menu.done();
+
+    expect(current().editing).toBeNull();
+    expect(library.get(mine.id)?.ruleSet.questionLabel).toMatchObject({
+      words: [...draft.questionLabel.words, 'Qn'],
+      trailingPunctuation: [...draft.questionLabel.trailingPunctuation, '*'],
+    });
   });
 
   it('Done keeps the editor open with the reason when the draft can’t be saved', () => {

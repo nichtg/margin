@@ -80,3 +80,48 @@ test('on a narrow screen each line has “Show it on the page”', async ({ page
   await expect(mode.locator('[data-near-miss="1"]')).toHaveClass(/pointed/);
   await expect(mode.locator('[data-near-miss="1"]')).toBeInViewport();
 });
+
+test('one tap adds a near-miss as a label, says what it finds now, Undo takes back only the latest fix, and Done saves the rest', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/app');
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Choose PDFs' }).click()]);
+  await chooser.setFiles([
+    pdf('tut3.pdf', await paperWith([['Qn 1. Define a set.', 'Qn 2. Prove it.'], ['Question 3* Bonus.']])),
+    pdf('notes.pdf', await paperWith([['1) Define a set.', '2) Prove it.']])),
+  ]);
+  await page.getByRole('button', { name: 'Check tut3.pdf' }).click();
+  await page.getByRole('button', { name: 'Try another rule set' }).click();
+  await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+  const mode = page.getByRole('main', { name: 'Edit “Question N (copy)”' });
+  await expect(mode.getByRole('img', { name: 'tut3.pdf, page 2 of 2' })).toBeVisible();
+  const list = mode.getByRole('listitem');
+
+  await mode.getByRole('button', { name: 'Add “Qn N.” as a label' }).click();
+  await expect(list.first()).toHaveText('Added “Qn N.” as a label. Now finds 2 questions · 1 of 2 papers in your batch Undo');
+  await expect(mode.getByRole('button', { name: 'Undo' })).toBeFocused();
+  await expect(mode.getByText('No questions found.', { exact: true })).toBeHidden();
+  await expect(mode.getByRole('textbox', { name: 'Label words' })).toHaveValue('Question, Qn');
+
+  await mode.getByRole('button', { name: 'Add “Question N*” as a label' }).click();
+  await expect(list).toHaveText(['Added “Qn N.” as a label.', 'Added “Question N*” as a label. Now finds 3 questions · 1 of 2 papers in your batch Undo']);
+  await expect(mode.getByRole('group', { name: 'Labels look like' }).getByRole('button', { name: 'Remove Question 3*' })).toBeVisible();
+  await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
+
+  await mode.getByRole('button', { name: 'Undo' }).click();
+  await expect(list).toHaveText([/^Added “Qn N.” as a label. Now finds 2 questions/, /^Margin saw “Question 3\*” on page 2\./]);
+  await expect(mode.getByRole('button', { name: 'Add “Question N*” as a label' })).toBeFocused();
+  await expect(mode.getByRole('textbox', { name: 'Label words' })).toHaveValue('Question, Qn');
+  await expect(mode.getByRole('group', { name: 'Labels look like' }).getByRole('button', { name: 'Remove Question 3*' })).toHaveCount(0);
+
+  await mode.getByRole('combobox', { name: 'Paper to preview' }).selectOption({ label: 'notes.pdf' });
+  await expect(mode.getByRole('img', { name: 'notes.pdf, page 1 of 1' })).toBeVisible();
+  await expect(mode.getByText(/^Added/)).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(mode).toHaveCount(0);
+  await page.getByRole('button', { name: /^Rule set\s*Question N \(copy\)$/ }).click();
+  await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+  await expect(mode.getByRole('textbox', { name: 'Label words' })).toHaveValue('Question, Qn');
+  await expect(mode.getByText(/^Added/)).toHaveCount(0);
+});

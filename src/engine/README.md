@@ -13,7 +13,7 @@ Source PDF + Rule Set + editor edits → Plan (what Margin found) + Worksheet PD
 | `pageContent.ts` | `Mark`: everything printed on a page (text line, image, path), per page. |
 | `sourceChecks.ts` | Unreadable PDF check, no-questions message, two-column warning. |
 | `ignoreZones.ts` | Auto-detects repeated headers and footers; turns zones into each page's content band. |
-| `questionLabels.ts` | Question Label regex from a Rule Set; finds candidates; accepts them in sequence; near-misses and the label fix that would accept each. |
+| `questionLabels.ts` | Question Label regex from a Rule Set; finds candidates; accepts them in sequence; near-misses and the label fix that would accept each; `withLabelFix` applies a fix (the Rule Set preview reuses it). |
 | `endMarker.ts` | Finds the End Marker line (Auto phrases or Manual text). |
 | `questionRanges.ts` | Cuts content bands into Regions between Question starts; Front Matter; heading-above-label start. |
 | `subParts.ts` | Finds Sub-part markers and the Question kind (plain, structured, mcq). |
