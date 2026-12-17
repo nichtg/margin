@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, type Snippet } from 'svelte';
+  import { onDestroy, untrack, type Snippet } from 'svelte';
   import type { BatchSource } from '../../batch';
   import type { Plan, RuleSet } from '../../engine';
   import type { PDFDocumentProxy } from '../../pdf/pdfjs';
@@ -9,6 +9,16 @@
   import { dragBand, previewOverlays, readout } from './preview';
   import type { PreviewPaper } from './previewPapers';
   import type { SampleRun } from './sections/types';
+  import WorksheetPages from './WorksheetPages.svelte';
+  import {
+    changedWorkingSpaces,
+    switchNote,
+    workingSpaceCount,
+    worksheetPreview,
+    type PreviewShowing,
+    type PreviewView,
+    type SwitchNote,
+  } from './worksheetPreview';
 
   interface Props {
     paper: PreviewPaper | null;
@@ -24,11 +34,18 @@
   const RENDER_SCALE = 1.5;
   const DEBOUNCE_MS = 250;
   const KEY_STEP = 0.005;
+  const FLASH_MS = 700;
 
   let bytes = $state.raw<Uint8Array | null>(null);
   let doc = $state.raw<PDFDocumentProxy | null>(null);
   let sizes = $state.raw<{ width: number; height: number }[]>([]);
   let plan = $state.raw<Plan | null>(null);
+  let builtWith = $state.raw<RuleSet | null>(null);
+  let view = $state<PreviewView>('found');
+  let note = $state.raw<SwitchNote | null>(null);
+  let flashing = $state.raw<Set<string>>(new Set());
+  let previous: PreviewShowing | null = null;
+  let flashTimer: ReturnType<typeof setTimeout> | undefined;
   let error = $state('');
   let engine: EngineClient | null = null;
   let runId = 0;
@@ -36,7 +53,19 @@
   const heights = $derived(sizes.map((s) => s.height));
   const overlays = $derived(plan ? previewOverlays(plan, heights) : []);
   const manual = $derived(ruleSet.ignoreZones.mode === 'manual' ? ruleSet.ignoreZones : null);
-  const status = $derived(!paper ? '' : errors.length ? 'Fix the rule set to update the preview' : plan ? readout(plan) : 'Reading the paper…');
+  const worksheet = $derived(plan && builtWith && sizes.length ? worksheetPreview(plan, optionsFrom(builtWith), sizes.map((s) => s.width)) : []);
+  const shownView = $derived<PreviewView>(worksheet.length && !errors.length ? view : 'found');
+  const status = $derived(
+    !paper
+      ? ''
+      : errors.length
+        ? 'Fix the rule set to update the preview'
+        : !plan
+          ? 'Reading the paper…'
+          : shownView === 'worksheet'
+            ? workingSpaceCount(worksheet)
+            : readout(plan),
+  );
   const nothingFound = $derived(!errors.length && plan !== null && (plan.status !== 'ok' || plan.questions.length === 0));
 
   let pdfjsLoad: Promise<typeof import('../../pdf/pdfjs')> | null = null;
@@ -58,6 +87,8 @@
     plan = null;
     sizes = [];
     doc = null;
+    previous = null;
+    note = null;
     error = '';
     if (shown) void load(shown);
     async function load(shown: BatchSource) {
@@ -97,6 +128,7 @@
         const result = await engine.build(source.slice(), { ruleSet: snapshot, options: optionsFrom(snapshot), edits: {} });
         if (run !== runId) return;
         plan = result.plan;
+        builtWith = snapshot;
       } catch (e) {
         if (run === runId) error = e instanceof Error ? e.message : String(e);
       }
@@ -107,6 +139,29 @@
   $effect(() => {
     onrun?.({ plan, heights });
   });
+
+  $effect(() => {
+    if (!builtWith || !sizes.length) return;
+    const now: PreviewShowing = { ruleSet: builtWith, found: overlays, worksheet };
+    untrack(() => {
+      if (previous && previous.ruleSet !== now.ruleSet) {
+        note = switchNote(view, previous, now);
+        showFlash(changedWorkingSpaces(previous.worksheet, now.worksheet));
+      }
+    });
+    previous = now;
+  });
+
+  function showFlash(changed: Set<string>) {
+    clearTimeout(flashTimer);
+    flashing = changed;
+    flashTimer = setTimeout(() => (flashing = new Set()), FLASH_MS);
+  }
+
+  function show(next: PreviewView) {
+    view = next;
+    note = null;
+  }
 
   function renderPage(canvas: HTMLCanvasElement, pageNumber: number) {
     let task: { cancel: () => void } | null = null;
@@ -150,11 +205,20 @@
 
   onDestroy(() => {
     runId++;
+    clearTimeout(flashTimer);
     engine?.terminate();
   });
 </script>
 
 <div class="stagebar">
+  {#if paper}
+    <div class="view-switch" role="group" aria-label="Preview shows">
+      <button type="button" class:on={shownView === 'found'} aria-pressed={shownView === 'found'} onclick={() => show('found')}>Questions found</button>
+      <button type="button" class:on={shownView === 'worksheet'} aria-pressed={shownView === 'worksheet'} disabled={!worksheet.length || errors.length > 0} onclick={() => show('worksheet')}
+        >Worksheet</button
+      >
+    </div>
+  {/if}
   {@render source()}
   <span class="found" role="status">
     {#if status}<span class="dot" class:warn={nothingFound} class:wait={!plan || errors.length > 0}></span>{status}{/if}
@@ -163,11 +227,20 @@
 
 {@render children?.()}
 
+{#if paper && note && note.view !== shownView}
+  <p class="note" role="status">{note.text} <button type="button" class="switch-view" onclick={() => show(note!.view)}>{note.action}</button></p>
+{/if}
+{#if paper && shownView === 'worksheet'}
+  <p class="caption">Each question is followed by its working space. Working space is blank here: lined or grid is chosen in batch settings.</p>
+{/if}
+
 {#if error}
   <p class="error" role="alert">{error}</p>
 {/if}
 
-{#if paper}
+{#if paper && shownView === 'worksheet' && doc && plan?.layout}
+  <WorksheetPages {doc} pages={worksheet} pageSize={plan.layout.pageSize} {sizes} {flashing} name={paper.name} />
+{:else if paper}
   {#key doc}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div class="pages" role="region" aria-label="Pages of {paper.name}" tabindex="0">
@@ -235,6 +308,53 @@
     gap: var(--space-1);
     font: 500 13px/1.3 var(--font-ui);
     color: var(--ink);
+  }
+  .stagebar .view-switch {
+    flex: none;
+  }
+  .note,
+  .caption {
+    margin: 0;
+    padding: var(--space-1) var(--space-3);
+    border-bottom: 1px solid var(--line);
+    font: 13px/1.4 var(--font-ui);
+    flex: none;
+  }
+  .note {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+  .caption {
+    color: var(--muted);
+  }
+  .switch-view {
+    display: inline;
+    min-height: 0;
+    height: auto;
+    margin-left: var(--space-1);
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--ink);
+    font: 600 13px/1.4 var(--font-ui);
+    text-decoration: underline;
+    text-decoration-color: var(--control);
+    text-underline-offset: 2px;
+  }
+  .switch-view:active {
+    background: none;
+    box-shadow: none;
+    transform: none;
+  }
+  @media (hover: hover) {
+    .switch-view:hover:not(:disabled) {
+      border: 0;
+      background: none;
+      box-shadow: none;
+      transform: none;
+      text-decoration-color: currentColor;
+    }
   }
   .error {
     margin: var(--space-2) var(--space-3) 0;
