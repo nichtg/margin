@@ -1,7 +1,6 @@
 import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem, type BatchSource, type BatchZip } from '../batch';
 import { hasEdits } from '../engine/editorEdits';
 import type { BuildRequest, BuildResult, EditorEdits, QuestionId, RuleSet, WorksheetOptions } from '../engine';
-import { optionsFrom } from '../ruleSets/starters';
 import { FAILURES, ROW_STATUSES, STATUS_WORDS, downloadCaption, plural, rerunMessage, startOverWords, type Failure, type PaperStatus, type RowStatus } from './words';
 
 export type BuildWorksheet = (sourcePdf: Uint8Array, request: BuildRequest) => Promise<BuildResult>;
@@ -68,10 +67,17 @@ export interface PendingRerun {
   papers: number;
 }
 
+export type RuleSetSetting = keyof RuleSet['defaults'];
+
+export type BatchChanges = Record<RuleSetSetting, boolean>;
+
+export const NO_BATCH_CHANGES: BatchChanges = { workingSpace: false, keepFrontMatter: false };
+
 export interface WorkspaceState {
   screen: 'setup' | 'workspace';
   ruleSet: RuleSet;
   options: WorksheetOptions;
+  changed: BatchChanges;
   rows: readonly Row[];
   progress: Progress | null;
   counts: Record<PaperStatus, number>;
@@ -182,6 +188,10 @@ export class Workspace {
     this.#changed();
   }
 
+  reset(setting: RuleSetSetting): void {
+    this.setOptions({ ...this.#options, [setting]: this.#ruleSet.defaults[setting] });
+  }
+
   async pickRuleSet(ruleSet: RuleSet): Promise<void> {
     if (this.#opened && this.#state.hasEdits) {
       this.#rerun = { ruleSet, papers: this.#rows.length };
@@ -221,12 +231,10 @@ export class Workspace {
 
   async #rerunWith(ruleSet: RuleSet): Promise<void> {
     this.#rerun = null;
+    this.#options = followDefaults(this.#options, this.#ruleSet, ruleSet);
     this.#ruleSet = ruleSet;
-    const options = { ...optionsFrom(ruleSet), workingSpaceStyle: this.#options.workingSpaceStyle };
-    const newWorkingSpace = options.workingSpace === this.#options.workingSpace ? null : options.workingSpace;
-    this.#options = options;
     if (this.#rows.length === 0) return this.#changed();
-    this.#showMessage(rerunMessage(this.#rows.length, ruleSet.name, newWorkingSpace));
+    this.#showMessage(rerunMessage(this.#rows.length, ruleSet.name));
     this.#run?.abort.abort();
     this.#forgetRemoved();
     this.#selection = { ...NOTHING_SELECTED, paper: this.#selection.paper };
@@ -293,6 +301,7 @@ export class Workspace {
     this.#run = null;
     this.#forgetRemoved();
     this.#rows = [];
+    this.#options = { ...this.#options, ...this.#ruleSet.defaults };
     this.#batchSettings = null;
     this.#builtWith.clear();
     this.#editHistory.clear();
@@ -555,6 +564,7 @@ export class Workspace {
       screen: this.#opened ? 'workspace' : 'setup',
       ruleSet: this.#ruleSet,
       options: this.#options,
+      changed: changesFrom(this.#options, this.#ruleSet),
       rows,
       progress: run ? { done: run.done, total: run.total } : null,
       counts,
@@ -599,6 +609,19 @@ export class Workspace {
     if (includedCount === 0) return 'No worksheets to download yet.';
     return null;
   }
+}
+
+function changesFrom(options: WorksheetOptions, ruleSet: RuleSet): BatchChanges {
+  return { workingSpace: options.workingSpace !== ruleSet.defaults.workingSpace, keepFrontMatter: options.keepFrontMatter !== ruleSet.defaults.keepFrontMatter };
+}
+
+function followDefaults(options: WorksheetOptions, from: RuleSet, to: RuleSet): WorksheetOptions {
+  const changed = changesFrom(options, from);
+  return {
+    ...options,
+    workingSpace: changed.workingSpace ? options.workingSpace : to.defaults.workingSpace,
+    keepFrontMatter: changed.keepFrontMatter ? options.keepFrontMatter : to.defaults.keepFrontMatter,
+  };
 }
 
 function sameOptions(a: WorksheetOptions, b: WorksheetOptions): boolean {

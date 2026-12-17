@@ -856,20 +856,12 @@ describe('Workspace: re-run with another rule set', () => {
     expect(current().screen).toBe('setup');
   });
 
-  it('says how many papers run again, and that the Working Space changed when the new rule set’s default differs', async () => {
+  it('says how many papers run again, and nothing about the settings even when the new rule set’s defaults differ', async () => {
     const { workspace, current } = await finishedBatch(['a.pdf', 'b.pdf']);
 
     void workspace.pickRuleSet(otherRuleSet);
 
-    expect(current().message).toBe('Running 2 papers again with Q N. Working space is now 2 pages.');
-  });
-
-  it('leaves the Working Space out of the message when the new rule set keeps it', async () => {
-    const { workspace, current } = await finishedBatch(['a.pdf']);
-
-    void workspace.pickRuleSet({ ...questionNRuleSet, name: 'Other' });
-
-    expect(current().message).toBe('Running 1 paper again with Other.');
+    expect(current().message).toBe('Running 2 papers again with Q N.');
   });
 
   it('has no message before any drop, and Dismiss clears it', async () => {
@@ -890,7 +882,7 @@ describe('Workspace: re-run with another rule set', () => {
       void workspace.pickRuleSet(otherRuleSet);
 
       vi.advanceTimersByTime(MESSAGE_MS - 100);
-      expect(current().message).toBe('Running 1 paper again with Q N. Working space is now 2 pages.');
+      expect(current().message).toBe('Running 1 paper again with Q N.');
       vi.advanceTimersByTime(100);
       expect(current().message).toBeNull();
     } finally {
@@ -1149,6 +1141,102 @@ describe('Workspace: batch settings', () => {
 
     expect(current().rebuilding).toBe(0);
     expect(gate.requests).toHaveLength(1);
+  });
+});
+
+describe('Workspace: batch settings against the rule set’s defaults', () => {
+  it('a setting is changed for this batch only while it differs from the rule set’s default, and choosing the default clears it', () => {
+    const { workspace, current } = workspaceWith(gatedBuild());
+    expect(current().changed).toEqual({ workingSpace: false, keepFrontMatter: false });
+
+    workspace.setOptions({ ...defaultOptions, workingSpace: 'page' });
+    expect(current().changed).toEqual({ workingSpace: true, keepFrontMatter: false });
+    workspace.setOptions({ ...defaultOptions, workingSpace: 'page', keepFrontMatter: false });
+    expect(current().changed).toEqual({ workingSpace: true, keepFrontMatter: true });
+
+    workspace.setOptions({ ...defaultOptions, keepFrontMatter: false });
+    expect(current().changed).toEqual({ workingSpace: false, keepFrontMatter: true });
+  });
+
+  it('when the rule set’s defaults change, a setting that follows them takes the new value and a changed one keeps the student’s', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    workspace.setOptions({ ...defaultOptions, workingSpace: 'quarter' });
+    const running = workspace.add([paper('a.pdf')]);
+    await gate.finish('a.pdf');
+    await running;
+
+    const rerun = workspace.pickRuleSet({ ...questionNRuleSet, defaults: { workingSpace: 'full', keepFrontMatter: false } });
+    await gate.finish('a.pdf');
+    await rerun;
+
+    expect(current().options).toEqual({ workingSpace: 'quarter', workingSpaceStyle: 'blank', keepFrontMatter: false });
+    expect(current().changed).toEqual({ workingSpace: true, keepFrontMatter: false });
+    expect(gate.requests.at(-1)!.request.options).toEqual(current().options);
+  });
+
+  it('Reset puts one setting back to the rule set’s value and rebuilds with it', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    workspace.setOptions({ ...defaultOptions, workingSpace: 'page', keepFrontMatter: false });
+    const running = workspace.add([paper('a.pdf')]);
+    await gate.finish('a.pdf');
+    await running;
+
+    workspace.reset('workingSpace');
+    await gate.finish('a.pdf');
+
+    expect(current().options).toEqual({ workingSpace: 'half', workingSpaceStyle: 'blank', keepFrontMatter: false });
+    expect(current().changed).toEqual({ workingSpace: false, keepFrontMatter: true });
+    expect(gate.requests.at(-1)!.request.options.workingSpace).toBe('half');
+  });
+
+  it('a new batch starts with no changes, after Start over or after cancelling the first run', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    workspace.setOptions({ ...defaultOptions, workingSpace: 'page', keepFrontMatter: false });
+    const running = workspace.add([paper('a.pdf')]);
+    await gate.finish('a.pdf');
+    await running;
+    workspace.open(0);
+
+    workspace.startOver();
+    expect(current().changed).toEqual({ workingSpace: false, keepFrontMatter: false });
+    expect(current().options).toEqual(defaultOptions);
+
+    workspace.setOptions({ ...defaultOptions, workingSpace: 'quarter' });
+    void workspace.add([paper('b.pdf')]);
+    workspace.cancel();
+    expect(current().options).toEqual(defaultOptions);
+  });
+
+  it('never ties Style to the rule set: it shows no change and survives a switch and a new batch', async () => {
+    const gate = gatedBuild();
+    const { workspace, current } = workspaceWith(gate);
+    workspace.setOptions({ ...defaultOptions, workingSpaceStyle: 'grid' });
+    expect(current().changed).toEqual({ workingSpace: false, keepFrontMatter: false });
+
+    void workspace.pickRuleSet({ ...questionNRuleSet, name: 'Other', defaults: { workingSpace: 'page', keepFrontMatter: false } });
+    expect(current().options.workingSpaceStyle).toBe('grid');
+    const running = workspace.add([paper('a.pdf')]);
+    await gate.finish('a.pdf');
+    await running;
+    workspace.open(0);
+    workspace.startOver();
+
+    expect(current().options).toEqual({ workingSpace: 'page', workingSpaceStyle: 'grid', keepFrontMatter: false });
+  });
+
+  it('forgets a change that equals the new rule set’s default', () => {
+    const { workspace, current } = workspaceWith(gatedBuild());
+    workspace.setOptions({ ...defaultOptions, workingSpace: 'page', keepFrontMatter: false });
+
+    void workspace.pickRuleSet({ ...questionNRuleSet, name: 'Other', defaults: { workingSpace: 'page', keepFrontMatter: true } });
+    expect(current().changed).toEqual({ workingSpace: false, keepFrontMatter: true });
+    void workspace.pickRuleSet(questionNRuleSet);
+
+    expect(current().options).toEqual({ workingSpace: 'half', workingSpaceStyle: 'blank', keepFrontMatter: false });
+    expect(current().changed).toEqual({ workingSpace: false, keepFrontMatter: true });
   });
 });
 
