@@ -22,6 +22,7 @@ const emptyPlan: Plan = {
   questions: [],
   detected: [],
   rejectedCandidates: [],
+  nearMisses: [],
   warnings: [],
 };
 

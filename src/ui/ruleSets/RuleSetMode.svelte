@@ -42,6 +42,7 @@
 
   let sample = $state.raw<SampleRun>({ plan: null, heights: [] });
   let heading = $state<HTMLElement>();
+  let fields = $state<RuleFields>();
   let stage = $state<HTMLElement>();
 
   // svelte-ignore state_referenced_locally
@@ -101,10 +102,10 @@
   <div class="body">
     <aside class="side" aria-label="Rule set settings">
       <a class="skip" href="#rule-preview" onclick={skipToPreview}>Skip to preview</a>
-      <RuleFields bind:ruleSet={draft} {kind} errors={shownToFix} fix={editing.fix} {sample} onleave={leave} />
+      <RuleFields bind:this={fields} bind:ruleSet={draft} {kind} errors={shownToFix} fix={editing.fix} {sample} onleave={leave} />
     </aside>
     <section bind:this={stage} class="stage" id="rule-preview" aria-label="Preview" tabindex="-1">
-      <RulePreview paper={shown} bind:ruleSet={draft} errors={previewErrors} {labelsMissing} onrun={(run) => (sample = run)}>
+      <RulePreview paper={shown} bind:ruleSet={draft} errors={previewErrors} {labelsMissing} onrun={(run) => (sample = run)} onshowfield={(field) => fields?.showField('labels', field)}>
         {#snippet source()}
           {#if shown}
             <div class="picker">

@@ -29,6 +29,7 @@ const planWith = (questions: PlannedQuestion[], change: Partial<Plan> = {}): Pla
   questions,
   detected: questions,
   rejectedCandidates: [],
+  nearMisses: [],
   warnings: [],
   ...change,
 });

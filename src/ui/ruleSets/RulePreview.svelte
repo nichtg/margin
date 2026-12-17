@@ -6,7 +6,8 @@
   import { optionsFrom } from '../../ruleSets/starters';
   import type { RuleSetError } from '../../ruleSets/validate';
   import { EngineClient } from '../../worker/engineClient';
-  import { dragBand, previewOverlays, readout } from './preview';
+  import NearMisses from './NearMisses.svelte';
+  import { dragBand, nearMissBoxes, nearMissReport, previewOverlays, readout, type LabelField, type NearMissReport } from './preview';
   import type { PreviewPaper } from '../../workspace';
   import type { SampleRun } from './sections/types';
 
@@ -16,11 +17,12 @@
     errors: RuleSetError[];
     labelsMissing?: boolean;
     onrun?: (run: SampleRun) => void;
+    onshowfield: (field: LabelField) => void;
     source: Snippet;
     children?: Snippet;
   }
 
-  let { paper, ruleSet = $bindable(), errors, labelsMissing = false, onrun, source, children }: Props = $props();
+  let { paper, ruleSet = $bindable(), errors, labelsMissing = false, onrun, onshowfield, source, children }: Props = $props();
 
   const RENDER_SCALE = 1.5;
   const DEBOUNCE_MS = 250;
@@ -38,6 +40,19 @@
   const overlays = $derived(plan ? previewOverlays(plan, heights) : []);
   const manual = $derived(ruleSet.ignoreZones.mode === 'manual' ? ruleSet.ignoreZones : null);
   const status = $derived(!paper ? '' : errors.length ? 'Fix the rule set to update the preview' : plan ? readout(plan) : 'Reading the paper…');
+  const NO_REPORT: NearMissReport = { kind: 'none' };
+  const report = $derived(plan && !errors.length ? nearMissReport(plan, ruleSet) : NO_REPORT);
+  const highlights = $derived(nearMissBoxes(report, sizes));
+  let pointed = $state<number | null>(null);
+  let pagesView = $state<HTMLElement>();
+
+  function point(group: number | null, scroll = false) {
+    pointed = group;
+    if (!scroll || group === null) return;
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    pagesView?.querySelector(`[data-near-miss="${group}"]`)?.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
+  }
+
   const nothingFound = $derived(!errors.length && plan !== null && (plan.status !== 'ok' || plan.questions.length === 0));
 
   let pdfjsLoad: Promise<typeof import('../../pdf/pdfjs')> | null = null;
@@ -172,7 +187,8 @@
 {#if paper}
   {#key doc}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div class="pages" role="region" aria-label="Pages of {paper.name}" tabindex="0">
+    <div class="pages" role="region" aria-label="Pages of {paper.name}" tabindex="0" bind:this={pagesView}>
+      <NearMisses {report} onpoint={point} {onshowfield} />
       {#each sizes as size, i (i)}
         <div class="page" style:aspect-ratio="{size.width} / {size.height}">
           <div class="page-image" role="img" aria-label="{paper.name}, page {i + 1} of {sizes.length}">
@@ -184,6 +200,18 @@
                 {#if box.label && box.kind !== 'part'}<span class="tag">{box.label}</span>{/if}
               </div>
             {/if}
+          {/each}
+          {#each highlights[i] ?? [] as box, h (h)}
+            <div
+              class="near-miss"
+              class:pointed={pointed === box.group}
+              data-near-miss={box.group}
+              style:top={pct(box.top)}
+              style:height={pct(box.bottom - box.top)}
+              style:left={pct(box.left)}
+              style:width={pct(box.right - box.left)}
+              aria-hidden="true"
+            ></div>
           {/each}
           {#if manual}
             <div class="box ignore top" style:top="0" style:height={pct(manual.top)} aria-hidden="true"></div>
@@ -302,6 +330,20 @@
     color: var(--ink);
     font: 600 11px/1.2 var(--font-ui);
     white-space: nowrap;
+  }
+  .near-miss {
+    position: absolute;
+    box-sizing: content-box;
+    margin: -2px;
+    padding: 2px;
+    border-radius: var(--radius-xs);
+    background: var(--highlight);
+    mix-blend-mode: multiply;
+    pointer-events: none;
+    transition: box-shadow var(--fast);
+  }
+  .near-miss.pointed {
+    box-shadow: 0 0 0 2px var(--ink);
   }
   .ignore {
     left: 0;

@@ -8,7 +8,7 @@ import { workingSpacePieces } from './workingSpacePieces';
 import { pageMarks, type Mark } from './pageContent';
 import { isUnreadable, layoutWarnings, NO_QUESTIONS_MESSAGE, UNREADABLE_MESSAGE } from './sourceChecks';
 import { QUESTION_KINDS } from './questionKinds';
-import { acceptInSequence, findLabelCandidates, type LabelCandidate } from './questionLabels';
+import { acceptInSequence, findLabelCandidates, findNearMisses, type LabelCandidate } from './questionLabels';
 import { lineStart, questionStart, regionsBetween, type PageFrame, type PagePosition } from './questionRanges';
 import { renderWorksheet, type Block } from './renderWorksheet';
 import { findSubParts } from './subParts';
@@ -66,6 +66,7 @@ function detectPlan(pages: PdfTextPage[], lines: TextLine[], marks: Mark[][], ru
     questions: [],
     detected,
     rejectedCandidates: rejected.map(rejectedCandidate),
+    nearMisses: findNearMisses(contentLines, candidates, detected.map((question) => question.number), ruleSet),
     warnings: layoutWarnings(pages),
     layout: layoutOf(pages, marks, frames),
   };
@@ -192,6 +193,7 @@ function emptyPlan(status: Plan['status'], pageCount: number, message?: string):
     questions: [],
     detected: [],
     rejectedCandidates: [],
+    nearMisses: [],
     warnings: [],
   };
 }

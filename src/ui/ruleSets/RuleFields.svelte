@@ -33,6 +33,17 @@
     if (!opened.includes(key)) opened = [...opened, key];
   };
 
+  async function reveal(key: SectionKey | undefined, field: HTMLElement | null | undefined) {
+    if (key) openSection(key);
+    const disclosure = field?.closest('details');
+    if (disclosure) disclosure.open = true;
+    await tick();
+    field?.scrollIntoView({ block: 'center' });
+    field?.focus();
+  }
+
+  export const showField = (key: SectionKey, fieldId: string) => reveal(key, document.getElementById(fieldId));
+
   $effect(() => {
     const key = firstToFix;
     if (key) untrack(() => openSection(key));
@@ -43,15 +54,7 @@
     if (target) untrack(() => showFix(target.field));
   });
 
-  async function showFix(field: string) {
-    const key = sectionFor(field);
-    if (key) openSection(key);
-    await tick();
-    const input = fields?.querySelector<HTMLElement>(`[data-field="${field}"]`);
-    const disclosure = input?.closest('details');
-    if (disclosure) disclosure.open = true;
-    input?.focus();
-  }
+  const showFix = (field: string) => reveal(sectionFor(field), fields?.querySelector<HTMLElement>(`[data-field="${field}"]`));
 
   function leave(event: FocusEvent) {
     const place = (event.target as Element).closest<HTMLElement>('[data-place]')?.dataset.place;

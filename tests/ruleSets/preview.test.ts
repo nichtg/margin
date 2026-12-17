@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Plan } from '../../src/engine';
-import { dragBand, manualFromAuto, previewOverlays, readout } from '../../src/ui/ruleSets/preview';
+import { buildWorksheet, type NearMiss, type Plan, type RuleSet } from '../../src/engine';
+import { dragBand, manualFromAuto, nearMissBoxes, nearMissReport, previewOverlays, readout } from '../../src/ui/ruleSets/preview';
+import { makeSourcePdf } from '../fixtures/sourcePdf';
+import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
 const plan: Plan = {
   status: 'ok',
@@ -29,6 +31,7 @@ const plan: Plan = {
   ],
   detected: [],
   rejectedCandidates: [],
+  nearMisses: [],
   warnings: [],
 };
 
@@ -119,7 +122,85 @@ describe('Rule Set preview', () => {
     expect(readout(withParts(2, 0, 3, 2, 0))).toBe('Finds 5 questions · 7 sub-parts');
     expect(readout(withParts(1))).toBe('Finds 1 question · 1 sub-part');
     expect(readout(withParts(0, 0))).toBe('Finds 2 questions');
-    expect(readout({ ...plan, status: 'no-questions', questions: [] })).toBe('Finds no questions');
-    expect(readout({ ...plan, status: 'unreadable', questions: [] })).toBe('Finds no questions');
+    expect(readout({ ...plan, status: 'no-questions', questions: [] })).toBe('No questions found');
+    expect(readout({ ...plan, status: 'unreadable', questions: [] })).toBe('No questions found');
+  });
+});
+
+describe('Rule Set preview: near-misses', () => {
+  const paper = (pages: string[][]) =>
+    makeSourcePdf({ pages: pages.map((texts) => ({ lines: texts.map((text, i) => ({ text, x: 72, y: 80 + i * 60 })) })) });
+  const planFor = async (pages: string[][], ruleSet: RuleSet = questionNRuleSet) =>
+    (await buildWorksheet(await paper(pages), { ruleSet, options: defaultOptions, edits: {} })).plan;
+  const withPattern = (advancedPattern: string): RuleSet => ({ ...questionNRuleSet, questionLabel: { ...questionNRuleSet.questionLabel, advancedPattern } });
+
+  it('groups near-misses by the fix that would accept them, in page order, one sentence each', async () => {
+    const plan = await planFor([
+      ['Question 3) Prove it.'],
+      ['Qn 1. Define a set.', 'Qn 2. Then another.', 'Qn 4. Then more.'],
+      ['Question 5* Bonus.', 'Qn 6. Last.'],
+    ]);
+
+    const report = nearMissReport(plan, questionNRuleSet);
+
+    expect(report).toMatchObject({ kind: 'fixable', headline: 'No questions found.' });
+    expect(report.kind === 'fixable' && report.groups.map((g) => [g.sentence, g.form, g.fix])).toEqual([
+      ['Margin saw “Question 3)” on page 1.', 'Question N)', { symbol: ')' }],
+      ['Margin saw “Qn 1.” and 3 more like it on pages 2 and 3.', 'Qn N.', { word: 'Qn', symbol: '.' }],
+      ['Margin saw “Question 5*” on page 3.', 'Question N*', { symbol: '*' }],
+    ]);
+  });
+
+  it('heads the list with what was found when some questions were found', async () => {
+    const plan = await planFor([['Question 1', 'Question 2', 'Question 3)', 'Question 4) More.']]);
+
+    const report = nearMissReport(plan, questionNRuleSet);
+
+    expect(report).toMatchObject({ kind: 'fixable', headline: 'Finds 2 questions.' });
+    expect(report.kind === 'fixable' && report.groups.map((g) => g.sentence)).toEqual(['Margin saw “Question 3)” and 1 more like it on page 1.']);
+  });
+
+  it('shows nothing when every question was found and nothing was nearly matched', async () => {
+    const plan = await planFor([['Question 1', 'Question 2']]);
+
+    expect(nearMissReport(plan, questionNRuleSet)).toEqual({ kind: 'none' });
+  });
+
+  it('says nothing is fixable when no label word or symbol would find a question', async () => {
+    const plan = await planFor([['1) Define a set.', '2) Prove it.']]);
+
+    expect(nearMissReport(plan, questionNRuleSet)).toEqual({ kind: 'nothing-fixable' });
+  });
+
+  it('with an advanced pattern, names the first thing Margin saw that the pattern doesn’t match', async () => {
+    const ruleSet = withPattern('Ex (\\d+)');
+    const plan = await planFor([['Intro text.'], ['Qn 1. Define a set.', 'Qn 2. More.']], ruleSet);
+
+    const report = nearMissReport(plan, ruleSet);
+
+    expect(report).toMatchObject({ kind: 'pattern', sentence: 'Margin saw “Qn 1.” on page 2, but your pattern doesn’t match it.' });
+  });
+
+  it('with an advanced pattern and nothing seen, still offers to edit the pattern', async () => {
+    const ruleSet = withPattern('Ex (\\d+)');
+    const plan = await planFor([['Intro text.']], ruleSet);
+
+    expect(nearMissReport(plan, ruleSet)).toEqual({ kind: 'pattern', sentence: null, nearMiss: null });
+  });
+
+  it('places a highlight over every listed near-miss, as fractions of the page, keyed to its line', () => {
+    const miss = (page: number, top: number, fix: NearMiss['fix']): NearMiss => ({
+      labelText: 'Qn 1.', word: 'Qn', number: '1', symbol: '.', lineText: 'Qn 1. Define', page, top, bottom: top + 20, left: 60, right: 120, fix,
+    });
+    const nearMisses = [miss(1, 100, { word: 'Qn', symbol: '.' }), miss(2, 200, { symbol: '*' }), miss(2, 400, { word: 'Qn', symbol: '.' })];
+    const report = nearMissReport({ ...plan, status: 'no-questions', questions: [], nearMisses }, questionNRuleSet);
+
+    expect(nearMissBoxes(report, [{ width: 600, height: 800 }, { width: 600, height: 800 }])).toEqual([
+      [{ group: 0, top: 0.125, bottom: 0.15, left: 0.1, right: 0.2 }],
+      [
+        { group: 1, top: 0.25, bottom: 0.275, left: 0.1, right: 0.2 },
+        { group: 0, top: 0.5, bottom: 0.525, left: 0.1, right: 0.2 },
+      ],
+    ]);
   });
 });

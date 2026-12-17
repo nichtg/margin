@@ -79,7 +79,7 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
   await expect(batch.getByRole('status')).toHaveText(/2 ready\s*2 need a check\s*2 can’t open/);
   await expect(page.getByRole('heading', { name: 'This PDF has a password' })).toBeVisible();
 
-  const readout = page.getByRole('status').filter({ hasText: /^Finds/ });
+  const readout = page.getByRole('status').filter({ hasText: /^(Finds|No questions)/ });
   await page.getByRole('button', { name: /^Rule set\s*Question N$/ }).click();
   await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
   const copy = page.getByRole('main', { name: 'Edit “Question N (copy)”' });
@@ -107,7 +107,7 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
   await expect(mode.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('');
   await expect(mode.getByRole('textbox', { name: 'Label words' })).toHaveValue('');
   await expect(mode.getByRole('img', { name: 'Tutorial 4.pdf, page 1 of 1' })).toBeVisible();
-  await expect(readout).toHaveText('Finds no questions');
+  await expect(readout).toHaveText('No questions found');
   await expect(mode.getByRole('alert')).toHaveCount(0);
   await expect(mode.getByText('Needs a fix')).toHaveCount(0);
   await expect(mode.getByRole('button', { name: 'Done' })).toBeEnabled();
@@ -129,7 +129,7 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
   await warning.getByRole('button', { name: 'Keep editing' }).click();
   await expect(warning).toHaveCount(0);
   await expect(mode.getByRole('img', { name: /^CS2040 AY23-24 Sem 1\.pdf, page 1 of/ })).toBeVisible();
-  await expect(readout).toHaveText('Finds no questions');
+  await expect(readout).toHaveText('No questions found');
   await mode.getByRole('button', { name: 'Done' }).click();
   await warning.getByRole('button', { name: 'Save anyway' }).click();
   await expect(page.getByRole('button', { name: /Rule set\s*Tutorials/ })).toBeVisible();

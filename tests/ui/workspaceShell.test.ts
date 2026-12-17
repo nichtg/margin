@@ -19,6 +19,7 @@ const plan = (status: Plan['status']): Plan => ({
   questions: [],
   detected: [],
   rejectedCandidates: [],
+  nearMisses: [],
   warnings: [],
 });
 
