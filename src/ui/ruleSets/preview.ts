@@ -1,7 +1,11 @@
+import type { BatchSource } from '../../batch';
 import type { LabelFix, NearMiss, Plan, RuleSet } from '../../engine';
+import { allowedSymbols, withLabelFix } from '../../engine/questionLabels';
 import { workingSpacePieces } from '../../engine/workingSpacePieces';
 import { MIN_CONTENT_FRACTION } from '../../ruleSets/validate';
+import type { BuildWorksheet } from '../../workspace';
 import { plural } from '../../workspace/words';
+import { optionsFrom } from '../../ruleSets/starters';
 
 type ManualZones = Extract<RuleSet['ignoreZones'], { mode: 'manual' }>;
 
@@ -79,11 +83,20 @@ export interface NearMissGroup {
   form: string;
   nearMisses: NearMiss[];
   sentence: string;
+  button: string;
 }
+
+export interface AddedFix {
+  form: string;
+  page: number;
+  undo: boolean;
+}
+
+export type NearMissLine = { kind: 'miss'; group: number } | { kind: 'added'; sentence: string; undo: boolean };
 
 export type NearMissReport =
   | { kind: 'none' }
-  | { kind: 'fixable'; headline: string; groups: NearMissGroup[] }
+  | { kind: 'fixable'; headline: string | null; groups: NearMissGroup[]; lines: NearMissLine[] }
   | { kind: 'nothing-fixable' }
   | { kind: 'pattern'; sentence: string | null; nearMiss: NearMiss | null };
 
@@ -107,11 +120,32 @@ function groupByFix(nearMisses: NearMiss[]): NearMissGroup[] {
     const [first] = members;
     const more = members.length > 1 ? ` and ${members.length - 1} more like it` : '';
     const pages = [...new Set(members.map((m) => m.page))];
-    return { fix: first.fix!, form: labelForm(first), nearMisses: members, sentence: `Margin saw ${quoted(first.labelText)}${more} on ${pagesText(pages)}.` };
+    const form = labelForm(first);
+    return { fix: first.fix!, form, nearMisses: members, sentence: `Margin saw ${quoted(first.labelText)}${more} on ${pagesText(pages)}.`, button: `Add ${quoted(form)} as a label` };
   });
 }
 
-export function nearMissReport(plan: Plan, ruleSet: RuleSet): NearMissReport {
+const fixApplied = (label: RuleSet['questionLabel'], { word, symbol }: LabelFix) =>
+  (word === undefined || label.words.includes(word)) && (symbol === undefined || allowedSymbols(label).includes(symbol));
+
+export function applyNearMissFix(ruleSet: RuleSet, { fix }: Pick<NearMissGroup, 'fix'>): RuleSet {
+  return { ...ruleSet, questionLabel: withLabelFix(ruleSet.questionLabel, fix) };
+}
+
+function linesInPageOrder(groups: NearMissGroup[], added: AddedFix[]): NearMissLine[] {
+  const lines = [
+    ...added.map((a) => ({ page: a.page, line: { kind: 'added', sentence: `Added ${quoted(a.form)} as a label.`, undo: a.undo } as const })),
+    ...groups.map((g, group) => ({ page: g.nearMisses[0].page, line: { kind: 'miss', group } as const })),
+  ];
+  return lines.sort((a, b) => a.page - b.page).map(({ line }) => line);
+}
+
+function headline(found: number, groups: NearMissGroup[], added: AddedFix[]): string | null {
+  if (!groups.length || added.some((a) => a.undo)) return null;
+  return found ? `Finds ${plural(found, 'question', 'questions')}.` : `${NO_QUESTIONS}.`;
+}
+
+export function nearMissReport(plan: Plan, ruleSet: RuleSet, added: AddedFix[] = []): NearMissReport {
   const found = foundQuestions(plan).length;
   if (ruleSet.questionLabel.advancedPattern?.trim()) {
     if (found) return { kind: 'none' };
@@ -119,9 +153,33 @@ export function nearMissReport(plan: Plan, ruleSet: RuleSet): NearMissReport {
     const sentence = nearMiss && `Margin saw ${quoted(nearMiss.labelText)} on page ${nearMiss.page}, but your pattern doesn’t match it.`;
     return { kind: 'pattern', sentence, nearMiss };
   }
-  const groups = groupByFix(plan.nearMisses);
-  if (groups.length) return { kind: 'fixable', headline: found ? `Finds ${plural(found, 'question', 'questions')}.` : `${NO_QUESTIONS}.`, groups };
+  const groups = groupByFix(plan.nearMisses).filter((g) => !fixApplied(ruleSet.questionLabel, g.fix));
+  if (groups.length || added.length) return { kind: 'fixable', headline: headline(found, groups, added), groups, lines: linesInPageOrder(groups, added) };
   return found ? { kind: 'none' } : { kind: 'nothing-fixable' };
+}
+
+export interface BatchFinding {
+  finding: number;
+  total: number;
+}
+
+export function fixResult(found: number, batch: BatchFinding | null): string {
+  const inBatch = batch ? ` · ${batch.finding} of ${plural(batch.total, 'paper', 'papers')} in your batch` : '';
+  return `Now finds ${plural(found, 'question', 'questions')}${inBatch}`;
+}
+
+export async function batchFinding(papers: readonly { source: BatchSource }[], ruleSet: RuleSet, build: BuildWorksheet): Promise<BatchFinding> {
+  const request = { ruleSet, options: optionsFrom(ruleSet), edits: {} };
+  const finds = async ({ source }: { source: BatchSource }) => {
+    try {
+      return foundQuestions((await build(new Uint8Array(await source.arrayBuffer()), request)).plan).length > 0;
+    } catch {
+      return false;
+    }
+  };
+  let finding = 0;
+  for (const paper of papers) if (await finds(paper)) finding++;
+  return { finding, total: papers.length };
 }
 
 export type LabelField = 'label-words' | 'advanced-pattern';
