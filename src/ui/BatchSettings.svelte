@@ -4,7 +4,7 @@
   import type { WorkingSpaceStyle, WorksheetOptions } from '../engine';
   import { NO_BATCH_CHANGES, type BatchChanges, type RuleSetSetting } from '../workspace';
   import BatchChangeNote from './BatchChangeNote.svelte';
-  import CoverPageSwitch from './CoverPageSwitch.svelte';
+  import FrontMatterSwitch from './FrontMatterSwitch.svelte';
   import { workingSpaceStyles } from './workingSpaceChoices';
   import WorkingSpaceKeys from './WorkingSpaceKeys.svelte';
 
@@ -58,7 +58,7 @@
       </RadioGroup.Root>
     </div>
     <div class="setting cover-setting">
-      <CoverPageSwitch checked={options.keepFrontMatter} onchange={(keepFrontMatter) => onchange({ ...options, keepFrontMatter })} />
+      <FrontMatterSwitch checked={options.keepFrontMatter} onchange={(keepFrontMatter) => onchange({ ...options, keepFrontMatter })} />
       {#if changed.keepFrontMatter}
         <BatchChangeNote setting="cover page" onreset={() => reset('keepFrontMatter')} />
       {/if}

@@ -10,7 +10,7 @@ One component per collapsible section of Rule Set Editor's settings.
 | `SubPartsSection.svelte` | Sub-part styles (toggles: (a), a., (i), 1.) and Split Policy. |
 | `IgnoreZonesSection.svelte` | Ignore Zones: auto, manual bands, none. |
 | `EndMarkerSection.svelte` | End Marker: auto, manual text, none. |
-| `DefaultsSection.svelte` | Worksheet defaults, the last section: the setup card's Working Space keys and cover-page switch (`../../WorkingSpaceKeys.svelte`, `../../CoverPageSwitch.svelte`), no Style (Style is Batch-only). |
+| `DefaultsSection.svelte` | Worksheet defaults, the last section: the setup card's Working Space keys and cover-page switch (`../../WorkingSpaceKeys.svelte`, `../../FrontMatterSwitch.svelte`), no Style (Style is Batch-only). |
 | `FieldError.svelte` | A field's validation message. |
 
 ## Connects

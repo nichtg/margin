@@ -4,8 +4,8 @@
 
   let { example, name }: { example: LabelExample; name: string } = $props();
 
-  const GAP = 10;
-  const EDGE = 8;
+  const GAP_PX = 10;
+  const EDGE_PX = 8;
 
   const id = $props.id();
   const title = $derived(`Example: ${name}`);
@@ -36,14 +36,14 @@
     if (!trigger || !popup) return;
     const anchor = trigger.getBoundingClientRect();
     const { offsetWidth: width, offsetHeight: height } = popup;
-    let x = anchor.right + GAP;
-    let y = anchor.top - GAP;
-    if (x + width > innerWidth - EDGE) {
-      x = Math.max(EDGE, Math.min(anchor.left - EDGE, innerWidth - width - EDGE));
-      y = anchor.bottom + EDGE;
+    let x = anchor.right + GAP_PX;
+    let y = anchor.top - GAP_PX;
+    if (x + width > innerWidth - EDGE_PX) {
+      x = Math.max(EDGE_PX, Math.min(anchor.left - EDGE_PX, innerWidth - width - EDGE_PX));
+      y = anchor.bottom + EDGE_PX;
     }
     left = x;
-    top = Math.max(EDGE, Math.min(y, innerHeight - height - EDGE));
+    top = Math.max(EDGE_PX, Math.min(y, innerHeight - height - EDGE_PX));
   }
 
   function closeOnEscape(event: KeyboardEvent) {
