@@ -91,8 +91,8 @@
 </script>
 
 <div class="f-field">
-  <span class="f-label"><label for="label-words">Label words</label> <HoverExample example={labelExamples.discussionN} /></span>
-  <input id="label-words" class="f-input" value={wordsText} placeholder="Question, Q" disabled={patternOn} oninput={(e) => setWords(e.currentTarget.value)} />
+  <span class="f-label"><label for="label-words">Label words</label> <HoverExample example={labelExamples.discussionN} name="label words" /></span>
+  <input id="label-words" class="f-input" value={wordsText} placeholder="e.g. Question, Q" disabled={patternOn} oninput={(e) => setWords(e.currentTarget.value)} />
   <span class="f-help">Separate words with commas. Leave empty for bare numbers.</span>
 </div>
 <FieldError message={errorFor(errors, 'questionLabel.words')} />
@@ -107,7 +107,7 @@
 </div>
 
 <div class="f-field">
-  <span class="f-label"><span id="labels-look">Labels look like</span> <HoverExample example={labelExamples.qn} /></span>
+  <span class="f-label"><span id="labels-look">Labels look like</span> <HoverExample example={labelExamples.qn} name="labels look like" /></span>
   <div class="f-toggles" role="group" aria-labelledby="labels-look">
     {#each looks as look (look.key)}
       <button type="button" aria-pressed={look.pressed} disabled={patternOn} onclick={look.toggle}>{look.text}</button>
@@ -124,7 +124,7 @@
           class="f-input"
           aria-label="Symbol after the number"
           maxlength="3"
-          placeholder="*"
+          placeholder="e.g. *"
           bind:value={otherText}
           onkeydown={onOtherKey}
           {@attach focusOnMount}
@@ -169,7 +169,7 @@
     gap: 6px;
   }
   .other input {
-    width: 4em;
+    width: 7em;
     height: 40px;
     font-family: var(--font-mono);
   }

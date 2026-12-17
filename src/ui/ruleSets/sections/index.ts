@@ -3,7 +3,6 @@ import type { SectionKey } from '../summaries';
 import DefaultsSection from './DefaultsSection.svelte';
 import EndMarkerSection from './EndMarkerSection.svelte';
 import IgnoreZonesSection from './IgnoreZonesSection.svelte';
-import NameSection from './NameSection.svelte';
 import QuestionLabelSection from './QuestionLabelSection.svelte';
 import SubPartsSection from './SubPartsSection.svelte';
 import type { SectionProps } from './types';
@@ -15,10 +14,9 @@ export interface EditorSection {
 }
 
 export const editorSections: EditorSection[] = [
-  { key: 'name', title: 'Name', component: NameSection },
   { key: 'labels', title: 'Question labels', component: QuestionLabelSection },
-  { key: 'parts', title: 'Sub-parts', component: SubPartsSection },
   { key: 'zones', title: 'Ignore zones', component: IgnoreZonesSection },
   { key: 'end', title: 'End marker', component: EndMarkerSection },
+  { key: 'parts', title: 'Sub-parts', component: SubPartsSection },
   { key: 'defaults', title: 'Worksheet defaults', component: DefaultsSection },
 ];

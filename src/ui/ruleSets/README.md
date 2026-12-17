@@ -4,11 +4,12 @@ Rule Set Editor: edit a Rule Set's settings beside a live preview on the student
 
 | File | Purpose |
 | --- | --- |
-| `RuleSetMode.svelte` | Takes over the window: header (Cancel, Done), settings aside, preview; paper picker (Batch papers plus a preview-only PDF) and the "Choose a PDF to preview" empty state; Escape as Cancel; the "Discard your changes?" dialog. |
-| `RuleFields.svelte` | Collapsible settings sections with closed-state summaries and "Needs a fix". |
+| `RuleSetMode.svelte` | Takes over the window: header (Cancel, Done), settings aside with "Skip to preview" first, preview; paper picker (Batch papers plus a preview-only PDF) and the "Choose a PDF to preview" empty state; Escape as Cancel; the "Discard your changes?" dialog. |
+| `RuleFields.svelte` | Name and description, then the collapsible settings sections with closed-state summaries and "Needs a fix"; opens the first section that needs a fix, else the sections for how the editor opened (own: Sub-parts and Worksheet defaults; a starter's copy: none; New: Question labels). |
+| `NameFields.svelte` | Name and description, above the sections. |
 | `RulePreview.svelte` | Runs the rules on a paper in its own engine worker (debounced), draws pages, overlays and manual band handles. |
 | `RuleSetSummary.svelte` | Read-only table of a Rule Set's rules (import dialog). |
-| `HoverExample.svelte` | "?" that shows a label example mock-up on hover or focus. |
+| `HoverExample.svelte` | "?" named "Example: <setting>" that shows a label example mock-up: hover previews it, click or tap keeps it open, Escape or a press outside closes it. |
 | `labelExamples.ts` | The mock-up images and captions (`docs/label-examples/`). |
 | `preview.ts` | Pure: preview overlay boxes and question tags ("Question 2 · 2 working spaces"), readout ("Finds 5 questions · 7 sub-parts"), starting manual bands, band dragging. |
 | `previewPapers.ts` | Pure: which Batch papers the preview can show, the preview-only PDF added after them, the one it starts on, picker groups by course code. |
@@ -33,6 +34,9 @@ Rule Set Editor: edit a Rule Set's settings beside a live preview on the student
 - pdf.js loads on the main thread only once the Rule Set Editor opens (dynamic import).
 - A broken draft isn't run.
 - Closed sections stay mounted (`hidden`), so typed text survives closing.
+- Only the first section that needs a fix opens by itself, never every broken one; a name error opens nothing, since the name sits above the sections (`sectionFor` gives no section).
+- Example pop-ups portal to the body with `position: fixed`, so the settings column's scrolling (and any container query or transform inside it) never clips them.
+- "Skip to preview" focuses the preview `section` (`tabindex=-1`) rather than following the `#` link, so the address never changes.
 - A PDF chosen only for the preview never joins the Batch. It is the `PreviewPaper` with `id: null`; the picker keys it apart from Batch ids.
 - No sample paper in the preview: a Rule Set is for the student's own course, so the preview checks only their papers. A PDF is never needed to save.
 - A question tag counts `workingSpacePieces` (imported by path, PDF-free), so it follows the Split Policy.

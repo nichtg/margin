@@ -35,6 +35,7 @@
 
   let sample = $state.raw<SampleRun>({ plan: null, heights: [] });
   let heading = $state<HTMLElement>();
+  let stage = $state<HTMLElement>();
 
   const PREVIEW_ONLY = 'preview-only';
   const keyOf = (paper: PreviewPaper) => (paper.id === null ? PREVIEW_ONLY : String(paper.id));
@@ -63,6 +64,11 @@
     event.preventDefault();
     menu.cancelEditing();
   }
+
+  function skipToPreview(event: MouseEvent) {
+    event.preventDefault();
+    stage?.focus();
+  }
 </script>
 
 <svelte:window onkeydown={cancelByEscape} />
@@ -87,9 +93,10 @@
   </header>
   <div class="body">
     <aside class="side" aria-label="Rule set settings">
+      <a class="skip" href="#rule-preview" onclick={skipToPreview}>Skip to preview</a>
       <RuleFields bind:ruleSet={draft} {kind} {errors} {sample} />
     </aside>
-    <section class="stage" aria-label="Preview">
+    <section bind:this={stage} class="stage" id="rule-preview" aria-label="Preview" tabindex="-1">
       <RulePreview paper={shown} bind:ruleSet={draft} {errors} onrun={(run) => (sample = run)}>
         {#snippet source()}
           {#if shown}
@@ -162,7 +169,6 @@
     padding: 0 var(--space-2) 0 20px;
     background: var(--surface);
     border-bottom: 1px solid var(--line);
-    box-shadow: var(--e1);
     flex: none;
   }
   .title {
@@ -203,9 +209,29 @@
     grid-template-rows: minmax(0, 1fr);
   }
   .side {
+    position: relative;
     overflow: auto;
     background: var(--surface);
     border-right: 1px solid var(--line);
+  }
+  .skip {
+    position: absolute;
+    top: var(--space-1);
+    left: 12px;
+    z-index: 3;
+    padding: var(--space-1) 12px;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-sm);
+    background: var(--paper);
+    font: 600 14px/1.2 var(--font-ui);
+    text-decoration: none;
+    transform: translateY(-200%);
+  }
+  .skip:focus {
+    transform: none;
+  }
+  .stage:focus-visible {
+    outline-offset: -2px;
   }
   .stage {
     display: flex;
@@ -233,7 +259,7 @@
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-sm);
     background: var(--raised);
-    box-shadow: var(--e1);
+    box-shadow: var(--press-edge);
     box-sizing: border-box;
   }
   .ppick:has(select:focus-visible) {
