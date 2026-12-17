@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RuleSet } from '../../src/engine';
 import { starterRuleSets } from '../../src/ruleSets/starters';
-import { ruleSetCaption, ruleSetDetails, sectionFor, sectionSummary } from '../../src/ui/ruleSets/summaries';
+import { ruleSetCaption, ruleSetDetails, sectionFor, sectionSummary, shownErrors } from '../../src/ui/ruleSets/summaries';
 
 const questionN = starterRuleSets[0];
 const edited = (change: (r: RuleSet) => void): RuleSet => {
@@ -54,6 +54,24 @@ describe('Rule set section summaries', () => {
     expect(sectionFor('defaults.workingSpace')).toBe('defaults');
     expect(sectionFor('ignoreZones')).toBe('zones');
     expect(sectionFor('endMarker.text')).toBe('end');
+  });
+});
+
+describe('Field errors the rule set editor shows', () => {
+  const noName = { field: 'name', message: 'Give the rule set a name.' };
+  const noWord = { field: 'questionLabel.words', message: 'Add a label word.' };
+
+  it('are none before the student leaves a field or presses Done', () => {
+    expect(shownErrors([noName, noWord], [], false)).toEqual([]);
+  });
+
+  it('are the ones in the name or the sections the student has left', () => {
+    expect(shownErrors([noName, noWord], ['name'], false)).toEqual([noName]);
+    expect(shownErrors([noName, noWord], ['labels'], false)).toEqual([noWord]);
+  });
+
+  it('are all of them once Done was pressed', () => {
+    expect(shownErrors([noName, noWord], [], true)).toEqual([noName, noWord]);
   });
 });
 

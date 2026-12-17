@@ -1,5 +1,5 @@
-import type { BatchSource } from '../../batch';
-import type { Row } from '../../workspace';
+import type { BatchSource } from '../batch';
+import type { Row } from './workspace';
 
 export interface PreviewPaper {
   id: number | null;
@@ -11,6 +11,10 @@ export interface PaperGroup {
   course: string;
   papers: PreviewPaper[];
 }
+
+export const PREVIEW_ONLY = 'preview-only';
+
+export const paperKey = (paper: Pick<PreviewPaper, 'id'>) => (paper.id === null ? PREVIEW_ONLY : String(paper.id));
 
 const MAX_UNGROUPED_PAPERS = 8;
 const OTHER_PAPERS = 'Other papers';

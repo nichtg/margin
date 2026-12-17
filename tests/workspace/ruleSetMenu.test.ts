@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import type { Plan, RuleSet } from '../../src/engine';
+import { describe, expect, it, vi } from 'vitest';
+import { buildWorksheet, type Plan, type RuleSet } from '../../src/engine';
 import { encodeShareLink, fromFile, toFile } from '../../src/ruleSets/codec';
 import { RuleSetLibrary, type KeyValueStore } from '../../src/ruleSets/library';
 import { starterRuleSets } from '../../src/ruleSets/starters';
-import { RuleSetMenu, Workspace, type ImportDialog, type RuleSetMenuState, type SavedFile, type WorkspaceState } from '../../src/workspace';
+import { PREVIEW_ONLY, RuleSetMenu, Workspace, type BuildWorksheet, type ImportDialog, type RuleSetMenuState, type SavedFile, type WorkspaceState } from '../../src/workspace';
+import { makeSourcePdf } from '../fixtures/sourcePdf';
 
 function memoryStore(): KeyValueStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -28,12 +29,33 @@ const settle = async () => {
   for (let i = 0; i < 20; i++) await Promise.resolve();
 };
 
-function menuWith(store = memoryStore(), options: { clipboardFails?: boolean } = {}) {
+const pdfPaper = async (name: string, label: string) => {
+  const bold = (text: string, y: number) => ({ text, x: 72, y, font: 'Helvetica-Bold' as const });
+  const bytes = await makeSourcePdf({
+    pages: [
+      {
+        lines: [
+          bold(`${label}1`, 80),
+          { text: 'Show that the relation is reflexive.', x: 72, y: 100 },
+          bold(`${label}2`, 300),
+          { text: 'Prove the claim for all n.', x: 72, y: 320 },
+        ],
+      },
+    ],
+  });
+  return { name, size: bytes.length, arrayBuffer: async () => bytes.slice().buffer as ArrayBuffer };
+};
+
+const fakeBuild: BuildWorksheet = async () => ({ plan: emptyPlan, worksheetPdf: new Uint8Array([1]) });
+
+function menuWith(store = memoryStore(), options: { clipboardFails?: boolean; build?: BuildWorksheet } = {}) {
   const library = new RuleSetLibrary(store);
   const copied: string[] = [];
   const saved: SavedFile[] = [];
   const built: string[] = [];
+  const build = options.build ?? fakeBuild;
   const menu = new RuleSetMenu({
+    build,
     library,
     store,
     copyText: async (text) => {
@@ -45,8 +67,8 @@ function menuWith(store = memoryStore(), options: { clipboardFails?: boolean } =
   });
   const workspace = new Workspace({
     build: async (bytes, request) => {
-      built.push(`${new TextDecoder().decode(bytes)} with ${request.ruleSet.name}`);
-      return { plan: emptyPlan, worksheetPdf: new Uint8Array([1]) };
+      built.push(`${options.build ? 'pdf' : new TextDecoder().decode(bytes)} with ${request.ruleSet.name}`);
+      return build(bytes, request);
     },
     save: () => {},
     ruleSet: menu.state.current!.ruleSet,
@@ -357,25 +379,7 @@ describe('Rule set menu: acting on the current rule set', () => {
     expect(current().current?.ruleSet.name).toBe('Question N');
   });
 
-  it('saving an edit to the current rule set re-runs the batch with it', async () => {
-    const store = memoryStore();
-    const mine = new RuleSetLibrary(store).import(named('Mine'));
-    const { menu, workspace, current, built } = menuWith(store);
-    menu.choose(mine.id);
-    await workspace.add([paper('a.pdf')]);
-
-    menu.edit();
-    expect(current().editing?.draft.name).toBe('Mine');
-    menu.updateDraft(named('Mine, edited'));
-    menu.done();
-    await settle();
-
-    expect(current().editing).toBeNull();
-    expect(current().current?.ruleSet.name).toBe('Mine, edited');
-    expect(built).toEqual(['a.pdf with Mine', 'a.pdf with Mine, edited']);
-  });
-
-  it('Done keeps the editor open with the reason when the draft can’t be saved', () => {
+  it('Done refuses a name another rule set has, and points at the name', async () => {
     const store = memoryStore();
     const mine = new RuleSetLibrary(store).import(named('Mine'));
     const { menu, current } = menuWith(store);
@@ -383,9 +387,9 @@ describe('Rule set menu: acting on the current rule set', () => {
 
     menu.edit();
     menu.updateDraft(named('QN'));
-    menu.done();
+    await menu.done();
 
-    expect(current().editing?.saveError).toMatch(/QN/);
+    expect(current().editing?.fix).toEqual({ field: 'name' });
     expect(current().current?.ruleSet.name).toBe('Mine');
   });
 
@@ -444,5 +448,166 @@ describe('Rule set menu: acting on the current rule set', () => {
     expect(saved[0].type).toBe('application/json');
     expect(saved[0].name).toMatch(/\.margin\.json$/);
     expect(fromFile(new TextDecoder().decode(saved[0].bytes)).name).toBe('Question N');
+  });
+});
+
+describe('Rule set menu: Done checks the rule set and the batch', () => {
+  async function editingMine(papers: { name: string; label: string }[] = [], build: BuildWorksheet = buildWorksheet) {
+    const store = memoryStore();
+    const mine = new RuleSetLibrary(store).import(named('Mine'));
+    const setup = menuWith(store, { build });
+    setup.menu.choose(mine.id);
+    await setup.workspace.add(await Promise.all(papers.map((p) => pdfPaper(p.name, p.label))));
+    setup.built.length = 0;
+    setup.menu.edit();
+    return { ...setup, mine };
+  }
+
+  const withLabel = (ruleSet: RuleSet, label: Partial<RuleSet['questionLabel']>): RuleSet => ({
+    ...ruleSet,
+    questionLabel: { ...ruleSet.questionLabel, ...label },
+  });
+
+  it('shows no errors before Done, and Done on a rule set with no name refuses and points at the name', async () => {
+    const { menu, current, mine } = await editingMine();
+    menu.updateDraft(named(''));
+    expect(current().editing?.triedDone).toBe(false);
+    expect(current().editing?.fix).toBeNull();
+
+    await menu.done();
+
+    expect(current().editing?.triedDone).toBe(true);
+    expect(current().editing?.fix).toEqual({ field: 'name' });
+    expect(current().own.find((e) => e.id === mine.id)?.ruleSet.name).toBe('Mine');
+  });
+
+  it('refuses a rule set with no label word when its numbers need one, and points at the label words', async () => {
+    const { menu, current } = await editingMine();
+    menu.updateDraft(withLabel(named('Mine'), { words: [], numberStyle: '1', trailingPunctuation: [''] }));
+
+    await menu.done();
+
+    expect(current().editing?.fix).toEqual({ field: 'questionLabel.words' });
+  });
+
+  it('points at the name first when the name and the label words both need a fix', async () => {
+    const { menu, current } = await editingMine();
+    menu.updateDraft(withLabel(named(''), { words: [], numberStyle: '1', trailingPunctuation: [''] }));
+
+    await menu.done();
+
+    expect(current().editing?.fix).toEqual({ field: 'name' });
+  });
+
+  it('saves a rule set with no label word when its numbers are enough, like the “N.” starter', async () => {
+    const { menu, current } = await editingMine();
+    menu.updateDraft(withLabel(named('Numbers only'), { words: [], numberStyle: '1.', trailingPunctuation: [''] }));
+
+    await menu.done();
+
+    expect(current().editing).toBeNull();
+    expect(current().current?.ruleSet.name).toBe('Numbers only');
+  });
+
+  it('refuses an advanced pattern that can’t be read, and points at the pattern', async () => {
+    const { menu, current } = await editingMine();
+    menu.updateDraft(withLabel(named('Mine'), { advancedPattern: 'Q(\\d+' }));
+
+    await menu.done();
+
+    expect(current().editing?.fix).toEqual({ field: 'questionLabel.advancedPattern' });
+  });
+
+  it('saves and re-runs the batch when every paper finds questions', async () => {
+    const { menu, current, built } = await editingMine([{ name: 'tut1.pdf', label: 'Question ' }]);
+    menu.updateDraft(named('Mine, edited'));
+
+    await menu.done();
+
+    expect(current().editing).toBeNull();
+    expect(current().current?.ruleSet.name).toBe('Mine, edited');
+    await vi.waitFor(() => expect(built).toEqual(['pdf with Mine, edited']));
+  });
+
+  it('warns, naming exactly the papers and the preview-only PDF that would find no questions, without saving', async () => {
+    const { menu, current, mine } = await editingMine([
+      { name: 'tut1.pdf', label: 'Question ' },
+      { name: 'tut3.pdf', label: 'Q' },
+      { name: 'tut4.pdf', label: 'Question ' },
+    ]);
+    menu.choosePreviewOnly(await pdfPaper('extra.pdf', 'Q'));
+    menu.updateDraft(named('Mine, edited'));
+
+    await menu.done();
+
+    expect(current().editing?.noQuestions?.map((p) => p.name)).toEqual(['tut3.pdf', 'extra.pdf']);
+    expect(current().own.find((e) => e.id === mine.id)?.ruleSet.name).toBe('Mine');
+  });
+
+  it('Save anyway saves and re-runs the batch with the new rule set', async () => {
+    const { menu, current, built } = await editingMine([
+      { name: 'tut1.pdf', label: 'Question ' },
+      { name: 'tut3.pdf', label: 'Q' },
+    ]);
+    menu.updateDraft(named('Mine, edited'));
+    await menu.done();
+
+    menu.saveAnyway();
+
+    expect(current().editing).toBeNull();
+    expect(current().current?.ruleSet.name).toBe('Mine, edited');
+    await vi.waitFor(() => expect(built).toEqual(['pdf with Mine, edited', 'pdf with Mine, edited']));
+  });
+
+  it('Keep editing closes the warning and previews the first paper that finds no questions', async () => {
+    const { menu, current, ws } = await editingMine([
+      { name: 'tut1.pdf', label: 'Question ' },
+      { name: 'tut3.pdf', label: 'Q' },
+      { name: 'tut5.pdf', label: 'Q' },
+    ]);
+    menu.updateDraft(named('Mine, edited'));
+    await menu.done();
+
+    menu.keepEditing();
+
+    const tut3 = ws().rows.find((r) => r.name === 'tut3.pdf')!;
+    expect(current().editing?.noQuestions).toBeNull();
+    expect(current().editing?.previewing).toBe(String(tut3.id));
+    expect(current().editing?.draft.name).toBe('Mine, edited');
+  });
+
+  it('Keep editing previews the preview-only PDF when only it finds no questions', async () => {
+    const { menu, current, ws } = await editingMine([{ name: 'tut1.pdf', label: 'Question ' }]);
+    menu.choosePreviewOnly(await pdfPaper('extra.pdf', 'Q'));
+    menu.previewPaper(String(ws().rows[0].id));
+    expect(current().editing?.previewing).toBe(String(ws().rows[0].id));
+    await menu.done();
+
+    menu.keepEditing();
+
+    expect(current().editing?.previewing).toBe(PREVIEW_ONLY);
+  });
+
+  it('ignores a second Done while the batch is being checked', async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let checks = 0;
+    const slowBuild: BuildWorksheet = async (bytes, request) => {
+      checks++;
+      await held;
+      return buildWorksheet(bytes, request);
+    };
+    const { menu, current } = await editingMine([], slowBuild);
+    menu.choosePreviewOnly(await pdfPaper('extra.pdf', 'Question '));
+    checks = 0;
+
+    const first = menu.done();
+    expect(current().editing?.checking).toBe(true);
+    const second = menu.done();
+    release();
+    await Promise.all([first, second]);
+
+    expect(checks).toBe(1);
+    expect(current().editing).toBeNull();
   });
 });

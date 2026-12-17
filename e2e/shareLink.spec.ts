@@ -93,6 +93,9 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expectButtonLabelsInOneRun(page);
 
   await mode.getByRole('button', { name: 'Done' }).click();
+  const warning = page.getByRole('alertdialog', { name: '1 paper would find no questions' });
+  await expect(warning).toContainText('Tutorial 4.pdf (preview only)');
+  await warning.getByRole('button', { name: 'Save anyway' }).click();
   await expect(mode).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Rule set: CS2040 Tutorials (copy)' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Choose PDFs' })).toBeVisible();

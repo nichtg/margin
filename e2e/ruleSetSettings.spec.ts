@@ -85,3 +85,60 @@ test.describe('on a touch screen', () => {
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 });
+
+test('field errors wait until the student leaves the field; Done refuses an incomplete rule set and goes to the first field to fix', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const mode = await openTheEditor(page);
+  const name = mode.getByRole('textbox', { name: 'Name', exact: true });
+  const words = mode.getByRole('textbox', { name: 'Label words' });
+  const nameError = mode.getByRole('alert').filter({ hasText: 'Give the rule set a name.' });
+  const wordsError = mode.getByRole('alert').filter({ hasText: 'With no label word' });
+  const labels = mode.getByRole('button', { name: /^Question labels/ });
+
+  await name.fill('');
+  await expect(nameError).toHaveCount(0);
+  await words.fill('');
+  await expect(nameError).toBeVisible();
+  await expect(wordsError).toHaveCount(0);
+  await expect(mode.getByText('Needs a fix')).toHaveCount(0);
+  await labels.click();
+  await expect(labels).toHaveAttribute('aria-expanded', 'false');
+
+  await mode.getByRole('button', { name: 'Done' }).click();
+  await expect(name).toBeFocused();
+  await expect(nameError).toBeVisible();
+  await expect(labels).toHaveAttribute('aria-expanded', 'false');
+  await expect(labels).toContainText('Needs a fix');
+  await expectNoAxeViolations(page);
+
+  await name.fill('Tutorials');
+  await mode.getByRole('button', { name: 'Done' }).click();
+  await expect(labels).toHaveAttribute('aria-expanded', 'true');
+  await expect(words).toBeFocused();
+  await expect(wordsError).toBeVisible();
+  await expect(mode).toBeVisible();
+
+  await words.fill('Question');
+  await mode.getByRole('button', { name: 'Done' }).click();
+  await expect(mode).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Rule set: Tutorials' })).toBeVisible();
+});
+
+test('Done on an advanced pattern that can’t be read opens Question labels and the advanced pattern, and focuses it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const mode = await openTheEditor(page);
+  const advanced = mode.locator('details.advanced');
+  await advanced.locator('summary').click();
+  await mode.getByRole('textbox', { name: 'Regular expression' }).fill('Q(\\d+');
+  await advanced.locator('summary').click();
+  const labels = mode.getByRole('button', { name: /^Question labels/ });
+  await labels.click();
+  await expect(labels).toHaveAttribute('aria-expanded', 'false');
+
+  await mode.getByRole('button', { name: 'Done' }).click();
+
+  await expect(labels).toHaveAttribute('aria-expanded', 'true');
+  await expect(advanced).toHaveAttribute('open');
+  await expect(mode.getByRole('textbox', { name: 'Regular expression' })).toBeFocused();
+  await expect(mode.getByRole('alert').filter({ hasText: 'advanced pattern' })).toHaveText("The advanced pattern isn't valid: unclosed bracket.");
+});

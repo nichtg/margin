@@ -109,9 +109,9 @@ const checks: Check[] = [
   checkName,
   checkLabelForm,
   checkAdvancedPattern,
-  checkSubPartStyles,
   checkIgnoreZones,
   checkEndMarker,
+  checkSubPartStyles,
   checkDefaults,
 ];
 

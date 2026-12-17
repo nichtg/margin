@@ -1,20 +1,24 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import type { RuleSet } from '../../engine';
   import type { RuleSetError } from '../../ruleSets/validate';
+  import type { FieldToFix } from '../../workspace';
   import Icon from '../Icon.svelte';
   import NameFields from './NameFields.svelte';
   import { editorSections } from './sections';
   import type { SampleRun } from './sections/types';
-  import { sectionFor, sectionSummary, type SectionKey } from './summaries';
+  import { sectionFor, sectionSummary, type FieldPlace, type SectionKey } from './summaries';
 
   interface Props {
     ruleSet: RuleSet;
     errors: RuleSetError[];
     sample: SampleRun;
+    fix?: FieldToFix | null;
+    onleave?: (place: FieldPlace) => void;
   }
 
-  let { ruleSet = $bindable(), errors, sample }: Props = $props();
+  let { ruleSet = $bindable(), errors, sample, fix = null, onleave }: Props = $props();
+  let fields = $state<HTMLElement>();
 
   const broken = $derived(new Set(errors.map((e) => sectionFor(e.field))));
   const firstToFix = $derived(editorSections.find((s) => broken.has(s.key))?.key);
@@ -31,9 +35,29 @@
     const key = firstToFix;
     if (key) untrack(() => openSection(key));
   });
+
+  $effect(() => {
+    const target = fix;
+    if (target) untrack(() => showFix(target.field));
+  });
+
+  async function showFix(field: string) {
+    const key = sectionFor(field);
+    if (key) openSection(key);
+    await tick();
+    const input = fields?.querySelector<HTMLElement>(`[data-field="${field}"]`);
+    const disclosure = input?.closest('details');
+    if (disclosure) disclosure.open = true;
+    input?.focus();
+  }
+
+  function leave(event: FocusEvent) {
+    const place = (event.target as Element).closest<HTMLElement>('[data-place]')?.dataset.place;
+    if (place) onleave?.(place as FieldPlace);
+  }
 </script>
 
-<div class="fields">
+<div class="fields" bind:this={fields} onfocusout={leave}>
   <NameFields bind:ruleSet {errors} />
   {#each editorSections as section (section.key)}
     {@const open = opened.includes(section.key)}
@@ -50,7 +74,7 @@
           <Icon name="chevron-down" size={16} />
         </button>
       </h2>
-      <div class="sbody" id="section-{section.key}" role="group" aria-label={section.title} hidden={!open}>
+      <div class="sbody" id="section-{section.key}" data-place={section.key} role="group" aria-label={section.title} hidden={!open}>
         <Section bind:ruleSet {errors} {sample} />
       </div>
     </section>

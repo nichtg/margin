@@ -1,8 +1,11 @@
+import type { BatchSource } from '../batch';
 import type { RuleSet } from '../engine';
+import { optionsFrom } from '../ruleSets/starters';
 import { encodeShareLink, fromAny, ruleSetFileName, toFile } from '../ruleSets/codec';
 import type { KeyValueStore, LibraryEntry, RuleSetLibrary } from '../ruleSets/library';
+import { paperKey, PREVIEW_ONLY, previewPapers, withPreviewOnly, type PreviewPaper } from './previewPapers';
 import type { ShareLinkArrival } from './shareLinkArrival';
-import type { SavedFile, Workspace } from './workspace';
+import type { BuildWorksheet, SavedFile, Workspace } from './workspace';
 
 export const LAST_USED_KEY = 'margin.lastRuleSet';
 
@@ -11,6 +14,7 @@ export interface RuleSetMenuDeps {
   store: KeyValueStore;
   copyText: (text: string) => Promise<void>;
   save: (file: SavedFile) => void;
+  build: BuildWorksheet;
   shareBase?: string;
 }
 
@@ -37,21 +41,27 @@ export interface DeleteDialog {
 
 export type MenuDialog = ImportDialog | DeleteDialog;
 
+export interface FieldToFix {
+  field: string;
+}
+
 export interface Editing {
   id: string;
   draft: RuleSet;
   dirty: boolean;
   discarding: boolean;
   saveError: string | null;
+  triedDone: boolean;
+  fix: FieldToFix | null;
+  checking: boolean;
+  noQuestions: PreviewPaper[] | null;
+  previewOnly: BatchSource | null;
+  previewing: string | null;
 }
 
-interface Session {
-  id: string;
+interface Session extends Omit<Editing, 'dirty'> {
   fresh: boolean;
   saved: RuleSet;
-  draft: RuleSet;
-  discarding: boolean;
-  saveError: string | null;
 }
 
 export interface MenuMessage {
@@ -137,7 +147,7 @@ export class RuleSetMenu {
 
   updateDraft(ruleSet: RuleSet): void {
     if (!this.#editing) return;
-    this.#editing = { ...this.#editing, draft: structuredClone(ruleSet), saveError: null };
+    this.#editing = { ...this.#editing, draft: structuredClone(ruleSet), saveError: null, checking: false };
     this.#changed();
   }
 
@@ -153,8 +163,23 @@ export class RuleSetMenu {
   }
 
   keepEditing(): void {
-    if (!this.#editing?.discarding) return;
-    this.#editing = { ...this.#editing, discarding: false };
+    const editing = this.#editing;
+    if (!editing) return;
+    if (editing.noQuestions) this.#editing = { ...editing, noQuestions: null, previewing: paperKey(editing.noQuestions[0]) };
+    else if (editing.discarding) this.#editing = { ...editing, discarding: false };
+    else return;
+    this.#changed();
+  }
+
+  previewPaper(key: string): void {
+    if (!this.#editing) return;
+    this.#editing = { ...this.#editing, previewing: key };
+    this.#changed();
+  }
+
+  choosePreviewOnly(source: BatchSource): void {
+    if (!this.#editing) return;
+    this.#editing = { ...this.#editing, previewOnly: source, previewing: PREVIEW_ONLY };
     this.#changed();
   }
 
@@ -162,13 +187,39 @@ export class RuleSetMenu {
     if (this.#editing) this.#close(false);
   }
 
-  done(): void {
+  async done(): Promise<void> {
+    const editing = this.#editing;
+    if (!editing || editing.checking) return;
+    const [first] = this.#deps.library.validate(editing.id, editing.draft);
+    if (first) {
+      this.#editing = { ...editing, triedDone: true, fix: { field: first.field } };
+      this.#changed();
+      return;
+    }
+    this.#editing = { ...editing, triedDone: true, fix: null, checking: true };
+    this.#changed();
+    const failing = await this.#findingNothing(editing.draft, editing.previewOnly);
+    const now = this.#editing;
+    if (!now?.checking || now.draft !== editing.draft) return;
+    if (failing.length) {
+      this.#editing = { ...now, checking: false, noQuestions: failing };
+      this.#changed();
+      return;
+    }
+    this.#save();
+  }
+
+  saveAnyway(): void {
+    if (this.#editing?.noQuestions) this.#save();
+  }
+
+  #save(): void {
     const editing = this.#editing;
     if (!editing) return;
     try {
       this.#deps.library.save(editing.id, editing.draft);
     } catch (e) {
-      this.#editing = { ...editing, saveError: messageOf(e) };
+      this.#editing = { ...editing, checking: false, noQuestions: null, saveError: messageOf(e) };
       this.#changed();
       return;
     }
@@ -262,7 +313,36 @@ export class RuleSetMenu {
   }
 
   #open(entry: LibraryEntry, fresh: boolean): void {
-    this.#editing = { id: entry.id, fresh, saved: entry.ruleSet, draft: structuredClone(entry.ruleSet), discarding: false, saveError: null };
+    this.#editing = {
+      id: entry.id,
+      fresh,
+      saved: entry.ruleSet,
+      draft: structuredClone(entry.ruleSet),
+      discarding: false,
+      saveError: null,
+      triedDone: false,
+      fix: null,
+      checking: false,
+      noQuestions: null,
+      previewOnly: null,
+      previewing: null,
+    };
+  }
+
+  async #findingNothing(ruleSet: RuleSet, previewOnly: BatchSource | null): Promise<PreviewPaper[]> {
+    const papers = withPreviewOnly(previewPapers(this.#workspace?.state.rows ?? []), previewOnly);
+    const request = { ruleSet, options: optionsFrom(ruleSet), edits: {} };
+    const findsNothing = async ({ source }: PreviewPaper) => {
+      try {
+        const { plan } = await this.#deps.build(new Uint8Array(await source.arrayBuffer()), request);
+        return plan.status !== 'ok' || plan.questions.length === 0;
+      } catch {
+        return true;
+      }
+    };
+    const failing: PreviewPaper[] = [];
+    for (const paper of papers) if (await findsNothing(paper)) failing.push(paper);
+    return failing;
   }
 
   #close(saved: boolean): void {
@@ -336,12 +416,9 @@ export class RuleSetMenu {
   }
 }
 
-const editingOf = ({ id, saved, draft, discarding, saveError }: Session): Editing => ({
-  id,
-  draft,
-  dirty: !sameRuleSet(draft, saved),
-  discarding,
-  saveError,
+const editingOf = ({ fresh: _, saved, ...session }: Session): Editing => ({
+  ...session,
+  dirty: !sameRuleSet(session.draft, saved),
 });
 
 const sameRuleSet = (a: RuleSet, b: RuleSet) => canonical(a) === canonical(b);

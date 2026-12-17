@@ -7,13 +7,12 @@
   import { receiveSampleRequest, receiveShareLink } from '../workspace';
   import { optionsFrom } from '../ruleSets/starters';
   import { EngineClient } from '../worker/engineClient';
-  import { RuleSetMenu, Workspace } from '../workspace';
+  import { previewPapers, RuleSetMenu, Workspace } from '../workspace';
   import ConfirmDialog from './dialogs/ConfirmDialog.svelte';
   import { isUndoShortcut, removedNotice, type QuestionToolbar, type Tool } from './editor/editor';
   import QuestionDock from './editor/QuestionDock.svelte';
   import { download, takeFiles } from './files';
   import { browserLibrary, browserStore } from './ruleSets/browserLibrary';
-  import { previewPapers } from './ruleSets/previewPapers';
   import { samplePaperSource } from './ruleSets/samplePaper';
   import RuleSetMode from './ruleSets/RuleSetMode.svelte';
   import ImportDialog from './workspace/ImportDialog.svelte';
@@ -38,6 +37,7 @@
     store: browserStore,
     copyText: (text) => navigator.clipboard.writeText(text),
     save,
+    build: (bytes, request) => engine.build(bytes, request),
   });
   const firstRuleSet = menu.state.current!.ruleSet;
   const workspace = new Workspace({

@@ -118,6 +118,18 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
   await mode.getByRole('textbox', { name: 'Label words' }).fill('Q');
   await expect(readout).toHaveText('Finds 2 questions');
   await mode.getByRole('button', { name: 'Done' }).click();
+  const warning = page.getByRole('alertdialog', { name: '3 papers in your batch would find no questions' });
+  await expect(warning).toContainText('CS2040 AY23-24 Sem 1.pdf, Unlocked final.pdf, CS2040 AY22-23 Sem 2.pdf');
+  await expect(warning).toContainText('You can still save.');
+  await expect(warning.getByRole('button', { name: 'Keep editing' })).toBeFocused();
+  await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
+  await warning.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(warning).toHaveCount(0);
+  await expect(mode.getByRole('img', { name: /^CS2040 AY23-24 Sem 1\.pdf, page 1 of/ })).toBeVisible();
+  await expect(readout).toHaveText('Finds no questions');
+  await mode.getByRole('button', { name: 'Done' }).click();
+  await warning.getByRole('button', { name: 'Save anyway' }).click();
   await expect(page.getByRole('button', { name: /Rule set\s*New rule set/ })).toBeVisible();
   await expect(batch.getByRole('button', { name: /Tutorial 4\.pdf.*2 questions/ })).toBeVisible();
 });

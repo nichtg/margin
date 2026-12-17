@@ -7,7 +7,7 @@
   import type { RuleSetError } from '../../ruleSets/validate';
   import { EngineClient } from '../../worker/engineClient';
   import { dragBand, previewOverlays, readout } from './preview';
-  import type { PreviewPaper } from './previewPapers';
+  import type { PreviewPaper } from '../../workspace';
   import type { SampleRun } from './sections/types';
 
   interface Props {
