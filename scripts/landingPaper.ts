@@ -1,5 +1,5 @@
 import { buildWorksheet, type Region, type RuleSet } from '../src/engine';
-import { PAGE_MARGIN } from '../src/engine/renderWorksheet';
+import { PAGE_MARGIN } from '../src/engine/worksheetLayout';
 import { makeSourcePdf, type FixtureLine } from '../tests/fixtures/sourcePdf';
 import { readVisibleText } from '../tests/support/visibleText';
 import { questionNRuleSet } from '../tests/support/ruleSets';

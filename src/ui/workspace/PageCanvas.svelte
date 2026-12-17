@@ -121,7 +121,7 @@
     <Toolbar.Root aria-label="Question editor tools" bind:ref={toolbar}>
       {#snippet child({ props: bar })}
         <div {...bar} class="tools">
-          <div class="seg" role="group" aria-label="Show">
+          <div class="view-switch" role="group" aria-label="Show">
               <Toolbar.Button disabled={!worksheet}>
                 {#snippet child({ props })}
                   <button
@@ -239,44 +239,6 @@
     min-width: 0;
     overflow: hidden;
   }
-  .seg {
-    display: flex;
-    padding: 3px;
-    background: var(--sunken);
-    border-radius: var(--radius-sm);
-  }
-  .seg button {
-    min-height: 30px;
-    border: 0;
-    padding: 0 12px;
-    background: transparent;
-    box-shadow: none;
-    color: var(--muted);
-    font-size: 13px;
-    border-radius: var(--radius-xs);
-  }
-  .seg button.on {
-    background: var(--accent);
-    color: var(--accent-ink);
-  }
-  .seg button:focus-visible {
-    outline-offset: -2px;
-  }
-  .seg button:disabled {
-    background: transparent;
-  }
-  @media (hover: hover) {
-    .seg button:hover:not(:disabled, .on) {
-      color: var(--ink);
-      background: var(--line);
-      box-shadow: none;
-      transform: none;
-    }
-    .seg button.on:hover {
-      background: var(--accent);
-      color: var(--accent-ink);
-    }
-  }
   .grow {
     flex: 1;
   }
@@ -365,7 +327,7 @@
     .tools {
       height: 60px;
     }
-    .seg button,
+    .view-switch button,
     .dl {
       min-height: 44px;
     }
