@@ -3,7 +3,7 @@
   import type { BatchSource } from '../../batch';
   import type { RuleSet } from '../../engine';
   import type { RuleSetLibrary } from '../../ruleSets/library';
-  import type { Editing, RuleSetMenu } from '../../workspace';
+  import type { Editing, EditingKind, RuleSetMenu } from '../../workspace';
   import ConfirmDialog from '../dialogs/ConfirmDialog.svelte';
   import { takeFiles } from '../files';
   import Icon from '../Icon.svelte';
@@ -24,12 +24,14 @@
   let { library, menu, editing, papers = [], selected = null }: Props = $props();
 
   // svelte-ignore state_referenced_locally
-  const { id, draft: opened } = editing;
+  const { id, kind, draft: opened } = editing;
   let draft = $state(structuredClone(opened));
   const snapshot = $derived($state.snapshot(draft) as RuleSet);
   const errors = $derived(library.validate(id, snapshot));
 
   $effect(() => menu.updateDraft(snapshot));
+
+  const EYEBROWS: Record<EditingKind, string> = { own: 'Editing rule set', copy: 'Editing a copy', new: 'New rule set' };
 
   let sample = $state.raw<SampleRun>({ plan: null, heights: [] });
   let heading = $state<HTMLElement>();
@@ -65,11 +67,11 @@
 
 <svelte:window onkeydown={cancelByEscape} />
 
-<main class="mode" aria-label="Edit “{opened.name}”">
+<main class="mode" aria-label={kind === 'new' ? EYEBROWS.new : `Edit “${opened.name}”`}>
   <header class="bar">
     <div class="title">
-      <span class="label">Editing rule set</span>
-      <h1 bind:this={heading} tabindex="-1">{draft.name.trim() || 'Untitled rule set'}</h1>
+      <span class="label">{EYEBROWS[kind]}</span>
+      <h1 bind:this={heading} tabindex="-1" class:untitled={!draft.name.trim()}>{draft.name.trim() || 'Untitled rule set'}</h1>
     </div>
     <div class="grow"></div>
     {#if errors.length}
@@ -85,7 +87,7 @@
   </header>
   <div class="body">
     <aside class="side" aria-label="Rule set settings">
-      <RuleFields bind:ruleSet={draft} {errors} {sample} />
+      <RuleFields bind:ruleSet={draft} {kind} {errors} {sample} />
     </aside>
     <section class="stage" aria-label="Preview">
       <RulePreview paper={shown} bind:ruleSet={draft} {errors} onrun={(run) => (sample = run)}>
@@ -178,6 +180,10 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  h1.untitled {
+    color: var(--muted);
+    font-style: italic;
   }
   .grow {
     flex: 1;

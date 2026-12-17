@@ -51,10 +51,9 @@ export class RuleSetLibrary {
     return this.list().find((e) => e.id === id);
   }
 
-  create(name: string): LibraryEntry {
-    const ruleSet = structuredClone(starterRuleSets[0]);
-    ruleSet.name = this.uniqueName(name.trim() || 'New rule set');
-    delete ruleSet.description;
+  create(ruleSet: RuleSet): LibraryEntry {
+    const errors = this.validate(null, ruleSet);
+    if (errors.length) throw new RuleSetInvalidError(errors);
     return this.add(ruleSet);
   }
 
@@ -67,7 +66,7 @@ export class RuleSetLibrary {
     return ownEntry(id, ruleSet);
   }
 
-  validate(id: string, ruleSet: RuleSet): RuleSetError[] {
+  validate(id: string | null, ruleSet: RuleSet): RuleSetError[] {
     const takenNames = this.list().filter((e) => e.id !== id).map((e) => e.ruleSet.name);
     return validateRuleSet(ruleSet, { takenNames });
   }
@@ -94,9 +93,7 @@ export class RuleSetLibrary {
       return this.save(taken.id, { ...ruleSet, name: taken.ruleSet.name });
     }
     const named = { ...structuredClone(ruleSet), name: this.uniqueName(ruleSet.name.trim()) };
-    const errors = this.validate('', named);
-    if (errors.length) throw new RuleSetInvalidError(errors);
-    return this.add(named);
+    return this.create(named);
   }
 
   uniqueName(name: string): string {

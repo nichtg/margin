@@ -120,7 +120,7 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expect(page.getByRole('button', { name: 'Rule set: CS2040 Tutorials' })).toBeVisible();
 
   await fromChip(page, 'Rule set: CS2040 Tutorials', 'New');
-  const fresh = page.getByRole('main', { name: 'Edit “New rule set”' });
+  const fresh = page.getByRole('main', { name: 'New rule set' });
   await expect(fresh.getByRole('heading', { name: 'No paper to preview' })).toBeVisible();
   const [fresher] = await Promise.all([page.waitForEvent('filechooser'), fresh.getByRole('button', { name: 'Choose a PDF to preview' }).click()]);
   await fresher.setFiles([pdf('MA1521 Tutorial 3.pdf', await paperWith(3))]);

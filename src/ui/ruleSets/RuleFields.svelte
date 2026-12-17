@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { RuleSet } from '../../engine';
   import type { RuleSetError } from '../../ruleSets/validate';
+  import type { EditingKind } from '../../workspace';
   import Icon from '../Icon.svelte';
   import { editorSections } from './sections';
   import type { SampleRun } from './sections/types';
@@ -8,13 +9,16 @@
 
   interface Props {
     ruleSet: RuleSet;
+    kind: EditingKind;
     errors: RuleSetError[];
     sample: SampleRun;
   }
 
-  let { ruleSet = $bindable(), errors, sample }: Props = $props();
+  let { ruleSet = $bindable(), kind, errors, sample }: Props = $props();
 
-  let opened = $state<SectionKey[]>(['name', 'labels']);
+  const OPEN_FIRST: Record<EditingKind, SectionKey[]> = { own: ['name', 'parts', 'defaults'], copy: ['name'], new: ['name', 'labels'] };
+  // svelte-ignore state_referenced_locally
+  let opened = $state<SectionKey[]>(OPEN_FIRST[kind]);
   const toggle = (key: SectionKey) => (opened = opened.includes(key) ? opened.filter((k) => k !== key) : [...opened, key]);
   const broken = $derived(new Set(errors.map((e) => sectionFor(e.field))));
 </script>

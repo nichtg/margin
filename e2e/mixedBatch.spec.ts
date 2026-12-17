@@ -103,7 +103,9 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
   await batch.getByRole('button', { name: /Tutorial 4\.pdf/ }).click();
   await page.getByRole('button', { name: 'Try another rule set' }).click();
   await page.getByRole('menuitem', { name: 'New', exact: true }).click();
-  const mode = page.getByRole('main', { name: 'Edit “New rule set”' });
+  const mode = page.getByRole('main', { name: 'New rule set' });
+  await expect(mode.getByRole('textbox', { name: 'Name' })).toHaveValue('');
+  await expect(mode.getByRole('textbox', { name: 'Label words' })).toHaveValue('');
   await expect(mode.getByRole('img', { name: 'Tutorial 4.pdf, page 1 of 1' })).toBeVisible();
   await expect(readout).toHaveText('Finds no questions');
   const picker = mode.getByRole('combobox', { name: 'Paper to preview' });
@@ -117,7 +119,8 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
 
   await mode.getByRole('textbox', { name: 'Label words' }).fill('Q');
   await expect(readout).toHaveText('Finds 2 questions');
+  await mode.getByRole('textbox', { name: 'Name' }).fill('Tutorials');
   await mode.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByRole('button', { name: /Rule set\s*New rule set/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Rule set\s*Tutorials/ })).toBeVisible();
   await expect(batch.getByRole('button', { name: /Tutorial 4\.pdf.*2 questions/ })).toBeVisible();
 });

@@ -61,6 +61,19 @@ export const starterRuleSets: readonly RuleSet[] = Object.freeze([
   }),
 ]);
 
+export const blankRuleSet = (): RuleSet => ({
+  ...structuredClone(common),
+  subPartStyles: [...common.subPartStyles],
+  name: '',
+  questionLabel: {
+    words: [],
+    numberStyle: '1',
+    trailingPunctuation: ['', '.', ':'],
+    allowLetterSuffix: true,
+    startOfLineOnly: true,
+  },
+});
+
 export function optionsFrom(ruleSet: RuleSet): WorksheetOptions {
   return { ...ruleSet.defaults, workingSpaceStyle: 'blank' };
 }
