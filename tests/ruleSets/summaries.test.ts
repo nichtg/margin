@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RuleSet } from '../../src/engine';
 import { starterRuleSets } from '../../src/ruleSets/starters';
+import type { RuleSetError } from '../../src/ruleSets/validate';
 import { ruleSetCaption, ruleSetDetails, sectionFor, sectionSummary, shownErrors } from '../../src/ui/ruleSets/summaries';
 
 const questionN = starterRuleSets[0];
@@ -58,8 +59,8 @@ describe('Rule set section summaries', () => {
 });
 
 describe('Field errors the rule set editor shows', () => {
-  const noName = { field: 'name', message: 'Give the rule set a name.' };
-  const noWord = { field: 'questionLabel.words', message: 'Add a label word.' };
+  const noName: RuleSetError = { field: 'name', message: 'Give the rule set a name.' };
+  const noWord: RuleSetError = { field: 'questionLabel.words', message: 'Add a label word.' };
 
   it('are none before the student leaves a field or presses Done', () => {
     expect(shownErrors([noName, noWord], [], false)).toEqual([]);

@@ -1,12 +1,13 @@
 <script lang="ts">
-  import type { LabelField, NearMissReport } from './preview';
+  import type { RuleSetField } from '../../ruleSets/validate';
+  import type { NearMissReport } from './preview';
 
   interface Props {
     report: NearMissReport;
     result: string | null;
     list?: HTMLElement;
     onpoint: (group: number | null, scroll?: boolean) => void;
-    onshowfield: (field: LabelField) => void;
+    onshowfield: (field: RuleSetField) => void;
     onfix: (group: number) => void;
     onundo: () => void;
   }
@@ -51,14 +52,14 @@
   </div>
 {:else if report.kind === 'nothing-fixable'}
   <div class="near-misses">
-    <p class="miss"><b>No questions found.</b> <button type="button" class="link" onclick={() => onshowfield('label-words')}>Check the question labels</button></p>
+    <p class="miss"><b>No questions found.</b> <button type="button" class="link" onclick={() => onshowfield('questionLabel.words')}>Check the question labels</button></p>
   </div>
 {:else if report.kind === 'pattern'}
   <div class="near-misses">
     <div class="miss">
       <b>No questions found.</b>
       {#if report.sentence}{@render line(report.sentence, 0)}{/if}
-      <button type="button" class="edit" onclick={() => onshowfield('advanced-pattern')}>Edit the pattern</button>
+      <button type="button" class="edit" onclick={() => onshowfield('questionLabel.advancedPattern')}>Edit the pattern</button>
     </div>
   </div>
 {/if}

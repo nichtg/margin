@@ -1,10 +1,10 @@
 import type { BatchSource } from '../batch';
 import type { RuleSet } from '../engine';
-import { optionsFrom } from '../ruleSets/starters';
+import { blankRuleSet, optionsFrom } from '../ruleSets/starters';
 import { encodeShareLink, fromAny, ruleSetFileName, toFile } from '../ruleSets/codec';
 import type { KeyValueStore, LibraryEntry, RuleSetLibrary } from '../ruleSets/library';
+import type { RuleSetField } from '../ruleSets/validate';
 import { paperKey, PREVIEW_ONLY, previewPapers, withPreviewOnly, type PreviewPaper } from './previewPapers';
-import { blankRuleSet } from '../ruleSets/starters';
 import type { ShareLinkArrival } from './shareLinkArrival';
 import type { BuildWorksheet, SavedFile, Workspace } from './workspace';
 
@@ -44,10 +44,6 @@ export type MenuDialog = ImportDialog | DeleteDialog;
 
 export type EditingKind = 'own' | 'copy' | 'new';
 
-export interface FieldToFix {
-  field: string;
-}
-
 export interface Editing {
   id: string | null;
   kind: EditingKind;
@@ -56,7 +52,7 @@ export interface Editing {
   discarding: boolean;
   saveError: string | null;
   triedDone: boolean;
-  fix: FieldToFix | null;
+  fix: RuleSetField | null;
   checking: boolean;
   noQuestions: PreviewPaper[] | null;
   previewOnly: BatchSource | null;
@@ -197,7 +193,7 @@ export class RuleSetMenu {
     if (!editing || editing.checking) return;
     const [first] = this.#deps.library.validate(editing.id, editing.draft);
     if (first) {
-      this.#editing = { ...editing, triedDone: true, fix: { field: first.field } };
+      this.#editing = { ...editing, triedDone: true, fix: first.field };
       this.#changed();
       return;
     }

@@ -4,7 +4,7 @@
   import type { Plan, RuleSet } from '../../engine';
   import type { PDFDocumentProxy } from '../../pdf/pdfjs';
   import { optionsFrom } from '../../ruleSets/starters';
-  import type { RuleSetError } from '../../ruleSets/validate';
+  import type { RuleSetError, RuleSetField } from '../../ruleSets/validate';
   import { EngineClient } from '../../worker/engineClient';
   import NearMisses from './NearMisses.svelte';
   import {
@@ -18,7 +18,6 @@
     readout,
     type AddedFix,
     type BatchFinding,
-    type LabelField,
     type NearMissReport,
   } from './preview';
   import type { PreviewPaper } from '../../workspace';
@@ -44,7 +43,7 @@
     errors: RuleSetError[];
     labelsMissing?: boolean;
     onrun?: (run: SampleRun) => void;
-    onshowfield: (field: LabelField) => void;
+    onshowfield: (field: RuleSetField) => void;
     view?: PreviewView;
     affected?: PreviewView | null;
     summary?: PreviewSummary;
@@ -270,7 +269,7 @@
     untrack(() => {
       if (previous && previous.ruleSet !== now.ruleSet) {
         affected = affectedView(previous, now) ?? affected;
-        note = switchNote(view, previous, now);
+        note = switchNote(shownView, previous, now);
         showFlash(changedWorkingSpaces(previous.worksheet, now.worksheet));
       }
     });

@@ -182,8 +182,6 @@ export async function batchFinding(papers: readonly { source: BatchSource }[], r
   return { finding, total: papers.length };
 }
 
-export type LabelField = 'label-words' | 'advanced-pattern';
-
 export interface NearMissBox {
   group: number;
   top: number;

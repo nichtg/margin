@@ -3,6 +3,7 @@
   import { MediaQuery } from 'svelte/reactivity';
   import type { RuleSet } from '../../engine';
   import type { RuleSetLibrary } from '../../ruleSets/library';
+  import type { RuleSetField } from '../../ruleSets/validate';
   import { paperGroups, paperKey, plural, PREVIEW_ONLY, startPaper, withPreviewOnly, type Editing, type EditingKind, type PreviewPaper, type RuleSetMenu } from '../../workspace';
   import { MEDIA } from '../breakpoints';
   import ConfirmDialog from '../dialogs/ConfirmDialog.svelte';
@@ -30,7 +31,7 @@
   let draft = $state(structuredClone(opened));
   const snapshot = $derived($state.snapshot(draft) as RuleSet);
   const errors = $derived(library.validate(id, snapshot));
-  const PREVIEW_RUNS_WITHOUT = ['name', 'questionLabel.words'];
+  const PREVIEW_RUNS_WITHOUT: RuleSetField[] = ['name', 'questionLabel.words'];
   const previewErrors = $derived(errors.filter((e) => !PREVIEW_RUNS_WITHOUT.includes(e.field)));
   const labelsMissing = $derived(errors.some((e) => e.field === 'questionLabel.words'));
   let left = $state<FieldPlace[]>([]);
@@ -78,6 +79,12 @@
 
   onMount(() => heading?.focus());
 
+  async function done() {
+    await menu.done();
+    const field = menu.state.editing?.fix;
+    if (field) await fields?.showField(field);
+  }
+
   function cancelByEscape(event: KeyboardEvent) {
     if (event.key !== 'Escape' || event.defaultPrevented || editing.discarding || editing.noQuestions) return;
     event.preventDefault();
@@ -121,14 +128,14 @@
       <span class="hint bad" role="alert">{editing.saveError}</span>
     {/if}
     <button type="button" aria-keyshortcuts="Escape" onclick={() => menu.cancelEditing()}>Cancel</button>
-    <button type="button" class="btn small" disabled={editing.checking} onclick={() => menu.done()}>
+    <button type="button" class="btn small" disabled={editing.checking} onclick={done}>
       <Icon name="check" size={18} />Done
     </button>
   </header>
   <div class="body" class:previewing={previewOpen}>
     <aside class="side" aria-label="Rule set settings">
       <a class="skip" href="#rule-preview" onclick={skipToPreview}>Skip to preview</a>
-      <RuleFields bind:this={fields} bind:ruleSet={draft} {kind} errors={shownToFix} fix={editing.fix} {sample} onleave={leave} />
+      <RuleFields bind:this={fields} bind:ruleSet={draft} {kind} errors={shownToFix} {sample} onleave={leave} />
     </aside>
     <section bind:this={stage} class="stage" id="rule-preview" aria-label="Preview" tabindex="-1">
       <RulePreview
@@ -141,7 +148,7 @@
         errors={previewErrors}
         {labelsMissing}
         onrun={(run) => (sample = run)}
-        onshowfield={(field) => fields?.showField('labels', field)}
+        onshowfield={(field) => fields?.showField(field)}
       >
         {#snippet back()}
           <button type="button" class="back" bind:this={backButton} onclick={closePreview}><Icon name="arrow-left" size={18} />Settings</button>

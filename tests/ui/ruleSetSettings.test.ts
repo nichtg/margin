@@ -38,14 +38,14 @@ describe('the Rule Set Editor settings column', () => {
     expect(html).toContain('(a) a. · split');
   });
 
-  it('opens no section for a starter’s copy, and the sub-parts and worksheet defaults for the student’s own rule set', () => {
+  it('opens no section for a starter’s copy or the student’s own rule set', () => {
     const open = (kind: EditingKind) => sectionHeads(settings([], structuredClone(questionN), kind)).filter((s) => s.open).map((s) => s.title);
     expect(open('copy')).toEqual([]);
-    expect(open('own')).toEqual(['Sub-parts', 'Worksheet defaults']);
+    expect(open('own')).toEqual([]);
   });
 
   it('opens only the first section that needs a fix by itself', () => {
-    const errors = [
+    const errors: RuleSetError[] = [
       { field: 'subPartStyles', message: 'Pick a sub-part style.' },
       { field: 'endMarker.text', message: 'Type the end marker.' },
     ];

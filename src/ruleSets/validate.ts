@@ -2,8 +2,17 @@ import type { RuleSet } from '../engine';
 import { SUB_PART_STYLES } from '../engine/subParts';
 import { EVERY_WORKING_SPACE_AMOUNT, WORKING_SPACE_WORDS } from './workingSpaceWords';
 
+export type RuleSetField =
+  | 'name'
+  | 'questionLabel.words'
+  | 'questionLabel.advancedPattern'
+  | 'subPartStyles'
+  | 'ignoreZones'
+  | 'endMarker.text'
+  | 'defaults.workingSpace';
+
 export interface RuleSetError {
-  field: string;
+  field: RuleSetField;
   message: string;
 }
 
@@ -37,7 +46,7 @@ const plainPatternError = (browserMessage: string) =>
 const checkAdvancedPattern: Check = (ruleSet) => {
   const source = ruleSet.questionLabel.advancedPattern?.trim();
   if (!source) return [];
-  const field = 'questionLabel.advancedPattern';
+  const field: RuleSetField = 'questionLabel.advancedPattern';
   let pattern: RegExp;
   try {
     pattern = new RegExp(source, 'u');

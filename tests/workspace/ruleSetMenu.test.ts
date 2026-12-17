@@ -436,7 +436,7 @@ describe('Rule set menu: starter copies and new rule sets', () => {
     menu.updateDraft({ ...current().editing!.draft, name: 'QN' });
     await menu.done();
 
-    expect(current().editing?.fix).toEqual({ field: 'name' });
+    expect(current().editing?.fix).toBe('name');
     expect(current().own).toEqual([]);
   });
 });
@@ -524,7 +524,7 @@ describe('Rule set menu: acting on the current rule set', () => {
     menu.updateDraft(named('QN'));
     await menu.done();
 
-    expect(current().editing?.fix).toEqual({ field: 'name' });
+    expect(current().editing?.fix).toBe('name');
     expect(current().current?.ruleSet.name).toBe('Mine');
   });
 
@@ -585,7 +585,7 @@ describe('Rule set menu: Done checks the rule set and the batch', () => {
     await menu.done();
 
     expect(current().editing?.triedDone).toBe(true);
-    expect(current().editing?.fix).toEqual({ field: 'name' });
+    expect(current().editing?.fix).toBe('name');
     expect(current().own.find((e) => e.id === mine.id)?.ruleSet.name).toBe('Mine');
   });
 
@@ -595,7 +595,7 @@ describe('Rule set menu: Done checks the rule set and the batch', () => {
 
     await menu.done();
 
-    expect(current().editing?.fix).toEqual({ field: 'questionLabel.words' });
+    expect(current().editing?.fix).toBe('questionLabel.words');
   });
 
   it('points at the name first when the name and the label words both need a fix', async () => {
@@ -604,7 +604,7 @@ describe('Rule set menu: Done checks the rule set and the batch', () => {
 
     await menu.done();
 
-    expect(current().editing?.fix).toEqual({ field: 'name' });
+    expect(current().editing?.fix).toBe('name');
   });
 
   it('saves a rule set with no label word when its numbers are enough, like the “N.” starter', async () => {
@@ -623,7 +623,7 @@ describe('Rule set menu: Done checks the rule set and the batch', () => {
 
     await menu.done();
 
-    expect(current().editing?.fix).toEqual({ field: 'questionLabel.advancedPattern' });
+    expect(current().editing?.fix).toBe('questionLabel.advancedPattern');
   });
 
   it('saves and re-runs the batch when every paper finds questions', async () => {

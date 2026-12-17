@@ -1,5 +1,5 @@
 import type { NumberStyle, RuleSet, WorkingSpaceAmount } from '../../engine';
-import type { RuleSetError } from '../../ruleSets/validate';
+import type { RuleSetError, RuleSetField } from '../../ruleSets/validate';
 import { workingSpaceAmounts } from '../workingSpaceChoices';
 
 export type SectionKey = 'labels' | 'parts' | 'defaults' | 'zones' | 'end';
@@ -90,13 +90,13 @@ const sectionOfField: Record<string, SectionKey> = {
   endMarker: 'end',
 };
 
-export function sectionFor(field: string): SectionKey | undefined {
+export function sectionFor(field: RuleSetField): SectionKey | undefined {
   return sectionOfField[field.split('.')[0]];
 }
 
 export type FieldPlace = SectionKey | 'name';
 
-export const placeOf = (field: string): FieldPlace => sectionFor(field) ?? 'name';
+export const placeOf = (field: RuleSetField): FieldPlace => sectionFor(field) ?? 'name';
 
 export function shownErrors(errors: RuleSetError[], left: readonly FieldPlace[], triedDone: boolean): RuleSetError[] {
   return triedDone ? errors : errors.filter((e) => left.includes(placeOf(e.field)));
