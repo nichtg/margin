@@ -75,6 +75,7 @@ test('on a narrow screen each line has “Show it on the page”', async ({ page
   await page.setViewportSize({ width: 1440, height: 900 });
   const mode = await editOnTut3(page);
   await page.setViewportSize({ width: 820, height: 1180 });
+  await mode.getByRole('button', { name: 'Preview', exact: true }).click();
   const show = mode.getByRole('button', { name: 'Show it on the page' });
   await expect(show).toHaveCount(2);
   await show.nth(1).click();

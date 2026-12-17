@@ -16,7 +16,6 @@
 
   const current = $derived($menu.current);
   const mine = $derived(!!current && !current.readOnly);
-  const phone = new MediaQuery(MEDIA.phone);
   const sheet = new MediaQuery(MEDIA.smallScreen);
 </script>
 
@@ -54,16 +53,12 @@
     {/each}
   </DropdownMenu.RadioGroup>
   <DropdownMenu.Separator class="sep" />
-  <DropdownMenu.Item class="item" disabled={phone.current} onSelect={() => menu.create()}>
-    <Icon name="plus" size={16} /><span>New{#if phone.current}<span class="why">Needs a larger screen</span>{/if}</span>
-  </DropdownMenu.Item>
+  <DropdownMenu.Item class="item" onSelect={() => menu.create()}><Icon name="plus" size={16} />New</DropdownMenu.Item>
   <DropdownMenu.Item class="item" onSelect={() => menu.openImport()}><Icon name="upload" size={16} />Import</DropdownMenu.Item>
   <DropdownMenu.Separator class="sep" />
   <DropdownMenu.Group aria-label="This rule set">
     <DropdownMenu.GroupHeading class="label head">This rule set</DropdownMenu.GroupHeading>
-    <DropdownMenu.Item class="item" disabled={!current || phone.current} onSelect={() => menu.edit()}>
-      <Icon name="edit" size={16} /><span>Edit{#if phone.current}<span class="why">Needs a larger screen</span>{/if}</span>
-    </DropdownMenu.Item>
+    <DropdownMenu.Item class="item" disabled={!current} onSelect={() => menu.edit()}><Icon name="edit" size={16} />Edit</DropdownMenu.Item>
     <DropdownMenu.Item class="item" disabled={!current} onSelect={() => menu.duplicate()}><Icon name="copy" size={16} />Duplicate</DropdownMenu.Item>
     <DropdownMenu.Item class="item" disabled={!current} onSelect={() => menu.copyShareLink()}><Icon name="link" size={16} />Copy share link</DropdownMenu.Item>
     <DropdownMenu.Item class="item" disabled={!current} onSelect={() => menu.saveToFile()}><Icon name="save" size={16} />Save to file</DropdownMenu.Item>
@@ -228,12 +223,5 @@
   .tick {
     width: 16px;
     flex: none;
-  }
-  .why {
-    display: block;
-    padding-bottom: 6px;
-    color: var(--muted);
-    font-size: 13px;
-    line-height: 18px;
   }
 </style>

@@ -135,8 +135,8 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   const menu = page.getByRole('menu', { name: 'Rule sets' });
   await expect(menu).toBeVisible();
   for (const item of [menu.getByRole('menuitem', { name: /^New/ }), menu.getByRole('menuitem', { name: /^Edit/ })]) {
-    await expect(item).toHaveAttribute('aria-disabled', 'true');
-    await expect(item).toContainText('Needs a larger screen');
+    await expect(item).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(item).not.toContainText('larger screen');
   }
   await expect(menu.getByRole('menuitem', { name: 'Import', exact: true })).not.toHaveAttribute('aria-disabled', 'true');
   await expect(menu.getByRole('menuitem', { name: 'Copy share link', exact: true })).not.toHaveAttribute('aria-disabled', 'true');

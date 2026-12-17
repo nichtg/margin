@@ -156,7 +156,7 @@
       text-decoration-color: var(--ink-2);
     }
   }
-  @media (max-width: 56.25rem) {
+  @media (width < 56.25rem) {
     .show-it {
       display: inline-flex;
       min-height: 44px;
