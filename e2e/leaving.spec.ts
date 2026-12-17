@@ -128,7 +128,7 @@ test('the Rule Set Editor asks before Cancel or Escape throws away changes, and 
   await page.keyboard.press('Escape');
   await discard.getByRole('button', { name: 'Discard changes' }).click();
   await expect(mode).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Rule set: Question N (copy)' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Rule set: Question N' }).first()).toBeVisible();
 });
 
 test('reloading warns before leaving while a rule set draft has changes', async ({ page }) => {

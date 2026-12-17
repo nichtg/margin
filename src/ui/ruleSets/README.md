@@ -5,7 +5,7 @@ Rule Set Editor: edit a Rule Set's settings beside a live preview on the student
 | File | Purpose |
 | --- | --- |
 | `RuleSetMode.svelte` | Takes over the window: header (Cancel, Done), settings aside with "Skip to preview" first, preview; paper picker (Batch papers plus a preview-only PDF) and the "Choose a PDF to preview" empty state; Escape as Cancel; the "Discard your changes?" dialog. |
-| `RuleFields.svelte` | Name and description, then the collapsible settings sections with closed-state summaries and "Needs a fix"; opens the first section that needs a fix. |
+| `RuleFields.svelte` | Name and description, then the collapsible settings sections with closed-state summaries and "Needs a fix"; opens the first section that needs a fix, else the sections for how the editor opened (own: Sub-parts and Worksheet defaults; a starter's copy: none; New: Question labels). |
 | `NameFields.svelte` | Name and description, above the sections. |
 | `RulePreview.svelte` | Runs the rules on a paper in its own engine worker (debounced), draws pages, overlays, near-miss highlights and manual band handles. |
 | `NearMisses.svelte` | Above the pages: what Margin nearly matched, one line per fix, each pointing at its highlights ("Show it on the page" on narrow screens); "Check the question labels" or "Edit the pattern". |

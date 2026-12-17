@@ -60,6 +60,7 @@ test('with nothing a label word or symbol could fix, “Check the question label
 test('with an advanced pattern, the line says the pattern doesn’t match and “Edit the pattern” opens it', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const mode = await editOnTut3(page);
+  await mode.getByRole('button', { name: /^Question labels/ }).click();
   await mode.getByText('Advanced pattern', { exact: true }).click();
   await mode.getByRole('textbox', { name: 'Regular expression' }).fill('Ex (\\d+)');
   await mode.getByText('Advanced pattern', { exact: true }).click();
