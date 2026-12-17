@@ -20,6 +20,7 @@ const plan = (status: Plan['status'], extra: Partial<Plan> = {}): Plan => ({
   questions: [],
   detected: [],
   rejectedCandidates: [],
+  nearMisses: [],
   warnings: [],
   ...extra,
 });
@@ -66,7 +67,7 @@ describe('the batch list', () => {
     expect(text.indexOf('Needs a check')).toBeLessThan(text.indexOf('Can’t open Locked'));
     expect(text.indexOf('Can’t open Locked')).toBeLessThan(text.indexOf('Ready CS2040'));
     expect(text).toContain('Scanned midterm.pdf No text Margin can read. Mark the questions by hand.');
-    expect(text).toContain('Practice set.pdf No questions found Mark them in the editor');
+    expect(text).toContain('Practice set.pdf No questions found Mark them in the question editor');
     expect(text).toContain('Locked final.pdf Password-protected Add the unlocked copy');
     expect(text).toContain('Torn tutorial.pdf File is damaged Add a new copy');
   });

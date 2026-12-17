@@ -1,6 +1,6 @@
 # editor
 
-The Editor on a Source PDF: Questions drawn over its pages, tools to move, promote and mark, and the selected Question's panel with its Question toolbar.
+The Question Editor on a Source PDF: Questions drawn over its pages, tools to move, promote and mark, and the selected Question's panel with its Question toolbar.
 
 | File | Purpose |
 | --- | --- |

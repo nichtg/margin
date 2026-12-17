@@ -4,15 +4,15 @@ import { contentBand, findIgnoreZones } from './ignoreZones';
 import { openForCopying, openSource, type NotOpened } from './openSource';
 import { applyEditorEdits } from './editorEdits';
 import { frontMatterFor, insideBand } from './boundaries';
-import { workingSpacePieces } from './workingSpacePieces';
 import { pageMarks, type Mark } from './pageContent';
 import { isUnreadable, layoutWarnings, NO_QUESTIONS_MESSAGE, UNREADABLE_MESSAGE } from './sourceChecks';
 import { QUESTION_KINDS } from './questionKinds';
-import { acceptInSequence, findLabelCandidates, type LabelCandidate } from './questionLabels';
+import { acceptInSequence, findLabelCandidates, findNearMisses, type LabelCandidate } from './questionLabels';
 import { lineStart, questionStart, regionsBetween, type PageFrame, type PagePosition } from './questionRanges';
-import { renderWorksheet, type Block } from './renderWorksheet';
+import { renderWorksheet } from './renderWorksheet';
 import { findSubParts } from './subParts';
 import { groupTextLines, type TextLine } from './textLines';
+import { layOutWorksheet, worksheetContent } from './worksheetLayout';
 import type { PDFDocument } from '@cantoo/pdf-lib';
 import type { PdfTextPage } from '../pdf/readPdfText';
 import type { Band, BuildRequest, BuildResult, EditorEdits, EndMarkerMatch, Plan, PlanLayout, PlannedQuestion, RejectedCandidate, RejectedReason, RuleSet, WorksheetOptions } from './types';
@@ -66,6 +66,7 @@ function detectPlan(pages: PdfTextPage[], lines: TextLine[], marks: Mark[][], ru
     questions: [],
     detected,
     rejectedCandidates: rejected.map(rejectedCandidate),
+    nearMisses: findNearMisses(contentLines, candidates, detected.map((question) => question.number), ruleSet),
     warnings: layoutWarnings(pages),
     layout: layoutOf(pages, marks, frames),
   };
@@ -157,25 +158,10 @@ async function withEdits(source: PDFDocument, found: Plan, edits: EditorEdits, o
 }
 
 function layOut(source: PDFDocument, plan: Plan, options: WorksheetOptions): Promise<Uint8Array> {
-  const keptFrontMatter = options.keepFrontMatter ? plan.frontMatter : null;
-  const frontBlock: Block = { regions: keptFrontMatter?.regions ?? [], workingSpace: false };
-  const blocks: Block[] = options.keepFrontMatter ? [frontBlock] : [];
-  let previous = frontBlock;
-  for (const q of plan.questions) {
-    if (q.discarded) {
-      previous.regions = [...previous.regions, ...q.regions];
-      continue;
-    }
-    const own = workingSpacePieces(q).map((regions) => ({ regions, workingSpace: true }));
-    blocks.push(...own);
-    previous = own[own.length - 1];
-  }
   const { pageSize, printed } = plan.layout!;
-  return renderWorksheet(
-    source,
-    { frontMatterPages: keptFrontMatter?.pages ?? [], blocks },
-    { workingSpace: options.workingSpace, workingSpaceStyle: options.workingSpaceStyle, pageSize, marks: printed },
-  );
+  const sourceWidths = source.getPages().map((page) => page.getCropBox().width);
+  const pages = layOutWorksheet(worksheetContent(plan, options.keepFrontMatter), { workingSpace: options.workingSpace, pageSize, marks: printed, sourceWidths });
+  return renderWorksheet(source, pages, { workingSpaceStyle: options.workingSpaceStyle, pageSize });
 }
 
 const isBefore = (line: TextLine, position: PagePosition) =>
@@ -192,6 +178,7 @@ function emptyPlan(status: Plan['status'], pageCount: number, message?: string):
     questions: [],
     detected: [],
     rejectedCandidates: [],
+    nearMisses: [],
     warnings: [],
   };
 }

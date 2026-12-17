@@ -10,6 +10,7 @@ colors:
   notebook-ink: "#23201b"
   soft-ink: "#4a443a"
   pencil-grey: "#615b50"
+  faded-pencil: "#776f62"
   faint-rule: "#e0d9ca"
   ruled-edge: "#c4bba8"
   graphite: "#8c8373"
@@ -201,7 +202,7 @@ Rules:
 - The Ink, Not Signal Rule. Status colours are inks on paper: small dots, text and washes.
 - The Serif Is Paper Rule. Serif belongs to things that are read: headings, the page, margin notes.
 - The Sentence Case Rule. Interface copy is sentence case; domain terms are lowercase in the interface ("Download the worksheet").
-- The Flat Desk Rule. Nothing casts a shadow at rest except a dialog.
+- The Flat Desk Rule. No blurred shadow at rest. A raised control keeps its 2px solid resting edge; blurred elevation is only for hover, the on switch's knob, and menus, pop-ups and dialogs that sit above the page.
 - The Pressed Paper Rule. A press goes into the paper, not out of it: pressed controls take Pressed Paper and an inset shadow, and move down (2px in the calm mood).
 Elevation:
 - e1: 0 1px 1px rgb(60 45 20 / 0.05), 0 2px 6px rgb(60 45 20 / 0.06)
@@ -209,7 +210,7 @@ Elevation:
 - e3: 0 2px 4px rgb(60 45 20 / 0.06), 0 24px 48px -12px rgb(60 45 20 / 0.25)
 - inset: inset 0 1px 2px rgb(60 45 20 / 0.12)
 Don't:
-- Don't cast a shadow at rest on a card, the page, the top bar or a button.
+- Don't cast a blurred shadow at rest on a card, the page, the top bar or a button. A raised control's 2px solid resting edge is not a shadow in this sense.
 - Don't use Highlighter Yellow as a solid block behind body text, or on more than one or two things per screen.
 - Don't fill a destructive button with red; outline it.
 - Don't use grey or black shadows, or neutral greys that lose the warm cast.

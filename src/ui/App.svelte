@@ -7,13 +7,12 @@
   import { receiveSampleRequest, receiveShareLink } from '../workspace';
   import { optionsFrom } from '../ruleSets/starters';
   import { EngineClient } from '../worker/engineClient';
-  import { RuleSetMenu, Workspace } from '../workspace';
+  import { previewPapers, RuleSetMenu, Workspace } from '../workspace';
   import ConfirmDialog from './dialogs/ConfirmDialog.svelte';
   import { isUndoShortcut, removedNotice, type QuestionToolbar, type Tool } from './editor/editor';
   import QuestionDock from './editor/QuestionDock.svelte';
   import { download, takeFiles } from './files';
   import { browserLibrary, browserStore } from './ruleSets/browserLibrary';
-  import { previewPapers } from './ruleSets/previewPapers';
   import { samplePaperSource } from './ruleSets/samplePaper';
   import RuleSetMode from './ruleSets/RuleSetMode.svelte';
   import ImportDialog from './workspace/ImportDialog.svelte';
@@ -38,6 +37,7 @@
     store: browserStore,
     copyText: (text) => navigator.clipboard.writeText(text),
     save,
+    build: (bytes, request) => engine.build(bytes, request),
   });
   const firstRuleSet = menu.state.current!.ruleSet;
   const workspace = new Workspace({
@@ -61,11 +61,12 @@
     if ($menu.editing || $menu.dialog) settingsOpen = false;
   });
 
-  async function closeRuleSetMode(saved: boolean) {
-    menu.editorClosed(saved);
-    await tick();
-    chipSlot?.querySelector('button')?.focus();
-  }
+  let wasEditing = false;
+  $effect(() => {
+    const editing = !!$menu.editing;
+    if (wasEditing && !editing) void tick().then(() => chipSlot?.querySelector('button')?.focus());
+    wasEditing = editing;
+  });
 
   function toggleMove() {
     follow = null;
@@ -218,7 +219,7 @@
   }
 
   function warnBeforeLeaving(event: BeforeUnloadEvent) {
-    if (workspace.state.rows.length === 0) return;
+    if (workspace.state.rows.length === 0 && !menu.state.editing?.dirty) return;
     event.preventDefault();
     event.returnValue = '';
   }
@@ -304,6 +305,8 @@
       onedit={() => menu.edit()}
       options={$workspace.options}
       onoptions={setOptions}
+      changed={$workspace.changed}
+      onreset={(setting) => workspace.reset(setting)}
       refusal={$workspace.refusal}
       onfiles={(files) => workspace.add(files)}
       focusChoose={cleared}
@@ -441,8 +444,8 @@
   {#key $menu.editing.id}
     <RuleSetMode
       library={browserLibrary}
+      {menu}
       editing={$menu.editing}
-      onclose={closeRuleSetMode}
       papers={previewPapers($workspace.rows)}
       selected={row?.id ?? null}
     />
@@ -464,7 +467,7 @@
 {#if $workspace.rerun}
   <ConfirmDialog
     title="Re-run the batch with {$workspace.rerun.ruleSet.name}?"
-    body="All {$workspace.rerun.papers} papers run again with the new rule set. Your edits in the editor will be discarded."
+    body="All {$workspace.rerun.papers} papers run again with the new rule set. Your edits in the question editor will be discarded."
     confirm="Re-run batch"
     danger
     onconfirm={() => workspace.confirmRerun()}

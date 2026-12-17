@@ -24,12 +24,12 @@ _Avoid_: Margin, gap, padding
 A group of **Source PDFs** that are processed together with one **Rule Set**, giving one **Worksheet** for each.
 _Avoid_: Bulk job, multi-upload
 
-**Editor**:
-Where a student changes how a **Source PDF** is divided into **Questions** before downloading its **Worksheet**: moving where a **Question** starts or ends, splitting or merging **Sub-parts** (whether they share Working Space), marking a false **Question** "Not a question", turning a skipped label match into one, or marking **Questions** and **Sub-parts** by hand when Margin found none. Checking a **Batch** means opening its **Worksheets** in the Editor. The Editor never changes the content of the **Source PDF** itself.
-_Avoid_: Review, check step, correction
+**Question Editor**:
+Where a student changes how a **Source PDF** is divided into **Questions** before downloading its **Worksheet**: moving where a **Question** starts or ends, splitting or merging **Sub-parts** (whether they share Working Space), marking a false **Question** "Not a question", turning a skipped label match into one, or marking **Questions** and **Sub-parts** by hand when Margin found none. Checking a **Batch** means opening its **Worksheets** in the Question Editor. The Question Editor never changes the content of the **Source PDF** itself.
+_Avoid_: Editor, review, check step, correction
 
 **Unreadable PDF**:
-A **Source PDF** that has no text Margin can read, usually a scanned paper, so Margin cannot find its **Questions**; the student can still mark them by hand in the **Editor**.
+A **Source PDF** that has no text Margin can read, usually a scanned paper, so Margin cannot find its **Questions**; the student can still mark them by hand in the **Question Editor**.
 _Avoid_: Scanned file, image PDF
 
 ### Finding questions
@@ -47,8 +47,16 @@ A lettered or numbered division inside a **Question**, such as (a) or (ii). List
 _Avoid_: Part, sub-question
 
 **Rule Set**:
-A named, shareable set of rules that tells Margin how to find and split **Questions** in a kind of **Source PDF**: its **Question Labels**, **Ignore Zones**, **End Marker**, and **Split Policy**.
+A named, shareable set of rules that tells Margin how to find and split **Questions** in a kind of **Source PDF**: its **Question Labels**, **Ignore Zones**, **End Marker**, and **Split Policy**. It also holds the defaults each **Worksheet** made with it starts from: how much **Working Space** each **Question** gets, and whether the **Front Matter** is kept.
 _Avoid_: Parameters, profile, preset, config, template
+
+**Starter**:
+A **Rule Set** that comes with Margin. A student cannot change a Starter; editing one makes their own copy of it.
+_Avoid_: Built-in, default rule set, preset
+
+**Rule Set Editor**:
+Where a student makes or changes a **Rule Set** and checks what it finds on a **Source PDF**. Changes take effect only when the student saves them.
+_Avoid_: Editor, rule set mode, settings
 
 **Split Policy**:
 The part of a **Rule Set** that says, for each kind of **Question** (multiple-choice or structured), whether its **Sub-parts** each get their own **Working Space**.

@@ -12,7 +12,7 @@ const notes = () => makeSourcePdf({ pages: [{ lines: [{ text: 'Tutorial 4: Graph
 
 const pdf = (name: string, bytes: Uint8Array) => ({ name, mimeType: 'application/pdf', buffer: Buffer.from(bytes) });
 
-const readout = (page: Page) => page.getByRole('status').filter({ hasText: /^Finds/ });
+const readout = (page: Page) => page.getByRole('status').filter({ hasText: /^(Finds|No questions)/ });
 
 const DANGER_WASH = 'rgb(246, 227, 220)';
 const DANGER_RUST = 'rgb(163, 54, 31)';
@@ -61,48 +61,42 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await page.getByRole('button', { name: 'Edit rule set' }).click();
   const mode = page.getByRole('main', { name: 'Edit “CS2040 Tutorials (copy)”' });
   await expect(mode).toBeVisible();
-  await expect(mode.getByRole('img', { name: 'Sample paper, page 1 of 2' })).toBeVisible();
-  await expect(mode.getByRole('img', { name: 'Sample paper, page 2 of 2' })).toBeVisible();
-  await expect(readout(page)).toHaveText('Finds 5 questions · 7 sub-parts');
-  await expectNoAxeViolations(page);
-  await expectButtonLabelsInOneRun(page);
-
-  await mode.getByRole('button', { name: /^Sub-parts/ }).click();
-  await mode.getByRole('button', { name: '(a)', exact: true }).click();
-  await expect(readout(page)).toHaveText('Finds 5 questions');
-  await mode.getByRole('textbox', { name: 'Label words' }).fill('Q');
-  await expect(readout(page)).toHaveText('Finds no questions');
-  await mode.getByRole('textbox', { name: 'Label words' }).fill('Question');
-  await expect(readout(page)).toHaveText('Finds 5 questions');
-  await expectNoAxeViolations(page);
-  await expectButtonLabelsInOneRun(page);
-
-  const source = mode.getByRole('group', { name: 'Preview on' });
-  await expect(source.getByRole('button', { name: 'Sample paper' })).toHaveAttribute('aria-pressed', 'true');
-  await source.getByRole('button', { name: 'Your paper' }).click();
-  await expect(mode.getByRole('heading', { name: 'Preview on one of your PDFs' })).toBeVisible();
+  await expect(mode.getByRole('heading', { name: 'No paper to preview' })).toBeVisible();
+  await expect(mode.getByRole('combobox', { name: 'Paper to preview' })).toHaveCount(0);
   await expect(readout(page)).toHaveCount(0);
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);
 
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), mode.getByRole('button', { name: 'Choose a PDF…' }).click()]);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), mode.getByRole('button', { name: 'Choose a PDF to preview' }).click()]);
   await chooser.setFiles([pdf('MA1521 Tutorial 3.pdf', await paperWith(3))]);
   await expect(mode.getByRole('img', { name: 'MA1521 Tutorial 3.pdf, page 1 of 1' })).toBeVisible();
   await expect(readout(page)).toHaveText('Finds 3 questions');
-  await expect(mode.getByText('Only for this preview. It isn’t added to your batch.')).toBeVisible();
+  const picker = mode.getByRole('combobox', { name: 'Paper to preview' });
+  await expect(picker.getByRole('option')).toHaveText(['MA1521 Tutorial 3.pdf (preview only)']);
+  const tag = mode.getByText('Question 1 · 1 working space', { exact: true });
+  await expect(tag).toBeVisible();
+  expect(parseFloat(await tag.evaluate((element) => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(11);
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);
 
-  const [another] = await Promise.all([page.waitForEvent('filechooser'), mode.getByRole('button', { name: 'Choose another…' }).click()]);
+  await mode.getByRole('button', { name: /^Question labels/ }).click();
+  await mode.getByRole('textbox', { name: 'Label words' }).fill('Q');
+  await expect(readout(page)).toHaveText('No questions found');
+  await mode.getByRole('textbox', { name: 'Label words' }).fill('Question');
+  await expect(readout(page)).toHaveText('Finds 3 questions');
+
+  const [another] = await Promise.all([page.waitForEvent('filechooser'), mode.getByRole('button', { name: 'Choose a PDF…' }).click()]);
   await another.setFiles([pdf('Tutorial 4.pdf', await notes())]);
   await expect(mode.getByRole('img', { name: 'Tutorial 4.pdf, page 1 of 1' })).toBeVisible();
-  await expect(readout(page)).toHaveText('Finds no questions');
-  await source.getByRole('button', { name: 'Sample paper' }).click();
-  await expect(readout(page)).toHaveText('Finds 5 questions');
-  await source.getByRole('button', { name: 'Your paper' }).click();
-  await expect(readout(page)).toHaveText('Finds no questions');
+  await expect(readout(page)).toHaveText('No questions found');
+  await expect(picker.getByRole('option')).toHaveText(['Tutorial 4.pdf (preview only)']);
+  await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
 
   await mode.getByRole('button', { name: 'Done' }).click();
+  const warning = page.getByRole('alertdialog', { name: '1 paper would find no questions' });
+  await expect(warning).toContainText('Tutorial 4.pdf (preview only)');
+  await warning.getByRole('button', { name: 'Save anyway' }).click();
   await expect(mode).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Rule set: CS2040 Tutorials (copy)' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Choose PDFs' })).toBeVisible();
@@ -130,8 +124,13 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expect(page.getByRole('button', { name: 'Rule set: CS2040 Tutorials' })).toBeVisible();
 
   await fromChip(page, 'Rule set: CS2040 Tutorials', 'New');
-  const fresh = page.getByRole('main', { name: 'Edit “New rule set”' });
-  await expect(readout(page)).toHaveText('Finds 5 questions · 7 sub-parts');
+  const fresh = page.getByRole('main', { name: 'New rule set' });
+  await expect(fresh.getByRole('heading', { name: 'No paper to preview' })).toBeVisible();
+  const [fresher] = await Promise.all([page.waitForEvent('filechooser'), fresh.getByRole('button', { name: 'Choose a PDF to preview' }).click()]);
+  await fresher.setFiles([pdf('MA1521 Tutorial 3.pdf', await paperWith(3))]);
+  await fresh.getByRole('textbox', { name: 'Name', exact: true }).fill('MA1521 Tutorials');
+  await fresh.getByRole('textbox', { name: 'Label words' }).fill('Question');
+  await expect(readout(page)).toHaveText('Finds 3 questions');
   await fresh.getByRole('button', { name: /^Ignore zones/ }).click();
   const zones = fresh.getByRole('group', { name: 'Ignore zones' });
   await zones.getByRole('radio', { name: 'Manual' }).click();
@@ -145,7 +144,7 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expect(topBand).toHaveValue(String(before + 1));
   await expect(edge).toHaveAttribute('aria-valuenow', String(before + 1));
 
-  const box = (await fresh.getByRole('img', { name: 'Sample paper, page 1 of 2' }).boundingBox())!;
+  const box = (await fresh.getByRole('img', { name: 'MA1521 Tutorial 3.pdf, page 1 of 1' }).boundingBox())!;
   const grip = (await edge.boundingBox())!;
   await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
   await page.mouse.down();
@@ -157,6 +156,7 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expectButtonLabelsInOneRun(page);
 
   await fresh.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('alertdialog', { name: 'Discard your changes?' }).getByRole('button', { name: 'Discard changes' }).click();
   await expect(fresh).toHaveCount(0);
   await page.getByRole('button', { name: 'Rule set: CS2040 Tutorials' }).click();
   await expect(page.getByRole('menuitemradio', { name: /New rule set/ })).toHaveCount(0);

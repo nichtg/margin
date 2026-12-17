@@ -36,6 +36,7 @@ describe('colour tokens meet WCAG 2.2 AA contrast', () => {
     ['--danger', '--danger-soft'],
     ['--warn-ink', '--warn-soft'],
     ['--ink', '--highlight'],
+    ['--placeholder', '--paper'],
   ])('text in %s on %s reaches 4.5:1', (fg, bg) => {
     expect(contrast(colour(fg), colour(bg))).toBeGreaterThanOrEqual(4.5);
   });
@@ -187,6 +188,22 @@ describe('the tool\'s buttons rest flat, on a pressed-paper edge', () => {
   });
 });
 
+describe('the rule set editor\'s controls', () => {
+  const BLACK_FILL = /var\(--accent(-hover)?\)/;
+  const EDITOR_CONTROLS = /\.f-toggles|\.f-seg|\.key\b/;
+  const blackFills = (rules: CssRule[]) =>
+    rules.flatMap((r) => fills(r).filter((fill) => BLACK_FILL.test(fill)).map((fill) => `${r.path} ${r.selector}: ${fill}`));
+
+  it('fill nothing black but Done, the selected view tab and the cover page switch when on', () => {
+    const shared = cssRules(globalStylesheet()).filter((r) => EDITOR_CONTROLS.test(r.selector));
+    const own = componentStylesheets()
+      .filter((s) => s.path.startsWith('src/ui/ruleSets/'))
+      .flatMap(cssRules)
+      .filter((r) => !/^\.tag\b/.test(r.selector));
+    expect(blackFills([...shared, ...own])).toEqual([]);
+  });
+});
+
 describe('the tool\'s breakpoints', () => {
   const named = new Set<string>(Object.values(MEDIA));
   const toolSheets = allStylesheets().filter((s) => !s.path.startsWith('src/ui/landing/'));
@@ -276,6 +293,14 @@ describe('the landing page follows the Flat Desk Rule', () => {
     expect(outline, 'Nav.svelte sets --outline as a color-mix of two tokens').not.toBeNull();
     const [, ink, weight, paper] = outline!;
     expect(contrast(mix(colour(ink), colour(paper), Number(weight) / 100), colour('--bg'))).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('placeholders', () => {
+  it('are italic and lighter than typed text, so an empty field never looks filled', () => {
+    const rule = cssRules(globalStylesheet()).find((r) => r.selector.includes('input::placeholder'));
+    expect(rule?.body).toMatch(/color:\s*var\(--placeholder\)/);
+    expect(rule?.body).toMatch(/font-style:\s*italic/);
   });
 });
 

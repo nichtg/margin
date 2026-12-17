@@ -4,12 +4,12 @@ Rule Sets: the starters, the student's library, validation, and Share Link / Rul
 
 | File | Purpose |
 | --- | --- |
-| `starters.ts` | The three built-in starter Rule Sets (deeply frozen); `optionsFrom(ruleSet)`. |
-| `library.ts` | `RuleSetLibrary` over a key-value store: list, get, create, save, copy, import, remove, unique names. |
+| `starters.ts` | The three built-in starter Rule Sets (deeply frozen); `blankRuleSet()`, what New starts from (no name or label words, default settings elsewhere); `optionsFrom(ruleSet)`. |
+| `library.ts` | `RuleSetLibrary` over a key-value store: list, get, create (validates, then adds), save, copy, import, remove, unique names. |
 | `validate.ts` | `validateRuleSet`: every check before save, each error tied to a field path. |
 | `shape.ts` | Checks a decoded value has the fields and types of a Rule Set. |
 | `workingSpaceWords.ts` | Working Space amounts as the student sees them, in their order; shared by validation and the tool. |
-| `codec.ts` | Share Link (`#rule-set=1…`) and Rule Set File (`.margin.json`) encode/decode, with format migrations. |
+| `codec.ts` | Share Link (`#rule-set=1…`) and Rule Set File (`.margin.json`) encode/decode, with format migrations; `canonicalJson` and `sameRuleSet` compare Rule Sets whatever their key order. |
 
 ## Connects
 

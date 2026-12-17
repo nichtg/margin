@@ -3,8 +3,8 @@ import type { WorkingSpaceAmount } from '../engine';
 export const WORKING_SPACE_WORDS: Record<WorkingSpaceAmount, string> = {
   quarter: '¼ page',
   half: '½ page',
-  full: 'Full',
-  page: 'Own page',
+  page: '1 page',
+  full: '2 pages',
 };
 
 const amounts = Object.values(WORKING_SPACE_WORDS);

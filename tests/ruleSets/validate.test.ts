@@ -14,12 +14,18 @@ describe('Rule Set validation', () => {
     for (const starter of starterRuleSets) expect(validateRuleSet(starter)).toEqual([]);
   });
 
-  it('explains a broken advanced pattern in plain words', () => {
-    const errors = validateRuleSet(ruleSet((r) => (r.questionLabel.advancedPattern = 'Q(\d+')));
+  it.each([
+    ['Q(\\d+', 'unclosed bracket'],
+    ['Q\\d+)', 'a closing bracket has no opening one'],
+    ['Q[0-9', 'unclosed square bracket'],
+    ['*Q\\d', '*, + or ? has nothing before it'],
+    ['Q\\d+\\', 'it ends with a lone \\'],
+    ['(?Q\\d)', '“(?” starts a kind of group Margin doesn’t know'],
+    ['Q\\d{2,1}', 'it can’t be read'],
+  ])('explains the broken advanced pattern %s in plain words: %s', (pattern, message) => {
+    const errors = validateRuleSet(ruleSet((r) => (r.questionLabel.advancedPattern = pattern)));
 
-    expect(errors).toEqual([
-      { field: 'questionLabel.advancedPattern', message: "The advanced pattern isn't valid: Unterminated group." },
-    ]);
+    expect(errors).toEqual([{ field: 'questionLabel.advancedPattern', message: `The advanced pattern isn't valid: ${message}.` }]);
   });
 
   it('rejects an advanced pattern that matches empty text', () => {
@@ -33,7 +39,7 @@ describe('Rule Set validation', () => {
     const errors = validateRuleSet(ruleSet((r) => ((r.defaults as { workingSpace: string }).workingSpace = 'double')));
 
     expect(errors.map((p) => p.field)).toEqual(['defaults.workingSpace']);
-    expect(errors[0].message).toBe('Choose a default working space amount: ¼ page, ½ page, Full or Own page.');
+    expect(errors[0].message).toBe('Choose a default working space amount: ¼ page, ½ page, 1 page or 2 pages.');
     for (const amount of ['quarter', 'half', 'full', 'page'] as const) {
       expect(validateRuleSet(ruleSet((r) => (r.defaults.workingSpace = amount)))).toEqual([]);
     }
@@ -88,5 +94,24 @@ describe('Rule Set validation', () => {
     expect(zones(0.5, 0.45)).toEqual(['ignoreZones']);
     expect(zones(Number.NaN, 0)).toEqual(['ignoreZones']);
   });
-});
 
+  it('lists errors in the order the rule set editor shows their fields, so the first one is the first to fix', () => {
+    const broken = ruleSet((r) => {
+      r.name = '';
+      r.questionLabel.advancedPattern = 'Q(';
+      r.subPartStyles = ['(z)' as RuleSet['subPartStyles'][number]];
+      r.ignoreZones = { mode: 'manual', top: 0.5, bottom: 0.5 };
+      r.endMarker = { mode: 'manual', text: '' };
+      r.defaults.workingSpace = 'lots' as RuleSet['defaults']['workingSpace'];
+    });
+
+    expect(validateRuleSet(broken).map((e) => e.field)).toEqual([
+      'name',
+      'questionLabel.advancedPattern',
+      'ignoreZones',
+      'endMarker.text',
+      'subPartStyles',
+      'defaults.workingSpace',
+    ]);
+  });
+});

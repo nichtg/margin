@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-09T13:23:21+00:00",
+  "generatedAt": "2026-12-17T11:30:00+00:00",
   "title": "Design System: Margin",
   "extensions": {
     "colorMeta": {
@@ -122,6 +122,21 @@
           "oklch(72% 0.015 83)",
           "oklch(84% 0.011 83)",
           "oklch(95% 0.007 83)"
+        ]
+      },
+      "faded-pencil": {
+        "role": "neutral",
+        "displayName": "Faded Pencil",
+        "canonical": "#776f62",
+        "tonalRamp": [
+          "oklch(15% 0.004 80)",
+          "oklch(26% 0.008 80)",
+          "oklch(38% 0.013 80)",
+          "oklch(49% 0.018 80)",
+          "oklch(61% 0.022 80)",
+          "oklch(72% 0.017 80)",
+          "oklch(84% 0.012 80)",
+          "oklch(95% 0.007 80)"
         ]
       },
       "faint-rule": {
@@ -557,7 +572,7 @@
       },
       {
         "name": "The Flat Desk Rule",
-        "body": "Nothing casts a shadow at rest except a dialog. If a surface needs separating, draw a rule or a stitched edge.",
+        "body": "No blurred shadow at rest. A raised control keeps its 2px solid resting edge; blurred elevation is only for hover, the on switch's knob, and menus, pop-ups and dialogs that sit above the page. If a surface needs separating, draw a rule or a stitched edge.",
         "section": "elevation"
       },
       {
@@ -577,7 +592,7 @@
       "Do keep controls at least 36px tall (44px on narrow screens) and functional text at least 11px."
     ],
     "donts": [
-      "Don't cast a shadow at rest on a card, the page, the top bar or a button.",
+      "Don't cast a blurred shadow at rest on a card, the page, the top bar or a button. A raised control's 2px solid resting edge is not a shadow in this sense.",
       "Don't use Highlighter Yellow as a solid block behind body text, or on more than one or two things per screen.",
       "Don't fill a destructive button with red; outline it.",
       "Don't use grey or black shadows, or neutral greys that lose the warm cast.",

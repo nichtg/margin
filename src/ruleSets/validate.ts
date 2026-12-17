@@ -2,8 +2,17 @@ import type { RuleSet } from '../engine';
 import { SUB_PART_STYLES } from '../engine/subParts';
 import { EVERY_WORKING_SPACE_AMOUNT, WORKING_SPACE_WORDS } from './workingSpaceWords';
 
+export type RuleSetField =
+  | 'name'
+  | 'questionLabel.words'
+  | 'questionLabel.advancedPattern'
+  | 'subPartStyles'
+  | 'ignoreZones'
+  | 'endMarker.text'
+  | 'defaults.workingSpace';
+
 export interface RuleSetError {
-  field: string;
+  field: RuleSetField;
   message: string;
 }
 
@@ -22,16 +31,27 @@ const checkName: Check = (ruleSet, { takenNames = [] }) => {
   return [];
 };
 
+const PLAIN_PATTERN_ERRORS: [RegExp, string][] = [
+  [/Unterminated group|missing \)/i, 'unclosed bracket'],
+  [/Unmatched '\)'/i, 'a closing bracket has no opening one'],
+  [/Unterminated character class/i, 'unclosed square bracket'],
+  [/Nothing to repeat/i, '*, + or ? has nothing before it'],
+  [/at end of pattern/i, 'it ends with a lone \\'],
+  [/Invalid group/i, '“(?” starts a kind of group Margin doesn’t know'],
+];
+
+const plainPatternError = (browserMessage: string) =>
+  PLAIN_PATTERN_ERRORS.find(([test]) => test.test(browserMessage))?.[1] ?? 'it can’t be read';
+
 const checkAdvancedPattern: Check = (ruleSet) => {
   const source = ruleSet.questionLabel.advancedPattern?.trim();
   if (!source) return [];
-  const field = 'questionLabel.advancedPattern';
+  const field: RuleSetField = 'questionLabel.advancedPattern';
   let pattern: RegExp;
   try {
     pattern = new RegExp(source, 'u');
   } catch (e) {
-    const reason = (e as Error).message.split(': ').pop()!;
-    return [{ field, message: `The advanced pattern isn't valid: ${reason}.` }];
+    return [{ field, message: `The advanced pattern isn't valid: ${plainPatternError((e as Error).message)}.` }];
   }
   if (pattern.test('')) {
     return [{ field, message: 'The advanced pattern must not match empty text. Make sure it needs at least one character.' }];
@@ -48,9 +68,7 @@ const checkLabelForm: Check = (ruleSet) => {
     return [
       {
         field: 'questionLabel.words',
-        message:
-          'With no label word, any number starting a line would count as a question. ' +
-          'Add a label word, pick a number style such as "1." or "(1)", or require punctuation after the number.',
+        message: 'Add a label word, such as "Q" in "Q1".',
       },
     ];
   }
@@ -98,9 +116,9 @@ const checks: Check[] = [
   checkName,
   checkLabelForm,
   checkAdvancedPattern,
-  checkSubPartStyles,
   checkIgnoreZones,
   checkEndMarker,
+  checkSubPartStyles,
   checkDefaults,
 ];
 

@@ -1,25 +1,56 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import type { RuleSet } from '../../engine';
-  import type { RuleSetError } from '../../ruleSets/validate';
+  import type { RuleSetError, RuleSetField } from '../../ruleSets/validate';
+  import type { EditingKind } from '../../workspace';
   import Icon from '../Icon.svelte';
+  import NameFields from './NameFields.svelte';
   import { editorSections } from './sections';
   import type { SampleRun } from './sections/types';
-  import { sectionFor, sectionSummary, type SectionKey } from './summaries';
+  import { sectionFor, sectionSummary, type FieldPlace, type SectionKey } from './summaries';
 
   interface Props {
     ruleSet: RuleSet;
+    kind: EditingKind;
     errors: RuleSetError[];
     sample: SampleRun;
+    onleave?: (place: FieldPlace) => void;
   }
 
-  let { ruleSet = $bindable(), errors, sample }: Props = $props();
+  let { ruleSet = $bindable(), kind, errors, sample, onleave }: Props = $props();
+  let fields = $state<HTMLElement>();
 
-  let opened = $state<SectionKey[]>(['name', 'labels']);
-  const toggle = (key: SectionKey) => (opened = opened.includes(key) ? opened.filter((k) => k !== key) : [...opened, key]);
+  const OPEN_FIRST: Record<EditingKind, SectionKey[]> = { own: [], copy: [], new: ['labels'] };
   const broken = $derived(new Set(errors.map((e) => sectionFor(e.field))));
+  const firstToFix = $derived(editorSections.find((s) => broken.has(s.key))?.key);
+
+  // svelte-ignore state_referenced_locally
+  let opened = $state<SectionKey[]>(firstToFix ? [firstToFix] : OPEN_FIRST[kind]);
+  const toggle = (key: SectionKey) => (opened = opened.includes(key) ? opened.filter((k) => k !== key) : [...opened, key]);
+
+  const openSection = (key: SectionKey) => {
+    if (!opened.includes(key)) opened = [...opened, key];
+  };
+
+  export async function showField(field: RuleSetField) {
+    const key = sectionFor(field);
+    if (key) openSection(key);
+    const input = fields?.querySelector<HTMLElement>(`[data-field="${field}"]`);
+    const disclosure = input?.closest('details');
+    if (disclosure) disclosure.open = true;
+    await tick();
+    input?.scrollIntoView({ block: 'center' });
+    input?.focus();
+  }
+
+  function leave(event: FocusEvent) {
+    const place = (event.target as Element).closest<HTMLElement>('[data-place]')?.dataset.place;
+    if (place) onleave?.(place as FieldPlace);
+  }
 </script>
 
-<div class="fields">
+<div class="fields" bind:this={fields} onfocusout={leave}>
+  <NameFields bind:ruleSet {errors} />
   {#each editorSections as section (section.key)}
     {@const open = opened.includes(section.key)}
     {@const Section = section.component}
@@ -35,7 +66,7 @@
           <Icon name="chevron-down" size={16} />
         </button>
       </h2>
-      <div class="sbody" id="section-{section.key}" role="group" aria-label={section.title} hidden={!open}>
+      <div class="sbody" id="section-{section.key}" data-place={section.key} role="group" aria-label={section.title} hidden={!open}>
         <Section bind:ruleSet {errors} {sample} />
       </div>
     </section>

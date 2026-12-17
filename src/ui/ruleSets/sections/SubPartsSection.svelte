@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { SUB_PART_STYLES } from '../../../engine/subParts';
   import HoverExample from '../HoverExample.svelte';
   import { labelExamples } from '../labelExamples';
   import FieldError from './FieldError.svelte';
@@ -7,10 +6,9 @@
 
   let { ruleSet = $bindable(), errors }: SectionProps = $props();
 
-  const styleOptions = $derived([
-    ...SUB_PART_STYLES,
-    ...ruleSet.subPartStyles.filter((s) => !(SUB_PART_STYLES as readonly string[]).includes(s)),
-  ]);
+  const OFFERED_STYLES = ['(a)', 'a.', '(i)', '1.'];
+
+  const styleOptions = $derived([...OFFERED_STYLES, ...ruleSet.subPartStyles.filter((s) => !OFFERED_STYLES.includes(s))]);
 
   function toggleStyle(style: string) {
     const on = ruleSet.subPartStyles.includes(style);
@@ -19,7 +17,7 @@
 </script>
 
 <div class="f-field">
-  <span class="f-label"><span id="sub-part-styles">Sub-part styles</span> <HoverExample example={labelExamples.subpartsBracketed} /></span>
+  <span class="f-label"><span id="sub-part-styles">Sub-part styles</span> <HoverExample example={labelExamples.subpartsBracketed} name="sub-part styles" /></span>
   <div class="f-toggles" role="group" aria-labelledby="sub-part-styles">
     {#each styleOptions as s (s)}
       <button type="button" aria-pressed={ruleSet.subPartStyles.includes(s)} onclick={() => toggleStyle(s)}>{s}</button>
@@ -27,7 +25,7 @@
   </div>
   <span class="f-help">
     Found at the start of a line, or right after the question label on its line
-    <HoverExample example={labelExamples.subpartSameLine} />. When styles nest, only the outermost counts.
+    <HoverExample example={labelExamples.subpartSameLine} name="a sub-part on the label’s line" />. When styles nest, only the outermost counts.
   </span>
 </div>
 <FieldError message={errorFor(errors, 'subPartStyles')} />
@@ -40,6 +38,6 @@
   </label>
   <label class="f-check">
     <input type="checkbox" bind:checked={ruleSet.splitPolicy.mcq} />
-    <span>Multiple-choice questions <HoverExample example={labelExamples.mcqStyle} /></span>
+    <span>Multiple-choice questions <HoverExample example={labelExamples.mcqStyle} name="multiple-choice questions" /></span>
   </label>
 </div>

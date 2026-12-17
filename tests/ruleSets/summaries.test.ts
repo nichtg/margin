@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { RuleSet } from '../../src/engine';
 import { starterRuleSets } from '../../src/ruleSets/starters';
-import { ruleSetCaption, ruleSetDetails, sectionFor, sectionSummary } from '../../src/ui/ruleSets/summaries';
+import type { RuleSetError } from '../../src/ruleSets/validate';
+import { ruleSetCaption, ruleSetDetails, sectionFor, sectionSummary, shownErrors } from '../../src/ui/ruleSets/summaries';
 
 const questionN = starterRuleSets[0];
 const edited = (change: (r: RuleSet) => void): RuleSet => {
@@ -12,7 +13,6 @@ const edited = (change: (r: RuleSet) => void): RuleSet => {
 
 describe('Rule set section summaries', () => {
   it('sum up the Question N starter in one line per closed section', () => {
-    expect(sectionSummary('name', questionN)).toBe('Question N');
     expect(sectionSummary('labels', questionN)).toBe('Question 3 · start of a line');
     expect(sectionSummary('parts', questionN)).toBe('(a) a. · split');
     expect(sectionSummary('defaults', questionN)).toBe('¼ page · cover page kept');
@@ -44,18 +44,35 @@ describe('Rule set section summaries', () => {
     });
     expect(sectionSummary('zones', manual)).toBe('Top 9% · bottom 7.5%');
     expect(sectionSummary('end', manual)).toBe('“End of paper”');
-    expect(sectionSummary('defaults', manual)).toBe('Own page · no cover page');
+    expect(sectionSummary('defaults', manual)).toBe('1 page · no cover page');
     expect(sectionSummary('end', edited((r) => (r.endMarker = { mode: 'none' })))).toBe('None');
-    expect(sectionSummary('name', edited((r) => (r.name = '  ')))).toBe('No name yet');
   });
 
-  it('find the section that holds a field with an error', () => {
-    expect(sectionFor('name')).toBe('name');
+  it('find the section that holds a field with an error, and none for the name above the sections', () => {
+    expect(sectionFor('name')).toBeUndefined();
     expect(sectionFor('questionLabel.advancedPattern')).toBe('labels');
     expect(sectionFor('subPartStyles')).toBe('parts');
     expect(sectionFor('defaults.workingSpace')).toBe('defaults');
     expect(sectionFor('ignoreZones')).toBe('zones');
     expect(sectionFor('endMarker.text')).toBe('end');
+  });
+});
+
+describe('Field errors the rule set editor shows', () => {
+  const noName: RuleSetError = { field: 'name', message: 'Give the rule set a name.' };
+  const noWord: RuleSetError = { field: 'questionLabel.words', message: 'Add a label word.' };
+
+  it('are none before the student leaves a field or presses Done', () => {
+    expect(shownErrors([noName, noWord], [], false)).toEqual([]);
+  });
+
+  it('are the ones in the name or the sections the student has left', () => {
+    expect(shownErrors([noName, noWord], ['name'], false)).toEqual([noName]);
+    expect(shownErrors([noName, noWord], ['labels'], false)).toEqual([noWord]);
+  });
+
+  it('are all of them once Done was pressed', () => {
+    expect(shownErrors([noName, noWord], [], true)).toEqual([noName, noWord]);
   });
 });
 
@@ -96,5 +113,10 @@ describe('Rule set details', () => {
       r.splitPolicy = { structured: false, mcq: false };
     });
     expect([detail(none, 'End marker'), detail(none, 'Split into sub-parts')]).toEqual(['none', 'never']);
+  });
+
+  it('name the working space as the settings do, not by its stored value', () => {
+    expect(detail(edited((r) => (r.defaults.workingSpace = 'page')), 'Working space')).toBe('1 page');
+    expect(detail(edited((r) => (r.defaults.workingSpace = 'full')), 'Working space')).toBe('2 pages');
   });
 });

@@ -10,6 +10,7 @@ colors:
   notebook-ink: "#23201b"
   soft-ink: "#4a443a"
   pencil-grey: "#615b50"
+  faded-pencil: "#776f62"
   faint-rule: "#e0d9ca"
   ruled-edge: "#c4bba8"
   graphite: "#8c8373"
@@ -229,7 +230,8 @@ A warm, paper-and-ink palette: everything is cream, brown-grey ink, or the one y
 - **Pressed Paper** (`pressed-paper`): pressed buttons, segmented track, disabled fills, Sub-part rows.
 - **Notebook Ink** (`notebook-ink`): all body text and headings.
 - **Soft Ink** (`soft-ink`): secondary text, margin notes, button hover borders.
-- **Pencil Grey** (`pencil-grey`): help text, captions, labels, placeholders. Lightest colour allowed for readable text.
+- **Pencil Grey** (`pencil-grey`): help text, captions, labels. Lightest colour allowed for readable text.
+- **Faded Pencil** (`faded-pencil`, `--placeholder`): placeholders only, always italic and starting "e.g.", so an empty field never looks filled. 4.88:1 on Page White; inputs sit on Page White, so don't use it on darker surfaces.
 - **Faint Rule** (`faint-rule`): hairline dividers and card borders.
 - **Ruled Edge** (`ruled-edge`): control borders, the page outline in flat depth, stronger rules.
 - **Graphite** (`graphite`): unchecked switch track, link underlines, stitching (mixed to about 55%), the footnote marker outline. Not for text.
@@ -303,7 +305,7 @@ All shadows are tinted warm brown (rgb 60 45 20), never grey or black.
 - **inset** (`inset 0 1px 2px rgb(60 45 20 / 0.12)`): pressed buttons and input wells.
 
 ### Named Rules
-**The Flat Desk Rule.** Nothing casts a shadow at rest except a dialog. If a surface needs separating, draw a rule or a stitched edge.
+**The Flat Desk Rule.** No blurred shadow at rest. A raised control (a button, a key, the preview's paper picker) keeps its 2px solid resting edge (`--press-edge`), which is drawn, not cast. Blurred elevation is only for hover, the on switch's knob, and menus, pop-ups and dialogs that sit above the page. If a surface needs separating, draw a rule or a stitched edge.
 
 **The Pressed Paper Rule.** A press goes into the paper, not out of it: pressed controls take Pressed Paper and an inset shadow, and move down (2px in the calm mood).
 
@@ -417,7 +419,7 @@ The Rule Set menu: 288px wide, Raised Sheet, 1px Faint Rule border, 14px corners
 - **Do** keep controls at least 36px tall (44px on narrow screens) and functional text at least 11px.
 
 ### Don't:
-- **Don't** cast a shadow at rest on a card, the page, the top bar or a button.
+- **Don't** cast a blurred shadow at rest on a card, the page, the top bar or a button. A raised control's 2px solid resting edge is fine.
 - **Don't** use Highlighter Yellow as a solid block behind body text, or on more than one or two things per screen.
 - **Don't** fill a destructive button with red; outline it.
 - **Don't** use grey or black shadows, or neutral greys that lose the warm cast.

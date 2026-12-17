@@ -1,5 +1,5 @@
 import type { Plan, RuleSet } from '../../../engine';
-import type { RuleSetError } from '../../../ruleSets/validate';
+import type { RuleSetError, RuleSetField } from '../../../ruleSets/validate';
 
 export interface SampleRun {
   plan: Plan | null;
@@ -12,5 +12,5 @@ export interface SectionProps {
   sample: SampleRun;
 }
 
-export const errorFor = (errors: RuleSetError[], field: string): string | undefined =>
+export const errorFor = (errors: RuleSetError[], field: RuleSetField): string | undefined =>
   errors.find((p) => p.field === field)?.message;
