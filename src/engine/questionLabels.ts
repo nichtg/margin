@@ -1,4 +1,4 @@
-import type { NumberStyle, QuestionNumber, RejectedReason, RuleSet } from './types';
+import type { LabelFix, NearMiss, NumberStyle, QuestionNumber, RejectedReason, RuleSet } from './types';
 import type { TextLine } from './textLines';
 
 export interface LabelCandidate {
@@ -105,4 +105,70 @@ function followsOn(previous: QuestionNumber, next: QuestionNumber): boolean {
   const p = parseQuestionNumber(previous);
   const n = parseQuestionNumber(next);
   return (n.value === p.value + 1 && n.letter === '') || (n.value === p.value && n.letter === nextLetter(p.letter));
+}
+
+const NEAR_MISS = /^(?<word>\p{L}+)\s*(?<num>\d+)(?<symbol>[^\s\p{L}\p{N}]*)(?=\s|$)/u;
+const GLYPH_WIDTH_FONT_FRACTION = 0.55;
+const LINES_TO_TRUST_A_BARE_LABEL = 2;
+
+type QuestionLabel = RuleSet['questionLabel'];
+
+interface NearMissLabel {
+  line: TextLine;
+  labelText: string;
+  word: string;
+  number: QuestionNumber;
+  symbol: string;
+}
+
+export function findNearMisses(lines: TextLine[], candidates: LabelCandidate[], found: QuestionNumber[], ruleSet: RuleSet): NearMiss[] {
+  const candidateLines = new Set(candidates.map((candidate) => candidate.line));
+  const labels = lines.filter((line) => !candidateLines.has(line)).flatMap((line) => nearMissLabel(line) ?? []);
+  const lookalikes = (label: NearMissLabel) => labels.filter((other) => other.word === label.word && other.symbol === label.symbol).length;
+  return labels
+    .filter((label) => !found.includes(label.number))
+    .filter((label) => label.symbol !== '' || lookalikes(label) >= LINES_TO_TRUST_A_BARE_LABEL)
+    .map((label) => nearMissOf(label, labelFix(ruleSet.questionLabel, label)));
+}
+
+function nearMissLabel(line: TextLine): NearMissLabel | null {
+  const m = NEAR_MISS.exec(line.text);
+  if (!m) return null;
+  const { word, num, symbol } = m.groups!;
+  return { line, labelText: m[0], word, number: String(Number(num)), symbol };
+}
+
+function labelFix(label: QuestionLabel, nearMiss: NearMissLabel): LabelFix | null {
+  if (label.advancedPattern?.trim()) return null;
+  const word = label.words.includes(nearMiss.word) ? {} : { word: nearMiss.word };
+  const symbol = allowedSymbols(label).includes(nearMiss.symbol) ? {} : { symbol: nearMiss.symbol };
+  const fixes: LabelFix[] = [word, { ...word, ...symbol }].filter((fix) => Object.keys(fix).length > 0);
+  return fixes.find((fix) => matchesWhole(withLabelFix(label, fix), nearMiss.labelText)) ?? null;
+}
+
+const allowedSymbols = (label: QuestionLabel) => (label.trailingPunctuation.length ? label.trailingPunctuation : ['']);
+
+const withLabelFix = (label: QuestionLabel, fix: LabelFix): QuestionLabel => ({
+  ...label,
+  words: fix.word === undefined ? label.words : [...label.words, fix.word],
+  trailingPunctuation: fix.symbol === undefined ? label.trailingPunctuation : [...allowedSymbols(label), fix.symbol],
+});
+
+const matchesWhole = (label: QuestionLabel, text: string) => labelPattern(label).exec(text)?.[0] === text;
+
+function nearMissOf({ line, labelText, word, number, symbol }: NearMissLabel, fix: LabelFix | null): NearMiss {
+  const fontSize = line.baseline - line.top;
+  return {
+    labelText,
+    word,
+    number,
+    symbol,
+    lineText: line.text,
+    page: line.page,
+    top: line.top,
+    bottom: line.bottom,
+    left: line.x,
+    right: line.x + labelText.length * fontSize * GLYPH_WIDTH_FONT_FRACTION,
+    fix,
+  };
 }

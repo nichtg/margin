@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildWorksheet, type RuleSet } from '../../src/engine';
 import { starterRuleSets } from '../../src/ruleSets/starters';
 import { makeSourcePdf } from '../fixtures/sourcePdf';
-import { defaultOptions } from '../support/ruleSets';
+import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
 const starter = (name: string): RuleSet => {
   const found = starterRuleSets.find((r) => r.name === name);
@@ -277,5 +277,67 @@ describe('number styles and the advanced pattern', () => {
     await expect(numbersOf(source, withLabel({ advancedPattern: 'Ex (\\d+' }))).rejects.toThrow(
       /advanced pattern/i,
     );
+  });
+});
+
+describe('near-misses: labels a fix to the label words or symbols would accept', () => {
+  const pdfWithPages = (pages: string[][]) =>
+    makeSourcePdf({ pages: pages.map((texts) => ({ lines: texts.map((text, i) => ({ text, x: 72, y: 80 + i * 60 })) })) });
+
+  it('reports each near-miss with the real text on the page and the fix that would accept it', async () => {
+    const source = await pdfWithPages([
+      ['Qn 1. Define a set.', 'Some working.'],
+      ['Question 3) Prove it.', 'Question 4* Bonus.'],
+    ]);
+
+    const plan = await numbersOf(source, questionNRuleSet);
+
+    expect(plan.nearMisses.map((m) => [m.labelText, m.page, m.fix])).toEqual([
+      ['Qn 1.', 1, { word: 'Qn', symbol: '.' }],
+      ['Question 3)', 2, { symbol: ')' }],
+      ['Question 4*', 2, { symbol: '*' }],
+    ]);
+  });
+
+  it('offers only the label word when the symbol is already allowed', async () => {
+    const source = await pdfWithPages([['Problem 1 Warm up', 'Problem 2 Harder']]);
+
+    const plan = await numbersOf(source, questionNRuleSet);
+
+    expect(plan.nearMisses.map((m) => [m.labelText, m.fix])).toEqual([
+      ['Problem 1', { word: 'Problem' }],
+      ['Problem 2', { word: 'Problem' }],
+    ]);
+  });
+
+  it('leaves out prose that starts with a word and a number, numbers already found, and bare numbers', async () => {
+    const source = await pdfWithPages([
+      ['Question 1', 'Find 5 values of x.', '2. Explain.', 'Question 2', 'Tutorial 2: Sets', 'Question 3'],
+    ]);
+
+    const plan = await numbersOf(source, questionNRuleSet);
+
+    expect(plan.questions.map((q) => q.number)).toEqual(['1', '2', '3']);
+    expect(plan.nearMisses).toEqual([]);
+  });
+
+  it('with an advanced pattern, reports what the pattern missed with no fix', async () => {
+    const source = await pdfWithPages([['Qn 1. Define a set.']]);
+
+    const plan = await numbersOf(source, { ...questionNRuleSet, questionLabel: { ...questionNRuleSet.questionLabel, advancedPattern: 'Ex (\\d+)' } });
+
+    expect(plan.nearMisses.map((m) => [m.labelText, m.fix])).toEqual([['Qn 1.', null]]);
+  });
+
+  it('marks where the label sits on its line, as a box in points', async () => {
+    const source = await pdfWithPages([['Qn 1. Define a set.']]);
+
+    const [miss] = (await numbersOf(source, questionNRuleSet)).nearMisses;
+
+    expect(miss.left).toBeCloseTo(72);
+    expect(miss.right).toBeGreaterThan(miss.left + 15);
+    expect(miss.right).toBeLessThan(miss.left + 40);
+    expect(miss.top).toBeLessThan(80);
+    expect(miss.bottom).toBeGreaterThan(80);
   });
 });

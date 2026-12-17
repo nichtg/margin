@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import type { RuleSet } from '../../engine';
   import type { RuleSetError } from '../../ruleSets/validate';
   import Icon from '../Icon.svelte';
@@ -26,6 +26,16 @@
   const openSection = (key: SectionKey) => {
     if (!opened.includes(key)) opened = [...opened, key];
   };
+
+  export async function showField(key: SectionKey, fieldId: string) {
+    openSection(key);
+    const field = document.getElementById(fieldId);
+    const disclosure = field?.closest('details');
+    if (disclosure) disclosure.open = true;
+    await tick();
+    field?.scrollIntoView({ block: 'center' });
+    field?.focus();
+  }
 
   $effect(() => {
     const key = firstToFix;

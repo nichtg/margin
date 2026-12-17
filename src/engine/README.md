@@ -13,7 +13,7 @@ Source PDF + Rule Set + editor edits → Plan (what Margin found) + Worksheet PD
 | `pageContent.ts` | `Mark`: everything printed on a page (text line, image, path), per page. |
 | `sourceChecks.ts` | Unreadable PDF check, no-questions message, two-column warning. |
 | `ignoreZones.ts` | Auto-detects repeated headers and footers; turns zones into each page's content band. |
-| `questionLabels.ts` | Question Label regex from a Rule Set; finds candidates; accepts them in sequence. |
+| `questionLabels.ts` | Question Label regex from a Rule Set; finds candidates; accepts them in sequence; near-misses and the label fix that would accept each. |
 | `endMarker.ts` | Finds the End Marker line (Auto phrases or Manual text). |
 | `questionRanges.ts` | Cuts content bands into Regions between Question starts; Front Matter; heading-above-label start. |
 | `subParts.ts` | Finds Sub-part markers and the Question kind (plain, structured, mcq). |
@@ -51,6 +51,7 @@ Source PDF + Rule Set + editor edits → Plan (what Margin found) + Worksheet PD
 - `%PDF-` header may sit anywhere in the first kilobyte, as readers accept.
 - pdf-lib measures y up from the page bottom; everything here is top-down points, flipped at the pdf-lib edge.
 - Labels accepted in sequence: the first may be any number; after N comes N+1 or NA, after NA comes NB or N+1. A label stands apart: nothing word-like before it, only a space or line end after.
+- Near-misses: a line that starts with a word, a number and only symbols after it ("Qn 1.", "Question 3*") but holds no label candidate. Kept only with a symbol after the number or a lookalike on another line, so prose like "Find 3 values" stays out, and never for a number already found. Its fix is the label word and/or symbol to add, tried with the real label pattern (word alone first); none with an advanced pattern or when no such fix matches. Its box width is estimated from the font size.
 - A short heading directly above a label starts the Question if it doesn't end like a sentence and sits closer to the label than to the line above.
 - End Marker, Auto: compared without decoration (`= - — * _`), spacing or case; other punctuation stays, so "end;" or "Answers:" isn't one. Manual: words only. Looked for after the first Question; labels after it dropped.
 - Auto Ignore Zones: repeated on more than half the pages and at least two; only the top and bottom `EDGE_SEARCH_FRACTION` of a page searched; digits normalised so page numbers match.

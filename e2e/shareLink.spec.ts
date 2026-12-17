@@ -12,7 +12,7 @@ const notes = () => makeSourcePdf({ pages: [{ lines: [{ text: 'Tutorial 4: Graph
 
 const pdf = (name: string, bytes: Uint8Array) => ({ name, mimeType: 'application/pdf', buffer: Buffer.from(bytes) });
 
-const readout = (page: Page) => page.getByRole('status').filter({ hasText: /^Finds/ });
+const readout = (page: Page) => page.getByRole('status').filter({ hasText: /^(Finds|No questions)/ });
 
 const DANGER_WASH = 'rgb(246, 227, 220)';
 const DANGER_RUST = 'rgb(163, 54, 31)';
@@ -80,14 +80,14 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expectButtonLabelsInOneRun(page);
 
   await mode.getByRole('textbox', { name: 'Label words' }).fill('Q');
-  await expect(readout(page)).toHaveText('Finds no questions');
+  await expect(readout(page)).toHaveText('No questions found');
   await mode.getByRole('textbox', { name: 'Label words' }).fill('Question');
   await expect(readout(page)).toHaveText('Finds 3 questions');
 
   const [another] = await Promise.all([page.waitForEvent('filechooser'), mode.getByRole('button', { name: 'Choose a PDF…' }).click()]);
   await another.setFiles([pdf('Tutorial 4.pdf', await notes())]);
   await expect(mode.getByRole('img', { name: 'Tutorial 4.pdf, page 1 of 1' })).toBeVisible();
-  await expect(readout(page)).toHaveText('Finds no questions');
+  await expect(readout(page)).toHaveText('No questions found');
   await expect(picker.getByRole('option')).toHaveText(['Tutorial 4.pdf (preview only)']);
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);

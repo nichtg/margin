@@ -1,0 +1,142 @@
+<script lang="ts">
+  import type { LabelField, NearMissReport } from './preview';
+
+  interface Props {
+    report: NearMissReport;
+    onpoint: (group: number | null, scroll?: boolean) => void;
+    onshowfield: (field: LabelField) => void;
+  }
+
+  let { report, onpoint, onshowfield }: Props = $props();
+</script>
+
+{#snippet line(sentence: string, group: number)}
+  <button
+    type="button"
+    class="line"
+    onmouseenter={() => onpoint(group)}
+    onmouseleave={() => onpoint(null)}
+    onfocus={() => onpoint(group)}
+    onblur={() => onpoint(null)}
+    onclick={() => onpoint(group, true)}>{sentence}</button
+  >
+  <button type="button" class="link show-it" onclick={() => onpoint(group, true)}>Show it on the page</button>
+{/snippet}
+
+{#if report.kind === 'fixable'}
+  <div class="near-misses">
+    <p class="head">{report.headline}</p>
+    <ul>
+      {#each report.groups as group, i (i)}
+        <li class="miss">{@render line(group.sentence, i)}</li>
+      {/each}
+    </ul>
+  </div>
+{:else if report.kind === 'nothing-fixable'}
+  <div class="near-misses">
+    <p class="miss"><b>No questions found.</b> <button type="button" class="link" onclick={() => onshowfield('label-words')}>Check the question labels</button></p>
+  </div>
+{:else if report.kind === 'pattern'}
+  <div class="near-misses">
+    <div class="miss">
+      <b>No questions found.</b>
+      {#if report.sentence}{@render line(report.sentence, 0)}{/if}
+      <button type="button" class="edit" onclick={() => onshowfield('advanced-pattern')}>Edit the pattern</button>
+    </div>
+  </div>
+{/if}
+
+<style>
+  .near-misses {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: min(780px, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .head {
+    margin: 0;
+    font: 600 15px/1.45 var(--font-ui);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .miss {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-1) 14px;
+    margin: 0;
+    padding: 10px 12px 10px 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-xs);
+    background: var(--paper);
+    font: 400 15px/1.45 var(--font-ui);
+  }
+  .miss b {
+    font-weight: 600;
+  }
+  .miss:has(.line:focus-visible) {
+    border-color: var(--ink-2);
+  }
+  .line,
+  .link {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink);
+    font: inherit;
+    white-space: normal;
+    text-align: left;
+  }
+  .line {
+    flex: 1 1 260px;
+    justify-content: flex-start;
+    min-height: 32px;
+  }
+  .link {
+    font-weight: 600;
+    font-size: 14px;
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 3px;
+  }
+  .line:active,
+  .link:active {
+    background: transparent;
+    box-shadow: none;
+  }
+  .show-it {
+    display: none;
+  }
+  @media (hover: hover) {
+    .miss:has(.line:hover) {
+      border-color: var(--ink-2);
+    }
+    .line:hover:not(:disabled),
+    .link:hover:not(:disabled) {
+      border-color: transparent;
+      background: transparent;
+      box-shadow: none;
+      transform: none;
+    }
+    .link:hover:not(:disabled) {
+      text-decoration-color: var(--ink-2);
+    }
+  }
+  @media (max-width: 56.25rem) {
+    .show-it {
+      display: inline-flex;
+      min-height: 44px;
+    }
+  }
+</style>

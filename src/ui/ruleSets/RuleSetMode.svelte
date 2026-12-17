@@ -33,6 +33,7 @@
 
   let sample = $state.raw<SampleRun>({ plan: null, heights: [] });
   let heading = $state<HTMLElement>();
+  let fields = $state<RuleFields>();
   let stage = $state<HTMLElement>();
 
   const PREVIEW_ONLY = 'preview-only';
@@ -92,10 +93,10 @@
   <div class="body">
     <aside class="side" aria-label="Rule set settings">
       <a class="skip" href="#rule-preview" onclick={skipToPreview}>Skip to preview</a>
-      <RuleFields bind:ruleSet={draft} {errors} {sample} />
+      <RuleFields bind:this={fields} bind:ruleSet={draft} {errors} {sample} />
     </aside>
     <section bind:this={stage} class="stage" id="rule-preview" aria-label="Preview" tabindex="-1">
-      <RulePreview paper={shown} bind:ruleSet={draft} {errors} onrun={(run) => (sample = run)}>
+      <RulePreview paper={shown} bind:ruleSet={draft} {errors} onrun={(run) => (sample = run)} onshowfield={(field) => fields?.showField('labels', field)}>
         {#snippet source()}
           {#if shown}
             <div class="picker">

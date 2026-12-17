@@ -79,7 +79,7 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
   await expect(batch.getByRole('status')).toHaveText(/2 ready\s*2 need a check\s*2 can’t open/);
   await expect(page.getByRole('heading', { name: 'This PDF has a password' })).toBeVisible();
 
-  const readout = page.getByRole('status').filter({ hasText: /^Finds/ });
+  const readout = page.getByRole('status').filter({ hasText: /^(Finds|No questions)/ });
   await page.getByRole('button', { name: /^Rule set\s*Question N$/ }).click();
   await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
   const copy = page.getByRole('main', { name: 'Edit “Question N (copy)”' });
@@ -105,7 +105,7 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
   await page.getByRole('menuitem', { name: 'New', exact: true }).click();
   const mode = page.getByRole('main', { name: 'Edit “New rule set”' });
   await expect(mode.getByRole('img', { name: 'Tutorial 4.pdf, page 1 of 1' })).toBeVisible();
-  await expect(readout).toHaveText('Finds no questions');
+  await expect(readout).toHaveText('No questions found');
   const picker = mode.getByRole('combobox', { name: 'Paper to preview' });
   await expect(picker.getByRole('option')).toHaveText(['CS2040 AY23-24 Sem 1.pdf', 'Unlocked final.pdf', 'Tutorial 4.pdf', 'CS2040 AY22-23 Sem 2.pdf']);
   await expectNoAxeViolations(page);
@@ -113,7 +113,7 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
   await picker.selectOption({ label: 'CS2040 AY23-24 Sem 1.pdf' });
   await expect(readout).toHaveText('Finds 1 question');
   await picker.selectOption({ label: 'Tutorial 4.pdf' });
-  await expect(readout).toHaveText('Finds no questions');
+  await expect(readout).toHaveText('No questions found');
 
   await mode.getByRole('textbox', { name: 'Label words' }).fill('Q');
   await expect(readout).toHaveText('Finds 2 questions');
