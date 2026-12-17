@@ -2,21 +2,24 @@
   import { tick, untrack } from 'svelte';
   import type { RuleSet } from '../../engine';
   import type { RuleSetError } from '../../ruleSets/validate';
-  import type { EditingKind } from '../../workspace';
+  import type { EditingKind, FieldToFix } from '../../workspace';
   import Icon from '../Icon.svelte';
   import NameFields from './NameFields.svelte';
   import { editorSections } from './sections';
   import type { SampleRun } from './sections/types';
-  import { sectionFor, sectionSummary, type SectionKey } from './summaries';
+  import { sectionFor, sectionSummary, type FieldPlace, type SectionKey } from './summaries';
 
   interface Props {
     ruleSet: RuleSet;
     kind: EditingKind;
     errors: RuleSetError[];
     sample: SampleRun;
+    fix?: FieldToFix | null;
+    onleave?: (place: FieldPlace) => void;
   }
 
-  let { ruleSet = $bindable(), kind, errors, sample }: Props = $props();
+  let { ruleSet = $bindable(), kind, errors, sample, fix = null, onleave }: Props = $props();
+  let fields = $state<HTMLElement>();
 
   const OPEN_FIRST: Record<EditingKind, SectionKey[]> = { own: ['parts', 'defaults'], copy: [], new: ['labels'] };
   const broken = $derived(new Set(errors.map((e) => sectionFor(e.field))));
@@ -30,9 +33,8 @@
     if (!opened.includes(key)) opened = [...opened, key];
   };
 
-  export async function showField(key: SectionKey, fieldId: string) {
-    openSection(key);
-    const field = document.getElementById(fieldId);
+  async function reveal(key: SectionKey | undefined, field: HTMLElement | null | undefined) {
+    if (key) openSection(key);
     const disclosure = field?.closest('details');
     if (disclosure) disclosure.open = true;
     await tick();
@@ -40,13 +42,27 @@
     field?.focus();
   }
 
+  export const showField = (key: SectionKey, fieldId: string) => reveal(key, document.getElementById(fieldId));
+
   $effect(() => {
     const key = firstToFix;
     if (key) untrack(() => openSection(key));
   });
+
+  $effect(() => {
+    const target = fix;
+    if (target) untrack(() => showFix(target.field));
+  });
+
+  const showFix = (field: string) => reveal(sectionFor(field), fields?.querySelector<HTMLElement>(`[data-field="${field}"]`));
+
+  function leave(event: FocusEvent) {
+    const place = (event.target as Element).closest<HTMLElement>('[data-place]')?.dataset.place;
+    if (place) onleave?.(place as FieldPlace);
+  }
 </script>
 
-<div class="fields">
+<div class="fields" bind:this={fields} onfocusout={leave}>
   <NameFields bind:ruleSet {errors} />
   {#each editorSections as section (section.key)}
     {@const open = opened.includes(section.key)}
@@ -63,7 +79,7 @@
           <Icon name="chevron-down" size={16} />
         </button>
       </h2>
-      <div class="sbody" id="section-{section.key}" role="group" aria-label={section.title} hidden={!open}>
+      <div class="sbody" id="section-{section.key}" data-place={section.key} role="group" aria-label={section.title} hidden={!open}>
         <Section bind:ruleSet {errors} {sample} />
       </div>
     </section>

@@ -59,9 +59,7 @@ const checkLabelForm: Check = (ruleSet) => {
     return [
       {
         field: 'questionLabel.words',
-        message:
-          'With no label word, any number starting a line would count as a question. ' +
-          'Add a label word, pick a number style such as "1." or "(1)", or require punctuation after the number.',
+        message: 'Add a label word, such as "Q" in "Q1".',
       },
     ];
   }
@@ -109,9 +107,9 @@ const checks: Check[] = [
   checkName,
   checkLabelForm,
   checkAdvancedPattern,
-  checkSubPartStyles,
   checkIgnoreZones,
   checkEndMarker,
+  checkSubPartStyles,
   checkDefaults,
 ];
 

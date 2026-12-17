@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildWorksheet, type NearMiss, type Plan, type RuleSet } from '../../src/engine';
-import { dragBand, manualFromAuto, nearMissBoxes, nearMissReport, previewOverlays, readout } from '../../src/ui/ruleSets/preview';
+import { applyNearMissFix, batchFinding, dragBand, fixResult, manualFromAuto, nearMissBoxes, nearMissReport, previewOverlays, readout, type AddedFix, type NearMissReport } from '../../src/ui/ruleSets/preview';
+import type { BuildWorksheet } from '../../src/workspace';
 import { makeSourcePdf } from '../fixtures/sourcePdf';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 
@@ -202,5 +203,101 @@ describe('Rule Set preview: near-misses', () => {
         { group: 0, top: 0.5, bottom: 0.525, left: 0.1, right: 0.2 },
       ],
     ]);
+  });
+});
+
+describe('Rule Set preview: one-tap fixes', () => {
+  const paper = (pages: string[][]) =>
+    makeSourcePdf({ pages: pages.map((texts) => ({ lines: texts.map((text, i) => ({ text, x: 72, y: 80 + i * 60 })) })) });
+  const build: BuildWorksheet = (bytes, request) => buildWorksheet(bytes, request);
+  const planFor = async (bytes: Uint8Array, ruleSet: RuleSet) => (await build(bytes, { ruleSet, options: defaultOptions, edits: {} })).plan;
+  const groupsOf = (report: NearMissReport) => (report.kind === 'fixable' ? report.groups : []);
+  const fixFor = async (pages: string[][]) => {
+    const bytes = await paper(pages);
+    const [group] = groupsOf(nearMissReport(await planFor(bytes, questionNRuleSet), questionNRuleSet));
+    const fixed = applyNearMissFix(questionNRuleSet, group);
+    return { group, fixed, found: (await planFor(bytes, fixed)).questions.map((q) => q.labelText) };
+  };
+
+  it('adds a missing label word, allowing its symbol too, and then finds those questions', async () => {
+    const { group, fixed, found } = await fixFor([['Qn 1. Define a set.', 'Qn 2. Prove it.']]);
+
+    expect(group.button).toBe('Add “Qn N.” as a label');
+    expect(fixed.questionLabel).toMatchObject({ words: ['Question', 'Qn'], trailingPunctuation: ['', '.'] });
+    expect(found).toEqual(['Qn 1.', 'Qn 2.']);
+  });
+
+  it('allows a missing preset symbol after the number', async () => {
+    const { group, fixed, found } = await fixFor([['Question 1) Define a set.', 'Question 2) Prove it.']]);
+
+    expect(group.button).toBe('Add “Question N)” as a label');
+    expect(fixed.questionLabel).toMatchObject({ words: ['Question'], trailingPunctuation: ['', ')'] });
+    expect(found).toEqual(['Question 1)', 'Question 2)']);
+  });
+
+  it('adds a symbol that isn’t a preset as a custom symbol', async () => {
+    const { group, fixed, found } = await fixFor([['Question 1* Define a set.', 'Question 2* Prove it.']]);
+
+    expect(group.button).toBe('Add “Question N*” as a label');
+    expect(fixed.questionLabel.trailingPunctuation).toEqual(['', '*']);
+    expect(found).toEqual(['Question 1*', 'Question 2*']);
+  });
+
+  it('writes a label word usually set without a space with one in its button', async () => {
+    const { group, found } = await fixFor([['Q1. Define a set.', 'Q2. Prove it.']]);
+
+    expect(group.button).toBe('Add “Q N.” as a label');
+    expect(found).toEqual(['Q1.', 'Q2.']);
+  });
+
+  it('marks fixed lines “Added …” among the open ones in page order, with the result and Undo on the latest only', async () => {
+    const plan = await planFor(await paper([['Question 1) Define a set.'], ['Qn 2. Prove it.'], ['Question 3* More.']]), questionNRuleSet);
+    const fixes: AddedFix[] = [
+      { form: 'Question N)', page: 1, undo: false },
+      { form: 'Qn N.', page: 2, undo: true },
+    ];
+    const ruleSet = applyNearMissFix(applyNearMissFix(questionNRuleSet, { fix: { symbol: ')' } }), { fix: { word: 'Qn', symbol: '.' } });
+
+    const report = nearMissReport(plan, ruleSet, fixes);
+
+    expect(report.kind === 'fixable' && report.lines).toEqual([
+      { kind: 'added', sentence: 'Added “Question N)” as a label.', undo: false },
+      { kind: 'added', sentence: 'Added “Qn N.” as a label.', undo: true },
+      { kind: 'miss', group: 0 },
+    ]);
+    expect(groupsOf(report).map((g) => g.form)).toEqual(['Question N*']);
+  });
+
+  it('hides the headline while a result line shows, and keeps a list of only fixed lines', async () => {
+    const plan = await planFor(await paper([['Question 1', 'Question 2', 'Question 3) More.', 'Question 4*']]), questionNRuleSet);
+
+    expect(nearMissReport(plan, questionNRuleSet, [{ form: 'Question N)', page: 1, undo: true }])).toMatchObject({ kind: 'fixable', headline: null });
+    expect(nearMissReport(plan, questionNRuleSet, [{ form: 'Question N)', page: 1, undo: false }])).toMatchObject({ kind: 'fixable', headline: 'Finds 2 questions.' });
+    const allFixed = await planFor(await paper([['Question 1', 'Question 2']]), questionNRuleSet);
+    expect(nearMissReport(allFixed, questionNRuleSet, [{ form: 'Question N)', page: 1, undo: true }])).toEqual({
+      kind: 'fixable',
+      headline: null,
+      groups: [],
+      lines: [{ kind: 'added', sentence: 'Added “Question N)” as a label.', undo: true }],
+    });
+  });
+
+  it('says what the shown paper and the batch find after a fix', () => {
+    expect(fixResult(4, { finding: 4, total: 5 })).toBe('Now finds 4 questions · 4 of 5 papers in your batch');
+    expect(fixResult(1, { finding: 1, total: 1 })).toBe('Now finds 1 question · 1 of 1 paper in your batch');
+    expect(fixResult(3, null)).toBe('Now finds 3 questions');
+  });
+
+  it('counts the batch papers that find questions with the fixed rule set', async () => {
+    const source = async (name: string, pages: string[][]) => new File([(await paper(pages)).slice()], name, { type: 'application/pdf' });
+    const papers = [
+      { source: await source('tut1.pdf', [['Qn 1. Define.', 'Qn 2. Prove.']]) },
+      { source: await source('tut2.pdf', [['Question 1', 'Question 2']]) },
+      { source: await source('notes.pdf', [['1) Define.', '2) Prove.']]) },
+    ];
+    const fixed = applyNearMissFix(questionNRuleSet, { fix: { word: 'Qn', symbol: '.' } });
+
+    expect(await batchFinding(papers, questionNRuleSet, build)).toEqual({ finding: 1, total: 3 });
+    expect(await batchFinding(papers, fixed, build)).toEqual({ finding: 2, total: 3 });
   });
 });

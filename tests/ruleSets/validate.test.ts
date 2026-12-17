@@ -94,5 +94,24 @@ describe('Rule Set validation', () => {
     expect(zones(0.5, 0.45)).toEqual(['ignoreZones']);
     expect(zones(Number.NaN, 0)).toEqual(['ignoreZones']);
   });
-});
 
+  it('lists errors in the order the rule set editor shows their fields, so the first one is the first to fix', () => {
+    const broken = ruleSet((r) => {
+      r.name = '';
+      r.questionLabel.advancedPattern = 'Q(';
+      r.subPartStyles = ['(z)' as RuleSet['subPartStyles'][number]];
+      r.ignoreZones = { mode: 'manual', top: 0.5, bottom: 0.5 };
+      r.endMarker = { mode: 'manual', text: '' };
+      r.defaults.workingSpace = 'lots' as RuleSet['defaults']['workingSpace'];
+    });
+
+    expect(validateRuleSet(broken).map((e) => e.field)).toEqual([
+      'name',
+      'questionLabel.advancedPattern',
+      'ignoreZones',
+      'endMarker.text',
+      'subPartStyles',
+      'defaults.workingSpace',
+    ]);
+  });
+});

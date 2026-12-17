@@ -3,11 +3,15 @@
 
   interface Props {
     report: NearMissReport;
+    result: string | null;
+    list?: HTMLElement;
     onpoint: (group: number | null, scroll?: boolean) => void;
     onshowfield: (field: LabelField) => void;
+    onfix: (group: number) => void;
+    onundo: () => void;
   }
 
-  let { report, onpoint, onshowfield }: Props = $props();
+  let { report, result, list = $bindable(), onpoint, onshowfield, onfix, onundo }: Props = $props();
 </script>
 
 {#snippet line(sentence: string, group: number)}
@@ -24,11 +28,24 @@
 {/snippet}
 
 {#if report.kind === 'fixable'}
-  <div class="near-misses">
-    <p class="head">{report.headline}</p>
+  <div class="near-misses" bind:this={list}>
+    {#if report.headline}<p class="head">{report.headline}</p>{/if}
     <ul>
-      {#each report.groups as group, i (i)}
-        <li class="miss">{@render line(group.sentence, i)}</li>
+      {#each report.lines as item, i (i)}
+        {#if item.kind === 'miss'}
+          {@const group = report.groups[item.group]}
+          <li class="miss">
+            {@render line(group.sentence, item.group)}
+            <button type="button" data-fix={group.form} onclick={() => onfix(item.group)}>{group.button}</button>
+          </li>
+        {:else if item.undo}
+          <li class="miss done">
+            <span class="said"><b>{item.sentence}</b>{result ? ` ${result}` : ''}</span>
+            <button type="button" data-undo onclick={onundo}>Undo</button>
+          </li>
+        {:else}
+          <li class="miss done"><span class="said">{item.sentence}</span></li>
+        {/if}
       {/each}
     </ul>
   </div>
@@ -81,6 +98,12 @@
   }
   .miss b {
     font-weight: 600;
+  }
+  .done {
+    background: color-mix(in srgb, var(--ok) 7%, var(--paper));
+  }
+  .said {
+    flex: 1 1 260px;
   }
   .miss:has(.line:focus-visible) {
     border-color: var(--ink-2);

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import type { NumberStyle } from '../../../engine';
   import HoverExample from '../HoverExample.svelte';
   import { labelExamples } from '../labelExamples';
@@ -49,13 +49,23 @@
   let otherText = $state('');
   let otherButton: HTMLButtonElement | undefined = $state();
 
-  function setWords(text: string) {
-    wordsText = text;
-    label.words = text
+  const wordsIn = (text: string) =>
+    text
       .split(',')
       .map((w) => w.trim())
       .filter(Boolean);
+
+  function setWords(text: string) {
+    wordsText = text;
+    label.words = wordsIn(text);
   }
+
+  $effect(() => {
+    const words = label.words.join(', ');
+    untrack(() => {
+      if (wordsIn(wordsText).join(', ') !== words) wordsText = words;
+    });
+  });
 
   function toggleSymbol(symbol: string) {
     label.trailingPunctuation = symbols.includes(symbol) ? symbols.filter((q) => q !== symbol) : [...symbols, symbol];
@@ -92,7 +102,7 @@
 
 <div class="f-field">
   <span class="f-label"><label for="label-words">Label words</label> <HoverExample example={labelExamples.discussionN} name="label words" /></span>
-  <input id="label-words" class="f-input" value={wordsText} placeholder="e.g. Question, Q" disabled={patternOn} oninput={(e) => setWords(e.currentTarget.value)} />
+  <input id="label-words" class="f-input" data-field="questionLabel.words" aria-invalid={!!errorFor(errors, 'questionLabel.words')} value={wordsText} placeholder="e.g. Question, Q" disabled={patternOn} oninput={(e) => setWords(e.currentTarget.value)} />
   <span class="f-help">Separate words with commas. Leave empty for bare numbers.</span>
 </div>
 <FieldError message={errorFor(errors, 'questionLabel.words')} />
@@ -153,6 +163,8 @@
     <label class="f-label" for="advanced-pattern">Regular expression</label>
     <input
       id="advanced-pattern"
+      data-field="questionLabel.advancedPattern"
+      aria-invalid={!!errorFor(errors, 'questionLabel.advancedPattern')}
       class="f-input code"
       value={label.advancedPattern ?? ''}
       placeholder="e.g. Q(\d+[A-Z]?)\)"

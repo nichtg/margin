@@ -20,7 +20,7 @@ One component per collapsible section of Rule Set Editor's settings.
 
 ## Why and gotchas
 
-- Typed text kept in local state: survives switching modes and a trailing comma survives until the next word.
+- Typed text kept in local state: survives switching modes and a trailing comma survives until the next word. Label words typed text follows the draft when its words change elsewhere (a one-tap near-miss fix or its Undo).
 - Keep any punctuation or Sub-part style a shared or older Rule Set uses, even if not offered by default, so the student can see and turn it off. A symbol after the number that isn't a preset shows as a pressed toggle that removes it.
 - "Labels look like" examples come from `exampleLabel` in `../summaries.ts`, so they follow the first label word and number style. An empty `trailingPunctuation` means nothing after the number (the engine reads it as `['']`), so "Question 3" shows pressed.
 - The Advanced pattern stays closed when opened, even when set; while set it turns off label words, number style and the looks, but not "Only at the start of a line", which the engine still applies.

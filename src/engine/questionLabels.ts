@@ -146,9 +146,9 @@ function labelFix(label: QuestionLabel, nearMiss: NearMissLabel): LabelFix | nul
   return fixes.find((fix) => matchesWhole(withLabelFix(label, fix), nearMiss.labelText)) ?? null;
 }
 
-const allowedSymbols = (label: QuestionLabel) => (label.trailingPunctuation.length ? label.trailingPunctuation : ['']);
+export const allowedSymbols = (label: QuestionLabel) => (label.trailingPunctuation.length ? label.trailingPunctuation : ['']);
 
-const withLabelFix = (label: QuestionLabel, fix: LabelFix): QuestionLabel => ({
+export const withLabelFix = (label: QuestionLabel, fix: LabelFix): QuestionLabel => ({
   ...label,
   words: fix.word === undefined ? label.words : [...label.words, fix.word],
   trailingPunctuation: fix.symbol === undefined ? label.trailingPunctuation : [...allowedSymbols(label), fix.symbol],

@@ -110,7 +110,7 @@ test.describe('the Rule Set Editor on a 390 × 844 phone with touch', () => {
     await fromTheMenu(page, 'New');
     const mode = page.getByRole('main', { name: 'New rule set' });
     await expectStacked(page, mode, 390);
-    await expect(counts(mode)).toContainText('Fix the rule set to update the preview');
+    await expect(counts(mode)).toContainText('No questions found in Midterm.pdf');
     await expectTouchTargets(page);
     await expectNoAxeViolations(page);
   });
