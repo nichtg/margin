@@ -3,16 +3,18 @@ export type { DeleteDialog, Editing, EditingKind, ImportDialog, MenuDialog, Menu
 export { receiveSampleRequest, SAMPLE_FRAGMENT } from './sampleArrival';
 export { forwardFromLanding, receiveShareLink } from './shareLinkArrival';
 export type { PageAddress, ShareLinkArrival } from './shareLinkArrival';
-export { MESSAGE_MS, Workspace } from './workspace';
+export { MESSAGE_MS, NO_BATCH_CHANGES, Workspace } from './workspace';
 export { FAILURES, LOOKS_RIGHT, MARK_DONE, NO_WORKSHEET_YET, plural, ROW_STATUSES, STATUS_WORDS, WORKING_SPACE_WORDS } from './words';
 export type { DotClass, Failure, FailureAction, FailureWords, PaperStatus, RowStatus } from './words';
 export type {
+  BatchChanges,
   BuildWorksheet,
   DownloadPlan,
   PendingRerun,
   Progress,
   Row,
   RowGroup,
+  RuleSetSetting,
   SavedFile,
   Selection,
   View,

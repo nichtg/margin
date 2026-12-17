@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick, type Snippet } from 'svelte';
   import type { RuleSet, WorksheetOptions } from '../../engine';
+  import type { BatchChanges, RuleSetSetting } from '../../workspace';
   import BatchSettings from '../BatchSettings.svelte';
   import Icon from '../Icon.svelte';
   import PrivacyNote from '../PrivacyNote.svelte';
@@ -16,13 +17,15 @@
     onedit: () => void;
     options: WorksheetOptions;
     onoptions: (options: WorksheetOptions) => void;
+    changed?: BatchChanges;
+    onreset?: (setting: RuleSetSetting) => void;
     settingsOpen?: boolean;
     refusal: string | null;
     onfiles: (files: File[]) => void;
     focusChoose?: boolean;
   }
 
-  let { ruleSet, chip, batch, foot, onedit, options, onoptions, settingsOpen = $bindable(false), refusal, onfiles, focusChoose = false }: Props = $props();
+  let { ruleSet, chip, batch, foot, onedit, options, onoptions, changed, onreset, settingsOpen = $bindable(false), refusal, onfiles, focusChoose = false }: Props = $props();
 
   const uid = $props.id();
   let settings = $state<HTMLElement>();
@@ -61,14 +64,14 @@
 
     {#if settingsOpen}
       <div class="settings" id="{uid}-settings" bind:this={settings}>
-        <BatchSettings {options} onchange={onoptions} />
+        <BatchSettings {options} onchange={onoptions} {changed} {onreset} />
         <div class="settings-foot">
           <p class="f-help applied">Changes apply as you make them.</p>
           <button type="button" class="done" onclick={closeSettings}>Done</button>
         </div>
       </div>
     {:else}
-      <SettingsTiles {options} controls="{uid}-settings" onopen={openSettings} bind:ref={tiles} />
+      <SettingsTiles {options} {changed} controls="{uid}-settings" onopen={openSettings} bind:ref={tiles} />
     {/if}
 
     {#if batch}
