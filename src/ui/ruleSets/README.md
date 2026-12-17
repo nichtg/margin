@@ -7,11 +7,12 @@ Rule Set Editor: edit a Rule Set's settings beside a live preview on the student
 | `RuleSetMode.svelte` | Takes over the window: header (Cancel, Done), settings aside with "Skip to preview" first, preview; paper picker (Batch papers plus a preview-only PDF) and the "Choose a PDF to preview" empty state; Escape as Cancel; the "Discard your changes?" dialog. |
 | `RuleFields.svelte` | Name and description, then the collapsible settings sections with closed-state summaries and "Needs a fix"; opens the first section that needs a fix. |
 | `NameFields.svelte` | Name and description, above the sections. |
-| `RulePreview.svelte` | Runs the rules on a paper in its own engine worker (debounced), draws pages, overlays and manual band handles. |
+| `RulePreview.svelte` | Runs the rules on a paper in its own engine worker (debounced), draws pages, overlays, near-miss highlights and manual band handles. |
+| `NearMisses.svelte` | Above the pages: what Margin nearly matched, one line per fix, each pointing at its highlights ("Show it on the page" on narrow screens); "Check the question labels" or "Edit the pattern". |
 | `RuleSetSummary.svelte` | Read-only table of a Rule Set's rules (import dialog). |
 | `HoverExample.svelte` | "?" named "Example: <setting>" that shows a label example mock-up: hover previews it, click or tap keeps it open, Escape or a press outside closes it. |
 | `labelExamples.ts` | The mock-up images and captions (`docs/label-examples/`). |
-| `preview.ts` | Pure: preview overlay boxes and question tags ("Question 2 · 2 working spaces"), readout ("Finds 5 questions · 7 sub-parts"), starting manual bands, band dragging. |
+| `preview.ts` | Pure: preview overlay boxes and question tags ("Question 2 · 2 working spaces"), readout ("Finds 5 questions · 7 sub-parts", "No questions found"), near-misses grouped by fix (`nearMissReport`) and their highlight boxes, starting manual bands, band dragging. |
 | `previewPapers.ts` | Pure: which Batch papers the preview can show, the preview-only PDF added after them, the one it starts on, picker groups by course code. |
 | `summaries.ts` | Pure: section keys, closed-section summaries, a Rule Set's full term/value rows, field path → section. |
 | `samplePaper.ts` | The built-in sample paper as `samplePaperSource`, added to the Batch by the landing page's "Try it with a sample paper" (`/app#sample`); fresh bytes per call. |
@@ -43,6 +44,8 @@ Rule Set Editor: edit a Rule Set's settings beside a live preview on the student
 - Scans excluded from preview even once hand-marked: no text to run rules on.
 - Only `browserLibrary.ts` touches localStorage (privacy test allow-list).
 - Picker: native `select` laid invisibly over a styled face, so system list and keyboard work.
-- Preview outlines graphite, no fill: yellow is kept for the Question Editor's selected Question.
+- Preview outlines graphite, no fill: yellow is kept for the Question Editor's selected Question, and for near-miss highlights, which cover only a label's text.
+- Near-misses are grouped by the engine's `LabelFix` (the label word and symbol to add), so a one-tap fix applies one group's fix. Groups follow page order because the engine lists near-misses in reading order. Only fixable groups are listed; with an advanced pattern nothing is fixable, so the first near-miss is named instead.
+- "Check the question labels" and "Edit the pattern" call `RuleFields.showField`, which opens the section (and the Advanced pattern disclosure) and focuses the field.
 - The Rule Set Editor is created per edit (keyed on its id), so it reads the opening draft from `editing` once.
 - Manual band handles: whole edge grabbable; keyboard step 0.5% of page height.

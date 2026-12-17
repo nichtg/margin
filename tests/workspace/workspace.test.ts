@@ -28,6 +28,7 @@ const okPlan = (count = 2): Plan => {
     questions,
     detected: questions,
     rejectedCandidates: [],
+    nearMisses: [],
     warnings: [],
   };
 };
