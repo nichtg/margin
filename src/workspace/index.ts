@@ -1,5 +1,7 @@
 export { LAST_USED_KEY, RuleSetMenu } from './ruleSetMenu';
-export type { DeleteDialog, Editing, EditingKind, ImportDialog, MenuDialog, MenuMessage, NameClash, OnNameTaken, RuleSetMenuDeps, RuleSetMenuState } from './ruleSetMenu';
+export type { DeleteDialog, Editing, EditingKind, FieldToFix, ImportDialog, MenuDialog, MenuMessage, NameClash, OnNameTaken, RuleSetMenuDeps, RuleSetMenuState } from './ruleSetMenu';
+export { paperGroups, paperKey, PREVIEW_ONLY, previewPapers, startPaper, withPreviewOnly } from './previewPapers';
+export type { PaperGroup, PreviewPaper } from './previewPapers';
 export { receiveSampleRequest, SAMPLE_FRAGMENT } from './sampleArrival';
 export { forwardFromLanding, receiveShareLink } from './shareLinkArrival';
 export type { PageAddress, ShareLinkArrival } from './shareLinkArrival';

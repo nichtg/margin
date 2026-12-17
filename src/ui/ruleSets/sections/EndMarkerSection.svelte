@@ -29,7 +29,7 @@
 {:else if ruleSet.endMarker.mode === 'manual'}
   <label class="f-field">
     <span class="f-label">End marker text</span>
-    <input class="f-input" value={text} placeholder="e.g. END OF PAPER" oninput={(e) => setText(e.currentTarget.value)} />
+    <input class="f-input" data-field="endMarker.text" aria-invalid={!!errorFor(errors, 'endMarker.text')} value={text} placeholder="e.g. END OF PAPER" oninput={(e) => setText(e.currentTarget.value)} />
     <span class="f-help">Matches a line holding just these words. Case and punctuation are ignored.</span>
   </label>
   <FieldError message={errorFor(errors, 'endMarker.text')} />

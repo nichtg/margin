@@ -1,17 +1,16 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { BatchSource } from '../../batch';
   import type { RuleSet } from '../../engine';
   import type { RuleSetLibrary } from '../../ruleSets/library';
-  import type { Editing, EditingKind, RuleSetMenu } from '../../workspace';
+  import { paperGroups, paperKey, plural, PREVIEW_ONLY, startPaper, withPreviewOnly, type Editing, type EditingKind, type PreviewPaper, type RuleSetMenu } from '../../workspace';
   import ConfirmDialog from '../dialogs/ConfirmDialog.svelte';
   import { takeFiles } from '../files';
   import Icon from '../Icon.svelte';
   import FileName from '../workspace/FileName.svelte';
-  import { paperGroups, startPaper, withPreviewOnly, type PreviewPaper } from './previewPapers';
   import RuleFields from './RuleFields.svelte';
   import RulePreview from './RulePreview.svelte';
   import type { SampleRun } from './sections/types';
+  import { shownErrors, type FieldPlace } from './summaries';
 
   interface Props {
     library: RuleSetLibrary;
@@ -28,6 +27,14 @@
   let draft = $state(structuredClone(opened));
   const snapshot = $derived($state.snapshot(draft) as RuleSet);
   const errors = $derived(library.validate(id, snapshot));
+  const PREVIEW_RUNS_WITHOUT = ['name', 'questionLabel.words'];
+  const previewErrors = $derived(errors.filter((e) => !PREVIEW_RUNS_WITHOUT.includes(e.field)));
+  const labelsMissing = $derived(errors.some((e) => e.field === 'questionLabel.words'));
+  let left = $state<FieldPlace[]>([]);
+  const shownToFix = $derived(shownErrors(errors, left, editing.triedDone));
+  const leave = (place: FieldPlace) => {
+    if (!left.includes(place)) left = [...left, place];
+  };
 
   $effect(() => menu.updateDraft(snapshot));
 
@@ -38,30 +45,30 @@
   let fields = $state<RuleFields>();
   let stage = $state<HTMLElement>();
 
-  const PREVIEW_ONLY = 'preview-only';
-  const keyOf = (paper: PreviewPaper) => (paper.id === null ? PREVIEW_ONLY : String(paper.id));
-
   // svelte-ignore state_referenced_locally
   const start = startPaper(papers, selected);
-  let picked = $state(start ? keyOf(start) : null);
-  let previewOnly = $state.raw<BatchSource | null>(null);
+  const picked = $derived(editing.previewing ?? (start ? paperKey(start) : null));
+  const previewOnly = $derived(editing.previewOnly);
   let chooser = $state<HTMLInputElement>();
 
   const all = $derived(withPreviewOnly(papers, previewOnly));
-  const shown = $derived(all.find((p) => keyOf(p) === picked) ?? all[0] ?? null);
+  const shown = $derived(all.find((p) => paperKey(p) === picked) ?? all[0] ?? null);
   const groups = $derived(paperGroups(papers));
 
   function choose(event: Event) {
     const [file] = takeFiles(event);
-    if (!file) return;
-    previewOnly = file;
-    picked = PREVIEW_ONLY;
+    if (file) menu.choosePreviewOnly(file);
   }
+
+  const noQuestions = $derived(editing.noQuestions);
+  const warningTitle = (papers: PreviewPaper[]) =>
+    `${plural(papers.length, 'paper', 'papers')}${papers.every((p) => p.id !== null) ? ' in your batch' : ''} would find no questions`;
+  const warningNames = (papers: PreviewPaper[]) => papers.map((p) => (p.id === null ? `${p.name} (preview only)` : p.name)).join(', ');
 
   onMount(() => heading?.focus());
 
   function cancelByEscape(event: KeyboardEvent) {
-    if (event.key !== 'Escape' || event.defaultPrevented || editing.discarding) return;
+    if (event.key !== 'Escape' || event.defaultPrevented || editing.discarding || editing.noQuestions) return;
     event.preventDefault();
     menu.cancelEditing();
   }
@@ -81,39 +88,39 @@
       <h1 bind:this={heading} tabindex="-1" class:untitled={!draft.name.trim()}>{draft.name.trim() || 'Untitled rule set'}</h1>
     </div>
     <div class="grow"></div>
-    {#if errors.length}
-      <span class="hint" id="done-why">Fix the sections marked “Needs a fix” to save.</span>
+    {#if editing.checking}
+      <span class="hint" role="status">Checking your batch…</span>
     {/if}
     {#if editing.saveError}
       <span class="hint bad" role="alert">{editing.saveError}</span>
     {/if}
     <button type="button" aria-keyshortcuts="Escape" onclick={() => menu.cancelEditing()}>Cancel</button>
-    <button type="button" class="btn small" disabled={errors.length > 0} aria-describedby={errors.length ? 'done-why' : undefined} onclick={() => menu.done()}>
+    <button type="button" class="btn small" disabled={editing.checking} onclick={() => menu.done()}>
       <Icon name="check" size={18} />Done
     </button>
   </header>
   <div class="body">
     <aside class="side" aria-label="Rule set settings">
       <a class="skip" href="#rule-preview" onclick={skipToPreview}>Skip to preview</a>
-      <RuleFields bind:this={fields} bind:ruleSet={draft} {kind} {errors} {sample} />
+      <RuleFields bind:this={fields} bind:ruleSet={draft} {kind} errors={shownToFix} fix={editing.fix} {sample} onleave={leave} />
     </aside>
     <section bind:this={stage} class="stage" id="rule-preview" aria-label="Preview" tabindex="-1">
-      <RulePreview paper={shown} bind:ruleSet={draft} {errors} onrun={(run) => (sample = run)} onshowfield={(field) => fields?.showField('labels', field)}>
+      <RulePreview paper={shown} bind:ruleSet={draft} errors={previewErrors} {labelsMissing} onrun={(run) => (sample = run)} onshowfield={(field) => fields?.showField('labels', field)}>
         {#snippet source()}
           {#if shown}
             <div class="picker">
               <label class="ppick">
                 <span class="ppick-name"><FileName name={shown.name} /></span>
                 <Icon name="chevron-down" size={16} />
-                <select aria-label="Paper to preview" bind:value={picked}>
+                <select aria-label="Paper to preview" value={picked} onchange={(e) => menu.previewPaper(e.currentTarget.value)}>
                   {#if groups}
                     {#each groups as group (group.course)}
                       <optgroup label={group.course}>
-                        {#each group.papers as p (p.id)}<option value={keyOf(p)}>{p.name}</option>{/each}
+                        {#each group.papers as p (p.id)}<option value={paperKey(p)}>{p.name}</option>{/each}
                       </optgroup>
                     {/each}
                   {:else}
-                    {#each papers as p (p.id)}<option value={keyOf(p)}>{p.name}</option>{/each}
+                    {#each papers as p (p.id)}<option value={paperKey(p)}>{p.name}</option>{/each}
                   {/if}
                   {#if previewOnly}<option value={PREVIEW_ONLY}>{previewOnly.name} (preview only)</option>{/if}
                 </select>
@@ -149,6 +156,17 @@
     confirm="Discard changes"
     plain
     onconfirm={() => menu.discardChanges()}
+    oncancel={() => menu.keepEditing()}
+  />
+{/if}
+
+{#if noQuestions}
+  <ConfirmDialog
+    title={warningTitle(noQuestions)}
+    body={[warningNames(noQuestions), 'You can still save. Those papers will need their questions marked in the question editor.']}
+    cancel="Keep editing"
+    confirm="Save anyway"
+    onconfirm={() => menu.saveAnyway()}
     oncancel={() => menu.keepEditing()}
   />
 {/if}

@@ -13,7 +13,6 @@ UI tests: server-side render or pure helpers; no browser.
 | `editor.test.ts` | Question Editor overlays (a "Not a question" as a strip), page ranges, status line, zoom, handles (an end after the "Not a question"s that run on from it, the chip and note when a drag removes Questions), mark helpers (the mark line's chip), Question panel and its segmented toolbar, Undo and ⋯ menu in the header (Undo on only with a change to undo), Earlier and Later while moving, Looks right in the paper panel; the top bar's Worksheet tab with no Worksheet, Mark questions on found papers, and Done while marking. |
 | `phone.test.ts` | Phone Batch list (collapsed), preview line, the docked Question toolbar (Sub-part list closed, Undo and the ⋯ menu, Earlier and Later, Looks right), drop button, set-up card. |
 | `ruleSetSettings.test.ts` | The Rule Set Editor's settings column: name and description above the sections, section order, which section opens by itself (only the first that needs a fix), "e.g." placeholders, examples named for their settings. |
-| `previewPapers.test.ts` | Which papers the preview can show, start paper, picker groups. |
 | `landing.test.ts` | Landing page wording; banned claims; where its links go. |
 | `readyToWrite.test.ts` | The desk's two pages: which Questions fit with a quarter or half page of Working Space, ruled lined or grid. |
 | `landingSections.test.ts` | Each landing section renders on its own, and the page is exactly its sections in order. |

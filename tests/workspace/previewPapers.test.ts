@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BuildResult, Plan } from '../../src/engine';
-import { paperGroups, previewPapers, startPaper, withPreviewOnly } from '../../src/ui/ruleSets/previewPapers';
+import { paperGroups, previewPapers, startPaper, withPreviewOnly } from '../../src/workspace/previewPapers';
 import { Workspace, type WorkspaceState } from '../../src/workspace';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
 

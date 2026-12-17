@@ -15,7 +15,6 @@ Rule Set Editor: edit a Rule Set's settings beside a live preview on the student
 | `labelExamples.ts` | The mock-up images and captions (`docs/label-examples/`). |
 | `preview.ts` | Pure: preview overlay boxes and question tags ("Question 2 · 2 working spaces"), readout ("Finds 5 questions · 7 sub-parts", "No questions found"), near-misses grouped by fix (`nearMissReport`) and their highlight boxes, starting manual bands, band dragging. |
 | `worksheetPreview.ts` | Pure: the "Worksheet" view's pages (the engine's own layout), the "7 working spaces" readout, which Working Spaces changed, and the switch-views note. |
-| `previewPapers.ts` | Pure: which Batch papers the preview can show, the preview-only PDF added after them, the one it starts on, picker groups by course code. |
 | `summaries.ts` | Pure: section keys, closed-section summaries, a Rule Set's full term/value rows, field path → section. |
 | `samplePaper.ts` | The built-in sample paper as `samplePaperSource`, added to the Batch by the landing page's "Try it with a sample paper" (`/app#sample`); fresh bytes per call. |
 | `browserLibrary.ts` | The browser's Rule Set library on localStorage, or an in-memory store when blocked. |
@@ -35,12 +34,13 @@ Rule Set Editor: edit a Rule Set's settings beside a live preview on the student
 - Engine takes ownership of bytes sent: `samplePaperBytes()` decodes a fresh copy each call.
 - Preview reloads only when the paper's `File` changes identity, not on each new workspace snapshot.
 - pdf.js loads on the main thread only once the Rule Set Editor opens (dynamic import).
-- A broken draft isn't run.
+- A broken draft isn't run, but a missing or taken name never stops the preview (the name doesn't change what's found), and a draft that still needs a label word previews as finding no Questions (`labelsMissing`): without a word, any number starting a line would count, which Done never saves.
+- Field errors and "Needs a fix" show only for the name or the sections the student has left (`focusout`, keyed by `data-place`), or for all of them once Done was pressed (`shownErrors`). Done is never disabled: it refuses, opens the first section to fix, opens the "Advanced pattern" disclosure when the pattern is the problem, and focuses the field marked `data-field`.
 - Closed sections stay mounted (`hidden`), so typed text survives closing.
 - Only the first section that needs a fix opens by itself, never every broken one; a name error opens nothing, since the name sits above the sections (`sectionFor` gives no section).
 - Example pop-ups portal to the body with `position: fixed`, so the settings column's scrolling (and any container query or transform inside it) never clips them.
 - "Skip to preview" focuses the preview `section` (`tabindex=-1`) rather than following the `#` link, so the address never changes.
-- A PDF chosen only for the preview never joins the Batch. It is the `PreviewPaper` with `id: null`; the picker keys it apart from Batch ids.
+- A PDF chosen only for the preview never joins the Batch. It is the `PreviewPaper` with `id: null`; the picker keys it apart from Batch ids (`paperKey`). It and the previewed paper live in the menu's editing session, because Done checks the preview-only PDF too and Keep editing switches the preview.
 - No sample paper in the preview: a Rule Set is for the student's own course, so the preview checks only their papers. A PDF is never needed to save.
 - A question tag counts `workingSpacePieces` (imported by path, PDF-free), so it follows the Split Policy.
 - Scans excluded from preview even once hand-marked: no text to run rules on.

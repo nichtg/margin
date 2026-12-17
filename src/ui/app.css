@@ -464,6 +464,9 @@ details > summary {
 .f-input {
   width: 100%;
 }
+.f-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
 .f-input.code {
   font-family: var(--font-mono);
   font-size: 13px;

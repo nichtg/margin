@@ -8,7 +8,7 @@
   import { EngineClient } from '../../worker/engineClient';
   import NearMisses from './NearMisses.svelte';
   import { dragBand, nearMissBoxes, nearMissReport, previewOverlays, readout, type LabelField, type NearMissReport } from './preview';
-  import type { PreviewPaper } from './previewPapers';
+  import type { PreviewPaper } from '../../workspace';
   import type { SampleRun } from './sections/types';
   import WorksheetPages from './WorksheetPages.svelte';
   import {
@@ -25,13 +25,14 @@
     paper: PreviewPaper | null;
     ruleSet: RuleSet;
     errors: RuleSetError[];
+    labelsMissing?: boolean;
     onrun?: (run: SampleRun) => void;
     onshowfield: (field: LabelField) => void;
     source: Snippet;
     children?: Snippet;
   }
 
-  let { paper, ruleSet = $bindable(), errors, onrun, onshowfield, source, children }: Props = $props();
+  let { paper, ruleSet = $bindable(), errors, labelsMissing = false, onrun, onshowfield, source, children }: Props = $props();
 
   const RENDER_SCALE = 1.5;
   const DEBOUNCE_MS = 250;
@@ -135,6 +136,7 @@
   $effect(() => {
     const snapshot = $state.snapshot(ruleSet) as RuleSet;
     const source = bytes;
+    const findsNone = labelsMissing;
     const run = ++runId;
     if (errors.length > 0 || !source) return;
     const timer = setTimeout(async () => {
@@ -142,7 +144,7 @@
         engine ??= new EngineClient();
         const result = await engine.build(source.slice(), { ruleSet: snapshot, options: optionsFrom(snapshot), edits: {} });
         if (run !== runId) return;
-        plan = result.plan;
+        plan = findsNone ? { ...result.plan, questions: [] } : result.plan;
         builtWith = snapshot;
       } catch (e) {
         if (run === runId) error = e instanceof Error ? e.message : String(e);
