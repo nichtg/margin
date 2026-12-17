@@ -20,11 +20,11 @@
 
 <button bind:this={ref} type="button" class="summary" aria-expanded="false" aria-controls={controls} onclick={onopen}>
   <span class="tiles">
-    <span class="tile"><span class="tl">Working space {#if changed.workingSpace}<span class="changed">· changed</span>{/if}</span><span class="tv">{amount}</span></span>
+    <span class="tile"><span class="tl">Working space {#if changed.workingSpace}<span class="changed"><span aria-hidden="true">·</span> changed</span>{/if}</span><span class="tv">{amount}</span></span>
     <span class="tile"
       ><span class="tl">Style</span><span class="tv"><span class="swatch {options.workingSpaceStyle}" aria-hidden="true"></span>{style}</span></span
     >
-    <span class="tile"><span class="tl">Cover page {#if changed.keepFrontMatter}<span class="changed">· changed</span>{/if}</span><span class="tv">{options.keepFrontMatter ? 'Kept' : 'Removed'}</span></span>
+    <span class="tile"><span class="tl">Cover page {#if changed.keepFrontMatter}<span class="changed"><span aria-hidden="true">·</span> changed</span>{/if}</span><span class="tv">{options.keepFrontMatter ? 'Kept' : 'Removed'}</span></span>
   </span>
   <span class="change"><span class="change-word">Change</span><Icon name="chevron-down" size={18} /></span>
 </button>
