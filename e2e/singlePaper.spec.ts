@@ -40,7 +40,7 @@ test('journey 1: drop one paper and download its worksheet from the set-up card,
   await expect(page.getByRole('button', { name: /Working space/ })).toHaveCount(0);
   await expectNoAxeViolations(page);
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByRole('button', { name: /Working space 1 page/ })).toBeFocused();
+  await expect(page.getByRole('button', { name: /Working space changed 1 page/ })).toBeFocused();
 
   await dropFiles(page, [{ name: 'calculus.pdf', bytes: await calculus() }]);
 
