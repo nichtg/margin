@@ -2,6 +2,7 @@
   import { tick, untrack } from 'svelte';
   import type { RuleSet } from '../../engine';
   import type { RuleSetError } from '../../ruleSets/validate';
+  import type { EditingKind } from '../../workspace';
   import Icon from '../Icon.svelte';
   import NameFields from './NameFields.svelte';
   import { editorSections } from './sections';
@@ -10,17 +11,19 @@
 
   interface Props {
     ruleSet: RuleSet;
+    kind: EditingKind;
     errors: RuleSetError[];
     sample: SampleRun;
   }
 
-  let { ruleSet = $bindable(), errors, sample }: Props = $props();
+  let { ruleSet = $bindable(), kind, errors, sample }: Props = $props();
 
+  const OPEN_FIRST: Record<EditingKind, SectionKey[]> = { own: ['parts', 'defaults'], copy: [], new: ['labels'] };
   const broken = $derived(new Set(errors.map((e) => sectionFor(e.field))));
   const firstToFix = $derived(editorSections.find((s) => broken.has(s.key))?.key);
 
   // svelte-ignore state_referenced_locally
-  let opened = $state<SectionKey[]>([firstToFix ?? 'labels']);
+  let opened = $state<SectionKey[]>(firstToFix ? [firstToFix] : OPEN_FIRST[kind]);
   const toggle = (key: SectionKey) => (opened = opened.includes(key) ? opened.filter((k) => k !== key) : [...opened, key]);
 
   const openSection = (key: SectionKey) => {

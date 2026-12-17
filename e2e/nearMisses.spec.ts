@@ -60,6 +60,7 @@ test('with nothing a label word or symbol could fix, “Check the question label
 test('with an advanced pattern, the line says the pattern doesn’t match and “Edit the pattern” opens it', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const mode = await editOnTut3(page);
+  await mode.getByRole('button', { name: /^Question labels/ }).click();
   await mode.getByText('Advanced pattern', { exact: true }).click();
   await mode.getByRole('textbox', { name: 'Regular expression' }).fill('Ex (\\d+)');
   await mode.getByText('Advanced pattern', { exact: true }).click();
@@ -100,6 +101,7 @@ test('one tap adds a near-miss as a label, says what it finds now, Undo takes ba
   await expect(list.first()).toHaveText('Added “Qn N.” as a label. Now finds 2 questions · 1 of 2 papers in your batch Undo');
   await expect(mode.getByRole('button', { name: 'Undo' })).toBeFocused();
   await expect(mode.getByText('No questions found.', { exact: true })).toBeHidden();
+  await mode.getByRole('button', { name: /^Question labels/ }).click();
   await expect(mode.getByRole('textbox', { name: 'Label words' })).toHaveValue('Question, Qn');
 
   await mode.getByRole('button', { name: 'Add “Question N*” as a label' }).click();
@@ -122,6 +124,7 @@ test('one tap adds a near-miss as a label, says what it finds now, Undo takes ba
   await expect(mode).toHaveCount(0);
   await page.getByRole('button', { name: /^Rule set\s*Question N \(copy\)$/ }).click();
   await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+  await mode.getByRole('button', { name: /^Question labels/ }).click();
   await expect(mode.getByRole('textbox', { name: 'Label words' })).toHaveValue('Question, Qn');
   await expect(mode.getByText(/^Added/)).toHaveCount(0);
 });

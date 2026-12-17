@@ -21,8 +21,9 @@ Source PDF + Rule Set + editor edits → Plan (what Margin found) + Worksheet PD
 | `editorEdits.ts` | Applies EditorEdits to detected Questions; `editQuestion`, `hasEdits`. PDF-free. |
 | `boundaries.ts` | Moved starts/ends and added Questions: `placeQuestions`, `moveBoundary` (an end dropped past the next Question joins it), `lastRunningOn`, `stepBoundary` (one block per tap), `splitQuestion`, `promoteCandidate`, `nextQuestionId`. PDF-free. |
 | `handMarks.ts` | Hand-marking: `markQuestion` (inside a found Question it splits it, keeping its Sub-parts), `markSubPart`, `renameQuestion`, numbering in page order. PDF-free. |
-| `workingSpacePieces.ts` | Splits a Question into pieces that each get Working Space (one per run of merged Sub-parts). |
-| `renderWorksheet.ts` | Lays blocks onto Worksheet pages with pdf-lib; draws lined or grid Working Space. |
+| `workingSpacePieces.ts` | Splits a Question into pieces that each get Working Space (one per run of merged Sub-parts), with each piece's label ("2" or "2(a)"). |
+| `worksheetLayout.ts` | Where everything goes on the Worksheet: blocks from a Plan (Front Matter, one per Working Space piece, labelled "2(a)") and the page layout (slices of source pages, Working Space boxes). PDF-free, shared with the Rule Set preview. |
+| `renderWorksheet.ts` | Draws a laid-out Worksheet with pdf-lib; lined or grid Working Space. |
 
 ## Connects
 
@@ -32,7 +33,7 @@ Source PDF + Rule Set + editor edits → Plan (what Margin found) + Worksheet PD
 
 ## Why and gotchas
 
-- **Bundle:** UI and workspace code must import `editorEdits`, `boundaries`, `handMarks`, `fileMessages` by file, never `index.ts` or `openSource.ts`. Those drag pdf-lib + pdf.js into the main bundle (~145 kB → 1.2 MB). Lint (`no-restricted-imports`) and the CI bundle budget enforce it.
+- **Bundle:** UI and workspace code must import `editorEdits`, `boundaries`, `handMarks`, `fileMessages`, `workingSpacePieces`, `worksheetLayout` by file, never `index.ts` or `openSource.ts`. Those drag pdf-lib + pdf.js into the main bundle (~145 kB → 1.2 MB). Lint (`no-restricted-imports`) and the CI bundle budget enforce it.
 - **Edits by id** (ADR 0003): detection ids are `d1, d2…` in order, stable for the same paper and Rule Set. Added Questions bring their own id (`e1, e2…` from `nextQuestionId`), minted by the caller so the engine stays pure.
 - Every build applies edits afresh to `plan.detected`; edits never stack, and removing one undoes it. Unknown ids ignored.
 - Edit helpers return the **same edits object** when they refuse (a start dragged up past the Question above, point outside). Callers compare by reference.

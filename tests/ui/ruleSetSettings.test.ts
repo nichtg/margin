@@ -4,12 +4,13 @@ import type { RuleSet } from '../../src/engine';
 import { starterRuleSets } from '../../src/ruleSets/starters';
 import type { RuleSetError } from '../../src/ruleSets/validate';
 import RuleFields from '../../src/ui/ruleSets/RuleFields.svelte';
+import type { EditingKind } from '../../src/workspace';
 
 const questionN = starterRuleSets[0];
 const sample = { plan: null, heights: [] };
 
-const settings = (errors: RuleSetError[] = [], ruleSet: RuleSet = structuredClone(questionN)) =>
-  render(RuleFields, { props: { ruleSet, errors, sample } }).body;
+const settings = (errors: RuleSetError[] = [], ruleSet: RuleSet = structuredClone(questionN), kind: EditingKind = 'new') =>
+  render(RuleFields, { props: { ruleSet, kind, errors, sample } }).body;
 
 const sectionHeads = (html: string) =>
   [...html.matchAll(/(<button[^>]*class="shead[^>]*>).*?<span class="stitle[^"]*">(.*?)<\/span>/gs)].map(([, tag, title]) => ({
@@ -31,10 +32,16 @@ describe('the Rule Set Editor settings column', () => {
     expect(sectionHeads(settings()).map((s) => s.title)).toEqual(['Question labels', 'Ignore zones', 'End marker', 'Sub-parts', 'Worksheet defaults']);
   });
 
-  it('opens only the question labels when nothing needs a fix, and sums up the closed sections', () => {
+  it('opens only the question labels for a new rule set when nothing needs a fix, and sums up the closed sections', () => {
     const html = settings();
     expect(sectionHeads(html).filter((s) => s.open).map((s) => s.title)).toEqual(['Question labels']);
     expect(html).toContain('(a) a. · split');
+  });
+
+  it('opens no section for a starter’s copy, and the sub-parts and worksheet defaults for the student’s own rule set', () => {
+    const open = (kind: EditingKind) => sectionHeads(settings([], structuredClone(questionN), kind)).filter((s) => s.open).map((s) => s.title);
+    expect(open('copy')).toEqual([]);
+    expect(open('own')).toEqual(['Sub-parts', 'Worksheet defaults']);
   });
 
   it('opens only the first section that needs a fix by itself', () => {
