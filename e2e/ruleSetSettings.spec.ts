@@ -93,7 +93,7 @@ test('field errors wait until the student leaves the field; Done refuses an inco
   const name = mode.getByRole('textbox', { name: 'Name', exact: true });
   const words = mode.getByRole('textbox', { name: 'Label words' });
   const nameError = mode.getByRole('alert').filter({ hasText: 'Give the rule set a name.' });
-  const wordsError = mode.getByRole('alert').filter({ hasText: 'With no label word' });
+  const wordsError = mode.getByRole('alert').filter({ hasText: 'Add a label word, such as "Q" in "Q1".' });
   const labels = mode.getByRole('button', { name: /^Question labels/ });
 
   await name.fill('');

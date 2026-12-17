@@ -355,7 +355,9 @@ describe('Rule set menu: starter copies and new rule sets', () => {
     await workspace.add([paper('a.pdf')]);
 
     menu.edit();
-    menu.done();
+    await menu.done();
+    expect(current().editing?.noQuestions?.map((p) => p.name)).toEqual(['a.pdf']);
+    menu.saveAnyway();
     await settle();
 
     expect(current().editing).toBeNull();
@@ -425,14 +427,14 @@ describe('Rule set menu: starter copies and new rule sets', () => {
     expect(ws().ruleSet.name).toBe('CS2040 Tutorials');
   });
 
-  it('Done on a new rule set with a taken name keeps the editor open with the reason and saves nothing', () => {
+  it('Done on a new rule set with a taken name keeps the editor open, points at the name and saves nothing', async () => {
     const { menu, current } = menuWith();
     menu.create();
 
     menu.updateDraft({ ...current().editing!.draft, name: 'QN' });
-    menu.done();
+    await menu.done();
 
-    expect(current().editing?.saveError).toMatch(/QN/);
+    expect(current().editing?.fix).toEqual({ field: 'name' });
     expect(current().own).toEqual([]);
   });
 });

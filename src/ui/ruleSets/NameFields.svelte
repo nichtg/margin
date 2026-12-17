@@ -10,7 +10,7 @@
 <div class="name-fields" data-place="name">
   <label class="f-field">
     <span class="f-label">Name</span>
-    <input class="f-input" data-field="name" bind:value={ruleSet.name} placeholder="e.g. CS2040 tutorials" autocomplete="off" />
+    <input class="f-input" data-field="name" aria-invalid={!!errorFor(errors, 'name')} bind:value={ruleSet.name} placeholder="e.g. CS2040 tutorials" autocomplete="off" />
   </label>
   <FieldError message={errorFor(errors, 'name')} />
   <label class="f-field">
