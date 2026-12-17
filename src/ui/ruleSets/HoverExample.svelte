@@ -125,6 +125,34 @@
       transform: none;
     }
   }
+  @media (max-width: 40rem) {
+    .qmark {
+      isolation: isolate;
+      width: 44px;
+      height: 44px;
+      min-height: 44px;
+      margin: -10px -10px -10px -6px;
+      border-color: transparent;
+      background: none;
+    }
+    .qmark::before {
+      content: '';
+      position: absolute;
+      inset: 10px;
+      z-index: -1;
+      border: 1px solid var(--line-strong);
+      border-radius: 50%;
+      background: var(--raised);
+    }
+    .qmark[aria-expanded='true'] {
+      border-color: transparent;
+      background: none;
+    }
+    .qmark[aria-expanded='true']::before {
+      border-color: var(--ink-2);
+      background: var(--paper);
+    }
+  }
   .example-popup {
     position: fixed;
     z-index: 60;

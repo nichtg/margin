@@ -1,9 +1,11 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
+  import { MediaQuery } from 'svelte/reactivity';
   import type { BatchSource } from '../../batch';
   import type { RuleSet } from '../../engine';
   import type { RuleSetLibrary } from '../../ruleSets/library';
   import type { Editing, EditingKind, RuleSetMenu } from '../../workspace';
+  import { MEDIA } from '../breakpoints';
   import ConfirmDialog from '../dialogs/ConfirmDialog.svelte';
   import { takeFiles } from '../files';
   import Icon from '../Icon.svelte';
@@ -12,6 +14,7 @@
   import RuleFields from './RuleFields.svelte';
   import RulePreview from './RulePreview.svelte';
   import type { SampleRun } from './sections/types';
+  import type { PreviewSummary, PreviewView } from './worksheetPreview';
 
   interface Props {
     library: RuleSetLibrary;
@@ -37,6 +40,14 @@
   let heading = $state<HTMLElement>();
   let fields = $state<RuleFields>();
   let stage = $state<HTMLElement>();
+  let backButton = $state<HTMLButtonElement>();
+  let previewButton = $state<HTMLButtonElement>();
+
+  const stacked = new MediaQuery(MEDIA.stackedRuleSetEditor);
+  let previewing = $state(false);
+  let view = $state<PreviewView>('found');
+  let affected = $state<PreviewView | null>(null);
+  let summary = $state.raw<PreviewSummary>({ head: '', detail: '' });
 
   const PREVIEW_ONLY = 'preview-only';
   const keyOf = (paper: PreviewPaper) => (paper.id === null ? PREVIEW_ONLY : String(paper.id));
@@ -66,9 +77,24 @@
     menu.cancelEditing();
   }
 
+  async function openPreview() {
+    if (affected) view = affected;
+    affected = null;
+    previewing = true;
+    await tick();
+    backButton?.focus();
+  }
+
+  async function closePreview() {
+    previewing = false;
+    await tick();
+    previewButton?.focus();
+  }
+
   function skipToPreview(event: MouseEvent) {
     event.preventDefault();
-    stage?.focus();
+    if (stacked.current) void openPreview();
+    else stage?.focus();
   }
 </script>
 
@@ -92,13 +118,25 @@
       <Icon name="check" size={18} />Done
     </button>
   </header>
-  <div class="body">
+  <div class="body" class:previewing>
     <aside class="side" aria-label="Rule set settings">
       <a class="skip" href="#rule-preview" onclick={skipToPreview}>Skip to preview</a>
       <RuleFields bind:this={fields} bind:ruleSet={draft} {kind} {errors} {sample} />
     </aside>
     <section bind:this={stage} class="stage" id="rule-preview" aria-label="Preview" tabindex="-1">
-      <RulePreview paper={shown} bind:ruleSet={draft} {errors} onrun={(run) => (sample = run)} onshowfield={(field) => fields?.showField('labels', field)}>
+      <RulePreview
+        paper={shown}
+        bind:ruleSet={draft}
+        bind:view
+        bind:affected
+        bind:summary
+        {errors}
+        onrun={(run) => (sample = run)}
+        onshowfield={(field) => fields?.showField('labels', field)}
+      >
+        {#snippet back()}
+          <button type="button" class="back" bind:this={backButton} onclick={closePreview}><Icon name="arrow-left" size={18} />Settings</button>
+        {/snippet}
         {#snippet source()}
           {#if shown}
             <div class="picker">
@@ -132,12 +170,10 @@
       </RulePreview>
       <input bind:this={chooser} type="file" accept="application/pdf,.pdf" hidden onchange={choose} />
     </section>
-  </div>
-  <div class="phone-block">
-    <Icon name="monitor" size={28} />
-    <h2>Editing rule sets needs a larger screen</h2>
-    <p>Open Margin on a tablet or computer to change this rule set. You can still pick, import and share rule sets here.</p>
-    <button type="button" onclick={() => menu.cancelEditing()}><Icon name="arrow-left" size={18} />Back</button>
+    <div class="nbar">
+      <p class="counts" role="status"><b>{summary.head}</b> <span>{summary.detail}</span></p>
+      <button type="button" bind:this={previewButton} onclick={openPreview}>Preview</button>
+    </div>
   </div>
 </main>
 
@@ -310,7 +346,8 @@
       border-color: var(--control);
     }
   }
-  .phone-block {
+  .nbar,
+  .back {
     display: none;
   }
   @media (max-width: 75rem) {
@@ -318,29 +355,70 @@
       grid-template-columns: 340px minmax(0, 1fr);
     }
   }
-  @media (max-width: 40rem) {
-    .bar,
-    .body {
-      display: none;
+  @media (width < 56.25rem) {
+    .bar {
+      padding: 0 12px 0 var(--space-2);
     }
-    .phone-block {
-      flex: 1;
+    .body {
+      position: relative;
       display: flex;
       flex-direction: column;
+    }
+    .side {
+      flex: 1;
+      min-height: 0;
+      border-right: 0;
+    }
+    .stage {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+    }
+    .body:not(.previewing) .stage {
+      display: none;
+    }
+    .body.previewing .side {
+      visibility: hidden;
+    }
+    .nbar {
+      flex: none;
+      display: flex;
       align-items: center;
-      justify-content: center;
       gap: 12px;
-      padding: var(--space-4) var(--space-3);
-      text-align: center;
+      padding: 10px var(--space-2) calc(10px + env(safe-area-inset-bottom, 0px));
+      background: var(--surface);
+      border-top: 1px solid var(--line-strong);
     }
-    .phone-block h2 {
-      margin: var(--space-1) 0 0;
-      font: 500 24px/1.25 var(--font-display);
+    .body.previewing .nbar {
+      visibility: hidden;
     }
-    .phone-block p {
-      margin: 0 0 12px;
+    .counts {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .counts b {
+      display: block;
+      font-weight: 600;
+    }
+    .counts span {
       color: var(--muted);
-      line-height: 1.55;
+    }
+    .back {
+      display: inline-flex;
+    }
+  }
+  @media (max-width: 40rem) {
+    .skip {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      box-sizing: border-box;
+    }
+    .ppick {
+      height: 44px;
     }
   }
 </style>

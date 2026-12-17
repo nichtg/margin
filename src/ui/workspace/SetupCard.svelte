@@ -57,9 +57,8 @@
           <p class="rs-name">{ruleSet.name}</p>
         {/if}
       </div>
-      <button type="button" class="link wide-only" onclick={onedit}><Icon name="edit" size={16} />Edit rule set</button>
+      <button type="button" class="link" onclick={onedit}><Icon name="edit" size={16} />Edit rule set</button>
       <p class="f-help rs-cap">{ruleSetCaption(ruleSet)}</p>
-      <p class="no-edit phone-only"><Icon name="monitor" size={16} />Editing rule sets needs a larger screen</p>
     </div>
 
     {#if settingsOpen}
@@ -117,8 +116,7 @@
     grid-template-columns: auto minmax(0, 300px) minmax(0, 1fr);
     grid-template-areas:
       'label picker edit'
-      '. cap cap'
-      '. note note';
+      '. cap cap';
     align-items: center;
     gap: var(--space-half) 14px;
   }
@@ -201,9 +199,6 @@
     color: var(--danger);
     font-size: 14px;
   }
-  .phone-only {
-    display: none;
-  }
   @media (max-width: 40rem) {
     .setup {
       overflow: visible;
@@ -225,22 +220,8 @@
         'label'
         'picker'
         'cap'
-        'note';
+        'edit';
       gap: 6px;
-    }
-    .wide-only {
-      display: none;
-    }
-    .phone-only {
-      display: flex;
-    }
-    .no-edit {
-      grid-area: note;
-      align-items: center;
-      gap: var(--space-1);
-      margin: 0;
-      font-size: 13px;
-      color: var(--muted);
     }
   }
 </style>

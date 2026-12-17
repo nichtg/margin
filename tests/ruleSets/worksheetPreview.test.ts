@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildWorksheet, type RuleSet, type WorkingSpaceAmount, type WorksheetOptions } from '../../src/engine';
 import { readPdfText, type PdfTextPage } from '../../src/pdf/readPdfText';
-import { changedWorkingSpaces, switchNote, worksheetPreview, type WorksheetPreviewPage } from '../../src/ui/ruleSets/worksheetPreview';
+import { affectedView, changedWorkingSpaces, previewSummary, switchNote, worksheetPreview, type WorksheetPreviewPage } from '../../src/ui/ruleSets/worksheetPreview';
 import { makeSourcePdf } from '../fixtures/sourcePdf';
 import { questionNRuleSet } from '../support/ruleSets';
 import { readVisibleText } from '../support/visibleText';
@@ -164,5 +164,62 @@ describe('what a rule set change shows', () => {
     expect(switchNote('found', { ruleSet, ...views('q', [page()]) }, { ruleSet: after, ...views('q split', [page(), page()]) })).toBeNull();
     expect(switchNote('worksheet', { ruleSet, ...views('q', [page()]) }, { ruleSet: after, ...views('q', [page(), page()]) })).toBeNull();
     expect(switchNote('found', { ruleSet, ...views('q', [page()]) }, { ruleSet, ...views('q', [page()]) })).toBeNull();
+  });
+});
+
+describe('the view a rule set change affects', () => {
+  const ruleSet = questionNRuleSet;
+  const showing = (found: string, worksheet: WorksheetPreviewPage[]) => ({ ruleSet, found, worksheet });
+
+  it('is the questions found when what Margin finds changes', () => {
+    expect(affectedView(showing('q', [page()]), showing('q end', [page(), page()]))).toBe('found');
+  });
+
+  it('is the worksheet when only the worksheet changes', () => {
+    expect(affectedView(showing('q', [page(['1', 1, 2])]), showing('q', [page(['1', 1, 9])]))).toBe('worksheet');
+  });
+
+  it('is neither when nothing on screen changes', () => {
+    expect(affectedView(showing('q', [page()]), showing('q', [page()]))).toBeNull();
+  });
+});
+
+describe('the narrow screen bar under the settings', () => {
+  const built = async (words = ['Question']) => {
+    const ruleSet: RuleSet = { ...questionNRuleSet, questionLabel: { ...questionNRuleSet.questionLabel, words } };
+    const options = { workingSpace: 'half' as const, keepFrontMatter: true };
+    const { plan } = await buildWorksheet(await paper(), { ruleSet, options: { ...options, workingSpaceStyle: 'blank' }, edits: {} });
+    return { plan, pages: worksheetPreview(plan, options, [612, 612]) };
+  };
+
+  it('counts the questions found, then the worksheet’s pages and working spaces', async () => {
+    const { plan, pages } = await built();
+
+    expect(previewSummary({ name: 'Midterm.pdf', broken: false, plan, pages, fixable: false })).toEqual({
+      head: 'Finds 2 questions · 2 sub-parts',
+      detail: 'Worksheet: 3 pages · 2 working spaces',
+    });
+  });
+
+  it('names the paper when it finds no questions, and where to look', async () => {
+    const { plan, pages } = await built(['Problem']);
+
+    expect(previewSummary({ name: 'Tut 3.pdf', broken: false, plan, pages, fixable: true })).toEqual({
+      head: 'No questions found in Tut 3.pdf',
+      detail: 'See the preview for what Margin saw',
+    });
+    expect(previewSummary({ name: 'Tut 3.pdf', broken: false, plan, pages, fixable: false }).detail).toBe('Check the question labels');
+  });
+
+  it('asks for a fix, a paper or a moment when there is nothing to count', () => {
+    expect(previewSummary({ name: 'Midterm.pdf', broken: true, plan: null, pages: [], fixable: false })).toEqual({
+      head: 'Fix the rule set to update the preview',
+      detail: '',
+    });
+    expect(previewSummary({ name: null, broken: false, plan: null, pages: [], fixable: false })).toEqual({
+      head: 'No paper to preview',
+      detail: 'Choose a PDF to see what this finds',
+    });
+    expect(previewSummary({ name: 'Midterm.pdf', broken: false, plan: null, pages: [], fixable: false })).toEqual({ head: 'Reading the paper…', detail: '' });
   });
 });

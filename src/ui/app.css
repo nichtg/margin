@@ -576,7 +576,9 @@ details > summary {
   .f-seg button {
     height: 44px;
   }
-  .view-switch button {
+  .view-switch button,
+  .f-toggles button,
+  .f-check {
     min-height: 44px;
   }
   button,

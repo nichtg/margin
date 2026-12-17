@@ -16,7 +16,10 @@
     switchNote,
     workingSpaceCount,
     worksheetPreview,
+    affectedView,
+    previewSummary,
     type PreviewShowing,
+    type PreviewSummary,
     type PreviewView,
     type SwitchNote,
   } from './worksheetPreview';
@@ -27,11 +30,27 @@
     errors: RuleSetError[];
     onrun?: (run: SampleRun) => void;
     onshowfield: (field: LabelField) => void;
+    view?: PreviewView;
+    affected?: PreviewView | null;
+    summary?: PreviewSummary;
+    back?: Snippet;
     source: Snippet;
     children?: Snippet;
   }
 
-  let { paper, ruleSet = $bindable(), errors, onrun, onshowfield, source, children }: Props = $props();
+  let {
+    paper,
+    ruleSet = $bindable(),
+    errors,
+    onrun,
+    onshowfield,
+    view = $bindable('found'),
+    affected = $bindable(null),
+    summary = $bindable(),
+    back,
+    source,
+    children,
+  }: Props = $props();
 
   const RENDER_SCALE = 1.5;
   const DEBOUNCE_MS = 250;
@@ -43,7 +62,6 @@
   let sizes = $state.raw<{ width: number; height: number }[]>([]);
   let plan = $state.raw<Plan | null>(null);
   let builtWith = $state.raw<RuleSet | null>(null);
-  let view = $state<PreviewView>('found');
   let note = $state.raw<SwitchNote | null>(null);
   let flashing = $state.raw<Set<string>>(new Set());
   let previous: PreviewShowing | null = null;
@@ -156,10 +174,15 @@
   });
 
   $effect(() => {
+    summary = previewSummary({ name: paper?.name ?? null, broken: errors.length > 0, plan, pages: worksheet, fixable: report.kind === 'fixable' });
+  });
+
+  $effect(() => {
     if (!builtWith || !sizes.length) return;
     const now: PreviewShowing = { ruleSet: builtWith, found: overlays, worksheet };
     untrack(() => {
       if (previous && previous.ruleSet !== now.ruleSet) {
+        affected = affectedView(previous, now) ?? affected;
         note = switchNote(view, previous, now);
         showFlash(changedWorkingSpaces(previous.worksheet, now.worksheet));
       }
@@ -226,6 +249,7 @@
 </script>
 
 <div class="stagebar">
+  {@render back?.()}
   {#if paper}
     <div class="view-switch" role="group" aria-label="Preview shows">
       <button type="button" class:on={shownView === 'found'} aria-pressed={shownView === 'found'} onclick={() => show('found')}>Questions found</button>
@@ -319,18 +343,20 @@
 <style>
   .stagebar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-2);
-    height: 52px;
+    gap: var(--space-1) var(--space-2);
+    min-height: 52px;
     box-sizing: border-box;
-    padding: 0 var(--space-3);
+    padding: var(--space-1) var(--space-3);
     white-space: nowrap;
     background: var(--surface);
     border-bottom: 1px solid var(--line);
     flex: none;
   }
   .found {
+    margin-left: auto;
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
@@ -538,6 +564,25 @@
     .pages {
       grid-template-columns: minmax(0, 440px);
       padding: var(--space-3);
+    }
+  }
+  @media (width < 56.25rem) {
+    .stagebar {
+      justify-content: flex-start;
+      padding: 10px 12px;
+      white-space: normal;
+    }
+    .found {
+      order: 3;
+      width: 100%;
+      margin-left: 0;
+    }
+    .note,
+    .caption {
+      padding: var(--space-1) 12px;
+    }
+    .pages {
+      padding: var(--space-2);
     }
   }
 </style>

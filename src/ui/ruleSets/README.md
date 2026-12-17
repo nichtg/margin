@@ -4,17 +4,17 @@ Rule Set Editor: edit a Rule Set's settings beside a live preview on the student
 
 | File | Purpose |
 | --- | --- |
-| `RuleSetMode.svelte` | Takes over the window: header (Cancel, Done), settings aside with "Skip to preview" first, preview; paper picker (Batch papers plus a preview-only PDF) and the "Choose a PDF to preview" empty state; Escape as Cancel; the "Discard your changes?" dialog. |
+| `RuleSetMode.svelte` | Takes over the window: header (Cancel, Done), settings aside with "Skip to preview" first, preview; below 900px (`MEDIA.stackedRuleSetEditor`) the settings take the width over a bar of live counts with Preview, which opens the preview full screen on the view the last change affected, with "Settings" to return ("Skip to preview" opens it too); paper picker (Batch papers plus a preview-only PDF) and the "Choose a PDF to preview" empty state; Escape as Cancel; the "Discard your changes?" dialog. |
 | `RuleFields.svelte` | Name and description, then the collapsible settings sections with closed-state summaries and "Needs a fix"; opens the first section that needs a fix, else the sections for how the editor opened (own: Sub-parts and Worksheet defaults; a starter's copy: none; New: Question labels). |
 | `NameFields.svelte` | Name and description, above the sections. |
-| `RulePreview.svelte` | Runs the rules on a paper in its own engine worker (debounced), draws pages, overlays, near-miss highlights and manual band handles. |
+| `RulePreview.svelte` | Runs the rules on a paper in its own engine worker (debounced), draws pages, overlays, near-miss highlights and manual band handles. Binds out the view shown, the view the last change affected and the narrow bar's counts. |
 | `NearMisses.svelte` | Above the pages: what Margin nearly matched, one line per fix, each pointing at its highlights ("Show it on the page" on narrow screens); "Check the question labels" or "Edit the pattern". |
 | `WorksheetPages.svelte` | The preview's "Worksheet" view: source slices drawn where the Worksheet puts them, each Working Space outlined and labelled, changed ones flashing. |
 | `RuleSetSummary.svelte` | Read-only table of a Rule Set's rules (import dialog). |
 | `HoverExample.svelte` | "?" named "Example: <setting>" that shows a label example mock-up: hover previews it, click or tap keeps it open, Escape or a press outside closes it. |
 | `labelExamples.ts` | The mock-up images and captions (`docs/label-examples/`). |
 | `preview.ts` | Pure: preview overlay boxes and question tags ("Question 2 · 2 working spaces"), readout ("Finds 5 questions · 7 sub-parts", "No questions found"), near-misses grouped by fix (`nearMissReport`) and their highlight boxes, starting manual bands, band dragging. |
-| `worksheetPreview.ts` | Pure: the "Worksheet" view's pages (the engine's own layout), the "7 working spaces" readout, which Working Spaces changed, and the switch-views note. |
+| `worksheetPreview.ts` | Pure: the "Worksheet" view's pages (the engine's own layout), the "7 working spaces" readout, which Working Spaces changed, which view a change affected, the switch-views note, and the narrow bar's counts. |
 | `previewPapers.ts` | Pure: which Batch papers the preview can show, the preview-only PDF added after them, the one it starts on, picker groups by course code. |
 | `summaries.ts` | Pure: section keys, closed-section summaries, a Rule Set's full term/value rows, field path → section. |
 | `samplePaper.ts` | The built-in sample paper as `samplePaperSource`, added to the Batch by the landing page's "Try it with a sample paper" (`/app#sample`); fresh bytes per call. |

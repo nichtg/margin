@@ -51,7 +51,7 @@ The tool's screens around the Workspace model: set-up (with its Batch list and t
 - Panel boxes are solid: dashes mean Working Space.
 - `FileName` uses non-breaking hyphens ("AY23‑24" stays whole); e2e regexes match them with `.`.
 - Batch-list row buttons' names include the fix text: e2e card buttons need `exact: true`.
-- Chip on phones: New and Edit disabled ("Needs a larger screen"); pick, import, share still work. The set-up card hides "Edit rule set" there for the same reason.
+- Chip on phones: every item works, New and Edit included; the Rule Set Editor stacks on narrow screens. The set-up card shows "Edit rule set" on phones too.
 - Rule set menu below 600px: Bits `ContentStatic` (no floating position) styled as a fixed bottom sheet, with its own scrim. Starters have no Delete.
 - Ctrl/⌘+U opens the file picker only while the drop area is visible (the Rule Set Editor hides it). Shortcut labels carry `.kbd-hint`, hidden under `(hover: none) and (pointer: coarse)`; `aria-keyshortcuts` stays.
 - `.btn` labels with a `kbd` keep label and key in one span, so the button has one text item.
