@@ -202,6 +202,13 @@ describe('the rule set editor\'s controls', () => {
       .filter((r) => !/^\.tag\b/.test(r.selector));
     expect(blackFills([...shared, ...own])).toEqual([]);
   });
+
+  it('have one solid main button, Done', () => {
+    const mainButtons = componentSources()
+      .filter((c) => c.path.startsWith('src/ui/ruleSets/'))
+      .flatMap((c) => [...c.source.matchAll(/<(button|a)\b[^>]*\bclass(?:="(?:[^"]*\s)?|:)btn\b[\s\S]*?<\/\1>/g)].map(([markup]) => markup.replace(/<[^>]*>/g, '').trim()));
+    expect(mainButtons).toEqual(['Done']);
+  });
 });
 
 describe('selected controls are easy on the eyes', () => {
@@ -250,9 +257,13 @@ describe('selected controls are easy on the eyes', () => {
     expect(styleOf(shared, '.view-switch button', 'padding')).toBe('0 12px');
   });
 
-  it.each(['src/ui/editor/QuestionPanel.svelte', 'src/ui/editor/QuestionDock.svelte'])('outlines a pressed tool in Graphite in %s', (path) => {
-    const pressed = path.endsWith('Dock.svelte') ? '.seg .act.on' : '.act.on';
-    expect(styleOf(component(path), pressed, 'box-shadow')).toMatch(/^inset 0 0 0 1px var\(--control\), var\(--inset\)$/);
+  it.each([
+    ['src/ui/editor/QuestionPanel.svelte', '.act.on'],
+    ['src/ui/editor/QuestionPanel.svelte', '.act.on:hover:not(:disabled)'],
+    ['src/ui/editor/QuestionDock.svelte', '.seg .act.on'],
+  ])('outlines a pressed tool in Graphite in %s %s', (path, pressed) => {
+    expect(tokens.get('--pressed-tool')).toBe('inset 0 0 0 1px var(--control), var(--inset)');
+    expect(styleOf(component(path), pressed, 'box-shadow')).toBe('var(--pressed-tool)');
   });
 
   it('keeps the preview\'s paper picker flat, darkening only its outline on hover', () => {

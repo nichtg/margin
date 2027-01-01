@@ -316,7 +316,7 @@ All shadows are tinted warm brown (rgb 60 45 20), never grey or black.
 ### Named Rules
 **The Flat Desk Rule.** No blurred shadow at rest. A raised control (a button, a key) keeps its 2px solid resting edge (`--press-edge`), which is drawn, not cast. Blurred elevation is only for hover, the on switch's knob, and menus, pop-ups and dialogs that sit above the page. If a surface needs separating, draw a rule or a stitched edge. A field, such as the preview's paper picker, is not raised: it has no edge.
 
-**The Pressed Paper Rule.** A press goes into the paper, not out of it: pressed controls take Pressed Paper and an inset shadow, and move down (2px in the calm mood). A choice that stays selected keeps the 2px drop, but rests in pale ribbon with a Graphite outline and no shadow.
+**The Pressed Paper Rule.** A press goes into the paper, not out of it: pressed controls take Pressed Paper and an inset shadow, and move down (2px in the calm mood). A choice that stays selected keeps the 2px drop, but rests in pale ribbon with a Graphite outline and no shadow. A pressed tool in the Question toolbar stays level: Page White with the inset shadow and a Graphite outline.
 
 ## Shapes
 
@@ -349,8 +349,8 @@ Pressable objects: a lip on hover, a press into the paper.
 
 ### Choice keys
 - **Style:** the Working Space amounts, Blank / Lined / Grid and the Question Label toggles: Raised Sheet keys with a 1px Ruled Edge border, 10px corners, 14px/500 Soft Ink text and the 2px resting edge; 44px tall (toggles 40px, 44px on narrow screens).
-- **Selected, at rest and on hover:** pale ribbon (`--selected`: 55% Ribbon Wash in Raised Sheet), a 1px Graphite outline and Notebook Ink text at the same weight, 2px lower with no edge or shadow. No tick.
-- **Pressed tools** in the Question toolbar, such as "Move": Page White with the inset shadow and a 1px Graphite outline.
+- **Selected, at rest and on hover:** pale ribbon (`--selected`: 55% Ribbon Wash in Raised Sheet), a 1px Graphite outline and Notebook Ink text at the same weight, 2px lower with no edge or shadow. No tick. A toggle turned off by an advanced pattern takes the Disabled look, its selected ones in 650 weight so they can still be told apart.
+- **Pressed tools** in the Question toolbar, such as "Move": Page White with the inset shadow and a 1px Graphite outline (`--pressed-tool`).
 
 ### Switch
 - **Style:** 36 × 20px pill. Off: Raised Sheet with a 1.5px Graphite ring and Graphite knob. On: Bound Black track, Page White knob, slides 16px with `--ease-out`.

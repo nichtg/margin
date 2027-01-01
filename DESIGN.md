@@ -212,7 +212,7 @@ Rules:
 - The Serif Is Paper Rule. Serif belongs to things that are read: headings, the page, margin notes.
 - The Sentence Case Rule. Interface copy is sentence case; domain terms are lowercase in the interface ("Download the worksheet").
 - The Flat Desk Rule. No blurred shadow at rest. A raised control keeps its 2px solid resting edge; blurred elevation is only for hover, the on switch's knob, and menus, pop-ups and dialogs that sit above the page.
-- The Pressed Paper Rule. A press goes into the paper, not out of it: pressed controls take Pressed Paper and an inset shadow, and move down (2px in the calm mood). A choice that stays selected keeps the 2px drop, but rests in pale ribbon with a Graphite outline and no shadow.
+- The Pressed Paper Rule. A press goes into the paper, not out of it: pressed controls take Pressed Paper and an inset shadow, and move down (2px in the calm mood). A choice that stays selected keeps the 2px drop, but rests in pale ribbon with a Graphite outline and no shadow. A pressed tool in the Question toolbar stays level: Page White with the inset shadow and a Graphite outline.
 Elevation:
 - e1: 0 1px 1px rgb(60 45 20 / 0.05), 0 2px 6px rgb(60 45 20 / 0.06)
 - e2: 0 1px 2px rgb(60 45 20 / 0.06), 0 8px 24px -6px rgb(60 45 20 / 0.14)
