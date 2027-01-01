@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type { QuestionEdit, QuestionId, WorksheetOptions } from '../../engine';
+  import type { Plan, QuestionEdit, QuestionId, WorksheetOptions } from '../../engine';
   import { LOOKS_RIGHT, plural, STATUS_WORDS, type Row } from '../../workspace';
   import { rejectedReason, type QuestionToolbar } from '../editor/editor';
   import QuestionPanel from '../editor/QuestionPanel.svelte';
@@ -9,6 +9,7 @@
 
   interface Props {
     row: Row;
+    currentPlan: Plan | null;
     options: WorksheetOptions;
     worksheets: number;
     rebuilding: number;
@@ -22,16 +23,16 @@
     onrename?: (question: QuestionId, name: string) => void;
   }
 
-  let { row, options, worksheets, rebuilding, onoptions, ruleSet, toolbar, downloadNote, question, onselect, onedit, onrename }: Props = $props();
+  let { row, currentPlan, options, worksheets, rebuilding, onoptions, ruleSet, toolbar, downloadNote, question, onselect, onedit, onrename }: Props = $props();
 
   const plan = $derived(row.item?.plan ?? null);
-  const selected = $derived(plan?.layout ? (plan.questions.find((q) => q.id === question) ?? null) : null);
+  const selected = $derived(currentPlan?.questions.find((q) => q.id === question) ?? null);
 </script>
 
-{#if plan && selected}
+{#if currentPlan && selected}
   <aside class="inspector" aria-label="Selected question">
     <QuestionPanel
-      {plan}
+      plan={currentPlan}
       question={selected}
       rebuilding={row.rebuilding}
       {toolbar}

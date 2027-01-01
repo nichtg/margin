@@ -2,7 +2,7 @@
   import { onDestroy, onMount, tick } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
   import { moveBoundary, nextQuestionId, promoteCandidate, stepBoundary, type Edge, type StepDirection } from '../engine/boundaries';
-  import { markQuestion, markSubPart, renameQuestion } from '../engine/handMarks';
+  import { renameQuestion } from '../engine/handMarks';
   import { editQuestion } from '../engine/editorEdits';
   import type { EditorEdits, PagePosition, Plan, QuestionEdit, QuestionId, RejectedCandidate, WorksheetOptions } from '../engine';
   import { receiveSampleRequest, receiveShareLink } from '../workspace';
@@ -108,7 +108,7 @@
   const row = $derived(open === null ? null : $workspace.rows[open]);
   const downloadNote = $derived($workspace.download.disabledReason ?? $workspace.download.skipLine);
   const single = $derived($workspace.rows.length === 1);
-  const plan = $derived(row?.item?.plan?.layout && row.status !== 'cant-open' ? row.item.plan : null);
+  const plan = $derived($workspace.currentPlan);
   const selected = $derived(plan?.questions.find((q) => q.id === $workspace.selection.question) ?? null);
 
   let replaceInput = $state<HTMLInputElement>();
@@ -118,7 +118,6 @@
   }
 
   function edit(question: QuestionId, change: QuestionEdit) {
-    const plan = row?.item?.plan;
     if (!row || !plan || open === null) return;
     void workspace.applyEdits(open, editQuestion(plan, row.edits, question, change));
   }
@@ -139,7 +138,6 @@
   }
 
   function move(question: QuestionId, edge: Edge, to: PagePosition): boolean {
-    const plan = row?.item?.plan;
     if (!row || !plan || open === null) return false;
     const edits = moveBoundary(plan, row.edits, { id: question, edge, to });
     if (edits === row.edits) return false;
@@ -174,18 +172,10 @@
     void workspace.undoEdit(paper);
   }
 
-  function mark(at: PagePosition) {
-    const plan = row?.item?.plan;
-    if (!row || !plan || open === null) return;
-    void workspace.applyEdits(open, markQuestion(plan, row.edits, at, nextQuestionId(row.edits)));
-  }
-
-  function markPart(question: QuestionId, at: PagePosition) {
-    const plan = row?.item?.plan;
-    if (!row || !plan || open === null) return;
-    const edits = markSubPart(plan, row.edits, question, at);
-    if (edits !== row.edits) void workspace.applyEdits(open, edits);
-  }
+  const previewMark = $derived.by(() => {
+    void $workspace;
+    return (at: PagePosition) => workspace.previewMark(at);
+  });
 
   function rename(question: QuestionId, name: string) {
     if (!row || open === null) return;
@@ -194,7 +184,6 @@
   }
 
   function promote(candidate: RejectedCandidate) {
-    const plan = row?.item?.plan;
     if (!row || !plan || open === null) return;
     const id = nextQuestionId(row.edits);
     const edits = promoteCandidate(plan, row.edits, candidate, id);
@@ -361,6 +350,7 @@
           {/if}
           <PageCanvas
             {row}
+            currentPlan={plan}
             bind:tool
             view={$workspace.selection.view}
             question={$workspace.selection.question}
@@ -371,8 +361,8 @@
             onselect={(q) => workspace.selectQuestion(q)}
             ondownload={() => workspace.downloadOne(open)}
             onmove={move}
-            onmark={mark}
-            onmarkpart={markPart}
+            onmark={(at) => workspace.mark(at)}
+            {previewMark}
             onpromote={promote}
             {follow}
             {joinNotice}
@@ -396,6 +386,7 @@
         </div>
         <PaperPanel
           {row}
+          currentPlan={plan}
           options={$workspace.options}
           worksheets={$workspace.download.included}
           rebuilding={$workspace.rebuilding}

@@ -3,8 +3,9 @@
   import type { BatchSource } from '../../batch';
   import type { Edge } from '../../engine/boundaries';
   import type { EditorEdits, PagePosition, Plan, QuestionId, RejectedCandidate } from '../../engine/types';
+  import type { MarkPreview } from '../../workspace';
   import SourcePages from '../workspace/SourcePages.svelte';
-  import { edgeSidesWhileMoving, editorOverlays, markEdge, markPoint, markTarget, nudge, positionText, questionEdges, type EdgeHandle, type EdgeSide, type MovingEdge, type Tool } from './editor';
+  import { edgeSidesWhileMoving, editorOverlays, markPoint, markSides, nudge, positionText, questionEdges, type EdgeHandle, type EdgeSide, type MovingEdge, type Tool } from './editor';
 
   interface Props {
     source: BatchSource;
@@ -17,13 +18,13 @@
     tool?: Tool;
     onmove?: (id: QuestionId, edge: Edge, to: PagePosition) => boolean;
     onmark?: (at: PagePosition) => void;
-    onmarkpart?: (id: QuestionId, at: PagePosition) => void;
+    previewMark?: (at: PagePosition) => MarkPreview | null;
     onpromote?: (candidate: RejectedCandidate) => void;
     follow?: Edge | null;
     joinNotice?: string | null;
   }
 
-  let { source, plan, edits = {}, selected, onselect, zoom, onpages, tool = 'select', onmove, onmark, onmarkpart, onpromote, follow = null, joinNotice = null }: Props = $props();
+  let { source, plan, edits = {}, selected, onselect, zoom, onpages, tool = 'select', onmove, onmark, previewMark, onpromote, follow = null, joinNotice = null }: Props = $props();
 
   let host = $state<HTMLElement>();
 
@@ -47,12 +48,10 @@
 
   let markAt = $state.raw<PagePosition | null>(null);
   const markLine = (heights: number[]) => markAt ?? markPoint(plan, heights);
-  const markName = (at: PagePosition) => (markTarget(plan, selected, at) === 'sub-part' ? 'sub-part' : 'question');
 
   function mark(at: PagePosition) {
     markAt = at;
-    if (markTarget(plan, selected, at) === 'sub-part' && selected) onmarkpart?.(selected, { page: at.page, top: at.top });
-    else onmark?.({ page: at.page, top: at.top });
+    onmark?.(at);
   }
 
   function markKeys(event: KeyboardEvent, at: PagePosition, heights: number[]) {
@@ -215,13 +214,14 @@
   {#if tool === 'mark' && heights.length}
     {@const at = markLine(heights)}
     {#if at.page === page}
+      {@const preview = previewMark?.(at) ?? null}
       <div
         class="line cut"
         data-keep-selection
         style:top={pct(at.top / heights[page - 1])}
         role="slider"
         tabindex="0"
-        aria-label="Where to mark a {markName(at)}"
+        aria-label="Where to mark a {preview?.makes ?? 'question'}"
         aria-keyshortcuts="Enter"
         aria-orientation="vertical"
         aria-valuemin={0}
@@ -232,7 +232,7 @@
         onpointermove={(e) => followPointer(e, heights)}
         onclick={() => mark(at)}
       >
-        {@render grip(markEdge(plan, edits, selected, at))}
+        {@render grip(preview ? markSides(preview) : [])}
       </div>
     {/if}
   {/if}
