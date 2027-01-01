@@ -9,7 +9,7 @@ export class RuleSetDecodeError extends Error {
   }
 }
 
-export const CURRENT_FORMAT_VERSION = 1;
+const CURRENT_FORMAT_VERSION = 1;
 
 export const canonicalJson = (value: unknown): string =>
   JSON.stringify(value, (_, value: unknown) =>

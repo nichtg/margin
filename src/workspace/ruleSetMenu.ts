@@ -9,7 +9,7 @@ import type { ShareLinkArrival } from './shareLinkArrival';
 import { messageOf } from './words';
 import type { BuildWorksheet, SavedFile, Workspace } from './workspace';
 
-export const LAST_USED_KEY = 'margin.lastRuleSet';
+const LAST_USED_KEY = 'margin.lastRuleSet';
 
 export interface RuleSetMenuDeps {
   library: RuleSetLibrary;

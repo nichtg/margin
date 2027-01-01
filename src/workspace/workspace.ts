@@ -96,7 +96,7 @@ export interface WorkspaceState {
 
 type Listener = (state: WorkspaceState) => void;
 
-export const UNDO_MS = 6000;
+const UNDO_MS = 6000;
 export const MESSAGE_MS = 10_000;
 
 interface Settings {

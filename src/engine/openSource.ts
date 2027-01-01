@@ -2,8 +2,6 @@ import { PDFDocument } from '@cantoo/pdf-lib';
 import { readPdfText, type PdfTextPage } from '../pdf/readPdfText';
 import { DAMAGED_MESSAGE, NOT_PDF_MESSAGE, PASSWORD_MESSAGE, type InvalidReason } from './fileMessages';
 
-export { DAMAGED_MESSAGE, NOT_PDF_MESSAGE, PASSWORD_MESSAGE };
-
 export interface NotOpened {
   ok: false;
   reason: InvalidReason;
