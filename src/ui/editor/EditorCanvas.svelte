@@ -76,7 +76,7 @@
   const step = (e: KeyboardEvent) => (({ ArrowUp: -1, ArrowDown: 1 })[e.key] ?? 0) * (e.shiftKey ? 80 : 8);
 
   function positionUnder(event: MouseEvent, heights: number[]): PagePosition {
-    const pages = (event.currentTarget as HTMLElement).closest('.pages')?.querySelectorAll<HTMLElement>('[data-page]') ?? [];
+    const pages = (event.currentTarget as HTMLElement).closest('.page-column')?.querySelectorAll<HTMLElement>('[data-page]') ?? [];
     let found: PagePosition = { page: 1, top: 0 };
     for (const [i, el] of [...pages].entries()) {
       const box = el.getBoundingClientRect();
@@ -145,7 +145,7 @@
     {#if box.kind === 'question'}
       <button
         type="button"
-        class="q"
+        class="question-mark q"
         class:sel={box.id === selected}
         class:discarded={box.discarded}
         style:top={pct(box.top)}
@@ -156,12 +156,12 @@
         onclick={(e) => pick(e, box.id, heights)}
         onpointermove={(e) => followPointer(e, heights)}
       >
-        <span class="tag" aria-hidden="true">{box.label}</span>
+        <span class="mark-tag" aria-hidden="true">{box.label}</span>
         {#if box.discarded}<span class="why" aria-hidden="true">Not a question</span>{/if}
       </button>
     {:else if box.kind === 'sub-part'}
-      <div class="part" class:merged={box.merged} style:top={pct(box.top)} style:height={pct(box.bottom - box.top)} aria-hidden="true">
-        <span class="tag">{box.label}</span>
+      <div class="sub-part-mark" class:merged={box.merged} style:top={pct(box.top)} style:height={pct(box.bottom - box.top)} aria-hidden="true">
+        <span class="mark-tag">{box.label}</span>
       </div>
     {:else if box.kind === 'left-out'}
       <div class="left-out" style:top={pct(box.top)} style:height={pct(box.bottom - box.top)}><span>{box.label}</span></div>
@@ -258,17 +258,11 @@
     display: contents;
   }
   .q {
-    position: absolute;
-    left: 0;
-    right: 0;
     display: block;
     min-height: 0;
     height: auto;
     margin: 0;
     padding: 0;
-    border: 1.5px solid var(--control);
-    border-radius: var(--radius-xs);
-    background: var(--overlay-question);
     box-shadow: none;
     cursor: pointer;
     transition:
@@ -305,18 +299,7 @@
     outline-offset: 1px;
     z-index: 2;
   }
-  .tag {
-    position: absolute;
-    top: 0;
-    left: 0;
-    padding: 0 var(--space-half);
-    font: 500 11px/16px var(--font-ui);
-    color: var(--accent-ink);
-    background: var(--accent);
-    border-bottom-right-radius: var(--radius-xs);
-    white-space: nowrap;
-  }
-  .q.discarded .tag {
+  .q.discarded .mark-tag {
     background: var(--ink-2);
     text-decoration: line-through;
   }
@@ -327,21 +310,6 @@
     font: 500 11px/20px var(--font-ui);
     color: var(--ink-2);
     white-space: nowrap;
-  }
-  .part {
-    position: absolute;
-    left: 12px;
-    right: 0;
-    border-top: 1px solid var(--ok);
-    pointer-events: none;
-  }
-  .part.merged {
-    border-top-style: dashed;
-  }
-  .part .tag {
-    left: auto;
-    right: 0;
-    background: var(--ok);
   }
   .line {
     position: absolute;

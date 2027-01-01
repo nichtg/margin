@@ -4,6 +4,7 @@
   --raised: #fdfbf7;
   --sunken: #ebe6da;
   --paper: #fffdf9;
+  --pdf-white: #ffffff;
 
   --ink: #23201b;
   --ink-2: #4a443a;
@@ -603,6 +604,98 @@ details > summary {
   }
   .dot.busy {
     animation: none;
+  }
+}
+
+.page-scroller {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-4);
+}
+.page-scroller:focus-visible {
+  outline-offset: -2px;
+}
+.page-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(calc(46rem * var(--zoom, 1)), calc(100% * var(--zoom, 1)));
+  margin: 0 auto;
+}
+.pdf-page {
+  position: relative;
+  border-radius: var(--radius-xs);
+  background: var(--pdf-white);
+  box-shadow: var(--e2);
+}
+.question-mark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  border: 1.5px solid var(--control);
+  border-radius: var(--radius-xs);
+}
+.question-mark,
+.question-mark:active {
+  background: var(--overlay-question);
+}
+.sub-part-mark {
+  position: absolute;
+  left: 12px;
+  right: 0;
+  border-top: 1px solid var(--ok);
+  pointer-events: none;
+}
+.sub-part-mark.merged {
+  border-top-style: dashed;
+}
+.mark-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0 var(--space-half);
+  border-bottom-right-radius: var(--radius-xs);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 500 11px/16px var(--font-ui);
+  white-space: nowrap;
+}
+.sub-part-mark .mark-tag {
+  left: auto;
+  right: 0;
+  background: var(--ok);
+}
+.status-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: 32px;
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+@media (max-width: 75rem) {
+  .page-scroller {
+    padding: var(--space-3);
+  }
+}
+@media (max-width: 40rem) {
+  .page-scroller {
+    padding: var(--space-2);
+  }
+  .status-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-half);
+    height: auto;
+    padding: 12px var(--space-2);
+    white-space: normal;
   }
 }
 

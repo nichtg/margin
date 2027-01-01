@@ -69,7 +69,7 @@ function textShownBy(pages: WorksheetPageLayout[], source: PdfTextPage[]) {
   });
 }
 
-const foundBoxes = (labels: string): PreviewBox[][] => [labels.split(' ').map((label) => ({ kind: 'question', top: 0, bottom: 1, label }))];
+const foundBoxes = (labels: string): PreviewBox[][] => [labels.split(' ').map((label) => ({ kind: 'question', top: 0, bottom: 1, label, workingSpaces: null }))];
 
 const labels = (pages: WorksheetPageLayout[]) => pages.map((p) => p.workingSpaces.map((w) => w.label));
 

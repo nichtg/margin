@@ -216,7 +216,7 @@ test('journey 4: move a boundary, promote, merge and split sub-parts, and mark o
   await expect(page.getByRole('button', { name: 'This worksheet', exact: true })).toBeEnabled();
   const strip = page.getByRole('button', { name: 'Question 7, not a question', exact: true });
   await expect(strip).toBeVisible();
-  expect(await strip.evaluate((el) => getComputedStyle(el.querySelector('.tag')!).textDecorationLine)).toBe('line-through');
+  expect(await strip.evaluate((el) => getComputedStyle(el.querySelector('.mark-tag')!).textDecorationLine)).toBe('line-through');
   await expectNoAxeViolations(page);
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);

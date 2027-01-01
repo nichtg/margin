@@ -6,8 +6,9 @@
   import type { PagePosition, QuestionId, RejectedCandidate } from '../../engine/types';
   import { MARK_DONE, NO_WORKSHEET_YET, type FailureAction, type Row, type View } from '../../workspace';
   import EditorCanvas from '../editor/EditorCanvas.svelte';
-  import { isShortcut, MARK_TOOL, MAX_ZOOM, MIN_ZOOM, statusLine, zoomStep, type Tool } from '../editor/editor';
-  import ToolButton from '../editor/ToolButton.svelte';
+  import { isShortcut, MARK_TOOL, statusLine, zoomByKey, type Tool } from '../editor/editor';
+  import { keepTabStop } from '../editor/tabStop';
+  import ZoomControl from '../editor/ZoomControl.svelte';
   import { MEDIA } from '../breakpoints';
   import Icon from '../Icon.svelte';
   import FailureCard from './FailureCard.svelte';
@@ -61,15 +62,8 @@
 
   $effect(() => {
     void [worksheet, canEdit, toCheck, markable, failed, zoom, row.rebuilding, phone.current, narrow.current];
-    void tick().then(keepTabStop);
+    void tick().then(() => keepTabStop(toolbar));
   });
-
-  function keepTabStop() {
-    const buttons = [...(toolbar?.querySelectorAll<HTMLButtonElement>('button') ?? [])];
-    const usable = buttons.filter((b) => !b.disabled && b.getClientRects().length > 0);
-    if (usable.length === 0 || usable.some((b) => b.tabIndex === 0)) return;
-    for (const b of buttons) b.tabIndex = b === usable[0] ? 0 : -1;
-  }
 
   function toggleMark() {
     if (tool === MARK_TOOL.tool) tool = 'select';
@@ -100,9 +94,9 @@
   function onkey(e: KeyboardEvent) {
     if (!canEdit || !isShortcut(e)) return;
     const key = e.key.toLowerCase();
-    if (key === MARK_TOOL.key.toLowerCase()) toggleMark();
-    else if (key === '-') zoom = zoomStep(zoom, -1);
-    else if (key === '+' || key === '=') zoom = zoomStep(zoom, 1);
+    const zoomed = zoomByKey(key, zoom);
+    if (zoomed !== null) zoom = zoomed;
+    else if (key === MARK_TOOL.key.toLowerCase()) toggleMark();
     else if (key === 'escape' && question !== null) onselect(null);
     else if (key === 'escape' && tool === MARK_TOOL.tool) tool = 'select';
     else return;
@@ -162,15 +156,7 @@
           {/if}
           <div class="grow"></div>
           {#if !narrow.current}
-            <div class="zoomer edit-only">
-              <ToolButton label="Zoom out" keys="-" disabled={failed || zoom <= MIN_ZOOM} onclick={() => (zoom = zoomStep(zoom, -1))}>
-                <Icon name="minus" size={18} />
-              </ToolButton>
-              <span class="zoom">{zoom}%</span>
-              <ToolButton label="Zoom in" keys="+" disabled={failed || zoom >= MAX_ZOOM} onclick={() => (zoom = zoomStep(zoom, 1))}>
-                <Icon name="plus" size={18} />
-              </ToolButton>
-            </div>
+            <ZoomControl bind:zoom disabled={failed} />
             <span class="divider edit-only"></span>
           {/if}
           <Toolbar.Button disabled={!worksheet || row.rebuilding}>
@@ -184,7 +170,7 @@
   </Tooltip.Provider>
 
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-  <div class="canvas" tabindex="0" role="region" aria-label="Pages" bind:this={canvas} onscroll={track} onclick={clear}>
+  <div class="page-scroller canvas" tabindex="0" role="region" aria-label="Pages" bind:this={canvas} onscroll={track} onclick={clear}>
     {#if view === 'source' && plan && canEdit}
       <div class:dim={row.rebuilding}>
         <EditorCanvas source={row.source} {plan} edits={row.edits} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} {tool} {onmove} {onmark} {onmarkpart} {onpromote} {follow} {joinNotice} />
@@ -206,7 +192,7 @@
     {/if}
   </div>
 
-  <div class="status" role="status">
+  <div class="status-bar" role="status">
     {#if row.rebuilding}
       <span>Rebuilding the worksheet…</span>
     {:else if plan && canEdit && (!failed || view === 'source') && pagesShown}
@@ -248,18 +234,10 @@
     margin: 0 var(--space-1);
     background: var(--line);
   }
-  .toolset,
-  .zoomer {
+  .toolset {
     display: flex;
     align-items: center;
     gap: 2px;
-  }
-  .zoom {
-    width: 44px;
-    text-align: center;
-    font-size: 13px;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
   }
   .dl {
     min-height: 36px;
@@ -275,11 +253,6 @@
   .mark.btn {
     padding: 0 14px 0 var(--space-1);
   }
-  .canvas {
-    flex: 1;
-    overflow: auto;
-    padding: var(--space-4);
-  }
   .dim {
     filter: grayscale(1) brightness(0.92);
     transition: filter var(--base);
@@ -288,25 +261,6 @@
     margin: 0;
     text-align: center;
     color: var(--muted);
-  }
-  .status {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    height: 32px;
-    padding: 0 var(--space-2);
-    white-space: nowrap;
-    overflow: hidden;
-    font-size: 12px;
-    color: var(--muted);
-    border-top: 1px solid var(--line);
-    background: var(--surface);
-    flex: none;
-  }
-  @media (max-width: 75rem) {
-    .canvas {
-      padding: var(--space-3);
-    }
   }
   .phone-only {
     display: none;
@@ -329,17 +283,6 @@
     .view-switch button,
     .dl {
       min-height: 44px;
-    }
-    .canvas {
-      padding: var(--space-2);
-    }
-    .status {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: var(--space-half);
-      height: auto;
-      padding: 12px var(--space-2);
-      white-space: normal;
     }
     .phone-only {
       display: block;

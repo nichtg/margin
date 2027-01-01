@@ -22,7 +22,8 @@ export const rejectedReason = (reason: RejectedReason) => REASONS[reason];
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
-type PlacedBox = { page: number; box: EditorBox };
+type QuestionMark = Extract<EditorBox, { kind: 'question' | 'sub-part' }>;
+type PlacedBox<Box extends EditorBox = EditorBox> = { page: number; box: Box };
 type PageFraction = (page: number, points: number) => number;
 
 export function editorOverlays(plan: Plan, heights: number[]): EditorBox[][] {
@@ -37,12 +38,12 @@ export function editorOverlays(plan: Plan, heights: number[]): EditorBox[][] {
   return pages;
 }
 
-function questionBoxes(question: PlannedQuestion, fractionOfPage: PageFraction): PlacedBox[] {
+export function questionBoxes(question: PlannedQuestion, fractionOfPage: PageFraction): PlacedBox<QuestionMark>[] {
   if (question.discarded) return [notAQuestionStrip(question, fractionOfPage)];
   const showSubParts = question.subParts.some((subPart) => subPart.split);
   return question.regions.flatMap((region, regionIndex) => {
     const label = `${question.labelText}${regionIndex > 0 ? ' (cont.)' : ''}`;
-    const questionBox: PlacedBox = {
+    const questionBox: PlacedBox<QuestionMark> = {
       page: region.page,
       box: { kind: 'question', id: question.id, top: fractionOfPage(region.page, region.top), bottom: fractionOfPage(region.page, region.bottom), label, first: regionIndex === 0, discarded: false },
     };
@@ -50,16 +51,16 @@ function questionBoxes(question: PlannedQuestion, fractionOfPage: PageFraction):
   });
 }
 
-function notAQuestionStrip(question: PlannedQuestion, fractionOfPage: PageFraction): PlacedBox {
+function notAQuestionStrip(question: PlannedQuestion, fractionOfPage: PageFraction): PlacedBox<QuestionMark> {
   const { page, top: points } = startOf(question);
   const top = fractionOfPage(page, points);
   return { page, box: { kind: 'question', id: question.id, top, bottom: top, label: question.labelText, first: true, discarded: true } };
 }
 
-function subPartBoxes(question: PlannedQuestion, questionRegion: Region, fractionOfPage: PageFraction): PlacedBox[] {
+function subPartBoxes(question: PlannedQuestion, questionRegion: Region, fractionOfPage: PageFraction): PlacedBox<QuestionMark>[] {
   const inside = (region: Region) => region.page === questionRegion.page && region.top >= questionRegion.top && region.bottom <= questionRegion.bottom;
   return question.subParts.flatMap((subPart, subPartIndex) =>
-    subPart.regions.filter(inside).map((region): PlacedBox => ({
+    subPart.regions.filter(inside).map((region): PlacedBox<QuestionMark> => ({
       page: region.page,
       box: { kind: 'sub-part', id: question.id, top: fractionOfPage(region.page, region.top), bottom: fractionOfPage(region.page, region.bottom), label: subPart.label, merged: subPartIndex > 0 && !subPart.split },
     })),
@@ -113,6 +114,11 @@ export const MIN_ZOOM = 50;
 export const MAX_ZOOM = 200;
 
 export const zoomStep = (zoom: number, direction: 1 | -1) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom + direction * 10));
+
+export function zoomByKey(key: string, zoom: number): number | null {
+  if (key === '-') return zoomStep(zoom, -1);
+  return key === '+' || key === '=' ? zoomStep(zoom, 1) : null;
+}
 
 export type Tool = 'select' | 'move' | 'mark';
 

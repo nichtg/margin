@@ -12,6 +12,7 @@
   import { addedFixes, fixResultLine, undoableFix, withFix, withoutLatest, type BatchCount, type FixUpdate, type LabelFixStep } from './fixHistory';
   import NearMisses from './NearMisses.svelte';
   import { batchFinding, nearMissBoxes, nearMissReport, previewOverlays, readout, type NearMissReport } from './preview';
+  import PreviewZoom from './PreviewZoom.svelte';
   import type { SampleRun } from './sections/types';
   import WorksheetPages from './WorksheetPages.svelte';
   import {
@@ -74,6 +75,7 @@
   let previous: PreviewShowing | null = null;
   let flashTimer: ReturnType<typeof setTimeout> | undefined;
   let error = $state('');
+  let zoom = $state(100);
   let engine: EngineClient | null = null;
   let runId = 0;
 
@@ -286,9 +288,7 @@
     </div>
   {/if}
   {@render source()}
-  <span class="found" role="status">
-    {#if status}<span class="dot" class:warn={nothingFound} class:wait={!plan || errors.length > 0}></span>{status}{/if}
-  </span>
+  {#if paper}<PreviewZoom bind:zoom />{/if}
 </div>
 
 {@render children?.()}
@@ -296,54 +296,71 @@
 {#if paper && note && note.view !== shownView}
   <p class="note" role="status">{note.text} <button type="button" class="switch-view" onclick={() => show(note!.view)}>{note.action}</button></p>
 {/if}
-{#if paper && shownView === 'worksheet'}
-  <p class="caption">Each question is followed by its working space. Working space is blank here: lined or grid is chosen in batch settings.</p>
-{/if}
 
 {#if error}
   <p class="error" role="alert">{error}</p>
 {/if}
 
 {#if paper && shownView === 'worksheet' && doc && plan?.layout}
-  <WorksheetPages {doc} pages={worksheet} pageSize={plan.layout.pageSize} {sizes} {flashing} name={paper.name} />
+  <WorksheetPages {doc} pages={worksheet} pageSize={plan.layout.pageSize} {sizes} {flashing} name={paper.name} {zoom} />
 {:else if paper}
   {#key doc}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div class="pages" role="region" aria-label="Pages of {paper.name}" tabindex="0" bind:this={pagesView}>
+    <div class="page-scroller" role="region" aria-label="Pages of {paper.name}" tabindex="0" bind:this={pagesView}>
       <NearMisses bind:list={nearMissList} {report} {result} onpoint={point} {onshowfield} onfix={fix} onundo={undo} />
-      {#each sizes as size, i (i)}
-        <div class="page" style:aspect-ratio="{size.width} / {size.height}">
-          <div class="page-image" role="img" aria-label="{paper.name}, page {i + 1} of {sizes.length}">
-            <canvas use:renderPage={i + 1}></canvas>
-          </div>
-          {#each overlays[i] ?? [] as box, b (b)}
-            {#if !(manual && box.kind === 'ignore')}
-              <div class="box {box.kind}" style:top={pct(box.top)} style:height={pct(box.bottom - box.top)} aria-hidden="true">
-                {#if box.label && box.kind !== 'part'}<span class="tag">{box.label}</span>{/if}
-              </div>
+      <div class="page-column" style:--zoom={zoom / 100}>
+        {#each sizes as size, i (i)}
+          <div class="pdf-page" style:aspect-ratio="{size.width} / {size.height}">
+            <div class="page-image" role="img" aria-label="{paper.name}, page {i + 1} of {sizes.length}">
+              <canvas use:renderPage={i + 1}></canvas>
+            </div>
+            {#each overlays[i] ?? [] as box, b (b)}
+              {#if box.kind === 'question'}
+                <div class="question-mark" style:top={pct(box.top)} style:height={pct(box.bottom - box.top)} aria-hidden="true">
+                  <span class="mark-tag">{box.label}</span>
+                  {#if box.workingSpaces}<span class="pill count">{box.workingSpaces}</span>{/if}
+                </div>
+              {:else if box.kind === 'sub-part'}
+                <div class="sub-part-mark" class:merged={box.merged} style:top={pct(box.top)} style:height={pct(box.bottom - box.top)} aria-hidden="true">
+                  <span class="mark-tag">{box.label}</span>
+                </div>
+              {:else if box.kind === 'end'}
+                <div class="end" style:top={pct(box.top)} aria-hidden="true"><span class="pill">{box.label}</span></div>
+              {:else if !manual}
+                <div class="ignore" style:top={pct(box.top)} style:height={pct(box.bottom - box.top)} aria-hidden="true"></div>
+              {/if}
+            {/each}
+            {#each highlights[i] ?? [] as box, h (h)}
+              <div
+                class="near-miss"
+                class:pointed={pointed === box.group}
+                data-near-miss={box.group}
+                style:top={pct(box.top)}
+                style:height={pct(box.bottom - box.top)}
+                style:left={pct(box.left)}
+                style:width={pct(box.right - box.left)}
+                aria-hidden="true"
+              ></div>
+            {/each}
+            {#if manual}
+              <div class="ignore top" style:top="0" style:height={pct(manual.top)} aria-hidden="true"></div>
+              <div class="ignore bottom" style:top={pct(1 - manual.bottom)} style:height={pct(manual.bottom)} aria-hidden="true"></div>
+              <ZoneHandles zones={manual} page={i + 1} onmove={(zones) => (ruleSet.ignoreZones = zones)} />
             {/if}
-          {/each}
-          {#each highlights[i] ?? [] as box, h (h)}
-            <div
-              class="near-miss"
-              class:pointed={pointed === box.group}
-              data-near-miss={box.group}
-              style:top={pct(box.top)}
-              style:height={pct(box.bottom - box.top)}
-              style:left={pct(box.left)}
-              style:width={pct(box.right - box.left)}
-              aria-hidden="true"
-            ></div>
-          {/each}
-          {#if manual}
-            <div class="box ignore top" style:top="0" style:height={pct(manual.top)} aria-hidden="true"></div>
-            <div class="box ignore bottom" style:top={pct(1 - manual.bottom)} style:height={pct(manual.bottom)} aria-hidden="true"></div>
-            <ZoneHandles zones={manual} page={i + 1} onmove={(zones) => (ruleSet.ignoreZones = zones)} />
-          {/if}
-        </div>
-      {/each}
+          </div>
+        {/each}
+      </div>
     </div>
   {/key}
+{/if}
+
+{#if paper}
+  <div class="status-bar">
+    <span class="found" role="status">
+      {#if status}<span class="dot" class:warn={nothingFound} class:wait={!plan || errors.length > 0}></span>{status}{/if}
+    </span>
+    {#if shownView === 'worksheet'}<span>Working space is blank here: lined or grid is chosen in batch settings.</span>{/if}
+  </div>
 {/if}
 
 <style>
@@ -362,30 +379,21 @@
     flex: none;
   }
   .found {
-    margin-left: auto;
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    font: 500 13px/1.3 var(--font-ui);
-    color: var(--ink);
   }
   .stagebar .view-switch {
     flex: none;
   }
-  .note,
-  .caption {
+  .note {
     margin: 0;
     padding: var(--space-1) var(--space-3);
     border-bottom: 1px solid var(--line);
     font: 13px/1.4 var(--font-ui);
     flex: none;
-  }
-  .note {
     background: var(--accent-soft);
     color: var(--ink);
-  }
-  .caption {
-    color: var(--muted);
   }
   .switch-view {
     display: inline;
@@ -420,25 +428,6 @@
     margin: var(--space-2) var(--space-3) 0;
     color: var(--danger);
   }
-  .pages {
-    flex: 1;
-    overflow: auto;
-    padding: var(--space-4);
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 420px));
-    justify-content: center;
-    align-content: start;
-    gap: var(--space-4);
-  }
-  .pages:focus-visible {
-    outline-offset: -2px;
-  }
-  .page {
-    position: relative;
-    background: var(--paper);
-    border-radius: var(--radius-xs);
-    box-shadow: 0 0 0 1px var(--line-strong);
-  }
   .page-image {
     height: 100%;
     border-radius: inherit;
@@ -450,24 +439,10 @@
     height: 100%;
     border-radius: inherit;
   }
-  .box {
-    position: absolute;
-    left: 6%;
-    right: 6%;
-    box-sizing: border-box;
+  .question-mark {
     pointer-events: none;
   }
-  .question {
-    border: 1px solid var(--accent);
-    border-radius: var(--radius-xs);
-  }
-  .part {
-    left: 7%;
-    right: 7%;
-    border: 1.5px dashed color-mix(in srgb, var(--accent) 55%, transparent);
-    border-radius: var(--radius-xs);
-  }
-  .tag {
+  .pill {
     position: absolute;
     z-index: 1;
     top: 0;
@@ -480,6 +455,14 @@
     color: var(--ink);
     font: 600 11px/1.2 var(--font-ui);
     white-space: nowrap;
+  }
+  .pill.count {
+    top: auto;
+    bottom: 0;
+    right: 32px;
+    transform: translateY(50%);
+    padding: 0 7px;
+    font: 500 11px/16px var(--font-ui);
   }
   .near-miss {
     position: absolute;
@@ -496,6 +479,9 @@
     box-shadow: 0 0 0 2px var(--ink);
   }
   .ignore {
+    position: absolute;
+    box-sizing: border-box;
+    pointer-events: none;
     left: 0;
     right: 0;
     background: repeating-linear-gradient(135deg, var(--overlay-hatch-faint) 0 6px, var(--overlay-hatch) 6px 12px);
@@ -507,13 +493,11 @@
     border-top: 1.5px solid var(--control);
   }
   .end {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    pointer-events: none;
     border-top: 2px dashed var(--ink-2);
-  }
-  @media (max-width: 75rem) {
-    .pages {
-      grid-template-columns: minmax(0, 440px);
-      padding: var(--space-3);
-    }
   }
   @media (width < 56.25rem) {
     .stagebar {
@@ -521,17 +505,8 @@
       padding: 10px 12px;
       white-space: normal;
     }
-    .found {
-      order: 3;
-      width: 100%;
-      margin-left: 0;
-    }
-    .note,
-    .caption {
+    .note {
       padding: var(--space-1) 12px;
-    }
-    .pages {
-      padding: var(--space-2);
     }
   }
 </style>

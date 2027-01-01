@@ -73,7 +73,7 @@ test('journey 3: a Share Link to the landing page opens the tool, imports its ru
   await expect(readout(page)).toHaveText('Finds 3 questions');
   const picker = mode.getByRole('combobox', { name: 'Paper to preview' });
   await expect(picker.getByRole('option')).toHaveText(['MA1521 Tutorial 3.pdf (preview only)']);
-  const tag = mode.getByText('Question 1 · 1 working space', { exact: true });
+  const tag = mode.getByText('1 working space', { exact: true }).first();
   await expect(tag).toBeVisible();
   expect(parseFloat(await tag.evaluate((element) => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(11);
   await expectNoAxeViolations(page);

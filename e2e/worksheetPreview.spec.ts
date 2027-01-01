@@ -45,7 +45,7 @@ test('a Working Space change offers the worksheet, which shows each labelled Wor
   await expect(views.getByRole('button', { name: 'Worksheet' })).toHaveAttribute('aria-pressed', 'true');
   await expect(mode.getByRole('status').filter({ hasText: '2 working spaces' })).toBeVisible();
   await expect(mode.getByText('Working space · 1', { exact: true })).toBeVisible();
-  await expect(mode.getByText('Working space is blank here: lined or grid is chosen in batch settings.', { exact: false })).toBeVisible();
+  await expect(mode.getByText('Working space is blank here: lined or grid is chosen in batch settings.', { exact: true })).toBeVisible();
   await expect(mode.getByRole('img', { name: /^Worksheet page \d+ of 4$/ })).toHaveCount(4);
   await expectNoAxeViolations(page);
 

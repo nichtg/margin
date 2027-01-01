@@ -35,7 +35,7 @@ async function fromTheMenu(page: Page, item: 'New' | 'Edit') {
 async function expectTouchTargets(page: Page) {
   const small = await page.locator('button:visible, a:visible, select:visible, [role="radio"]:visible, [role="switch"]:visible, input[type="checkbox"]:visible').evaluateAll((els) =>
     els
-      .filter((el) => !el.closest('.page') && !el.closest('.f-help'))
+      .filter((el) => !el.closest('.pdf-page') && !el.closest('.f-help'))
       .map((el) => ({ el, box: (el.closest('label') ?? el).getBoundingClientRect() }))
       .filter(({ box }) => box.height < 44 || box.width < 44)
       .map(({ el, box }) => `${el.textContent?.trim() || el.getAttribute('aria-label')} ${Math.round(box.width)}x${Math.round(box.height)}`),

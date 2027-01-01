@@ -66,9 +66,8 @@
 
 <style>
   .near-misses {
-    grid-column: 1 / -1;
-    justify-self: center;
-    width: min(780px, 100%);
+    width: min(46rem, 100%);
+    margin: 0 auto var(--space-3);
     display: flex;
     flex-direction: column;
     gap: var(--space-1);

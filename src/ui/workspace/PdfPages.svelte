@@ -50,10 +50,10 @@
 {#if error}
   <p class="error" role="alert">{error}</p>
 {:else}
-  <div class="pages" style:--zoom={zoom / 100} aria-label="{kind === 'worksheet' ? 'Worksheet' : 'Source PDF'} pages" role="group">
+  <div class="page-column" style:--zoom={zoom / 100} aria-label="{kind === 'worksheet' ? 'Worksheet' : 'Source PDF'} pages" role="group">
     {#each sizes as size, i (i)}
       <div
-        class="page"
+        class="pdf-page"
         data-page={i + 1}
         style:aspect-ratio="{size.width} / {size.height}"
         role={overlay ? 'group' : 'img'}
@@ -67,18 +67,7 @@
 {/if}
 
 <style>
-  .pages {
-    margin: 0 auto;
-    width: min(calc(46rem * var(--zoom, 1)), calc(100% * var(--zoom, 1)));
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-  }
-  .page {
-    position: relative;
-    background: var(--paper);
-    border-radius: var(--radius-xs);
-    box-shadow: var(--e2);
+  .pdf-page {
     overflow: hidden;
   }
   canvas {

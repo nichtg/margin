@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import type { Plan, PlannedQuestion, RejectedCandidate, RejectedReason } from '../../src/engine';
-import { editorOverlays, edgeSidesWhileMoving, markEdge, markPoint, markTarget, nudge, pageRange, positionText, questionEdges, questionWarnings, removedNotice, statusLine, zoomStep } from '../../src/ui/editor/editor';
+import { editorOverlays, edgeSidesWhileMoving, markEdge, markPoint, markTarget, nudge, pageRange, positionText, questionEdges, questionWarnings, removedNotice, statusLine, zoomByKey, zoomStep } from '../../src/ui/editor/editor';
 import { moveBoundary } from '../../src/engine/boundaries';
 import QuestionPanel from '../../src/ui/editor/QuestionPanel.svelte';
 import PageCanvas from '../../src/ui/workspace/PageCanvas.svelte';
@@ -155,6 +155,13 @@ describe('the editor’s page view', () => {
     expect(zoomStep(100, -1)).toBe(90);
     expect(zoomStep(200, 1)).toBe(200);
     expect(zoomStep(50, -1)).toBe(50);
+  });
+
+  it('zooms with "+", "=" (the same key without Shift) and "-", and leaves every other key alone', () => {
+    expect(zoomByKey('+', 100)).toBe(110);
+    expect(zoomByKey('=', 100)).toBe(110);
+    expect(zoomByKey('-', 100)).toBe(90);
+    expect(zoomByKey('m', 100)).toBeNull();
   });
 });
 
