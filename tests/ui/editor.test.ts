@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import type { Plan, PlannedQuestion, RejectedCandidate, RejectedReason } from '../../src/engine';
-import { editorOverlays, edgeSidesWhileMoving, markPoint, markSides, nudge, pageRange, positionText, questionEdges, questionWarnings, removedNotice, statusLine, zoomByKey, zoomStep } from '../../src/ui/editor/editor';
-import { moveBoundary } from '../../src/engine/boundaries';
+import { editorOverlays, markPoint, markSides, nudge, pageRange, positionText, questionEdges, questionWarnings, removedNotice, removingSides, statusLine, zoomByKey, zoomStep } from '../../src/ui/editor/editor';
 import QuestionPanel from '../../src/ui/editor/QuestionPanel.svelte';
 import PageCanvas from '../../src/ui/workspace/PageCanvas.svelte';
 import PaperPanel from '../../src/ui/workspace/PaperPanel.svelte';
@@ -217,27 +216,17 @@ describe('moving and splitting on the page', () => {
     });
 
     it('says on the chip which Questions letting go would remove', () => {
-      const questions = stacked(3);
-      const plan = planWith(questions);
-      const removes = (top: number) => edgeSidesWhileMoving(plan, {}, questions[0], { edge: 'end', at: { page: 1, top } });
+      const [dragged] = stacked(3);
 
-      expect(removes(250)).toBeNull();
-      expect(removes(350)).toEqual([{ text: 'Q1 ends', mine: true }, { text: 'Removes Q2', mine: false }]);
-      expect(removes(450)).toEqual([{ text: 'Q1 ends', mine: true }, { text: 'Removes Q2 and Q3', mine: false }]);
-      expect(edgeSidesWhileMoving(plan, {}, questions[2], { edge: 'start', at: { page: 1, top: 50 } })).toBeNull();
+      expect(removingSides(dragged, ['Q2'])).toEqual([{ text: 'Q1 ends', mine: true }, { text: 'Removes Q2', mine: false }]);
+      expect(removingSides(dragged, ['Q2', 'Q3'])).toEqual([{ text: 'Q1 ends', mine: true }, { text: 'Removes Q2 and Q3', mine: false }]);
     });
 
-    it('names the Questions a join removed, leaving out one already not a question', () => {
-      const questions = stacked(4, { 3: { discarded: true } });
-      const plan = planWith(questions);
-      const joined = (top: number) => removedNotice(plan, moveBoundary(plan, {}, { id: 'd1', edge: 'end', to: { page: 1, top } }));
-
-      expect(joined(250)).toBeNull();
-      expect(joined(350)).toBe('Removed Q2 as a question.');
-      expect(joined(550)).toBe('Removed Q2 and Q3 as questions.');
-      expect(removedNotice(planWith(stacked(4)), moveBoundary(planWith(stacked(4)), {}, { id: 'd1', edge: 'end', to: { page: 1, top: 550 } }))).toBe(
-        'Removed Q2, Q3 and Q4 as questions.',
-      );
+    it('names the Questions a join removed, and says nothing after a move that removed none', () => {
+      expect(removedNotice([])).toBeNull();
+      expect(removedNotice(['Q2'])).toBe('Removed Q2 as a question.');
+      expect(removedNotice(['Q2', 'Q3'])).toBe('Removed Q2 and Q3 as questions.');
+      expect(removedNotice(['Q2', 'Q3', 'Q4'])).toBe('Removed Q2, Q3 and Q4 as questions.');
     });
   });
 
@@ -350,6 +339,14 @@ describe('the selected question’s panel', () => {
 
     expect(visibleText(html)).toContain('Move where Question 1 starts or ends Each tap moves the edge one block. Starts Earlier Later Ends Earlier Later');
     expect(visibleText(panel(question('1')))).not.toContain('Earlier');
+  });
+
+  it('keeps Undo and every possible step on while the worksheet rebuilds', () => {
+    const moving = { ...tools, moving: true, onundo: () => {}, canStep: (edge: string) => edge === 'end' };
+    const html = render(QuestionPanel, { props: { ...props, rebuilding: true, toolbar: moving, plan: planWith([question('1')]), question: question('1') } }).body;
+    const offered = buttons(html).filter(({ name }) => /^(Undo|Earlier|Later)$/.test(name));
+
+    expect(offered.map(({ name, disabled }) => [name, disabled])).toEqual([['Undo', false], ['Earlier', true], ['Later', true], ['Earlier', false], ['Later', false]]);
   });
 
   it('offers Split only while some sub-parts share working space, and Merge only while some have their own', () => {

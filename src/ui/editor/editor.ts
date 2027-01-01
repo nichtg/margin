@@ -1,7 +1,7 @@
-import { endOf, framesOf, lastRunningOn, moveBoundary, samePosition, startOf, type Edge, type StepDirection } from '../../engine/boundaries';
+import { endOf, framesOf, lastRunningOn, samePosition, startOf, type Edge, type StepDirection } from '../../engine/boundaries';
 import { EDGE_WORDS, JOIN_WORDS, plural } from '../../workspace/words';
 import type { MarkPreview } from '../../workspace';
-import type { EditorEdits, PagePosition, Plan, PlannedQuestion, QuestionId, Region, RejectedCandidate, RejectedReason } from '../../engine/types';
+import type { PagePosition, Plan, PlannedQuestion, QuestionId, Region, RejectedCandidate, RejectedReason } from '../../engine/types';
 
 export type EditorBox =
   | { kind: 'question'; id: QuestionId; top: number; bottom: number; label: string; first: boolean; discarded: boolean }
@@ -212,21 +212,11 @@ export function questionEdges(plan: Plan, q: PlannedQuestion): EdgeHandle[] {
   ];
 }
 
-function removedBy(plan: Plan, edits: EditorEdits): string[] {
-  return plan.questions.filter((q) => !q.discarded && edits.questions?.[q.id]?.discarded).map((q) => q.labelText);
-}
+export const removedNotice = (removed: string[]): string | null => (removed.length ? JOIN_WORDS.removed(removed) : null);
 
-export function removedNotice(plan: Plan, edits: EditorEdits): string | null {
-  const removed = removedBy(plan, edits);
-  return removed.length ? JOIN_WORDS.removed(removed) : null;
-}
+export const removingSides = (q: PlannedQuestion, removed: string[]): EdgeSide[] => [side(EDGE_WORDS.ends(q.labelText), true), side(JOIN_WORDS.removes(removed), false)];
 
-export function edgeSidesWhileMoving(plan: Plan, edits: EditorEdits, q: PlannedQuestion, moving: MovingEdge): EdgeSide[] | null {
-  if (moving.edge !== 'end') return null;
-  const removed = removedBy(plan, moveBoundary(plan, edits, { id: q.id, edge: moving.edge, to: moving.at }));
-  if (!removed.length) return null;
-  return [side(EDGE_WORDS.ends(q.labelText), true), side(JOIN_WORDS.removes(removed), false)];
-}
+export const scrollToEdge = (edge: Edge) => document.querySelector(`[data-edge="${edge}"]`)?.scrollIntoView({ block: 'center' });
 
 export function nudge(position: PagePosition, by: number, heights: number[]): PagePosition {
   let { page, top } = position;

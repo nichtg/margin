@@ -58,7 +58,7 @@
   <div class="push">
     <Tooltip.Provider delayDuration={400}>
       <Tooltip.Root>
-        <Tooltip.Trigger disabled={!toolbar.onundo || rebuilding}>
+        <Tooltip.Trigger disabled={!toolbar.onundo}>
           {#snippet child({ props })}
             <button {...props} type="button" class="ghost" aria-label="Undo" aria-keyshortcuts={UNDO_KEYS} onclick={() => toolbar.onundo?.()}>
               <Icon name="undo" size={18} />
@@ -99,7 +99,7 @@
   </Toolbar.Root>
   <div class="group">
     {#if toolbar.moving}
-      <div class="steps"><EdgeSteps name={question.labelText} disabled={rebuilding} canStep={toolbar.canStep} onstep={toolbar.onstep} /></div>
+      <div class="steps"><EdgeSteps name={question.labelText} canStep={toolbar.canStep} onstep={toolbar.onstep} /></div>
     {/if}
     {#if subParts.boundaries.length > 1}
       <div class="boundaries" role="group" aria-label="Sub-parts">

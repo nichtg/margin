@@ -4,12 +4,11 @@
 
   interface Props {
     name: string;
-    disabled: boolean;
     canStep: (edge: Edge, direction: StepDirection) => boolean;
     onstep: (edge: Edge, direction: StepDirection) => void;
   }
 
-  let { name, disabled, canStep, onstep }: Props = $props();
+  let { name, canStep, onstep }: Props = $props();
 
   const uid = $props.id();
   const EDGES = [
@@ -28,7 +27,7 @@
     <div class="edge" role="group" aria-label="{name} {label.toLowerCase()}">
       <span aria-hidden="true">{label}</span>
       {#each DIRECTIONS as { direction, label: move, icon } (direction)}
-        <button type="button" disabled={disabled || !canStep(edge, direction)} onclick={() => onstep(edge, direction)}>
+        <button type="button" disabled={!canStep(edge, direction)} onclick={() => onstep(edge, direction)}>
           <Icon name={icon} size={16} /><span>{move}</span>
         </button>
       {/each}
