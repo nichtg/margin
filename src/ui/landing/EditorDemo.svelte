@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from '../Icon.svelte';
+  import { STARTING_FRACTION } from './editorDemo';
   import { paper, type PaperBlock } from './paper';
 
   const [partA, partB, next] = paper.blocks.filter((b) => /^Question [12]\b/.test(b.label ?? ''));
@@ -7,8 +8,6 @@
   const WIDTH = 330;
   const strayTop = partB.lines.find((l) => l.top > partB.lines[0].top + 1)!.top;
   const cut = partB.source.bottom - partB.source.top - strayTop + 3;
-
-  const STARTING_FRACTION = 0.3;
 
   let playing = $state(false);
   function watch(node: HTMLElement) {

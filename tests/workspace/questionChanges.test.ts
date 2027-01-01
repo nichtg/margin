@@ -17,6 +17,8 @@ const lineTops = [100, 130, 200, 300, 330, 500, 530];
 const printedLayout: PlanLayout = { ...onePageLayout, printed: [lineTops.map((top) => ({ top, bottom: top + 12 }))] };
 const printedQuestions = [foundQuestion(1, 100, 216), foundQuestion(2, 300, 346), foundQuestion(3, 500, 546)];
 const printedPlan: Plan = { ...okPlan(3), layout: printedLayout, questions: printedQuestions, detected: printedQuestions };
+const moreBelow = { top: 700, bottom: 712 };
+const planWithMoreBelow: Plan = { ...printedPlan, layout: { ...printedLayout, printed: [[...printedLayout.printed[0], moreBelow]] } };
 
 async function openPapers(papers: Record<string, Plan>) {
   const gate = gatedBuild();
@@ -257,6 +259,29 @@ describe('Workspace: moving and stepping edges while the paper rebuilds', () => 
     expect(state().canUndoEdit).toBe(false);
   });
 
+  it('refuses a move that leaves the Questions as they are, with no Undo step or rebuild', async () => {
+    const { workspace, state, rebuilds } = await openPapers({ 'paper.pdf': planWithMoreBelow });
+    const endInBlank = { id: 'd3', edge: 'end', to: at(600) } as const;
+
+    expect(workspace.previewMove(endInBlank)).toBeNull();
+    expect(workspace.moveEdge(endInBlank)).toBeNull();
+    expect(workspace.moveEdge({ id: 'd2', edge: 'start', to: at(300) })).toBeNull();
+    expect(state()).toMatchObject({ canUndoEdit: false, hasEdits: false });
+    expect(rebuilds()).toEqual([]);
+  });
+
+  it('refuses and disables a step that leaves the Questions as they are', async () => {
+    const bandCutsLine: PlanLayout = { ...onePageLayout, printed: [[{ top: 90, bottom: 120 }, { top: 300, bottom: 312 }]], bands: [{ top: 100, bottom: 842 }] };
+    const only = [foundQuestion(1, 100, 316)];
+    const { workspace, state, rebuilds } = await openPapers({ 'paper.pdf': { ...okPlan(1), layout: bandCutsLine, questions: only, detected: only } });
+    const earlier = { id: 'd1', edge: 'start', direction: 'earlier' } as const;
+
+    expect(workspace.canStep(earlier)).toBe(false);
+    expect(workspace.stepEdge(earlier)).toBeNull();
+    expect(state().canUndoEdit).toBe(false);
+    expect(rebuilds()).toEqual([]);
+  });
+
   it('names the Questions a move removes before and after it, leaving out those already removed', async () => {
     const { workspace, state } = await openPapers({ 'paper.pdf': printedPlan });
     const endAt = (top: number) => ({ id: 'd1', edge: 'end', to: at(top) }) as const;
@@ -280,6 +305,119 @@ describe('Workspace: moving and stepping edges while the paper rebuilds', () => 
     expect(ranges(current())).toEqual([[[1, 100, 316]], [[1, 330, 346]], [[1, 500, 546]]]);
     void workspace.undoEdit(0);
     expect(current()).toEqual(printedQuestions);
+  });
+});
+
+describe('Workspace: nudging an edge with the arrow keys', () => {
+  const LINE = 8;
+  const pressing = ({ workspace, state, finishRebuild }: Awaited<ReturnType<typeof openPapers>>, id: string, edge: 'start' | 'end', pageHeights = [842]) => {
+    const press = (presses: number) => {
+      for (let i = 0; i < Math.abs(presses); i++) workspace.nudgeEdge({ id, edge, by: Math.sign(presses) * LINE, pageHeights });
+    };
+    return {
+      press,
+      async pressSlowly(presses: number) {
+        for (let i = 0; i < Math.abs(presses); i++) {
+          press(Math.sign(presses));
+          if (state().rows[0].rebuilding) await finishRebuild();
+        }
+      },
+      shownAt: () => state().placedEdges.find((placed) => placed.id === id && placed.edge === edge)?.to,
+    };
+  };
+
+  it.each(['quickly', 'slowly'])('adds up presses made %s across the blank space below a Question, both ways', async (pace) => {
+    const opened = await openPapers({ 'paper.pdf': printedPlan });
+    const { press, pressSlowly, shownAt } = pressing(opened, 'd1', 'end');
+    const go = pace === 'slowly' ? pressSlowly : press;
+
+    await go(4);
+    expect(shownAt()).toEqual(at(248));
+    expect(ranges(opened.current())).toEqual([[[1, 100, 216]], [[1, 248, 346]], [[1, 500, 546]]]);
+
+    await go(-2);
+    expect(shownAt()).toEqual(at(232));
+    expect(ranges(opened.current())[1]).toEqual([[1, 232, 346]]);
+  });
+
+  it('moves a start from where it is, both ways', async () => {
+    const opened = await openPapers({ 'paper.pdf': printedPlan });
+    const { press } = pressing(opened, 'd2', 'start');
+
+    press(-3);
+    expect(ranges(opened.current())[1]).toEqual([[1, 276, 346]]);
+    press(1);
+    expect(ranges(opened.current())[1]).toEqual([[1, 284, 346]]);
+  });
+
+  it('takes the last Question’s end across blank space to the content below it, with one Undo step once it gets there', async () => {
+    const opened = await openPapers({ 'paper.pdf': planWithMoreBelow });
+    const { press, shownAt } = pressing(opened, 'd3', 'end');
+
+    press(19);
+    expect(shownAt()).toEqual(at(698));
+    expect(ranges(opened.current())[2]).toEqual([[1, 500, 546]]);
+    expect(opened.state()).toMatchObject({ canUndoEdit: false, hasEdits: false });
+    expect(opened.rebuilds()).toEqual([]);
+
+    press(1);
+    expect(ranges(opened.current())[2]).toEqual([[1, 500, 706]]);
+    void opened.workspace.undoEdit(0);
+    expect(ranges(opened.current())[2]).toEqual([[1, 500, 546]]);
+    expect(opened.state().canUndoEdit).toBe(false);
+  });
+
+  it('takes a start back over a page’s margins to the page before', async () => {
+    const twoPages: PlanLayout = { pageSize: [595, 842], printed: [[{ top: 100, bottom: 712 }], [{ top: 60, bottom: 72 }]], bands: [{ top: 0, bottom: 800 }, { top: 60, bottom: 842 }] };
+    const questions = [foundQuestion(1, 100, 716), { ...foundQuestion(2, 60, 76), regions: [{ page: 2, top: 60, bottom: 76 }] }];
+    const opened = await openPapers({ 'paper.pdf': { ...okPlan(2), pageCount: 2, layout: twoPages, questions, detected: questions } });
+    const { press } = pressing(opened, 'd2', 'start', [842, 842]);
+
+    press(-12);
+    expect(ranges(opened.current())[1]).toEqual([[2, 60, 76]]);
+    press(-1);
+    expect(ranges(opened.current())[1]).toEqual([[1, 798, 800], [2, 60, 76]]);
+  });
+
+  it('carries on from where the edge was after another edge moves, a visit to another Question, and Undo', async () => {
+    const opened = await openPapers({ 'paper.pdf': printedPlan });
+    const { press, shownAt } = pressing(opened, 'd1', 'end');
+    press(3);
+    opened.workspace.moveEdge({ id: 'd3', edge: 'start', to: at(530) });
+    opened.workspace.selectQuestion('d3');
+    opened.workspace.selectQuestion('d1');
+    press(1);
+    expect(shownAt()).toEqual(at(248));
+
+    void opened.workspace.undoEdit(0);
+    expect(shownAt()).toEqual(at(240));
+    press(-1);
+    expect(shownAt()).toEqual(at(232));
+  });
+
+  it('forgets where an edge was nudged to once something else moves it', async () => {
+    const opened = await openPapers({ 'paper.pdf': printedPlan });
+    const { press, shownAt } = pressing(opened, 'd1', 'end');
+    press(3);
+    opened.workspace.moveEdge({ id: 'd2', edge: 'start', to: at(280) });
+
+    expect(shownAt()).toBeUndefined();
+  });
+
+  it('stays where it is when the next press would pass the Question’s other edge', async () => {
+    const opened = await openPapers({ 'paper.pdf': printedPlan });
+    const { press, shownAt } = pressing(opened, 'd3', 'end');
+    press(-9);
+
+    expect(shownAt()).toEqual(at(506));
+    expect(ranges(opened.current())[2]).toEqual([[1, 500, 506]]);
+  });
+
+  it('removes the next Question once the presses pass it', async () => {
+    const { workspace } = await openPapers({ 'paper.pdf': printedPlan });
+
+    expect(workspace.nudgeEdge({ id: 'd1', edge: 'end', by: 80, pageHeights: [842] })).toMatchObject({ removed: [] });
+    expect(workspace.nudgeEdge({ id: 'd1', edge: 'end', by: 80, pageHeights: [842] })).toMatchObject({ removed: ['Question 2'] });
   });
 });
 

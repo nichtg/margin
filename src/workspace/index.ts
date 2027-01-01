@@ -2,6 +2,7 @@ export { RuleSetMenu } from './ruleSetMenu';
 export type { Editing, EditingKind, ImportDialog, RuleSetMenuState } from './ruleSetMenu';
 export { foundQuestions, paperGroups, paperKey, PREVIEW_ONLY, previewPapers, previewRequest, startPaper, withPreviewOnly } from './previewPapers';
 export type { PreviewPaper } from './previewPapers';
+export type { EdgeNudge, PlacedEdge } from './edgePositions';
 export type { EdgeChange, EditWithoutEdges, MarkPreview } from './questionChanges';
 export { receiveSampleRequest } from './sampleArrival';
 export { forwardFromLanding, receiveShareLink } from './shareLinkArrival';

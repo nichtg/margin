@@ -2,16 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BuildRequest, BuildResult, NearMiss, Plan, PlannedQuestion, RuleSet } from '../../src/engine';
 import type { RuleSetField } from '../../src/ruleSets/validate';
 import type { NearMissGroup } from '../../src/ui/ruleSets/preview';
-import { PreviewRun, type PreviewInput, type PreviewRunState } from '../../src/ui/ruleSets/previewRun';
+import { PreviewRun, WAIT_AFTER_CHANGE_MS, type PreviewInput, type PreviewRunState } from '../../src/ui/ruleSets/previewRun';
+import { paper } from '../support/gatedBuild';
 import { questionNRuleSet } from '../support/ruleSets';
 
-const PAUSE_MS = 250;
-
-const paper = (name: string) => ({
-  id: 1,
-  name,
-  source: { name, size: name.length, arrayBuffer: async () => new TextEncoder().encode(name).buffer as ArrayBuffer },
-});
+const previewPaper = (name: string) => ({ id: 1, name, source: paper(name) });
 
 const draft = (name: string) => ({ ...questionNRuleSet, name });
 
@@ -35,7 +30,7 @@ interface GatedBuild {
 }
 
 const settle = () => vi.advanceTimersByTimeAsync(0);
-const pause = () => vi.advanceTimersByTimeAsync(PAUSE_MS);
+const pause = () => vi.advanceTimersByTimeAsync(WAIT_AFTER_CHANGE_MS);
 
 function previewWith(input: Partial<PreviewInput> = {}) {
   const builds: GatedBuild[] = [];
@@ -49,7 +44,7 @@ function previewWith(input: Partial<PreviewInput> = {}) {
       });
     });
   const run = new PreviewRun(build);
-  let current: PreviewInput = { ruleSet: draft('first'), errors: [], paper: paper('a.pdf'), batch: [], ...input };
+  let current: PreviewInput = { ruleSet: draft('first'), errors: [], paper: previewPaper('a.pdf'), batch: [], ...input };
   const change = (next: Partial<PreviewInput>) => run.update((current = { ...current, ...next }));
   change({});
   return { run, builds, change };
@@ -76,9 +71,9 @@ describe('Preview run: build errors', () => {
 describe('Preview run: the latest draft and paper', () => {
   it('several changes within the wait give one build, for the latest draft', async () => {
     const { run, builds, change } = previewWith();
-    await vi.advanceTimersByTimeAsync(PAUSE_MS - 1);
+    await vi.advanceTimersByTimeAsync(WAIT_AFTER_CHANGE_MS - 1);
     change({ ruleSet: draft('second') });
-    await vi.advanceTimersByTimeAsync(PAUSE_MS - 1);
+    await vi.advanceTimersByTimeAsync(WAIT_AFTER_CHANGE_MS - 1);
     change({ ruleSet: draft('third') });
     expect(builds).toEqual([]);
 
@@ -114,7 +109,7 @@ describe('Preview run: the latest draft and paper', () => {
   it('ignores an older paper’s build that finishes last', async () => {
     const { run, builds, change } = previewWith();
     await pause();
-    change({ paper: paper('b.pdf') });
+    change({ paper: previewPaper('b.pdf') });
     await pause();
     expect(builds.map((b) => b.paper)).toEqual(['a.pdf', 'b.pdf']);
 
@@ -126,10 +121,10 @@ describe('Preview run: the latest draft and paper', () => {
 
   it('ignores an older paper that is read last', async () => {
     let finishReading!: (bytes: ArrayBuffer) => void;
-    const slow = paper('slow.pdf');
+    const slow = previewPaper('slow.pdf');
     slow.source.arrayBuffer = () => new Promise((resolve) => (finishReading = resolve));
     const { builds, change } = previewWith({ paper: slow });
-    change({ paper: paper('b.pdf') });
+    change({ paper: previewPaper('b.pdf') });
     await settle();
     finishReading(new ArrayBuffer(4));
     await pause();
@@ -138,7 +133,7 @@ describe('Preview run: the latest draft and paper', () => {
   });
 
   it('does not build again when neither the draft nor the paper’s file changed', async () => {
-    const a = paper('a.pdf');
+    const a = previewPaper('a.pdf');
     const { builds, change } = previewWith({ paper: a });
     await pause();
     change({ paper: { ...a } });
@@ -156,7 +151,7 @@ describe('Preview run: the latest draft and paper', () => {
     await builds[1].fail('The build failed.');
     expect(run.state).toMatchObject({ built: { plan: planFinding('1') }, buildError: 'The build failed.' });
 
-    change({ paper: paper('b.pdf') });
+    change({ paper: previewPaper('b.pdf') });
 
     expect(run.state).toMatchObject({ built: null, buildError: '' });
   });
@@ -231,7 +226,7 @@ describe('Preview run: the paper’s bytes', () => {
       structuredClone(bytes, { transfer: [bytes.buffer as ArrayBuffer] });
       return { plan: planFinding('1'), worksheetPdf: null };
     });
-    const a = paper('a.pdf');
+    const a = previewPaper('a.pdf');
     run.update({ ruleSet: draft('first'), errors: [], paper: a, batch: [] });
     await pause();
     run.update({ ruleSet: draft('second'), errors: [], paper: a, batch: [] });
@@ -242,14 +237,14 @@ describe('Preview run: the paper’s bytes', () => {
   });
 
   it('says when the paper’s file can’t be read, until the paper changes', async () => {
-    const gone = paper('gone.pdf');
+    const gone = previewPaper('gone.pdf');
     gone.source.arrayBuffer = () => Promise.reject(new Error('NotFoundError'));
     const { run, builds, change } = previewWith({ paper: gone });
     await pause();
     expect(run.state).toMatchObject({ readFailed: true, buildError: '' });
     expect(builds).toEqual([]);
 
-    change({ paper: paper('b.pdf') });
+    change({ paper: previewPaper('b.pdf') });
     expect(run.state.readFailed).toBe(false);
   });
 });
@@ -315,11 +310,11 @@ describe('Preview run: near-miss fixes', () => {
   });
 
   it('offers Undo only on the paper the fix was made on', () => {
-    const a = paper('a.pdf');
+    const a = previewPaper('a.pdf');
     const { run, change } = previewWith({ paper: a });
     change({ ruleSet: withLabel(run.addFix(missOf('Qn'))) });
 
-    change({ paper: paper('b.pdf') });
+    change({ paper: previewPaper('b.pdf') });
     expect(run.state.fixes).toEqual([]);
     expect(run.undoFix()).toBeNull();
 
@@ -340,8 +335,8 @@ describe('Preview run: near-miss fixes', () => {
 });
 
 describe('Preview run: the Batch count after a fix', () => {
-  async function fixed(batch = [paper('tut1.pdf'), paper('tut2.pdf')]) {
-    const shown = paper('a.pdf');
+  async function fixed(batch = [previewPaper('tut1.pdf'), previewPaper('tut2.pdf')]) {
+    const shown = previewPaper('a.pdf');
     const preview = previewWith({ paper: shown, batch });
     const ruleSet = withLabel(preview.run.addFix(missOf('Qn')));
     await pause();
@@ -355,7 +350,7 @@ describe('Preview run: the Batch count after a fix', () => {
 
   it('says what the fix finds, then in how many papers of the Batch, once the pause is over', async () => {
     const { run, builds } = await fixed();
-    await vi.advanceTimersByTimeAsync(PAUSE_MS - 1);
+    await vi.advanceTimersByTimeAsync(WAIT_AFTER_CHANGE_MS - 1);
     expect(builds).toHaveLength(1);
     await vi.advanceTimersByTimeAsync(1);
     expect(builds.slice(1).map((b) => b.paper)).toEqual(['a.pdf', 'tut1.pdf']);
@@ -370,7 +365,7 @@ describe('Preview run: the Batch count after a fix', () => {
   });
 
   it('ignores a count that arrives after the draft changed again', async () => {
-    const { run, builds, change, ruleSet, startCount } = await fixed([paper('tut1.pdf')]);
+    const { run, builds, change, ruleSet, startCount } = await fixed([previewPaper('tut1.pdf')]);
     await startCount();
     change({ ruleSet: { ...ruleSet, subPartStyles: [] } });
     await pause();
@@ -382,9 +377,9 @@ describe('Preview run: the Batch count after a fix', () => {
   });
 
   it('ignores a count that arrives after the paper changed', async () => {
-    const { run, builds, change, shown, startCount } = await fixed([paper('tut1.pdf')]);
+    const { run, builds, change, shown, startCount } = await fixed([previewPaper('tut1.pdf')]);
     await startCount();
-    change({ paper: paper('b.pdf') });
+    change({ paper: previewPaper('b.pdf') });
     await builds[2].finish(planFinding('1'));
     change({ paper: shown });
     await pause();
@@ -394,9 +389,9 @@ describe('Preview run: the Batch count after a fix', () => {
   });
 
   it('counts again, without building the preview again, when the Batch’s papers change', async () => {
-    const { run, builds, change, startCount } = await fixed([paper('tut1.pdf')]);
+    const { run, builds, change, startCount } = await fixed([previewPaper('tut1.pdf')]);
     await startCount();
-    change({ batch: [paper('tut2.pdf')] });
+    change({ batch: [previewPaper('tut2.pdf')] });
     await builds[2].finish(planFinding('1'));
     expect(run.state.fixResult).toBe('Now finds 2 questions');
 
@@ -407,7 +402,7 @@ describe('Preview run: the Batch count after a fix', () => {
   });
 
   it('does not count again when the Batch has the same papers', async () => {
-    const tut1 = paper('tut1.pdf');
+    const tut1 = previewPaper('tut1.pdf');
     const { builds, change, startCount } = await fixed([tut1]);
     await startCount();
     change({ batch: [{ ...tut1 }] });
@@ -442,7 +437,7 @@ describe('Preview run: the Batch count after a fix', () => {
   });
 
   it('closing during a count ignores its result', async () => {
-    const { run, builds, startCount } = await fixed([paper('tut1.pdf')]);
+    const { run, builds, startCount } = await fixed([previewPaper('tut1.pdf')]);
     await startCount();
     run.close();
     const heard = vi.fn();

@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { expectButtonLabelsInOneRun, expectNoAxeViolations, finishTransitions, settleLanding } from './support';
+import { STARTING_FRACTION } from '../src/ui/landing/editorDemo';
 import { SAMPLE_PAPER } from '../src/ui/landing/links';
 
 const widths = [
@@ -502,9 +503,7 @@ test.describe('the editor section', () => {
   });
 
   test('keeps playing its demo when only just enough of it is on screen to start', async ({ page }) => {
-    const STARTING_FRACTION = 0.3;
     const PX_PAST_START = 8;
-    const MS_UNTIL_TALLEST = 720;
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
 
@@ -518,7 +517,18 @@ test.describe('the editor section', () => {
 
     const playedMs = () =>
       editorDemo(page).evaluate((demo) => Math.max(0, ...demo.getAnimations({ subtree: true }).map((a) => Number(a.currentTime))));
-    await expect.poll(playedMs).toBeGreaterThan(MS_UNTIL_TALLEST);
+    const msUntilTallest = () =>
+      editorDemo(page).evaluate((demo) => {
+        const merge = demo.getAnimations({ subtree: true }).find((a) => a instanceof CSSAnimation && a.animationName.endsWith('merge'));
+        const effect = merge?.effect as KeyframeEffect | undefined;
+        const heightOf = (keyframe: ComputedKeyframe) => parseFloat(String(keyframe.height));
+        const keyframes = effect?.getKeyframes().filter((keyframe) => heightOf(keyframe) > 0) ?? [];
+        const [tallest] = keyframes.sort((a, b) => heightOf(b) - heightOf(a) || a.computedOffset - b.computedOffset);
+        return tallest ? tallest.computedOffset * Number(effect!.getTiming().duration) : 0;
+      });
+    await expect.poll(msUntilTallest).toBeGreaterThan(0);
+    expect(await msUntilTallest()).toBeLessThan(2000);
+    await expect.poll(async () => (await playedMs()) - (await msUntilTallest())).toBeGreaterThan(0);
   });
 
   test('starts each play with the stray lines muted, as before the edit', async ({ page }) => {

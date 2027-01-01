@@ -6,7 +6,7 @@
   import { receiveSampleRequest, receiveShareLink } from '../workspace';
   import { optionsFrom } from '../ruleSets/starters';
   import { EngineClient } from '../worker/engineClient';
-  import { previewPapers, RuleSetMenu, Workspace } from '../workspace';
+  import { previewPapers, RuleSetMenu, Workspace, type EdgeNudge } from '../workspace';
   import { MEDIA } from './breakpoints';
   import ConfirmDialog from './dialogs/ConfirmDialog.svelte';
   import { isUndoShortcut, removedNotice, scrollToEdge, type QuestionToolbar, type Tool } from './editor/editor';
@@ -126,6 +126,11 @@
     const moved = workspace.moveEdge(edgeMove);
     if (moved) showJoinNotice(removedNotice(moved.removed));
     return moved !== null;
+  }
+
+  function nudge(edgeNudge: EdgeNudge) {
+    const nudged = workspace.nudgeEdge(edgeNudge);
+    if (nudged) showJoinNotice(removedNotice(nudged.removed));
   }
 
   const JOIN_NOTICE_MS = 4000;
@@ -326,7 +331,9 @@
             onview={(v) => workspace.showView(v)}
             onselect={(q) => workspace.selectQuestion(q)}
             ondownload={() => workspace.downloadOne(open)}
+            placedEdges={$workspace.placedEdges}
             onmove={move}
+            onnudge={nudge}
             onmark={(at) => workspace.mark(at)}
             {...previews}
             onpromote={(match) => workspace.promote(match)}

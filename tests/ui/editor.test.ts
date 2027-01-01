@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import type { Plan, PlannedQuestion, RejectedCandidate, RejectedReason } from '../../src/engine';
-import { editorOverlays, markPoint, markSides, nudge, pageRange, positionText, questionEdges, questionWarnings, removedNotice, removingSides, statusLine, zoomByKey, zoomStep } from '../../src/ui/editor/editor';
+import { editorOverlays, markPoint, markSides, pageRange, positionText, questionEdges, questionWarnings, removedNotice, removingSides, statusLine, zoomByKey, zoomStep } from '../../src/ui/editor/editor';
 import QuestionPanel from '../../src/ui/editor/QuestionPanel.svelte';
 import PageCanvas from '../../src/ui/workspace/PageCanvas.svelte';
 import PaperPanel from '../../src/ui/workspace/PaperPanel.svelte';
@@ -228,14 +228,6 @@ describe('moving and splitting on the page', () => {
       expect(removedNotice(['Q2', 'Q3'])).toBe('Removed Q2 and Q3 as questions.');
       expect(removedNotice(['Q2', 'Q3', 'Q4'])).toBe('Removed Q2, Q3 and Q4 as questions.');
     });
-  });
-
-  it('nudges a position up or down, across a page break, and never off the paper', () => {
-    expect(nudge({ page: 1, top: 500 }, 8, heights)).toEqual({ page: 1, top: 508 });
-    expect(nudge({ page: 1, top: 796 }, 8, heights)).toEqual({ page: 2, top: 4 });
-    expect(nudge({ page: 2, top: 4 }, -8, heights)).toEqual({ page: 1, top: 796 });
-    expect(nudge({ page: 1, top: 4 }, -8, heights)).toEqual({ page: 1, top: 0 });
-    expect(nudge({ page: 2, top: 596 }, 8, heights)).toEqual({ page: 2, top: 600 });
   });
 
   it('says where a position is in words', () => {
