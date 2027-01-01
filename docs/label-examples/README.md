@@ -15,4 +15,6 @@ They imitate layouts seen in real past papers and tutorial sheets, but all wordi
 | `textbook-numbered.png` | Tutor labels (`Q7)`, `Q7A)`) above pasted textbook exercises whose own numbers are not Question Labels |
 | `mcq-style.png` | An MCQ-style Question: options under each Sub-part, never split points |
 
+Each is drawn 400px wide with 20px padding and saved at double resolution (800px).
+
 Regenerate with `python scripts/make_label_examples.py docs/label-examples` (Windows fonts; needs Pillow).

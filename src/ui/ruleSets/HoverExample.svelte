@@ -15,6 +15,7 @@
   let popup = $state<HTMLElement>();
   let left = $state(0);
   let top = $state(0);
+  let maxHeight = $state<number>();
 
   function show(pin: boolean) {
     pinned = pin;
@@ -35,15 +36,26 @@
   function place() {
     if (!trigger || !popup) return;
     const anchor = trigger.getBoundingClientRect();
-    const { offsetWidth: width, offsetHeight: height } = popup;
-    let x = anchor.right + GAP_PX;
-    let y = anchor.top - GAP_PX;
-    if (x + width > innerWidth - EDGE_PX) {
-      x = Math.max(EDGE_PX, Math.min(anchor.left - EDGE_PX, innerWidth - width - EDGE_PX));
-      y = anchor.bottom + EDGE_PX;
+    const width = popup.offsetWidth;
+    const fullHeight = popup.scrollHeight + popup.offsetHeight - popup.clientHeight;
+    const beside = anchor.right + GAP_PX;
+    if (beside + width <= innerWidth - EDGE_PX) {
+      left = beside;
+      maxHeight = innerHeight - 2 * EDGE_PX;
+      top = topOnScreen(anchor.top - GAP_PX, Math.min(fullHeight, maxHeight));
+      return;
     }
-    left = x;
-    top = Math.max(EDGE_PX, Math.min(y, innerHeight - height - EDGE_PX));
+    const roomBelow = innerHeight - anchor.bottom - 2 * EDGE_PX;
+    const roomAbove = anchor.top - 2 * EDGE_PX;
+    const below = fullHeight <= roomBelow || roomBelow >= roomAbove;
+    left = Math.max(EDGE_PX, Math.min(anchor.left - EDGE_PX, innerWidth - width - EDGE_PX));
+    maxHeight = Math.min(below ? roomBelow : roomAbove, innerHeight - 2 * EDGE_PX);
+    const height = Math.min(fullHeight, maxHeight);
+    top = topOnScreen(below ? anchor.bottom + EDGE_PX : anchor.top - EDGE_PX - height, height);
+  }
+
+  function topOnScreen(wanted: number, height: number): number {
+    return Math.max(EDGE_PX, Math.min(wanted, innerHeight - height - EDGE_PX));
   }
 
   function closeOnEscape(event: KeyboardEvent) {
@@ -88,9 +100,18 @@
 >
 {#if open}
   <Portal>
-    <div bind:this={popup} {id} class="example-popup" role="dialog" aria-label={title} style:left="{left}px" style:top="{top}px">
+    <div
+      bind:this={popup}
+      {id}
+      class="example-popup"
+      role="dialog"
+      aria-label={title}
+      style:left="{left}px"
+      style:top="{top}px"
+      style:max-height={maxHeight === undefined ? undefined : `${maxHeight}px`}
+    >
       <p class="title">{title}</p>
-      <img src={example.src} alt={example.caption} />
+      <img src={example.src} alt={example.caption} onload={place} />
       <p class="caption">{example.caption}</p>
     </div>
   </Portal>
@@ -157,7 +178,8 @@
     position: fixed;
     z-index: 60;
     box-sizing: border-box;
-    width: min(24rem, calc(100vw - 16px));
+    width: min(30rem, calc(100vw - 16px));
+    overflow-y: auto;
     padding: 12px 14px;
     background: var(--raised);
     border: 1px solid var(--line-strong);

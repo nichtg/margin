@@ -10,6 +10,44 @@ async function openTheEditor(page: Page): Promise<Locator> {
   return mode;
 }
 
+const EXAMPLE_NAMES = ['label words', 'labels look like', 'sub-part styles', 'a sub-part on the label’s line', 'multiple-choice questions'];
+const EXAMPLE_DRAWN_WIDTH_PX = 400;
+const EXAMPLE_DRAWN_TEXT_PX = 13;
+
+interface ExampleScreen {
+  viewport: { width: number; height: number };
+  smallestTextPx: number;
+}
+
+async function expectExampleReadableAndClear(page: Page, mode: Locator, name: string, { viewport, smallestTextPx }: ExampleScreen) {
+  const trigger = mode.getByRole('button', { name: `Example: ${name}` });
+  const example = page.getByRole('dialog', { name: `Example: ${name}` });
+  const picture = example.getByRole('img');
+  await expect(picture).toHaveJSProperty('complete', true);
+  const scale = await picture.evaluate((img, drawnWidth) => img.clientWidth / drawnWidth, EXAMPLE_DRAWN_WIDTH_PX);
+  expect(scale * EXAMPLE_DRAWN_TEXT_PX, `${name}: text size`).toBeGreaterThanOrEqual(smallestTextPx);
+  await expect(picture).toHaveJSProperty('naturalWidth', EXAMPLE_DRAWN_WIDTH_PX * 2);
+
+  await expect(async () => {
+    const box = (await example.boundingBox())!;
+    const mark = (await trigger.boundingBox())!;
+    expect(box.x, `${name}: left edge`).toBeGreaterThanOrEqual(0);
+    expect(box.y, `${name}: top edge`).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, `${name}: right edge`).toBeLessThanOrEqual(viewport.width);
+    expect(box.y + box.height, `${name}: bottom edge`).toBeLessThanOrEqual(viewport.height);
+    const apart =
+      box.x >= mark.x + mark.width || box.x + box.width <= mark.x || box.y >= mark.y + mark.height || box.y + box.height <= mark.y;
+    expect(apart, `${name}: clear of its “?”`).toBe(true);
+  }).toPass({ timeout: 5000 });
+}
+
+async function openSubParts(mode: Locator) {
+  await mode.getByRole('button', { name: /^Sub-parts/ }).click();
+}
+
+const scrollToEdge = (trigger: Locator, edge: ScrollLogicalPosition) =>
+  trigger.evaluate((button, block) => button.scrollIntoView({ block }), edge);
+
 test('a keyboard user skips the settings: one Tab past the header reaches “Skip to preview”, which shows and moves focus to the preview', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const mode = await openTheEditor(page);
@@ -84,6 +122,54 @@ test.describe('on a touch screen', () => {
     await mode.getByRole('heading', { level: 1 }).tap();
     await expect(example).toHaveCount(0);
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+});
+
+test('every “?” example is readable, fully on screen and clear of its “?” at 1440×900, near the top and the bottom of the screen', async ({ page }) => {
+  const viewport = { width: 1440, height: 900 };
+  await page.setViewportSize(viewport);
+  const mode = await openTheEditor(page);
+  await openSubParts(mode);
+  for (const edge of ['start', 'end'] as const) {
+    for (const name of EXAMPLE_NAMES) {
+      const trigger = mode.getByRole('button', { name: `Example: ${name}` });
+      await scrollToEdge(trigger, edge);
+      await trigger.click();
+      await expectExampleReadableAndClear(page, mode, name, { viewport, smallestTextPx: 14 });
+      await page.keyboard.press('Escape');
+    }
+  }
+});
+
+test.describe('on a phone', () => {
+  const portrait = { width: 390, height: 844 };
+  test.use({ hasTouch: true, isMobile: true, viewport: portrait });
+
+  async function tapEveryExample(page: Page, mode: Locator, screen: ExampleScreen) {
+    for (const edge of ['start', 'center', 'end'] as const) {
+      for (const name of EXAMPLE_NAMES) {
+        const trigger = mode.getByRole('button', { name: `Example: ${name}` });
+        await scrollToEdge(trigger, edge);
+        await trigger.tap();
+        await expectExampleReadableAndClear(page, mode, name, screen);
+        await trigger.tap();
+        await expect(page.getByRole('dialog', { name: `Example: ${name}` })).toHaveCount(0);
+      }
+    }
+  }
+
+  test('every “?” example is readable, fully on screen and clear of its “?”, and a second tap on the “?” closes it', async ({ page }) => {
+    const mode = await openTheEditor(page);
+    await openSubParts(mode);
+    await tapEveryExample(page, mode, { viewport: portrait, smallestTextPx: 11 });
+  });
+
+  test('on its side, where an example is taller than the room above or below its “?”, it still stays on screen and clear of it', async ({ page }) => {
+    const landscape = { width: 844, height: 390 };
+    await page.setViewportSize(landscape);
+    const mode = await openTheEditor(page);
+    await openSubParts(mode);
+    await tapEveryExample(page, mode, { viewport: landscape, smallestTextPx: 11 });
   });
 });
 
