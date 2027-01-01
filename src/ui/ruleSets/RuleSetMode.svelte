@@ -3,7 +3,6 @@
   import { MediaQuery } from 'svelte/reactivity';
   import type { RuleSet } from '../../engine';
   import type { RuleSetLibrary } from '../../ruleSets/library';
-  import type { RuleSetField } from '../../ruleSets/validate';
   import { paperKey, startPaper, withPreviewOnly, type Editing, type EditingKind, type PreviewPaper, type RuleSetMenu } from '../../workspace';
   import { MEDIA } from '../breakpoints';
   import ConfirmDialog from '../dialogs/ConfirmDialog.svelte';
@@ -32,9 +31,6 @@
   let draft = $state(structuredClone(opened));
   const snapshot = $derived($state.snapshot(draft) as RuleSet);
   const errors = $derived(library.validate(id, snapshot));
-  const PREVIEW_RUNS_WITHOUT: RuleSetField[] = ['name', 'questionLabel.words'];
-  const previewErrors = $derived(errors.filter((e) => !PREVIEW_RUNS_WITHOUT.includes(e.field)));
-  const labelsMissing = $derived(errors.some((e) => e.field === 'questionLabel.words'));
   let left = $state<FieldPlace[]>([]);
   const shownToFix = $derived(shownErrors(errors, left, editing.triedDone));
   const leave = (place: FieldPlace) => {
@@ -140,8 +136,7 @@
         bind:view
         bind:affected
         bind:summary
-        errors={previewErrors}
-        {labelsMissing}
+        {errors}
         stacked={stacked.current}
         onrun={(run) => (sample = run)}
         onshowfield={(field) => fields?.showField(field)}
