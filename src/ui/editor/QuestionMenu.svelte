@@ -3,11 +3,10 @@
   import Icon from '../Icon.svelte';
 
   interface Props {
-    rebuilding: boolean;
     ondiscard: (discarded: boolean) => void;
   }
 
-  let { rebuilding, ondiscard }: Props = $props();
+  let { ondiscard }: Props = $props();
 </script>
 
 <DropdownMenu.Root>
@@ -16,7 +15,7 @@
   </DropdownMenu.Trigger>
   <DropdownMenu.Portal>
     <DropdownMenu.Content class="q-menu" align="end" sideOffset={6}>
-      <DropdownMenu.Item class="item" disabled={rebuilding} onSelect={() => ondiscard(true)}>
+      <DropdownMenu.Item class="item" onSelect={() => ondiscard(true)}>
         <Icon name="x" size={16} />
         <span>Not a question<span class="why">Its content joins the question before it.</span></span>
       </DropdownMenu.Item>

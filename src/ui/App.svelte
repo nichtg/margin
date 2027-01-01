@@ -1,10 +1,8 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
-  import { nextQuestionId, promoteCandidate, type BoundaryMove, type Edge, type StepDirection } from '../engine/boundaries';
-  import { renameQuestion } from '../engine/handMarks';
-  import { editQuestion } from '../engine/editorEdits';
-  import type { PagePosition, QuestionEdit, QuestionId, RejectedCandidate, WorksheetOptions } from '../engine';
+  import type { BoundaryMove, Edge, StepDirection } from '../engine/boundaries';
+  import type { PagePosition, WorksheetOptions } from '../engine';
   import { receiveSampleRequest, receiveShareLink } from '../workspace';
   import { optionsFrom } from '../ruleSets/starters';
   import { EngineClient } from '../worker/engineClient';
@@ -115,11 +113,6 @@
     if (file && open !== null) void workspace.replace(open, file);
   }
 
-  function edit(question: QuestionId, change: QuestionEdit) {
-    if (!row || !plan || open === null) return;
-    void workspace.applyEdits(open, editQuestion(plan, row.edits, question, change));
-  }
-
   const canStep = (edge: Edge, direction: StepDirection) => !!selected && workspace.canStep({ id: selected.id, edge, direction });
 
   function step(edge: Edge, direction: StepDirection) {
@@ -164,21 +157,6 @@
       previewMove: (edgeMove: BoundaryMove) => workspace.previewMove(edgeMove),
     };
   });
-
-  function rename(question: QuestionId, name: string) {
-    if (!row || open === null) return;
-    const edits = renameQuestion(row.edits, question, name);
-    if (edits !== row.edits) void workspace.applyEdits(open, edits);
-  }
-
-  function promote(candidate: RejectedCandidate) {
-    if (!row || !plan || open === null) return;
-    const id = nextQuestionId(row.edits);
-    const edits = promoteCandidate(plan, row.edits, candidate, id);
-    if (edits === row.edits) return;
-    void workspace.applyEdits(open, edits);
-    workspace.selectQuestion(id);
-  }
 
   const narrowEditor = new MediaQuery(MEDIA.narrowEditor);
 
@@ -351,7 +329,7 @@
             onmove={move}
             onmark={(at) => workspace.mark(at)}
             {...previews}
-            onpromote={promote}
+            onpromote={(match) => workspace.promote(match)}
             {joinNotice}
             onfailure={{
               replace: () => replaceInput?.click(),
@@ -383,8 +361,8 @@
           downloadNote={single ? downloadNote : null}
           question={$workspace.selection.question}
           onselect={(q) => workspace.selectQuestion(q)}
-          onedit={edit}
-          onrename={rename}
+          onedit={(id, change) => workspace.changeQuestion(id, change)}
+          onrename={(id, name) => workspace.rename(id, name)}
         />
         {#if plan?.questions.length}
           <div class="qdock-slot" bind:clientHeight={dockHeight}>
@@ -393,8 +371,8 @@
               question={selected}
               rebuilding={row.rebuilding}
               {toolbar}
-              onsubparts={(subPartSplits) => selected && edit(selected.id, { subPartSplits })}
-              ondiscard={(discarded) => selected && edit(selected.id, { discarded })}
+              onsubparts={(subPartSplits) => selected && workspace.changeQuestion(selected.id, { subPartSplits })}
+              ondiscard={(discarded) => selected && workspace.changeQuestion(selected.id, { discarded })}
               onselect={(q) => workspace.selectQuestion(q)}
               needsCheck={row.status === 'worksheet-needs-check'}
             />

@@ -189,6 +189,14 @@ describe('the Question toolbar docked on a phone', () => {
     expect(text).toContain('Make it a question again');
   });
 
+  it('keeps every Question tool on while the Worksheet rebuilds', () => {
+    const rebuilding = { rebuilding: true, toolbar: { ...toolbar, onundo: noop } };
+    const off = (html: string) => buttons(html).filter(({ disabled }) => disabled).map(({ name }) => name);
+
+    expect(off(dock(threeParts, rebuilding))).toEqual([]);
+    expect(off(dock(question('3', { discarded: true }), rebuilding))).toEqual([]);
+  });
+
   it('offers Looks right on a paper that needs a check', () => {
     expect(buttons(dock(threeParts, { needsCheck: true })).map(({ name }) => name)).toContain('Looks right');
     expect(buttons(dock(threeParts)).map(({ name }) => name)).not.toContain('Looks right');

@@ -1,21 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import type { Plan, PlanLayout, PlannedQuestion } from '../../src/engine';
+import type { Plan, PlanLayout, PlannedQuestion, RejectedCandidate } from '../../src/engine';
 import { applyEditorEdits } from '../../src/engine/editorEdits';
-import { gatedBuild, okPlan, paper, workspaceWith } from '../support/gatedBuild';
+import { gatedBuild, okPlan, onePageLayout, paper, workspaceWith } from '../support/gatedBuild';
 import { defaultOptions } from '../support/ruleSets';
 
-const scanLayout: PlanLayout = { pageSize: [595, 842], printed: [[{ top: 0, bottom: 842 }]], bands: [{ top: 0, bottom: 842 }] };
-const scannedPlan: Plan = { ...okPlan(0), status: 'unreadable', layout: scanLayout };
+const scannedPlan: Plan = { ...okPlan(0), status: 'unreadable' };
 
 const foundQuestion = (number: number, top: number, bottom: number): PlannedQuestion => ({
   ...okPlan(number).questions[number - 1],
   regions: [{ page: 1, top, bottom }],
 });
 const foundQuestions = [foundQuestion(1, 100, 500), foundQuestion(2, 500, 842)];
-const foundPlan: Plan = { ...okPlan(), layout: scanLayout, questions: foundQuestions, detected: foundQuestions };
+const foundPlan: Plan = { ...okPlan(), questions: foundQuestions, detected: foundQuestions };
 
 const lineTops = [100, 130, 200, 300, 330, 500, 530];
-const printedLayout: PlanLayout = { ...scanLayout, printed: [lineTops.map((top) => ({ top, bottom: top + 12 }))] };
+const printedLayout: PlanLayout = { ...onePageLayout, printed: [lineTops.map((top) => ({ top, bottom: top + 12 }))] };
 const printedQuestions = [foundQuestion(1, 100, 216), foundQuestion(2, 300, 346), foundQuestion(3, 500, 546)];
 const printedPlan: Plan = { ...okPlan(3), layout: printedLayout, questions: printedQuestions, detected: printedQuestions };
 
@@ -68,7 +67,7 @@ describe('Workspace: marking Questions while the paper rebuilds', () => {
   });
 
   it('makes no empty Question from the same mark twice above the content of a page', async () => {
-    const headed: PlanLayout = { ...scanLayout, printed: [[{ top: 90, bottom: 700 }]], bands: [{ top: 60, bottom: 842 }] };
+    const headed: PlanLayout = { ...onePageLayout, printed: [[{ top: 90, bottom: 700 }]], bands: [{ top: 60, bottom: 842 }] };
     const { workspace, current } = await openPapers({ 'notes.pdf': { ...okPlan(0), status: 'no-questions', layout: headed } });
 
     workspace.mark(at(20));
@@ -281,5 +280,131 @@ describe('Workspace: moving and stepping edges while the paper rebuilds', () => 
     expect(ranges(current())).toEqual([[[1, 100, 316]], [[1, 330, 346]], [[1, 500, 546]]]);
     void workspace.undoEdit(0);
     expect(current()).toEqual(printedQuestions);
+  });
+});
+
+describe('Workspace: turning a skipped label match into a Question', () => {
+  const skipped = (top: number): RejectedCandidate => ({ number: '7', labelText: 'Question 7', lineText: 'Question 7', page: 1, top, reason: 'out-of-sequence' });
+
+  it('ends the Question just marked above it and selects the new one, before the rebuild finishes', async () => {
+    const { workspace, state, current } = await openPapers({ 'scan.pdf': scannedPlan });
+
+    workspace.mark(at(100));
+    expect(workspace.promote(skipped(300))).toBe(true);
+
+    expect(current().map((q) => q.labelText)).toEqual(['Question 1', 'Question 7']);
+    expect(ranges(current())).toEqual([[[1, 100, 300]], [[1, 300, 842]]]);
+    expect(state().selection.question).toBe(current()[1].id);
+  });
+
+  it('ends at the Question just marked below it', async () => {
+    const { workspace, current } = await openPapers({ 'scan.pdf': scannedPlan });
+
+    workspace.mark(at(500));
+    workspace.promote(skipped(300));
+
+    expect(ranges(current())).toEqual([[[1, 300, 500]], [[1, 500, 842]]]);
+  });
+
+  it('refuses a match where a Question already starts, with no Undo step or rebuild, and keeps the selection', async () => {
+    const { workspace, state, rebuilds, finishRebuild } = await openPapers({ 'found.pdf': foundPlan });
+    workspace.selectQuestion('d2');
+    expect(workspace.promote(skipped(100))).toBe(false);
+    expect(state()).toMatchObject({ canUndoEdit: false, hasEdits: false, selection: { question: 'd2' } });
+    expect(rebuilds()).toEqual([]);
+
+    workspace.promote(skipped(300));
+    workspace.selectQuestion('d2');
+    expect(workspace.promote(skipped(300))).toBe(false);
+    expect(state().selection.question).toBe('d2');
+    await finishRebuild();
+    expect(rebuilds()).toHaveLength(1);
+    void workspace.undoEdit(0);
+    expect(state().canUndoEdit).toBe(false);
+  });
+});
+
+describe('Workspace: renaming while the paper rebuilds', () => {
+  const names = (questions: readonly PlannedQuestion[]) => questions.map((q) => [q.number, q.labelText]);
+
+  it('renames a Question straight after it is marked, and counts the unnamed ones afresh', async () => {
+    const { workspace, current } = await openPapers({ 'scan.pdf': scannedPlan });
+    workspace.mark(at(100));
+    workspace.mark(at(300));
+
+    expect(workspace.rename('e2', ' Section B3 ')).toBe(true);
+
+    expect(names(current())).toEqual([['1', 'Question 1'], ['3', 'Section B3']]);
+    expect(ranges(current())).toEqual([[[1, 100, 300]], [[1, 300, 842]]]);
+  });
+
+  it('refuses a name that changes nothing, with no Undo step or rebuild', async () => {
+    const { workspace, state, rebuilds, finishRebuild } = await openPapers({ 'scan.pdf': scannedPlan });
+    workspace.mark(at(100));
+    await finishRebuild();
+
+    expect(['Question 1', ' Question 1 ', ''].map((name) => workspace.rename('e1', name))).toEqual([false, false, false]);
+    expect(rebuilds()).toHaveLength(1);
+    void workspace.undoEdit(0);
+    expect(state().canUndoEdit).toBe(false);
+  });
+
+  it('refuses to rename a Question Margin found', async () => {
+    const { workspace, state } = await openPapers({ 'found.pdf': foundPlan });
+
+    expect(workspace.rename('d1', 'Question 9')).toBe(false);
+    expect(state().canUndoEdit).toBe(false);
+  });
+});
+
+describe('Workspace: “Not a question”, Split and Merge while the paper rebuilds', () => {
+  const withSubParts: PlannedQuestion = {
+    ...foundQuestions[0],
+    kind: 'structured',
+    subParts: [100, 200, 300].map((top, k) => ({ label: `(${'abc'[k]})`, page: 1, top, regions: [{ page: 1, top, bottom: top + 100 }], split: k === 1 })),
+  };
+  const structured = [withSubParts, foundQuestions[1]];
+  const structuredPlan: Plan = { ...foundPlan, questions: structured, detected: structured };
+  const discarded = (questions: readonly PlannedQuestion[]) => questions.map((q) => q.discarded);
+  const splits = ([question]: readonly PlannedQuestion[]) => question.subParts.map((s) => s.split);
+
+  it('keeps every change whose rebuild hasn’t finished, and Undo takes back one at a time', async () => {
+    const { workspace, current } = await openPapers({ 'parts.pdf': structuredPlan });
+
+    workspace.mark(at(600));
+    expect(workspace.changeQuestion('d2', { discarded: true })).toBe(true);
+    workspace.changeQuestion('d1', { subPartSplits: { 1: true, 2: true } });
+    workspace.changeQuestion('d1', { subPartSplits: { 1: false } });
+    expect(ranges(current())).toEqual([[[1, 100, 500]], [[1, 500, 600]], [[1, 600, 842]]]);
+    expect([discarded(current()), splits(current())]).toEqual([[false, true, false], [false, false, true]]);
+
+    workspace.changeQuestion('d2', { discarded: false });
+    expect([discarded(current()), splits(current())]).toEqual([[false, false, false], [false, false, true]]);
+
+    void workspace.undoEdit(0);
+    void workspace.undoEdit(0);
+    expect([discarded(current()), splits(current())]).toEqual([[false, true, false], [false, true, true]]);
+  });
+
+  it('builds last with every change', async () => {
+    const { workspace, state, rebuilds, finishRebuild } = await openPapers({ 'parts.pdf': structuredPlan });
+    workspace.changeQuestion('d2', { discarded: true });
+    workspace.changeQuestion('d1', { subPartSplits: { 1: false, 2: false } });
+    await finishRebuild();
+    await finishRebuild();
+
+    expect(state().rows[0].rebuilding).toBe(false);
+    expect(rebuilds().at(-1)!.request.edits).toEqual({ questions: { d2: { discarded: true }, d1: { subPartSplits: { 1: false } } } });
+  });
+
+  it('refuses a change that changes nothing, with no Undo step or rebuild', async () => {
+    const { workspace, state, rebuilds } = await openPapers({ 'parts.pdf': structuredPlan });
+
+    expect(workspace.changeQuestion('d1', { discarded: false })).toBe(false);
+    expect(workspace.changeQuestion('d1', { subPartSplits: { 1: true } })).toBe(false);
+    expect(workspace.changeQuestion('e9', { discarded: true })).toBe(false);
+
+    expect(state()).toMatchObject({ canUndoEdit: false, hasEdits: false });
+    expect(rebuilds()).toEqual([]);
   });
 });
