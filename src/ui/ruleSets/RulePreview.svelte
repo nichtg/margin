@@ -1,17 +1,17 @@
 <script lang="ts">
   import { onDestroy, tick, untrack, type Snippet } from 'svelte';
-  import type { BatchSource } from '../../batch';
-  import type { Plan, RuleSet } from '../../engine';
+  import type { RuleSet } from '../../engine';
   import type { PDFDocumentProxy } from '../../pdf/pdfjs';
   import { canonicalJson } from '../../ruleSets/codec';
   import { optionsFrom } from '../../ruleSets/starters';
   import type { RuleSetError, RuleSetField } from '../../ruleSets/validate';
   import { EngineClient } from '../../worker/engineClient';
-  import { foundQuestions, messageOf, previewRequest, type PreviewPaper } from '../../workspace';
+  import { foundQuestions, type BuildWorksheet, type PreviewPaper } from '../../workspace';
   import { drawPage } from '../pageImages';
   import { addedFixes, fixResultLine, undoableFix, withFix, withoutLatest, type BatchCount, type FixUpdate, type LabelFixStep } from './fixHistory';
   import NearMisses from './NearMisses.svelte';
   import { batchFinding, nearMissBoxes, nearMissReport, previewOverlays, readout, type NearMissReport } from './preview';
+  import { PreviewRun } from './previewRun';
   import PreviewZoom from './PreviewZoom.svelte';
   import type { SampleRun } from './sections/types';
   import WorksheetPages from './WorksheetPages.svelte';
@@ -35,7 +35,6 @@
     batch: PreviewPaper[];
     ruleSet: RuleSet;
     errors: RuleSetError[];
-    labelsMissing?: boolean;
     stacked?: boolean;
     onrun?: (run: SampleRun) => void;
     onshowfield: (field: RuleSetField) => void;
@@ -52,7 +51,6 @@
     batch,
     ruleSet = $bindable(),
     errors,
-    labelsMissing = false,
     stacked = false,
     onrun,
     onshowfield,
@@ -67,35 +65,41 @@
   const DEBOUNCE_MS = 250;
   const FLASH_MS = 700;
 
-  let bytes = $state.raw<Uint8Array | null>(null);
+  let engine: EngineClient | null = null;
+  const build: BuildWorksheet = (bytes, request) => {
+    engine ??= new EngineClient();
+    return engine.build(bytes, request);
+  };
+  const run = new PreviewRun(build);
+  const plan = $derived($run.built?.plan ?? null);
+  const builtWith = $derived($run.built?.ruleSet ?? null);
+  const broken = $derived($run.waiting === 'broken');
+  const sourcePdf = $derived($run.sourcePdf);
+
   let doc = $state.raw<PDFDocumentProxy | null>(null);
   let sizes = $state.raw<{ width: number; height: number }[]>([]);
-  let plan = $state.raw<Plan | null>(null);
-  let builtWith = $state.raw<RuleSet | null>(null);
+  let openFailed = $state(false);
   let note = $state.raw<SwitchNote | null>(null);
   let flashing = $state.raw<Set<string>>(new Set());
   let previous: PreviewShowing | null = null;
   let flashTimer: ReturnType<typeof setTimeout> | undefined;
-  let error = $state('');
   let zoom = $state(100);
-  let engine: EngineClient | null = null;
-  let runId = 0;
 
+  const pagesError = $derived(paper && ($run.readFailed || openFailed) ? `Couldn’t show ${paper.name}.` : '');
+  const error = $derived(pagesError || $run.buildError);
   const heights = $derived(sizes.map((s) => s.height));
   const overlays = $derived(plan ? previewOverlays(plan, heights) : []);
   const manual = $derived(ruleSet.ignoreZones.mode === 'manual' ? ruleSet.ignoreZones : null);
   const worksheet = $derived(plan && builtWith && sizes.length ? worksheetPreview(plan, optionsFrom(builtWith), sizes.map((s) => s.width)) : []);
-  const shownView = $derived<PreviewView>(worksheet.length && !errors.length ? view : 'found');
+  const shownView = $derived<PreviewView>(worksheet.length && !broken ? view : 'found');
   const status = $derived(
-    !paper
-      ? ''
-      : errors.length
-        ? PREVIEW_WAITING.broken
-        : !plan
-          ? PREVIEW_WAITING.reading
-          : shownView === 'worksheet'
-            ? workingSpaceCount(worksheet)
-            : readout(plan),
+    $run.waiting
+      ? PREVIEW_WAITING[$run.waiting]
+      : !plan
+        ? ''
+        : shownView === 'worksheet'
+          ? workingSpaceCount(worksheet)
+          : readout(plan),
   );
 
   let fixes = $state.raw<LabelFixStep[]>([]);
@@ -109,7 +113,7 @@
   const result = $derived(fixResultLine({ undoable, plan, builtWith, ruleSet: drafted, batchCount }));
 
   const NO_REPORT: NearMissReport = { kind: 'none' };
-  const report = $derived(plan && !errors.length ? nearMissReport(plan, ruleSet, added) : NO_REPORT);
+  const report = $derived(plan && !broken ? nearMissReport(plan, ruleSet, added) : NO_REPORT);
 
   async function fix(group: number) {
     if (report.kind !== 'fixable' || !paper) return;
@@ -138,15 +142,13 @@
   });
 
   $effect(() => {
-    if (!undoable || !batch.length || errors.length) return;
+    if (!undoable || !batch.length || broken) return;
     const snapshot = drafted;
     const key = canonicalJson(snapshot);
     const papers = batch;
     let stale = false;
     const timer = setTimeout(async () => {
-      engine ??= new EngineClient();
-      const client = engine;
-      const finding = await batchFinding(papers, snapshot, (bytes, request) => client.build(bytes, request));
+      const finding = await batchFinding(papers, snapshot, build);
       if (!stale) batchCount = { key, finding };
     }, DEBOUNCE_MS);
     return () => {
@@ -165,7 +167,7 @@
     pagesView?.querySelector(`[data-near-miss="${group}"]`)?.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
   }
 
-  const nothingFound = $derived(!errors.length && plan !== null && foundQuestions(plan).length === 0);
+  const nothingFound = $derived(!broken && plan !== null && foundQuestions(plan).length === 0);
 
   let pdfjsLoad: Promise<typeof import('../../pdf/pdfjs')> | null = null;
   function loadPdfjs() {
@@ -176,27 +178,22 @@
     return pdfjsLoad;
   }
 
-  const file = $derived(paper?.source ?? null);
+  $effect(() => run.update({ ruleSet: drafted, errors, paper }));
 
   $effect(() => {
-    const shown = file;
+    const opening = sourcePdf;
     let stale = false;
     let loaded: PDFDocumentProxy | null = null;
-    bytes = null;
-    plan = null;
     sizes = [];
     doc = null;
     previous = null;
     note = null;
-    error = '';
-    if (shown) void load(shown);
-    async function load(shown: BatchSource) {
+    openFailed = false;
+    if (opening) void open(opening);
+    async function open(bytes: Uint8Array) {
       try {
-        const read = new Uint8Array(await shown.arrayBuffer());
-        if (stale) return;
-        bytes = read;
         const pdfjs = await loadPdfjs();
-        loaded = await pdfjs.getDocument({ data: read.slice() }).promise;
+        loaded = await pdfjs.getDocument({ data: bytes.slice() }).promise;
         if (stale) return void loaded.loadingTask.destroy();
         const pageSizes = [];
         for (let n = 1; n <= loaded.numPages; n++) {
@@ -207,7 +204,7 @@
         doc = loaded;
         sizes = pageSizes;
       } catch {
-        if (!stale) error = `Couldn’t show ${shown.name}.`;
+        if (!stale) openFailed = true;
       }
     }
     return () => {
@@ -217,31 +214,11 @@
   });
 
   $effect(() => {
-    const snapshot = $state.snapshot(ruleSet) as RuleSet;
-    const source = bytes;
-    const findsNone = labelsMissing;
-    const run = ++runId;
-    if (errors.length > 0 || !source) return;
-    const timer = setTimeout(async () => {
-      try {
-        engine ??= new EngineClient();
-        const result = await engine.build(source.slice(), previewRequest(snapshot));
-        if (run !== runId) return;
-        plan = findsNone ? { ...result.plan, questions: [] } : result.plan;
-        builtWith = snapshot;
-      } catch (e) {
-        if (run === runId) error = messageOf(e);
-      }
-    }, DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  });
-
-  $effect(() => {
     onrun?.({ plan, heights });
   });
 
   $effect(() => {
-    summary = previewSummary({ name: paper?.name ?? null, broken: errors.length > 0, plan, pages: worksheet, fixable: report.kind === 'fixable' });
+    summary = previewSummary({ name: paper?.name ?? null, broken, plan, pages: worksheet, fixable: report.kind === 'fixable' });
   });
 
   $effect(() => {
@@ -273,7 +250,7 @@
   const pct = (fraction: number) => `${fraction * 100}%`;
 
   onDestroy(() => {
-    runId++;
+    run.close();
     clearTimeout(flashTimer);
     engine?.terminate();
   });
@@ -290,7 +267,7 @@
 {#snippet viewSwitch()}
   <div class="view-switch" role="group" aria-label="Preview shows">
     <button type="button" aria-pressed={shownView === 'found'} onclick={() => show('found')}>Questions found</button>
-    <button type="button" aria-pressed={shownView === 'worksheet'} disabled={!worksheet.length || errors.length > 0} onclick={() => show('worksheet')}
+    <button type="button" aria-pressed={shownView === 'worksheet'} disabled={!worksheet.length || broken} onclick={() => show('worksheet')}
       >Worksheet</button
     >
   </div>
@@ -362,7 +339,7 @@
 {#if paper}
   <div class="status-bar">
     <span class="found" role="status">
-      {#if status}<span class="dot" class:warn={nothingFound} class:wait={!plan || errors.length > 0}></span>{status}{/if}
+      {#if status}<span class="dot" class:warn={nothingFound} class:wait={$run.waiting !== null}></span>{status}{/if}
     </span>
     {#if shownView === 'worksheet'}<span>Working space is blank here: lined or grid is chosen in batch settings.</span>{/if}
   </div>
