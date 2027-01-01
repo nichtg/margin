@@ -4,6 +4,7 @@ import { SAMPLE_PAPER } from '../src/ui/landing/links';
 
 const widths = [
   ['phone', 375, 740],
+  ['larger phone', 390, 844],
   ['tablet', 820, 1180],
   ['desktop', 1440, 900],
 ] as const;
@@ -155,86 +156,157 @@ test('at 1440 the margin notes sit beside the page, numbered top to bottom', asy
   expect(above + 40).toBeLessThan(sheet.y + sheet.height + 80);
 });
 
-test('on a phone the notes follow the toggle as a list, the whole-worksheet ones grouped', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+const PHONE_LAYOUT_WIDTHS = [375, 390, 440, 820, 832];
+const LISTED_FEATURES = ['Set up once per course, share it with your class.', 'A whole batch, one ZIP.', 'Never uploaded.'];
+const RIGHT_FADE_STARTS = 0.8;
+const BOTTOM_FADE_STARTS = 0.94;
 
-  const toggle = (await page.getByRole('group', { name: 'Show the paper as' }).boundingBox())!;
-  expect(toggle.y + toggle.height).toBeLessThan(844 * 1.25);
-  const notes = page.getByRole('list', { name: 'Features' }).getByRole('listitem');
-  expect((await notes.first().boundingBox())!.y).toBeGreaterThan(toggle.y + toggle.height);
-  await expect(page.getByText('About the whole worksheet')).toBeVisible();
-  const about = (await page.getByText('About the whole worksheet').boundingBox())!;
-  expect(about.y).toBeLessThan((await page.getByText('A whole batch, one ZIP.').boundingBox())!.y);
-  expect(about.y).toBeGreaterThan((await page.getByText('Space under every sub-part.').boundingBox())!.y);
-});
+const hero = (page: Page) => page.locator('.hero');
+const features = (page: Page) => page.getByRole('list', { name: 'Features' }).getByRole('listitem');
+const pictureLabel = (page: Page) => hero(page).locator('.space-label');
 
-const heroMarker = (page: Page, number: number) => page.locator('.hero .pagebox > .pin').filter({ hasText: String(number) });
+async function showView(page: Page, view: 'Source PDF' | 'Worksheet') {
+  await page.getByRole('button', { name: view }).click();
+  await finishTransitions(page);
+}
 
-const markerAgainstText = (page: Page) =>
-  heroMarker(page, 1).evaluate((marker) => {
-    const middle = (box: DOMRect) => box.top + box.height / 2;
-    const lines = [...document.querySelectorAll('.hero .page .line')].map((line) => ({ text: line.textContent!.trim(), box: line.getBoundingClientRect() }));
-    const label = lines.find((line) => line.text === 'Question 1')!;
-    const at = marker.getBoundingClientRect();
+const pictureLayout = (page: Page) =>
+  hero(page).evaluate((section) => {
+    const boxOf = (element: Element) => {
+      const { left, top, right, bottom } = element.getBoundingClientRect();
+      return { left, top, right, bottom };
+    };
+    const lines = [...section.querySelectorAll('.page .line')].map((line) => ({ text: line.textContent!.trim(), ...boxOf(line) }));
+    const label = boxOf(section.querySelector('.space-label p')!);
     return {
-      offLabel: Math.abs(middle(at) - middle(label.box)),
+      frame: boxOf(section.querySelector('.frame')!),
+      subPartA: lines.find((line) => line.text === '(a)')!,
+      subPartB: lines.find((line) => line.text === '(b)')!,
+      workingSpace: boxOf(section.querySelector('.page .ws')!),
+      arrow: boxOf(section.querySelector('.space-label .arrow')!),
+      label,
       covered: lines
-        .filter(({ box }) => at.left < box.right && box.left < at.right && at.top < box.bottom && box.top < at.bottom)
+        .filter((line) => label.left < line.right && line.left < label.right && label.top < line.bottom && line.top < label.bottom)
         .map((line) => line.text),
     };
   });
 
-async function expectMarkerBesideQuestion1(page: Page) {
-  await finishTransitions(page);
-  const { offLabel, covered } = await markerAgainstText(page);
-  expect(offLabel).toBeLessThanOrEqual(2);
+async function expectLabelledWorkingSpace(page: Page) {
+  const { frame, subPartA, subPartB, workingSpace, arrow, label, covered } = await pictureLayout(page);
+  const width = frame.right - frame.left;
+  const height = frame.bottom - frame.top;
+  expect(subPartA.top).toBeGreaterThan(frame.top);
+  expect(subPartA.bottom).toBeLessThanOrEqual(workingSpace.top);
+  expect(workingSpace.bottom).toBeLessThanOrEqual(subPartB.top);
+  expect(subPartB.bottom).toBeLessThan(frame.top + height * BOTTOM_FADE_STARTS);
+
+  expect(arrow.top).toBeGreaterThanOrEqual(workingSpace.top);
+  expect(arrow.top - workingSpace.top).toBeLessThanOrEqual(8);
+  expect(arrow.bottom).toBeLessThanOrEqual(workingSpace.bottom);
+  expect(workingSpace.bottom - arrow.bottom).toBeLessThanOrEqual(8);
+
   expect(covered).toEqual([]);
+  expect(label.left).toBeGreaterThan(arrow.left);
+  expect(label.right).toBeLessThan(frame.left + width * RIGHT_FADE_STARTS);
+  expect(label.top).toBeGreaterThan(workingSpace.top);
+  expect(label.bottom).toBeLessThan(workingSpace.bottom);
 }
 
-for (const width of [375, 390, 440, 832]) {
-  test(`at ${width} the "1" marker stays beside Question 1 in both views, and "2" shows only on the Worksheet`, async ({ page }) => {
+for (const width of PHONE_LAYOUT_WIDTHS) {
+  test(`at ${width} the hero numbers nothing and labels the first Working Space, only on the Worksheet`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
-    await page.getByRole('button', { name: 'Source PDF' }).click();
-    await expectMarkerBesideQuestion1(page);
-    await expect(heroMarker(page, 2)).toHaveCSS('opacity', '0');
 
-    for (const [view, opacity] of [
-      ['Worksheet', '1'],
-      ['Source PDF', '0'],
-    ] as const) {
-      await page.getByRole('button', { name: view }).click();
-      await expectMarkerBesideQuestion1(page);
-      await expect(heroMarker(page, 2)).toHaveCSS('opacity', opacity);
+    for (const view of ['Worksheet', 'Source PDF'] as const) {
+      await showView(page, view);
+      await expect(hero(page).getByText(/^\d$/).filter({ visible: true })).toHaveCount(0);
+      await expect(page.getByText('About the whole worksheet')).toHaveCount(0);
+      await expect(pictureLabel(page)).toHaveCSS('opacity', view === 'Worksheet' ? '1' : '0');
+    }
+
+    await showView(page, 'Worksheet');
+    await expect(pictureLabel(page)).toBeVisible();
+    await expect(pictureLabel(page)).toHaveText('Space under every sub-part. Ready to print or write on.');
+    await expectLabelledWorkingSpace(page);
+  });
+
+  test(`at ${width} three features follow the toggle, ${width <= 440 ? 'stacked' : 'in three columns'}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+
+    const toggle = (await page.getByRole('group', { name: 'Show the paper as' }).boundingBox())!;
+    const boxes = [];
+    for (const title of LISTED_FEATURES) {
+      const feature = features(page).filter({ hasText: title });
+      await expect(feature.getByText(title)).toBeVisible();
+      await expect(feature.locator('svg')).toBeVisible();
+      boxes.push((await feature.boundingBox())!);
+    }
+    for (const box of boxes) {
+      expect(box.y).toBeGreaterThan(toggle.y + toggle.height);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+    }
+
+    const [first, second, third] = boxes;
+    if (width <= 440) {
+      expect(second.y - (first.y + first.height)).toBeCloseTo(24, 0);
+      expect(third.y - (second.y + second.height)).toBeCloseTo(24, 0);
+      expect(new Set(boxes.map((box) => box.x)).size).toBe(1);
+    } else {
+      expect(new Set(boxes.map((box) => box.y)).size).toBe(1);
+      expect(second.x).toBeGreaterThan(first.x + first.width);
+      expect(third.x).toBeGreaterThan(second.x + second.width);
+      expect(second.width).toBeCloseTo(first.width, 0);
+      expect(third.width).toBeCloseTo(first.width, 0);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+for (const width of [390, 1440]) {
+  test(`at ${width} assistive technology finds one "Features" list with all four features, in both views`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+
+    for (const view of ['Source PDF', 'Worksheet'] as const) {
+      await showView(page, view);
+      await expect(page.getByRole('list', { name: 'Features' })).toHaveCount(1);
+      await expect(hero(page)).toMatchAriaSnapshot(`
+        - list "Features":
+          - /children: equal
+          - listitem:
+            - paragraph:
+              - strong: Set up once per course, share it with your class.
+              - text: A rule set teaches Margin how your school labels questions, and travels as a link.
+          - listitem:
+            - paragraph:
+              - strong: Space under every sub-part.
+              - text: Ruled working space under each question and sub-part, ready to print or write on.
+          - listitem:
+            - paragraph:
+              - strong: A whole batch, one ZIP.
+              - text: Up to 100 papers in one go, so a whole semester is one download.
+          - listitem:
+            - paragraph:
+              - strong: Never uploaded.
+              - text: Margin works on your PDFs right in your browser, so they’re never sent to us.
+      `);
+      expect(await hero(page).ariaSnapshot()).not.toContain('Ready to print or write on.');
     }
   });
 }
 
-test('on a phone the "1" marker glides with Question 1, covering no text on the way', async ({ page }) => {
-  await page.setViewportSize({ width: 440, height: 956 });
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Source PDF' }).click();
-  await finishTransitions(page);
+for (const width of [390, 832, 833, 1440]) {
+  test(`at ${width} a link to the features lands on them, clear of the nav`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/#features');
 
-  for (const view of ['Worksheet', 'Source PDF']) {
-    await page.getByRole('button', { name: view }).click();
-    await page.evaluate(() => {
-      for (const animation of document.getAnimations()) animation.pause();
-    });
-    for (const ms of [0, 100, 200, 300, 400, 500]) {
-      await page.evaluate((time) => {
-        for (const animation of document.getAnimations()) animation.currentTime = time;
-      }, ms);
-      const { offLabel, covered } = await markerAgainstText(page);
-      expect(offLabel, `${view} at ${ms}ms`).toBeLessThanOrEqual(2);
-      expect(covered, `${view} at ${ms}ms`).toEqual([]);
-    }
-    await page.evaluate(() => {
-      for (const animation of document.getAnimations()) animation.finish();
-    });
-  }
-});
+    const title = page.getByRole('list', { name: 'Features' }).getByText(LISTED_FEATURES[0]);
+    await expect(title).toBeInViewport({ ratio: 1 });
+    const nav = (await page.getByRole('banner').boundingBox())!;
+    await expect.poll(async () => (await title.boundingBox())!.y).toBeGreaterThanOrEqual(nav.y + nav.height);
+  });
+}
 
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
@@ -251,13 +323,17 @@ test.describe('with reduced motion', () => {
     expect(running).toBe(0);
   });
 
-  test('on a phone shows both markers in place', async ({ page }) => {
+  test('on a phone shows the labelled Worksheet from the start, and nothing moves', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
 
     await expect(page.getByRole('button', { name: 'Worksheet' })).toHaveAttribute('aria-pressed', 'true');
-    await expectMarkerBesideQuestion1(page);
-    for (const number of [1, 2]) await expect(heroMarker(page, number)).toHaveCSS('opacity', '1');
+    await finishTransitions(page);
+    await expect(pictureLabel(page)).toHaveCSS('opacity', '1');
+    await expectLabelledWorkingSpace(page);
+    const before = await pictureLayout(page);
+    await page.waitForTimeout(3500);
+    expect(await pictureLayout(page)).toEqual(before);
   });
 });
 

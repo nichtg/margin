@@ -1,8 +1,11 @@
 import { blockHeight, PAGE_WIDTH, paper, type PaperBlock, type PaperMode, shownHeight, worksheetTop } from './paper';
 
+export type FeatureDrawing = 'share' | 'batch' | 'private';
+
 export interface MarginNote {
   title: string;
   body: string;
+  drawing: FeatureDrawing | null;
   wholePage: boolean;
   top: number;
 }
@@ -11,8 +14,6 @@ export interface PageMark {
   number: number;
   x: number;
   y: (mode: PaperMode) => number;
-  phoneX: number;
-  phoneY: (mode: PaperMode) => number;
   worksheetOnly: boolean;
 }
 
@@ -40,8 +41,6 @@ const BRACE_CURL = 7;
 const BEND_START = PAGE_WIDTH + 18;
 const BEND_END = PAGE_WIDTH + 44;
 const LEADER_STOP = NOTES_LEFT - 12;
-const PHONE_BRACKET_MARK_X = 18;
-const PHONE_BRACKET_MARK_DROP = 40;
 const FIRST_NOTE_DROP = 6;
 const THIRD_NOTE_RISE = 210;
 const FOURTH_NOTE_RISE = 70;
@@ -73,24 +72,28 @@ export const notes: MarginNote[] = [
   {
     title: 'Set up once per course, share it with your class.',
     body: 'A rule set teaches Margin how your school labels questions, and travels as a link.',
+    drawing: 'share',
     wholePage: false,
     top: STACK_ROOM + labelMiddle.worksheet + FIRST_NOTE_DROP,
   },
   {
     title: 'Space under every sub-part.',
     body: 'Ruled working space under each question and sub-part, ready to print or write on.',
+    drawing: null,
     wholePage: false,
     top: STACK_ROOM + workingSpaceMiddle,
   },
   {
     title: 'A whole batch, one ZIP.',
     body: 'Up to 100 papers in one go, so a whole semester is one download.',
+    drawing: 'batch',
     wholePage: true,
     top: pageFoot - THIRD_NOTE_RISE,
   },
   {
     title: 'Never uploaded.',
     body: 'Margin works on your PDFs right in your browser, so they’re never sent to us.',
+    drawing: 'private',
     wholePage: true,
     top: pageFoot - FOURTH_NOTE_RISE,
   },
@@ -101,16 +104,12 @@ export const marks: PageMark[] = [
     number: 1,
     x: LABEL_MARK_X,
     y: (mode) => labelMiddle[mode],
-    phoneX: LABEL_MARK_X,
-    phoneY: (mode) => labelMiddle[mode],
     worksheetOnly: false,
   },
   {
     number: 2,
     x: bracket.left + BRACKET_WIDTH / 2,
     y: () => workingSpaceMiddle,
-    phoneX: PHONE_BRACKET_MARK_X,
-    phoneY: () => workingSpace.top + PHONE_BRACKET_MARK_DROP,
     worksheetOnly: true,
   },
 ];
