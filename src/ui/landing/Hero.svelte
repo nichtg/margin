@@ -1,26 +1,32 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { MediaQuery } from 'svelte/reactivity';
   import Icon from '../Icon.svelte';
   import AnnotatedPage from './AnnotatedPage.svelte';
   import { highlighter } from './highlighter';
   import { HERO_CTA_ID, SAMPLE_PAPER, TOOL } from './links';
   import type { PaperMode } from './paper';
 
+  const PHONE_LAYOUT = '(max-width: 52rem)';
   const FIRST_FLIP_MS = 2800;
   const FLIP_EVERY_MS = 5200;
+  const SEEN_FRACTION = 0.5;
 
+  const phoneLayout = new MediaQuery(PHONE_LAYOUT);
   let mode = $state<PaperMode>('source');
-  let looping = true;
+  let picked = $state(false);
+  let picture = $state<HTMLElement>();
 
-  function flip() {
-    if (looping) mode = mode === 'source' ? 'worksheet' : 'source';
-  }
-
-  onMount(() => {
+  $effect(() => {
+    if (picked || !picture) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       mode = 'worksheet';
       return;
     }
+    return phoneLayout.current ? flipOnceSeen(picture) : keepFlipping();
+  });
+
+  function keepFlipping() {
+    const flip = () => (mode = mode === 'source' ? 'worksheet' : 'source');
     let loop: ReturnType<typeof setInterval> | undefined;
     const first = setTimeout(() => {
       flip();
@@ -30,10 +36,37 @@
       clearTimeout(first);
       clearInterval(loop);
     };
-  });
+  }
+
+  function flipOnceSeen(target: HTMLElement) {
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    const startWait = () => (wait = setTimeout(() => (mode = 'worksheet'), FIRST_FLIP_MS));
+    const stopWatching = whenSeen(target, startWait);
+    return () => {
+      stopWatching();
+      clearTimeout(wait);
+    };
+  }
+
+  function whenSeen(target: HTMLElement, onSeen: () => void) {
+    if (typeof IntersectionObserver !== 'function') {
+      onSeen();
+      return () => {};
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.intersectionRatio >= SEEN_FRACTION)) return;
+        observer.disconnect();
+        onSeen();
+      },
+      { threshold: SEEN_FRACTION },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }
 
   function pick(choice: PaperMode) {
-    looping = false;
+    picked = true;
     mode = choice;
   }
 </script>
@@ -50,7 +83,7 @@
   </div>
 
   <div class="stage rise" style:--i="1">
-    <AnnotatedPage {mode} onpick={pick} />
+    <AnnotatedPage {mode} onpick={pick} bind:picture />
   </div>
 </section>
 

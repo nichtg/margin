@@ -35,13 +35,14 @@ test('every call to action opens the tool', async ({ page, baseURL }) => {
 });
 
 test('the before/after can be switched by hand', async ({ page }) => {
+  await page.clock.install();
   await page.goto('/');
   const source = page.getByRole('button', { name: 'Source PDF' });
   const worksheet = page.getByRole('button', { name: 'Worksheet' });
 
   await source.click();
   await expect(source).toHaveAttribute('aria-pressed', 'true');
-  await page.waitForTimeout(5000);
+  await page.clock.runFor(5000);
   await expect(source).toHaveAttribute('aria-pressed', 'true');
   await worksheet.click();
   await expect(worksheet).toHaveAttribute('aria-pressed', 'true');
@@ -240,10 +241,11 @@ test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
   test('shows the worksheet, still, and runs no animations', async ({ page }) => {
+    await page.clock.install();
     await page.goto('/');
 
     await expect(page.getByRole('button', { name: 'Worksheet' })).toHaveAttribute('aria-pressed', 'true');
-    await page.waitForTimeout(5000);
+    await page.clock.runFor(5000);
     await expect(page.getByRole('button', { name: 'Worksheet' })).toHaveAttribute('aria-pressed', 'true');
     await page.locator('#editor').scrollIntoViewIfNeeded();
     await finishTransitions(page);
