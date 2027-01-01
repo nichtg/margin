@@ -8,7 +8,7 @@
 
   onMount(() => {
     const heroCta = document.getElementById(HERO_CTA_ID);
-    if (!heroCta) return;
+    if (!heroCta || typeof IntersectionObserver !== 'function') return;
     const observer = new IntersectionObserver(([entry]) => (solid = !entry.isIntersecting), {
       rootMargin: `-${header.offsetHeight}px 0px 0px 0px`,
     });
