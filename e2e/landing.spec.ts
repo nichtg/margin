@@ -171,6 +171,9 @@ async function showView(page: Page, view: 'Source PDF' | 'Worksheet') {
   await finishTransitions(page);
 }
 
+const runningAnimations = (page: Page) =>
+  page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
+
 const pictureLayout = (page: Page) =>
   hero(page).evaluate((section) => {
     const boxOf = (element: Element) => {
@@ -322,21 +325,25 @@ test.describe('with reduced motion', () => {
     await expect(page.getByRole('button', { name: 'Worksheet' })).toHaveAttribute('aria-pressed', 'true');
     await page.locator('#editor').scrollIntoViewIfNeeded();
     await finishTransitions(page);
-    const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
-    expect(running).toBe(0);
+    expect(await runningAnimations(page)).toBe(0);
   });
 
   test('on a phone shows the labelled Worksheet from the start, and nothing moves', async ({ page }) => {
+    await page.clock.install();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
+    await hero(page).locator('.frame').scrollIntoViewIfNeeded();
 
     await expect(page.getByRole('button', { name: 'Worksheet' })).toHaveAttribute('aria-pressed', 'true');
     await finishTransitions(page);
     await expect(pictureLabel(page)).toHaveCSS('opacity', '1');
     await expectLabelledWorkingSpace(page);
     const before = await pictureLayout(page);
-    await page.waitForTimeout(3500);
-    expect(await pictureLayout(page)).toEqual(before);
+    for (const pastNextFlipMs of [3500, 5200]) {
+      await page.clock.runFor(pastNextFlipMs);
+      expect(await runningAnimations(page)).toBe(0);
+      expect(await pictureLayout(page)).toEqual(before);
+    }
   });
 });
 

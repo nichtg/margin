@@ -72,10 +72,10 @@
 
   <ol id="features" class="notes" role="list" aria-label="Features">
     {#each notes as note, i (note.title)}
-      <li class="note" class:shown-in-picture={!note.drawing} style:--top={note.top}>
+      <li class="note" class:shown-in-picture={note.narrowForm.kind === 'pictureLabel'} style:--top={note.top}>
         <span class="pin" aria-hidden="true">{i + 1}</span>
-        {#if note.drawing}
-          <span class="drawing"><FeatureGlyph drawing={note.drawing} /></span>
+        {#if note.narrowForm.kind === 'drawing'}
+          <span class="drawing"><FeatureGlyph drawing={note.narrowForm.drawing} /></span>
         {/if}
         <p><strong>{note.title}</strong> {note.body}</p>
       </li>
@@ -310,6 +310,7 @@
       --crop-height-pt: 450;
       --crop-top-pt: 20;
       --right-fade-from: 0.8;
+      --bottom-fade-from: 0.94;
       width: auto;
       height: auto;
       display: flex;
@@ -325,7 +326,7 @@
       overflow: hidden;
       mask-image:
         linear-gradient(to right, var(--ink) calc(var(--right-fade-from) * 100%), transparent),
-        linear-gradient(to bottom, var(--ink) 94%, transparent);
+        linear-gradient(to bottom, var(--ink) calc(var(--bottom-fade-from) * 100%), transparent);
       mask-composite: intersect;
     }
     .pagebox {

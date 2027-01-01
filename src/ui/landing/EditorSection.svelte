@@ -15,19 +15,19 @@
     <ul>
       {#each fixes as f, i (f.verb)}
         <li use:reveal={i + 1}>
-          <svg class="glyph" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">
+          <svg class="glyph line-drawing" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">
             {#if f.glyph === 'drag'}
-              <path class="structure" d="M2.5 12.3c3-.4 5.6.2 7-.1M14.5 12.2c1.6-.3 4.2.3 7-.2" />
+              <path d="M2.5 12.3c3-.4 5.6.2 7-.1M14.5 12.2c1.6-.3 4.2.3 7-.2" />
               <rect class="gesture" x="9.5" y="10.4" width="5" height="3.4" rx="1.2" />
               <path class="gesture" d="M12 8.2V3.3M9.9 5.3 12 3.2l2.1 2.1M12 15.9v4.8M9.9 18.7l2.1 2.1 2.1-2.1" />
             {:else if f.glyph === 'merge'}
-              <rect class="structure" x="2" y="4" width="5" height="6.5" rx="1" />
-              <rect class="structure" x="2" y="13.5" width="5" height="6.5" rx="1" />
+              <rect x="2" y="4" width="5" height="6.5" rx="1" />
+              <rect x="2" y="13.5" width="5" height="6.5" rx="1" />
               <path class="gesture" d="M9 12h6M10.8 10.2 9 12l1.8 1.8M13.2 10.2 15 12l-1.8 1.8" />
-              <rect class="structure" x="17" y="4" width="5" height="16" rx="1" />
+              <rect x="17" y="4" width="5" height="16" rx="1" />
             {:else}
-              <rect class="structure" x="4" y="5.5" width="16" height="13" rx="1.5" />
-              <path class="structure faint" d="M7 9.5h8.5M7 12h10M7 14.5h6" />
+              <rect x="4" y="5.5" width="16" height="13" rx="1.5" />
+              <path class="faint" d="M7 9.5h8.5M7 12h10M7 14.5h6" />
               <path class="gesture" d="M2.8 20.6C8.5 15.3 14.8 9 21.2 3.6" />
             {/if}
           </svg>
@@ -90,21 +90,7 @@
   }
   .glyph path,
   .glyph rect {
-    fill: none;
-    stroke-width: 1.25;
     vector-effect: non-scaling-stroke;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .structure {
-    stroke: var(--control);
-  }
-  .faint {
-    stroke-width: 1;
-    opacity: 0.7;
-  }
-  .gesture {
-    stroke: var(--ink-2);
   }
   strong {
     grid-area: verb;
