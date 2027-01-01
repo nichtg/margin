@@ -1,8 +1,8 @@
 import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem, type BatchSource, type BatchZip } from '../batch';
 import { hasEdits } from '../engine/editorEdits';
 import type { BoundaryMove, EdgeStep } from '../engine/boundaries';
-import type { BuildRequest, BuildResult, EditorEdits, PagePosition, Plan, QuestionId, RuleSet, WorksheetOptions } from '../engine';
-import { markAt, moveEdge, stepEdge, withCurrentQuestions, type CurrentQuestions, type EdgeChange, type MarkPreview, type QuestionsChange } from './questionChanges';
+import type { BuildRequest, BuildResult, EditorEdits, PagePosition, Plan, QuestionId, RejectedCandidate, RuleSet, WorksheetOptions } from '../engine';
+import { changeQuestion, markAt, moveEdge, promoteMatch, rename, stepEdge, withCurrentQuestions, type CurrentQuestions, type EdgeChange, type EditWithoutEdges, type MarkPreview, type QuestionsChange } from './questionChanges';
 import { FAILURES, ROW_STATUSES, STATUS_WORDS, downloadCaption, plural, rerunMessage, startOverWords, type Failure, type PaperStatus, type RowStatus } from './words';
 
 export type BuildWorksheet = (sourcePdf: Uint8Array, request: BuildRequest) => Promise<BuildResult>;
@@ -440,6 +440,20 @@ export class Workspace {
     return this.#unlessRefused((current) => stepEdge(current, step)) !== null;
   }
 
+  promote(match: RejectedCandidate): boolean {
+    const promotion = this.#changeQuestions((current) => promoteMatch(current, match));
+    if (promotion) this.selectQuestion(promotion.select);
+    return promotion !== null;
+  }
+
+  changeQuestion(question: QuestionId, change: EditWithoutEdges): boolean {
+    return this.#changeQuestions((current) => changeQuestion(current, question, change)) !== null;
+  }
+
+  rename(question: QuestionId, name: string): boolean {
+    return this.#changeQuestions((current) => rename(current, question, name)) !== null;
+  }
+
   #changeQuestions<Change extends QuestionsChange>(change: (current: CurrentQuestions) => Change): Change | null {
     const changed = this.#unlessRefused(change);
     if (changed) void this.#pushEdits(this.#openRow()!, changed.edits);
@@ -456,12 +470,6 @@ export class Workspace {
     const row = this.#openRow();
     const { currentPlan: plan, selection } = this.#state;
     return row && plan ? { plan, edits: row.edits, selected: selection.question } : null;
-  }
-
-  async applyEdits(paper: number, edits: EditorEdits): Promise<void> {
-    const row = this.#rows[paper];
-    if (!editable(row) || !this.#batchSettings || edits === row.edits) return;
-    await this.#pushEdits(row, edits);
   }
 
   async #pushEdits(row: Row, edits: EditorEdits): Promise<void> {

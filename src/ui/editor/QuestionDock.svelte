@@ -47,7 +47,7 @@
       {:else if question.discarded}
         <p class="msg"><span class="gone">{question.labelText}</span>&nbsp;· not a question</p>
         <div class="acts">
-          <button type="button" class="act wide" disabled={rebuilding} onclick={() => ondiscard(false)}><Icon name="undo" size={16} /><span>Make it a question again</span></button>
+          <button type="button" class="act wide" onclick={() => ondiscard(false)}><Icon name="undo" size={16} /><span>Make it a question again</span></button>
           {@render undo()}
         </div>
       {:else}
@@ -58,7 +58,7 @@
             <Icon name="chevron-down" size={18} />
           </button>
           <button type="button" class="icon-act" aria-label="Undo" disabled={!toolbar.onundo} onclick={() => toolbar.onundo?.()}><Icon name="undo" size={20} /></button>
-          <QuestionMenu {rebuilding} {ondiscard} />
+          <QuestionMenu {ondiscard} />
         </div>
         {#if listOpen}
           <div class="list" id="{uid}-list">
@@ -98,14 +98,14 @@
                   </button>
                 {/snippet}
               </Toolbar.Button>
-              <Toolbar.Button disabled={!subParts?.canSplit || rebuilding}>
+              <Toolbar.Button disabled={!subParts?.canSplit}>
                 {#snippet child({ props })}
                   <button {...props} type="button" class="act" aria-keyshortcuts={QUESTION_KEYS.split} onclick={() => subParts && onsubparts(subParts.splitAll)}>
                     <Icon name="scissors" size={18} /><span>Split</span><kbd aria-hidden="true">{QUESTION_KEYS.split}</kbd>
                   </button>
                 {/snippet}
               </Toolbar.Button>
-              <Toolbar.Button disabled={!subParts?.canMerge || rebuilding}>
+              <Toolbar.Button disabled={!subParts?.canMerge}>
                 {#snippet child({ props })}
                   <button {...props} type="button" class="act" onclick={() => subParts && onsubparts(subParts.mergeAll)}><Icon name="merge" size={18} /><span>Merge</span></button>
                 {/snippet}

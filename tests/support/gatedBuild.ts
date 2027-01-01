@@ -1,5 +1,5 @@
 import { Workspace, type WorkspaceState } from '../../src/workspace';
-import type { BuildRequest, BuildResult, Plan } from '../../src/engine';
+import type { BuildRequest, BuildResult, Plan, PlanLayout } from '../../src/engine';
 import { defaultOptions, questionNRuleSet } from './ruleSets';
 
 export const paper = (name: string, size = 10) => ({
@@ -8,12 +8,16 @@ export const paper = (name: string, size = 10) => ({
   arrayBuffer: async () => new TextEncoder().encode(name).buffer as ArrayBuffer,
 });
 
+const QUESTION_HEIGHT_PT = 100;
+
+export const onePageLayout: PlanLayout = { pageSize: [595, 842], printed: [[{ top: 0, bottom: 842 }]], bands: [{ top: 0, bottom: 842 }] };
+
 export const okPlan = (count = 2): Plan => {
   const questions = Array.from({ length: count }, (_, i) => ({
     id: `d${i + 1}`,
     number: String(i + 1),
     labelText: `Question ${i + 1}`,
-    regions: [],
+    regions: [{ page: 1, top: QUESTION_HEIGHT_PT * i, bottom: QUESTION_HEIGHT_PT * (i + 1) }],
     kind: 'plain' as const,
     subParts: [],
     discarded: false,
@@ -29,6 +33,7 @@ export const okPlan = (count = 2): Plan => {
     rejectedCandidates: [],
     nearMisses: [],
     warnings: [],
+    layout: onePageLayout,
   };
 };
 

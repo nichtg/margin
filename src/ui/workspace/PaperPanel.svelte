@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type { Plan, QuestionEdit, QuestionId, WorksheetOptions } from '../../engine';
-  import { LOOKS_RIGHT, plural, STATUS_WORDS, type Row } from '../../workspace';
+  import type { Plan, QuestionId, WorksheetOptions } from '../../engine';
+  import { LOOKS_RIGHT, plural, STATUS_WORDS, type EditWithoutEdges, type Row } from '../../workspace';
   import { rejectedReason, type QuestionToolbar } from '../editor/editor';
   import QuestionPanel from '../editor/QuestionPanel.svelte';
   import Icon from '../Icon.svelte';
@@ -19,7 +19,7 @@
     downloadNote: string | null;
     question: QuestionId | null;
     onselect: (question: QuestionId | null) => void;
-    onedit: (question: QuestionId, change: QuestionEdit) => void;
+    onedit: (question: QuestionId, change: EditWithoutEdges) => void;
     onrename?: (question: QuestionId, name: string) => void;
   }
 
@@ -34,7 +34,6 @@
     <QuestionPanel
       plan={currentPlan}
       question={selected}
-      rebuilding={row.rebuilding}
       {toolbar}
       onsubparts={(subPartSplits) => onedit(selected.id, { subPartSplits })}
       ondiscard={(discarded) => onedit(selected.id, { discarded })}

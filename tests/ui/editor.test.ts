@@ -262,6 +262,18 @@ describe('marking questions by hand on the page', () => {
   });
 });
 
+const rowWith = (plan: Plan, worksheetPdf: Uint8Array | null, status: Row['status']): Row => ({
+  id: 1,
+  name: 'Midterm.pdf',
+  source: { name: 'Midterm.pdf', size: 1, arrayBuffer: async () => new ArrayBuffer(0) },
+  item: { name: 'Midterm.pdf', plan, worksheetPdf } as Row['item'],
+  edits: {},
+  rebuilding: false,
+  status,
+  failure: null,
+  note: '',
+});
+
 describe('the selected question’s panel', () => {
   const switches = (html: string) =>
     [...html.matchAll(/<button[^>]*role="switch"[^>]*>/g)].map(([tag]) => {
@@ -284,7 +296,7 @@ describe('the selected question’s panel', () => {
     }));
   const header = (html: string) => buttons(html).filter(({ name }) => ['Undo', 'More question actions'].includes(name));
   const tools = { toolsHidden: false, behindRuleSetEditor: false, moving: false, onmove: () => {}, canStep: () => true, onstep: () => {}, onlooksright: () => {} };
-  const props = { rebuilding: false, toolbar: tools, onsubparts: () => {}, ondiscard: () => {}, onback: () => {} };
+  const props = { toolbar: tools, onsubparts: () => {}, ondiscard: () => {}, onback: () => {} };
   const panel = (q: PlannedQuestion, plan = planWith([q])) => render(QuestionPanel, { props: { ...props, plan, question: q } }).body;
   const threeParts = (splits: boolean[]) =>
     question('3', {
@@ -341,12 +353,33 @@ describe('the selected question’s panel', () => {
     expect(visibleText(panel(question('1')))).not.toContain('Earlier');
   });
 
-  it('keeps Undo and every possible step on while the worksheet rebuilds', () => {
+  it('keeps the name, Undo, every possible step, Split, Merge and the menu on while the worksheet rebuilds', () => {
     const moving = { ...tools, moving: true, onundo: () => {}, canStep: (edge: string) => edge === 'end' };
-    const html = render(QuestionPanel, { props: { ...props, rebuilding: true, toolbar: moving, plan: planWith([question('1')]), question: question('1') } }).body;
-    const offered = buttons(html).filter(({ name }) => /^(Undo|Earlier|Later)$/.test(name));
+    const whileRebuilding = (selected: PlannedQuestion) =>
+      render(PaperPanel, {
+        props: {
+          row: { ...rowWith(planWith([selected]), new Uint8Array([1]), 'ready'), rebuilding: true },
+          currentPlan: planWith([selected]),
+          options: { workingSpace: 'quarter', workingSpaceStyle: 'blank', keepFrontMatter: true },
+          worksheets: 1,
+          rebuilding: 0,
+          onoptions: () => {},
+          ruleSet: createRawSnippet(() => ({ render: () => '<span></span>' })),
+          toolbar: moving,
+          downloadNote: null,
+          question: selected.id,
+          onselect: () => {},
+          onedit: () => {},
+        },
+      }).body;
+    const html = whileRebuilding({ ...threeParts([false, true, false]), byHand: true });
+    const off = (found: string) => buttons(found).filter(({ disabled }) => disabled).map(({ name }) => name);
 
-    expect(offered.map(({ name, disabled }) => [name, disabled])).toEqual([['Undo', false], ['Earlier', true], ['Later', true], ['Earlier', false], ['Later', false]]);
+    expect(off(html)).toEqual(['Earlier', 'Later']);
+    expect(switches(html).filter(([name]) => name.startsWith('Split'))).toEqual([['Split at (b)', 'true'], ['Split at (c)', 'false']]);
+    expect(html).toMatch(/<input[^>]*aria-label="Question name"/);
+    expect(html).not.toMatch(/<input[^>]*aria-label="Question name"[^>]*\sdisabled/);
+    expect(off(whileRebuilding(question('3', { discarded: true })))).toEqual([]);
   });
 
   it('offers Split only while some sub-parts share working space, and Merge only while some have their own', () => {
@@ -451,17 +484,6 @@ describe('Looks right in the editor', () => {
 
 describe('the editor’s top bar', () => {
   const layout = { pageSize: [600, 800], printed: [[]], bands: [{ top: 0, bottom: 800 }] } as unknown as Plan['layout'];
-  const rowWith = (plan: Plan, worksheetPdf: Uint8Array | null, status: Row['status']): Row => ({
-    id: 1,
-    name: 'Midterm.pdf',
-    source: { name: 'Midterm.pdf', size: 1, arrayBuffer: async () => new ArrayBuffer(0) },
-    item: { name: 'Midterm.pdf', plan, worksheetPdf } as Row['item'],
-    edits: {},
-    rebuilding: false,
-    status,
-    failure: null,
-    note: '',
-  });
   const scan = rowWith(planWith([], { status: 'unreadable', layout }), null, 'needs-check');
   const found = rowWith(planWith([question('1')], { layout }), new Uint8Array([1]), 'ready');
   const bar = (row: Row, view: 'worksheet' | 'source' = 'worksheet') =>
