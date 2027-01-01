@@ -66,7 +66,7 @@
 
 <style>
   .near-misses {
-    width: min(46rem, 100%);
+    width: min(var(--page-width), 100%);
     margin: 0 auto var(--space-3);
     display: flex;
     flex-direction: column;

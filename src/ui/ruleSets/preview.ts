@@ -6,7 +6,7 @@ import { MIN_CONTENT_FRACTION } from '../../ruleSets/validate';
 import type { BuildWorksheet } from '../../workspace';
 import { foundQuestions, papersFindingNothing } from '../../workspace/previewPapers';
 import { plural } from '../../workspace/words';
-import { questionBoxes } from '../editor/editor';
+import { questionBoxes, round } from '../editor/editor';
 
 export type ManualZones = Extract<RuleSet['ignoreZones'], { mode: 'manual' }>;
 
@@ -15,8 +15,6 @@ export type PreviewBox =
   | { kind: 'question'; top: number; bottom: number; label: string; workingSpaces: string | null }
   | { kind: 'sub-part'; top: number; bottom: number; label: string; merged: boolean }
   | { kind: 'end'; top: number; bottom: number; label: string };
-
-const round = (n: number) => Math.round(n * 1000) / 1000;
 
 export function previewOverlays(plan: Plan, heights: number[]): PreviewBox[][] {
   const pages: PreviewBox[][] = heights.map(() => []);
@@ -32,13 +30,13 @@ export function previewOverlays(plan: Plan, heights: number[]): PreviewBox[][] {
   }
   for (const q of plan.questions) {
     const marks = questionBoxes(q, frac);
-    const end = marks.findLast(({ box }) => box.kind === 'question');
+    const lastQuestionMark = marks.findLast(({ box }) => box.kind === 'question');
     for (const mark of marks) {
       const { top, bottom, label } = mark.box;
       const place = { top, bottom, label };
       at(mark.page)?.push(
         mark.box.kind === 'question'
-          ? { kind: 'question', ...place, workingSpaces: mark === end ? plural(workingSpacePieces(q).length, 'working space', 'working spaces') : null }
+          ? { kind: 'question', ...place, workingSpaces: mark === lastQuestionMark ? plural(workingSpacePieces(q).length, 'working space', 'working spaces') : null }
           : { kind: 'sub-part', ...place, merged: mark.box.merged },
       );
     }

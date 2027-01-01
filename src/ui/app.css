@@ -52,6 +52,8 @@
   --space-6: 48px;
   --space-8: 64px;
 
+  --page-width: 46rem;
+
   --radius-lg: 20px;
   --radius: 14px;
   --radius-sm: 10px;
@@ -619,7 +621,7 @@ details > summary {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  width: min(calc(46rem * var(--zoom, 1)), calc(100% * var(--zoom, 1)));
+  width: min(calc(var(--page-width) * var(--zoom, 1)), calc(100% * var(--zoom, 1)));
   margin: 0 auto;
 }
 .pdf-page {

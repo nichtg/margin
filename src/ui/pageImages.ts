@@ -7,7 +7,7 @@ const KEPT_PAGE_IMAGES = 8;
 const ONE_SCREEN_AWAY = '100% 0px';
 
 type Cancel = () => void;
-type PageImage = (pageNumber: number) => Promise<HTMLCanvasElement>;
+type LoadPageImage = (pageNumber: number) => Promise<HTMLCanvasElement>;
 
 export function drawWhileNearScreen(canvas: HTMLCanvasElement, draw: () => Cancel) {
   let cancel: Cancel | null = null;
@@ -59,7 +59,7 @@ export function drawPage(doc: PDFDocumentProxy | null, canvas: HTMLCanvasElement
   });
 }
 
-export function recentPageImages(doc: PDFDocumentProxy): PageImage {
+export function recentPageImages(doc: PDFDocumentProxy): LoadPageImage {
   const images = new Map<number, Promise<HTMLCanvasElement>>();
   return (pageNumber) => {
     const image = images.get(pageNumber) ?? pageImage(doc, pageNumber);

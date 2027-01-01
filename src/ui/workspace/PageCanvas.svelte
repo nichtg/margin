@@ -92,7 +92,7 @@
   }
 
   function onkey(e: KeyboardEvent) {
-    if (!canEdit || !isShortcut(e)) return;
+    if (!canEdit || !toolbar?.checkVisibility() || !isShortcut(e)) return;
     const key = e.key.toLowerCase();
     const zoomed = zoomByKey(key, zoom);
     if (zoomed !== null) zoom = zoomed;

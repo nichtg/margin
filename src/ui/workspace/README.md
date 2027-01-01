@@ -44,6 +44,7 @@ The tool's screens around the Workspace model: set-up (with its Batch list and t
 - Failure card: an action with no handler isn't shown.
 - `PdfPages` and `SourcePages` are keyed on their source: a new PDF remounts them. pdf.js gets a copy of the bytes (it takes ownership); loaded lazily.
 - With an overlay, a page holds controls: `role=group`, not `img`.
+- `PageCanvas` stays mounted, hidden, behind the Rule Set Editor, so its window shortcuts run only while its toolbar is on screen; otherwise it would take the preview's "+" and "-".
 - Canvas focusable so pages scroll from the keyboard (axe scrollable-region).
 - Bits toolbar moves its one tab stop only on arrow keys; when that button is disabled or gone, the first focusable button becomes the tab stop.
 - Shortcuts ignored while typing, in a dialog or menu, or with a modifier.

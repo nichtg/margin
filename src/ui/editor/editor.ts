@@ -20,7 +20,7 @@ const REASONS: Record<RejectedReason, string> = {
 
 export const rejectedReason = (reason: RejectedReason) => REASONS[reason];
 
-const round = (n: number) => Math.round(n * 1000) / 1000;
+export const round = (n: number) => Math.round(n * 1000) / 1000;
 
 type QuestionMark = Extract<EditorBox, { kind: 'question' | 'sub-part' }>;
 type PlacedBox<Box extends EditorBox = EditorBox> = { page: number; box: Box };

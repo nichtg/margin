@@ -314,7 +314,7 @@ All shadows are tinted warm brown (rgb 60 45 20), never grey or black.
 - **inset** (`inset 0 1px 2px rgb(60 45 20 / 0.12)`): pressed buttons and input wells.
 
 ### Named Rules
-**The Flat Desk Rule.** No blurred shadow at rest. A raised control (a button, a key) keeps its 2px solid resting edge (`--press-edge`), which is drawn, not cast. Blurred elevation is only for hover, the on switch's knob, and menus, pop-ups and dialogs that sit above the page. If a surface needs separating, draw a rule or a stitched edge. A field, such as the preview's paper picker, is not raised: it has no edge.
+**The Flat Desk Rule.** No blurred shadow at rest. A raised control (a button, a key) keeps its 2px solid resting edge (`--press-edge`), which is drawn, not cast. Blurred elevation is only for hover, the on switch's knob, and menus, pop-ups and dialogs that sit above the page. The one exception is a paper's pages in the Question Editor and the Rule Set Editor's preview, which rest on `e2` like sheets on the desk. If a surface needs separating, draw a rule or a stitched edge. A field, such as the preview's paper picker, is not raised: it has no edge.
 
 **The Pressed Paper Rule.** A press goes into the paper, not out of it: pressed controls take Pressed Paper and an inset shadow, and move down (2px in the calm mood). A choice that stays selected keeps the 2px drop, but rests in pale ribbon with a Graphite outline and no shadow. A pressed tool in the Question toolbar stays level: Page White with the inset shadow and a Graphite outline.
 
@@ -396,7 +396,7 @@ The Rule Set menu: 288px wide, Raised Sheet, 1px Faint Rule border, 14px corners
 - **Column:** one centred column, 736px (46rem) wide at 100% or the width there is, pages 24px apart, on Pressed Paper with 32px around it (24px below 75rem, 16px below 40rem). Each page is plain white (`--pdf-white`), like the PDF image on it, so Worksheet slices show no bands; 6px corners, `e2`.
 - **Zoom:** minus, percentage, plus at the right of the toolbar, 50% to 200% in steps of 10%, also with "+" and "-". Hidden at 56.25rem and below.
 - **Question mark:** the page's full width, a 1.5px Graphite outline over Bound Black at 8%, with a Bound Black tag at the top left. A **Sub-part** is a 1px Ok Green line with a green tag at the right, dashed when it shares the Working Space before it.
-- **Working-space count (preview only):** "2 working spaces" in a Raised Sheet pill with a Graphite outline, 11px/500, centred on the Question's bottom edge, 32px from the right.
+- **Working Space count (preview only):** "2 working spaces" in a Raised Sheet pill with a Graphite outline, 11px/500, centred on the Question's bottom edge, 32px from the right.
 - **Status bar:** 32px Cover Cream strip under the pages, 12px Pencil Grey.
 
 ### Cards

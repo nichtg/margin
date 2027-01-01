@@ -107,7 +107,21 @@ test('“+” and “-” zoom both views, but type as usual in a field, and the
   await expectNoAxeViolations(page);
 });
 
-test('the working-space count sits on each Question’s bottom edge, clear of the sample paper’s text', async ({ page }) => {
+test('opened from the Question Editor, “+” zooms the preview and leaves the Question Editor’s own zoom alone', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openQuestionEditor(page);
+  await page.getByRole('button', { name: /^Rule set/ }).first().click();
+  await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+  const mode = page.getByRole('main', { name: 'Edit “Question N (copy)”' });
+  await expect(statusBar(mode)).toHaveText(/^Finds /);
+
+  await page.keyboard.press('+');
+  await expect(mode.getByRole('toolbar', { name: 'Preview zoom' })).toContainText('110%');
+  await mode.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('toolbar', { name: 'Question editor tools' })).toContainText('100%');
+});
+
+test('the Working Space count sits on each Question’s bottom edge, clear of the sample paper’s text', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const mode = await openPreview(page);
   const counts = mode.getByText(/^\d working spaces?$/);
