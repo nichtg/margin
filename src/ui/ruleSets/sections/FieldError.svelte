@@ -8,8 +8,20 @@
 
 <style>
   .field-error {
-    margin: var(--space-half) 0 0;
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+    margin: 6px 0 0;
     color: var(--danger);
-    font-size: 14px;
+    font: 600 12px/1.42 var(--font-ui);
+  }
+  .field-error::before {
+    content: '';
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--danger);
+    transform: translateY(-1px);
   }
 </style>

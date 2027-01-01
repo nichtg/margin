@@ -110,6 +110,25 @@ export interface RejectedCandidate {
   reason: RejectedReason;
 }
 
+export interface LabelFix {
+  word?: string;
+  symbol?: string;
+}
+
+export interface NearMiss {
+  labelText: string;
+  word: string;
+  number: QuestionNumber;
+  symbol: string;
+  lineText: string;
+  page: number;
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+  fix: LabelFix | null;
+}
+
 export interface IgnoreZone {
   edge: 'top' | 'bottom';
   depth: number;
@@ -155,6 +174,7 @@ export interface Plan {
   questions: PlannedQuestion[];
   detected: PlannedQuestion[];
   rejectedCandidates: RejectedCandidate[];
+  nearMisses: NearMiss[];
   warnings: PlanWarning[];
   layout?: PlanLayout;
 }

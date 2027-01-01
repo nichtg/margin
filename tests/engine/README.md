@@ -6,7 +6,7 @@ Engine tests, all through `buildWorksheet` (the public seam) unless noted.
 | --- | --- |
 | `buildWorksheet.test.ts` | The seam end to end: Plan fields, Worksheet made, previous-Plan rebuilds. |
 | `questionN.test.ts` | Finding "Question N" Questions; lines from several text pieces; Question Regions. |
-| `questionLabels.test.ts` | Each starter and custom label form: QN, "Discussion N", "N.", "QN:" with hanging indents. |
+| `questionLabels.test.ts` | Each starter and custom label form: QN, "Discussion N", "N.", "QN:" with hanging indents; near-misses and their fixes. |
 | `questionContent.test.ts` | What a Question holds; crossing a page break; taller than a Worksheet page. |
 | `subParts.test.ts` | Sub-part markers, kinds and Split Policy, content after the last Sub-part. |
 | `frontMatter.test.ts` | Front Matter pages copied whole; content above Question 1 kept. |

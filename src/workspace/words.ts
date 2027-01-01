@@ -1,7 +1,4 @@
-import type { WorkingSpaceAmount } from '../engine';
-import { WORKING_SPACE_WORDS } from '../ruleSets/workingSpaceWords';
-
-export { WORKING_SPACE_WORDS };
+export { WORKING_SPACE_WORDS } from '../ruleSets/workingSpaceWords';
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -83,10 +80,10 @@ export const FAILURES: Record<Failure, FailureWords> = {
   'no-questions': {
     status: 'needs-check',
     reason: 'No questions found',
-    fix: 'Mark them in the editor',
+    fix: 'Mark them in the question editor',
     title: 'Margin couldn’t find questions',
     body: (ruleSetName) =>
-      `None of the text matched the labels in ${ruleSetName}. Mark the questions yourself in the editor, or try a rule set that fits this paper.`,
+      `None of the text matched the labels in ${ruleSetName}. Mark the questions yourself in the question editor, or try a rule set that fits this paper.`,
     primary: { action: 'mark', label: 'Mark questions' },
     others: [{ action: 'other-rule-set', label: 'Try another rule set' }, REMOVE],
   },
@@ -130,10 +127,8 @@ export const FAILURES: Record<Failure, FailureWords> = {
 
 const papersWord = (n: number) => plural(n, 'paper', 'papers');
 
-export function rerunMessage(papers: number, ruleSetName: string, newWorkingSpace: WorkingSpaceAmount | null): string {
-  const sentences = [`Running ${papersWord(papers)} again with ${ruleSetName}.`];
-  if (newWorkingSpace) sentences.push(`Working space is now ${WORKING_SPACE_WORDS[newWorkingSpace]}.`);
-  return sentences.join(' ');
+export function rerunMessage(papers: number, ruleSetName: string): string {
+  return `Running ${papersWord(papers)} again with ${ruleSetName}.`;
 }
 
 export function startOverWords(papers: number, withEdits: boolean): string[] {
@@ -144,3 +139,5 @@ export function downloadCaption(worksheets: number): string {
   if (worksheets === 0) return 'Nothing to download yet.';
   return worksheets === 1 ? '1 worksheet as a PDF.' : `${worksheets} worksheets as a ZIP.`;
 }
+
+export const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));

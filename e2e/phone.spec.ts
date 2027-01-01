@@ -120,11 +120,11 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   await expectTouchTargets(page);
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);
-  await sheet.getByRole('radio', { name: 'Own page' }).click();
-  await expect(sheet.getByRole('radio', { name: 'Own page' })).toHaveAttribute('aria-checked', 'true');
+  await sheet.getByRole('radio', { name: '1 page' }).click();
+  await expect(sheet.getByRole('radio', { name: '1 page' })).toHaveAttribute('aria-checked', 'true');
   await sheet.getByRole('button', { name: 'Done' }).click();
   await expect(sheet).toHaveCount(0);
-  await expect(page.getByText('Working space: Own page, blank · cover page kept')).toBeVisible();
+  await expect(page.getByText('Working space: 1 page, blank · cover page kept')).toBeVisible();
 
   await expect(download).not.toHaveAttribute('aria-disabled', 'true');
   const [file] = await Promise.all([page.waitForEvent('download'), download.click()]);
@@ -135,8 +135,8 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   const menu = page.getByRole('menu', { name: 'Rule sets' });
   await expect(menu).toBeVisible();
   for (const item of [menu.getByRole('menuitem', { name: /^New/ }), menu.getByRole('menuitem', { name: /^Edit/ })]) {
-    await expect(item).toHaveAttribute('aria-disabled', 'true');
-    await expect(item).toContainText('Needs a larger screen');
+    await expect(item).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(item).not.toContainText('larger screen');
   }
   await expect(menu.getByRole('menuitem', { name: 'Import', exact: true })).not.toHaveAttribute('aria-disabled', 'true');
   await expect(menu.getByRole('menuitem', { name: 'Copy share link', exact: true })).not.toHaveAttribute('aria-disabled', 'true');
@@ -223,7 +223,7 @@ async function expectInView(page: Page, edge: Locator) {
   expect(at.y + at.height).toBeLessThanOrEqual(dock.y);
 }
 
-test.describe('the Editor at 390 × 844 with touch', () => {
+test.describe('the Question Editor at 390 × 844 with touch', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('one column with the Question toolbar docked at the bottom, Batch settings in a bottom sheet, and Earlier and Later moving an edge one block per tap', async ({ page }) => {
@@ -283,7 +283,7 @@ test.describe('the Editor at 390 × 844 with touch', () => {
     await expectNoAxeViolations(page);
     const edge = page.getByRole('slider', { name: 'End of Question 1' });
     await expect(edge).toHaveAttribute('aria-valuetext', /^Page 2, 1\d% down/);
-    await expect(page.getByRole('region', { name: 'Editor' }).getByRole('status').locator('span').first()).toHaveText(/^Question 1 · pages 1–2/);
+    await expect(page.getByRole('region', { name: 'Question editor' }).getByRole('status').locator('span').first()).toHaveText(/^Question 1 · pages 1–2/);
 
     await ends.getByRole('button', { name: 'Earlier' }).click();
     await expect(edge).toHaveAttribute('aria-valuetext', /^Page 1, 8\d% down/);
@@ -292,14 +292,14 @@ test.describe('the Editor at 390 × 844 with touch', () => {
     await expect(edge).toHaveAttribute('aria-valuetext', /^Page 1, 1\d% down/);
     await expectInView(page, edge);
 
-    const status = page.getByRole('region', { name: 'Editor' }).getByRole('status').locator('span').first();
+    const status = page.getByRole('region', { name: 'Question editor' }).getByRole('status').locator('span').first();
     await expect(status).toHaveText(/^Question 1 · page 1 · 2 questions/);
     await dock.getByRole('button', { name: 'Done' }).click();
     await expect(dock.getByRole('group', { name: 'Question 1 ends', exact: true })).toHaveCount(0);
   });
 });
 
-test.describe('the Editor at 600 CSS px wide', () => {
+test.describe('the Question Editor at 600 CSS px wide', () => {
   test.use({ viewport: { width: 600, height: 900 } });
 
   test('opens the Sub-part list from the start', async ({ page }) => {
@@ -313,7 +313,7 @@ test.describe('the Editor at 600 CSS px wide', () => {
   });
 });
 
-test.describe('the Editor on an 820 CSS px tablet with touch', () => {
+test.describe('the Question Editor on an 820 CSS px tablet with touch', () => {
   test.use({ viewport: { width: 820, height: 1180 } });
 
   test('keeps the narrow layout: one column, the Question toolbar docked, Batch settings in a bottom sheet, the Sub-part list open', async ({ page }) => {

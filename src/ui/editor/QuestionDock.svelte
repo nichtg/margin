@@ -318,11 +318,6 @@
     gap: var(--space-1);
     font-size: 14px;
   }
-  .act.on {
-    background: var(--sunken);
-    border-color: var(--ink-2);
-    box-shadow: var(--inset);
-  }
   .seg {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -339,6 +334,7 @@
   }
   .seg .act.on {
     background: var(--paper);
+    box-shadow: var(--pressed-tool);
   }
   .seg kbd {
     position: absolute;

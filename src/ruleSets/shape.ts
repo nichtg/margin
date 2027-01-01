@@ -1,8 +1,11 @@
-import type { RuleSetError } from './validate';
+interface ShapeError {
+  field: string;
+  message: string;
+}
 
-type Shape = (value: unknown, field: string) => RuleSetError[];
+type Shape = (value: unknown, field: string) => ShapeError[];
 
-const wrongType = (field: string, expected: string): RuleSetError[] => [
+const wrongType = (field: string, expected: string): ShapeError[] => [
   { field, message: `${field} should be ${expected}.` },
 ];
 
@@ -61,6 +64,6 @@ const ruleSetShape = object({
   }),
 });
 
-export function ruleSetShapeErrors(value: unknown): RuleSetError[] {
+export function ruleSetShapeErrors(value: unknown): ShapeError[] {
   return ruleSetShape(value, '');
 }

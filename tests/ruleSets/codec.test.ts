@@ -21,7 +21,7 @@ const maximal: RuleSet = {
   questionLabel: {
     words: ['Question', 'Qn', 'Problem', 'Discussion', 'Q'],
     numberStyle: 'roman',
-    trailingPunctuation: ['', '.', ')', ':'],
+    trailingPunctuation: ['', '.', ')', ':', '-', '*'],
     allowLetterSuffix: true,
     startOfLineOnly: false,
     advancedPattern: '^(?:Q|Question)\\s*(\\d+)[.:]?',

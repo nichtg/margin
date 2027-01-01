@@ -55,8 +55,11 @@ test('set-up card on a computer: the rule set menu, the settings tiles, the drop
   await page.getByRole('button', { name: 'Edit rule set' }).click();
   const mode = page.getByRole('main', { name: 'Edit “Question N (copy)”' });
   await expect(mode).toBeVisible();
+  await expect(mode.getByText('Editing a copy', { exact: true })).toBeVisible();
+  await expect(mode.getByRole('heading', { level: 1 })).toHaveText('Question N (copy)');
   await mode.getByRole('button', { name: 'Cancel' }).click();
-  await expect(ruleSetPicker(page)).toHaveAccessibleName('Rule set: Question N (copy)');
+  await expect(mode).toHaveCount(0);
+  await expect(ruleSetPicker(page)).toHaveAccessibleName('Rule set: Question N');
 });
 
 test('removing papers on a computer: focus moves to the next name, Ctrl+Z brings them back last first, and Undo sits bottom-left above the bar', async ({ page }) => {

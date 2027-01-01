@@ -1,14 +1,21 @@
-import type { NumberStyle, RuleSet } from '../../engine';
+import type { NumberStyle, RuleSet, WorkingSpaceAmount } from '../../engine';
+import type { RuleSetError, RuleSetField } from '../../ruleSets/validate';
 import { workingSpaceAmounts } from '../workingSpaceChoices';
 
-export type SectionKey = 'name' | 'labels' | 'parts' | 'defaults' | 'zones' | 'end';
+export type SectionKey = 'labels' | 'parts' | 'defaults' | 'zones' | 'end';
 
 const exampleNumber: Record<NumberStyle, string> = { '1': '3', '1.': '3.', '1)': '3)', '(1)': '(3)', roman: 'iii' };
 
+const amountWords = (amount: WorkingSpaceAmount) => workingSpaceAmounts.find((a) => a.value === amount)?.text ?? amount;
+
 const percent = (fraction: number) => `${Math.round(fraction * 1000) / 10}%`;
 
-const exampleLabel = (label: RuleSet['questionLabel'], punctuation = '') =>
-  [label.words[0], `${exampleNumber[label.numberStyle]}${punctuation}`].filter(Boolean).join(' ');
+const EXAMPLE_LETTER = 'A';
+
+export const exampleLabel = (label: RuleSet['questionLabel'], punctuation = '', withLetter = false) => {
+  const number = exampleNumber[label.numberStyle].replace(/\d+/, (digits) => (withLetter ? digits + EXAMPLE_LETTER : digits));
+  return [label.words[0], `${number}${punctuation}`].filter(Boolean).join(' ');
+};
 
 const labelSummary = ({ questionLabel: label }: RuleSet) => {
   if (label.advancedPattern) return 'Advanced pattern';
@@ -46,13 +53,9 @@ const partsSummary = ({ subPartStyles, splitPolicy }: RuleSet) =>
   subPartStyles.length === 0 ? 'None' : `${subPartStyles.join(' ')} · ${splitWords(splitPolicy).summary}`;
 
 const SUMMARIES: Record<SectionKey, (ruleSet: RuleSet) => string> = {
-  name: (ruleSet) => ruleSet.name.trim() || 'No name yet',
   labels: labelSummary,
   parts: partsSummary,
-  defaults: ({ defaults }) => {
-    const amount = workingSpaceAmounts.find((a) => a.value === defaults.workingSpace)?.text ?? '';
-    return `${amount} · ${defaults.keepFrontMatter ? 'cover page kept' : 'no cover page'}`;
-  },
+  defaults: ({ defaults }) => `${amountWords(defaults.workingSpace)} · ${defaults.keepFrontMatter ? 'cover page kept' : 'no cover page'}`,
   zones: ({ ignoreZones }) => ignoreZonesWords(ignoreZones).summary,
   end: ({ endMarker }) => endMarkerWords(endMarker).summary,
 };
@@ -74,13 +77,12 @@ export function ruleSetDetails(ruleSet: RuleSet): [string, string][] {
     ['Ignore zones', ignoreZonesWords(ruleSet.ignoreZones).detail],
     ['End marker', endMarkerWords(ruleSet.endMarker).detail],
     ['Split into sub-parts', splitWords(ruleSet.splitPolicy).detail],
-    ['Working space', ruleSet.defaults.workingSpace],
+    ['Working space', amountWords(ruleSet.defaults.workingSpace)],
     ['Front matter', ruleSet.defaults.keepFrontMatter ? 'kept' : 'left out'],
   ];
 }
 
 const sectionOfField: Record<string, SectionKey> = {
-  name: 'name',
   questionLabel: 'labels',
   subPartStyles: 'parts',
   defaults: 'defaults',
@@ -88,6 +90,14 @@ const sectionOfField: Record<string, SectionKey> = {
   endMarker: 'end',
 };
 
-export function sectionFor(field: string): SectionKey {
-  return sectionOfField[field.split('.')[0]] ?? 'name';
+export function sectionFor(field: RuleSetField): SectionKey | undefined {
+  return sectionOfField[field.split('.')[0]];
+}
+
+export type FieldPlace = SectionKey | 'name';
+
+export const placeOf = (field: RuleSetField): FieldPlace => sectionFor(field) ?? 'name';
+
+export function shownErrors(errors: RuleSetError[], left: readonly FieldPlace[], triedDone: boolean): RuleSetError[] {
+  return triedDone ? errors : errors.filter((e) => left.includes(placeOf(e.field)));
 }

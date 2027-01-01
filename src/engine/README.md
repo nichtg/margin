@@ -13,7 +13,7 @@ Source PDF + Rule Set + editor edits → Plan (what Margin found) + Worksheet PD
 | `pageContent.ts` | `Mark`: everything printed on a page (text line, image, path), per page. |
 | `sourceChecks.ts` | Unreadable PDF check, no-questions message, two-column warning. |
 | `ignoreZones.ts` | Auto-detects repeated headers and footers; turns zones into each page's content band. |
-| `questionLabels.ts` | Question Label regex from a Rule Set; finds candidates; accepts them in sequence. |
+| `questionLabels.ts` | Question Label regex from a Rule Set; finds candidates; accepts them in sequence; near-misses and the label fix that would accept each; `withLabelFix` applies a fix (the Rule Set preview reuses it). |
 | `endMarker.ts` | Finds the End Marker line (Auto phrases or Manual text). |
 | `questionRanges.ts` | Cuts content bands into Regions between Question starts; Front Matter; heading-above-label start. |
 | `subParts.ts` | Finds Sub-part markers and the Question kind (plain, structured, mcq). |
@@ -21,8 +21,9 @@ Source PDF + Rule Set + editor edits → Plan (what Margin found) + Worksheet PD
 | `editorEdits.ts` | Applies EditorEdits to detected Questions; `editQuestion`, `hasEdits`. PDF-free. |
 | `boundaries.ts` | Moved starts/ends and added Questions: `placeQuestions`, `moveBoundary` (an end dropped past the next Question joins it), `lastRunningOn`, `stepBoundary` (one block per tap), `splitQuestion`, `promoteCandidate`, `nextQuestionId`. PDF-free. |
 | `handMarks.ts` | Hand-marking: `markQuestion` (inside a found Question it splits it, keeping its Sub-parts), `markSubPart`, `renameQuestion`, numbering in page order. PDF-free. |
-| `workingSpacePieces.ts` | Splits a Question into pieces that each get Working Space (one per run of merged Sub-parts). |
-| `renderWorksheet.ts` | Lays blocks onto Worksheet pages with pdf-lib; draws lined or grid Working Space. |
+| `workingSpacePieces.ts` | Splits a Question into pieces that each get Working Space (one per run of merged Sub-parts), with each piece's label ("2" or "2(a)"). |
+| `worksheetLayout.ts` | Where everything goes on the Worksheet: blocks from a Plan (Front Matter, one per Working Space piece, labelled "2(a)") and the page layout (slices of source pages, Working Space boxes). PDF-free, shared with the Rule Set preview. |
+| `renderWorksheet.ts` | Draws a laid-out Worksheet with pdf-lib; lined or grid Working Space. |
 
 ## Connects
 
@@ -32,7 +33,7 @@ Source PDF + Rule Set + editor edits → Plan (what Margin found) + Worksheet PD
 
 ## Why and gotchas
 
-- **Bundle:** UI and workspace code must import `editorEdits`, `boundaries`, `handMarks`, `fileMessages` by file, never `index.ts` or `openSource.ts`. Those drag pdf-lib + pdf.js into the main bundle (~145 kB → 1.2 MB). Lint (`no-restricted-imports`) and the CI bundle budget enforce it.
+- **Bundle:** UI and workspace code must import `editorEdits`, `boundaries`, `handMarks`, `fileMessages`, `workingSpacePieces`, `worksheetLayout` by file, never `index.ts` or `openSource.ts`. Those drag pdf-lib + pdf.js into the main bundle (~145 kB → 1.2 MB). Lint (`no-restricted-imports`) and the CI bundle budget enforce it.
 - **Edits by id** (ADR 0003): detection ids are `d1, d2…` in order, stable for the same paper and Rule Set. Added Questions bring their own id (`e1, e2…` from `nextQuestionId`), minted by the caller so the engine stays pure.
 - Every build applies edits afresh to `plan.detected`; edits never stack, and removing one undoes it. Unknown ids ignored.
 - Edit helpers return the **same edits object** when they refuse (a start dragged up past the Question above, point outside). Callers compare by reference.
@@ -51,10 +52,11 @@ Source PDF + Rule Set + editor edits → Plan (what Margin found) + Worksheet PD
 - `%PDF-` header may sit anywhere in the first kilobyte, as readers accept.
 - pdf-lib measures y up from the page bottom; everything here is top-down points, flipped at the pdf-lib edge.
 - Labels accepted in sequence: the first may be any number; after N comes N+1 or NA, after NA comes NB or N+1. A label stands apart: nothing word-like before it, only a space or line end after.
+- Near-misses: a line that starts with a word, a number and only symbols after it ("Qn 1.", "Question 3*") but holds no label candidate. Kept only with a symbol after the number or a lookalike on another line, so prose like "Find 3 values" stays out, and never for a number already found. Its fix is the label word and/or symbol to add, tried with the real label pattern (word alone first); none with an advanced pattern or when no such fix matches. Its box width is estimated from the font size.
 - A short heading directly above a label starts the Question if it doesn't end like a sentence and sits closer to the label than to the line above.
 - End Marker, Auto: compared without decoration (`= - — * _`), spacing or case; other punctuation stays, so "end;" or "Answers:" isn't one. Manual: words only. Looked for after the first Question; labels after it dropped.
 - Auto Ignore Zones: repeated on more than half the pages and at least two; only the top and bottom `EDGE_SEARCH_FRACTION` of a page searched; digits normalised so page numbers match.
 - Unreadable PDF: under `MIN_CHARS_PER_PAGE` visible characters per page on average. Two-column check uses long lines only, so "[5 marks]" on the right isn't a column.
 - Sub-parts: outermost style (furthest left) with two or more markers wins. One Sub-part alone makes the Question plain. mcq = every Sub-part has its own option list; options are never split points. The first Sub-part holds the stem.
-- Layout: a block that doesn't fit with its Working Space starts a new page, unless ¼ or ½ page Working Space misses by no more than a tenth of the printable height: then it stays and its Working Space shrinks to the bottom margin. Working Space never runs onto the next page; a Region taller than a page is cut at a gap between lines. Crops wider than the Worksheet scale down. "Full" Working Space = a whole blank page less margins.
+- Layout: a block that doesn't fit with its Working Space starts a new page, unless ¼ or ½ page Working Space misses by no more than a tenth of the printable height: then it stays and its Working Space shrinks to the bottom margin. Working Space never runs onto the next page; a Region taller than a page is cut at a gap between lines. Crops wider than the Worksheet scale down. "2 pages" Working Space (`full`) = a whole blank page less margins; "1 page" (`page`) starts each Question on a new page and leaves the rest of it.
 - Discarded Question: its content runs on from the Question before, or joins Front Matter.

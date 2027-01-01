@@ -6,7 +6,7 @@ Vitest unit and integration tests, in Node. One subfolder per `src` area, plus s
 | --- | --- |
 | `batch` | Running a Batch. |
 | `engine` | Building Worksheets through `buildWorksheet`. |
-| `ruleSets` | Rule Sets: Share Links, library, starters, validation, Rule Set mode helpers. |
+| `ruleSets` | Rule Sets: Share Links, library, starters, validation, Rule Set Editor helpers. |
 | `workspace` | The Workspace model and its Rule Set menu. |
 | `ui` | Components rendered server-side and pure UI helpers. |
 | `privacy` | No network or tracking; honest privacy copy. |

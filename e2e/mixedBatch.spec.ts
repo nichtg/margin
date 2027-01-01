@@ -79,7 +79,7 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
   await expect(batch.getByRole('status')).toHaveText(/2 ready\s*2 need a check\s*2 can’t open/);
   await expect(page.getByRole('heading', { name: 'This PDF has a password' })).toBeVisible();
 
-  const readout = page.getByRole('status').filter({ hasText: /^Finds/ });
+  const readout = page.getByRole('status').filter({ hasText: /^(Finds|No questions)/ });
   await page.getByRole('button', { name: /^Rule set\s*Question N$/ }).click();
   await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
   const copy = page.getByRole('main', { name: 'Edit “Question N (copy)”' });
@@ -103,22 +103,41 @@ test('journey 2: a mixed batch: statuses, counts, failure cards, remove with Und
   await batch.getByRole('button', { name: /Tutorial 4\.pdf/ }).click();
   await page.getByRole('button', { name: 'Try another rule set' }).click();
   await page.getByRole('menuitem', { name: 'New', exact: true }).click();
-  const mode = page.getByRole('main', { name: 'Edit “New rule set”' });
-  await expect(mode.getByRole('group', { name: 'Preview on' }).getByRole('button', { name: 'Your paper' })).toHaveAttribute('aria-pressed', 'true');
+  const mode = page.getByRole('main', { name: 'New rule set' });
+  await expect(mode.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('');
+  await expect(mode.getByRole('textbox', { name: 'Label words' })).toHaveValue('');
   await expect(mode.getByRole('img', { name: 'Tutorial 4.pdf, page 1 of 1' })).toBeVisible();
-  await expect(readout).toHaveText('Finds no questions');
+  await expect(readout).toHaveText('No questions found');
+  await expect(mode.getByRole('alert')).toHaveCount(0);
+  await expect(mode.getByText('Needs a fix')).toHaveCount(0);
+  await expect(mode.getByRole('button', { name: 'Done' })).toBeEnabled();
   const picker = mode.getByRole('combobox', { name: 'Paper to preview' });
   await expect(picker.getByRole('option')).toHaveText(['CS2040 AY23-24 Sem 1.pdf', 'Unlocked final.pdf', 'Tutorial 4.pdf', 'CS2040 AY22-23 Sem 2.pdf']);
-  await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);
+
+  await mode.getByRole('textbox', { name: 'Name', exact: true }).fill('Tutorials');
+  await mode.getByRole('textbox', { name: 'Label words' }).fill('Question');
+  await expect(readout).toHaveText('No questions found');
   await picker.selectOption({ label: 'CS2040 AY23-24 Sem 1.pdf' });
   await expect(readout).toHaveText('Finds 1 question');
   await picker.selectOption({ label: 'Tutorial 4.pdf' });
-  await expect(readout).toHaveText('Finds no questions');
-
+  await expect(readout).toHaveText('No questions found');
   await mode.getByRole('textbox', { name: 'Label words' }).fill('Q');
   await expect(readout).toHaveText('Finds 2 questions');
+  await expectNoAxeViolations(page);
   await mode.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByRole('button', { name: /Rule set\s*New rule set/ })).toBeVisible();
+  const warning = page.getByRole('alertdialog', { name: '3 papers in your batch would find no questions' });
+  await expect(warning).toContainText('CS2040 AY23-24 Sem 1.pdf, Unlocked final.pdf, CS2040 AY22-23 Sem 2.pdf');
+  await expect(warning).toContainText('You can still save.');
+  await expect(warning.getByRole('button', { name: 'Keep editing' })).toBeFocused();
+  await expectNoAxeViolations(page);
+  await expectButtonLabelsInOneRun(page);
+  await warning.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(warning).toHaveCount(0);
+  await expect(mode.getByRole('img', { name: /^CS2040 AY23-24 Sem 1\.pdf, page 1 of/ })).toBeVisible();
+  await expect(readout).toHaveText('No questions found');
+  await mode.getByRole('button', { name: 'Done' }).click();
+  await warning.getByRole('button', { name: 'Save anyway' }).click();
+  await expect(page.getByRole('button', { name: /Rule set\s*Tutorials/ })).toBeVisible();
   await expect(batch.getByRole('button', { name: /Tutorial 4\.pdf.*2 questions/ })).toBeVisible();
 });

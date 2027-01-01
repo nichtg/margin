@@ -1,147 +1,190 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
+  import { MediaQuery } from 'svelte/reactivity';
   import type { RuleSet } from '../../engine';
   import type { RuleSetLibrary } from '../../ruleSets/library';
-  import type { Editing } from '../../workspace';
+  import type { RuleSetField } from '../../ruleSets/validate';
+  import { paperKey, startPaper, withPreviewOnly, type Editing, type EditingKind, type PreviewPaper, type RuleSetMenu } from '../../workspace';
+  import { MEDIA } from '../breakpoints';
+  import ConfirmDialog from '../dialogs/ConfirmDialog.svelte';
   import { takeFiles } from '../files';
   import Icon from '../Icon.svelte';
-  import FileName from '../workspace/FileName.svelte';
-  import { paperGroups, startPaper, type PreviewPaper } from './previewPapers';
+  import NoQuestionsWarning from './NoQuestionsWarning.svelte';
+  import PreviewPicker from './PreviewPicker.svelte';
   import RuleFields from './RuleFields.svelte';
   import RulePreview from './RulePreview.svelte';
-  import { samplePaper } from './samplePaper';
   import type { SampleRun } from './sections/types';
+  import { shownErrors, type FieldPlace } from './summaries';
+  import type { PreviewSummary, PreviewView } from './worksheetPreview';
 
   interface Props {
     library: RuleSetLibrary;
+    menu: RuleSetMenu;
     editing: Editing;
-    onclose: (saved: boolean) => void;
     papers?: PreviewPaper[];
     selected?: number | null;
   }
 
-  let { library, editing, onclose, papers = [], selected = null }: Props = $props();
+  let { library, menu, editing, papers = [], selected = null }: Props = $props();
 
   // svelte-ignore state_referenced_locally
-  const entry = library.get(editing.id)!;
-  let draft = $state(structuredClone(entry.ruleSet));
-  const errors = $derived(library.validate(entry.id, $state.snapshot(draft) as RuleSet));
-  let saveError = $state('');
+  const { id, kind, draft: opened } = editing;
+  let draft = $state(structuredClone(opened));
+  const snapshot = $derived($state.snapshot(draft) as RuleSet);
+  const errors = $derived(library.validate(id, snapshot));
+  const PREVIEW_RUNS_WITHOUT: RuleSetField[] = ['name', 'questionLabel.words'];
+  const previewErrors = $derived(errors.filter((e) => !PREVIEW_RUNS_WITHOUT.includes(e.field)));
+  const labelsMissing = $derived(errors.some((e) => e.field === 'questionLabel.words'));
+  let left = $state<FieldPlace[]>([]);
+  const shownToFix = $derived(shownErrors(errors, left, editing.triedDone));
+  const leave = (place: FieldPlace) => {
+    if (!left.includes(place)) left = [...left, place];
+  };
+
+  $effect(() => menu.updateDraft(snapshot));
+
+  const EYEBROWS: Record<EditingKind, string> = { own: 'Editing rule set', copy: 'Editing a copy', new: 'New rule set' };
+
   let sample = $state.raw<SampleRun>({ plan: null, heights: [] });
   let heading = $state<HTMLElement>();
+  let fields = $state<RuleFields>();
+  let stage = $state<HTMLElement>();
+  let backButton = $state<HTMLButtonElement>();
+  let previewButton = $state<HTMLButtonElement>();
+
+  const stacked = new MediaQuery(MEDIA.stackedRuleSetEditor);
+  let previewOpen = $state(false);
+  let view = $state<PreviewView>('found');
+  let affected = $state<PreviewView | null>(null);
+  let summary = $state.raw<PreviewSummary>({ head: '', detail: '' });
 
   // svelte-ignore state_referenced_locally
   const start = startPaper(papers, selected);
-  let on = $state<'sample' | 'yours'>(start ? 'yours' : 'sample');
-  let pickedId = $state(start?.id ?? null);
-  let previewOnlyPaper = $state.raw<PreviewPaper | null>(null);
+  const picked = $derived(editing.previewing ?? (start ? paperKey(start) : null));
+  const previewOnly = $derived(editing.previewOnly);
   let chooser = $state<HTMLInputElement>();
 
-  const yours = $derived(papers.length ? (papers.find((p) => p.id === pickedId) ?? papers[0]) : previewOnlyPaper);
-  const shown = $derived(on === 'sample' ? samplePaper : yours);
-  const groups = $derived(paperGroups(papers));
+  const all = $derived(withPreviewOnly(papers, previewOnly));
+  const shown = $derived(all.find((p) => paperKey(p) === picked) ?? all[0] ?? null);
 
   function choose(event: Event) {
     const [file] = takeFiles(event);
-    if (file) previewOnlyPaper = { id: null, name: file.name, source: file };
+    if (file) menu.choosePreviewOnly(file);
   }
 
   onMount(() => heading?.focus());
 
-  function done() {
-    try {
-      library.save(entry.id, $state.snapshot(draft) as RuleSet);
-      onclose(true);
-    } catch (e) {
-      saveError = e instanceof Error ? e.message : String(e);
-    }
+  async function done() {
+    await menu.done();
+    const field = menu.state.editing?.fix;
+    if (field) await fields?.showField(field);
+  }
+
+  function cancelByEscape(event: KeyboardEvent) {
+    if (event.key !== 'Escape' || event.defaultPrevented || editing.discarding || editing.noQuestions) return;
+    event.preventDefault();
+    menu.cancelEditing();
+  }
+
+  async function openPreview() {
+    if (affected) view = affected;
+    affected = null;
+    previewOpen = true;
+    await tick();
+    backButton?.focus();
+  }
+
+  async function closePreview() {
+    previewOpen = false;
+    await tick();
+    previewButton?.focus();
+  }
+
+  function skipToPreview(event: MouseEvent) {
+    event.preventDefault();
+    if (stacked.current) void openPreview();
+    else stage?.focus();
   }
 </script>
 
-<main class="mode" aria-label="Edit “{entry.ruleSet.name}”">
+<svelte:window onkeydown={cancelByEscape} />
+
+<main class="mode" aria-label={kind === 'new' ? EYEBROWS.new : `Edit “${opened.name}”`}>
   <header class="bar">
     <div class="title">
-      <span class="label">Editing rule set</span>
-      <h1 bind:this={heading} tabindex="-1">{draft.name.trim() || 'Untitled rule set'}</h1>
+      <span class="label">{EYEBROWS[kind]}</span>
+      <h1 bind:this={heading} tabindex="-1" class:untitled={!draft.name.trim()}>{draft.name.trim() || 'Untitled rule set'}</h1>
     </div>
     <div class="grow"></div>
-    {#if errors.length}
-      <span class="hint" id="done-why">Fix the sections marked “Needs a fix” to save.</span>
+    {#if editing.checking}
+      <span class="hint" role="status">Checking your batch…</span>
     {/if}
-    {#if saveError}
-      <span class="hint bad" role="alert">{saveError}</span>
+    {#if editing.saveError}
+      <span class="hint bad" role="alert">{editing.saveError}</span>
     {/if}
-    <button type="button" onclick={() => onclose(false)}>Cancel</button>
-    <button type="button" class="btn small" disabled={errors.length > 0} aria-describedby={errors.length ? 'done-why' : undefined} onclick={done}>
+    <button type="button" aria-keyshortcuts="Escape" onclick={() => menu.cancelEditing()}>Cancel</button>
+    <button type="button" class="btn small" disabled={editing.checking} onclick={done}>
       <Icon name="check" size={18} />Done
     </button>
   </header>
-  <div class="body">
+  <div class="body" class:previewing={previewOpen}>
     <aside class="side" aria-label="Rule set settings">
-      <RuleFields bind:ruleSet={draft} {errors} {sample} />
+      <a class="skip" href="#rule-preview" onclick={skipToPreview}>Skip to preview</a>
+      <RuleFields bind:this={fields} bind:ruleSet={draft} {kind} errors={shownToFix} {sample} onleave={leave} />
     </aside>
-    <section class="stage" aria-label="Preview">
-      <RulePreview paper={shown} bind:ruleSet={draft} {errors} onrun={(run) => (sample = run)}>
-        {#snippet source()}
-          <div class="f-seg source" role="group" aria-label="Preview on">
-            <button type="button" aria-pressed={on === 'sample'} onclick={() => (on = 'sample')}>Sample paper</button>
-            <button type="button" aria-pressed={on === 'yours'} onclick={() => (on = 'yours')}>Your paper</button>
-          </div>
+    <section bind:this={stage} class="stage" id="rule-preview" aria-label="Preview" tabindex="-1">
+      <RulePreview
+        paper={shown}
+        batch={papers}
+        bind:ruleSet={draft}
+        bind:view
+        bind:affected
+        bind:summary
+        errors={previewErrors}
+        {labelsMissing}
+        onrun={(run) => (sample = run)}
+        onshowfield={(field) => fields?.showField(field)}
+      >
+        {#snippet back()}
+          <button type="button" class="back" bind:this={backButton} onclick={closePreview}><Icon name="arrow-left" size={18} />Settings</button>
         {/snippet}
-        {#if on === 'yours'}
-          {#if yours}
-            <div class="srcbar">
-              {#if papers.length > 1}
-                <label class="ppick">
-                  <span class="ppick-name"><FileName name={yours.name} /></span>
-                  <span class="ppick-pos">{papers.indexOf(yours) + 1} of {papers.length}</span>
-                  <Icon name="chevron-down" size={16} />
-                  <select aria-label="Paper to preview" bind:value={pickedId}>
-                    {#if groups}
-                      {#each groups as group (group.course)}
-                        <optgroup label={group.course}>
-                          {#each group.papers as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
-                        </optgroup>
-                      {/each}
-                    {:else}
-                      {#each papers as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
-                    {/if}
-                  </select>
-                </label>
-                <span class="srcnote">From this batch</span>
-              {:else}
-                <span class="pfile"><FileName name={yours.name} /></span>
-                {#if papers.length === 0}
-                  <button type="button" class="link" onclick={() => chooser?.click()}>Choose another…</button>
-                  <span class="srcnote">Only for this preview. It isn’t added to your batch.</span>
-                {:else}
-                  <span class="srcnote">From this batch</span>
-                {/if}
-              {/if}
-            </div>
-          {:else}
-            <div class="choose-own">
-              <div class="choose-card">
-                <span class="cc-icon"><Icon name="file-plus" size={22} /></span>
-                <h2>Preview on one of your PDFs</h2>
-                <p>See what these rules find on a paper from your course. It’s only for this preview and isn’t added to your batch.</p>
-                <button type="button" class="btn" onclick={() => chooser?.click()}><Icon name="file-plus" size={18} />Choose a PDF…</button>
-                <p class="cc-quiet"><Icon name="lock" size={14} />Your PDFs are never sent to us.</p>
-              </div>
-            </div>
+        {#snippet source()}
+          {#if shown}
+            <PreviewPicker {shown} {picked} {papers} {previewOnly} onpick={(key) => menu.previewPaper(key)} onchoose={() => chooser?.click()} />
           {/if}
+        {/snippet}
+        {#if !shown}
+          <div class="empty">
+            <h2>No paper to preview</h2>
+            <p>Pick a PDF to see what this rule set finds. It’s only for the preview and isn’t added to your batch.</p>
+            <button type="button" onclick={() => chooser?.click()}>Choose a PDF to preview</button>
+          </div>
         {/if}
       </RulePreview>
       <input bind:this={chooser} type="file" accept="application/pdf,.pdf" hidden onchange={choose} />
     </section>
-  </div>
-  <div class="phone-block">
-    <Icon name="monitor" size={28} />
-    <h2>Editing rule sets needs a larger screen</h2>
-    <p>Open Margin on a tablet or computer to change this rule set. You can still pick, import and share rule sets here.</p>
-    <button type="button" onclick={() => onclose(false)}><Icon name="arrow-left" size={18} />Back</button>
+    <div class="nbar">
+      <p class="counts" role="status"><b>{summary.head}</b> <span>{summary.detail}</span></p>
+      <button type="button" bind:this={previewButton} onclick={openPreview}>Preview</button>
+    </div>
   </div>
 </main>
+
+{#if editing.discarding}
+  <ConfirmDialog
+    title="Discard your changes?"
+    body="Your changes to {draft.name.trim() || 'this rule set'} haven’t been saved."
+    cancel="Keep editing"
+    confirm="Discard changes"
+    plain
+    onconfirm={() => menu.discardChanges()}
+    oncancel={() => menu.keepEditing()}
+  />
+{/if}
+
+{#if editing.noQuestions}
+  <NoQuestionsWarning papers={editing.noQuestions} onsave={() => menu.saveAnyway()} onkeepediting={() => menu.keepEditing()} />
+{/if}
 
 <style>
   .mode {
@@ -160,7 +203,6 @@
     padding: 0 var(--space-2) 0 20px;
     background: var(--surface);
     border-bottom: 1px solid var(--line);
-    box-shadow: var(--e1);
     flex: none;
   }
   .title {
@@ -178,6 +220,10 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  h1.untitled {
+    color: var(--muted);
+    font-style: italic;
   }
   .grow {
     flex: 1;
@@ -197,9 +243,29 @@
     grid-template-rows: minmax(0, 1fr);
   }
   .side {
+    position: relative;
     overflow: auto;
     background: var(--surface);
     border-right: 1px solid var(--line);
+  }
+  .skip {
+    position: absolute;
+    top: var(--space-1);
+    left: 12px;
+    z-index: 3;
+    padding: var(--space-1) 12px;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-sm);
+    background: var(--paper);
+    font: 600 14px/1.2 var(--font-ui);
+    text-decoration: none;
+    transform: translateY(-200%);
+  }
+  .skip:focus {
+    transform: none;
+  }
+  .stage:focus-visible {
+    outline-offset: -2px;
   }
   .stage {
     display: flex;
@@ -208,150 +274,29 @@
     min-height: 0;
     background: var(--sunken);
   }
-  .source {
-    width: 240px;
-  }
-  .srcbar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 48px;
+  .empty {
+    align-self: center;
+    width: min(420px, calc(100% - 2 * var(--space-3)));
+    margin-top: 8vh;
     box-sizing: border-box;
-    padding: 6px var(--space-3);
-    background: color-mix(in srgb, var(--surface) 55%, var(--sunken));
-    border-bottom: 1px solid var(--line);
-    font-size: 13px;
-    flex: none;
-    min-width: 0;
-  }
-  .srcnote {
-    color: var(--muted);
-    min-width: 0;
-  }
-  .pfile {
-    font-weight: 500;
-    min-width: 0;
-  }
-  .link {
-    min-height: 0;
-    height: auto;
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-    color: var(--ink);
-    font: inherit;
-    font-weight: 500;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    text-decoration-color: var(--line-strong);
-  }
-  .link:focus-visible {
-    text-decoration-color: currentColor;
-  }
-  .ppick {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 36px;
-    width: min(340px, 100%);
-    min-width: 0;
-    padding: 0 10px 0 12px;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-sm);
+    padding: var(--space-4) var(--space-3);
+    border: 2px dashed var(--control);
+    border-radius: var(--radius);
     background: var(--raised);
-    box-shadow: var(--e1);
-    box-sizing: border-box;
-  }
-  .ppick:has(select:focus-visible) {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-  .ppick-name {
-    flex: 1;
-    min-width: 0;
-    font-weight: 500;
-  }
-  .ppick-pos {
-    flex: none;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
-  .ppick :global(.icon) {
-    flex: none;
-    color: var(--muted);
-  }
-  .ppick select {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: pointer;
-  }
-  .choose-own {
-    flex: 1;
-    overflow: auto;
-    display: grid;
-    grid-template-columns: minmax(0, 30rem);
-    justify-content: center;
-    align-content: start;
-    padding: 10vh var(--space-4) var(--space-4);
-  }
-  .choose-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    padding: 36px var(--space-4) var(--space-3);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--e2);
     text-align: center;
   }
-  .cc-icon {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: var(--sunken);
-    box-shadow: inset 0 0 0 1px var(--line);
+  .empty h2 {
+    margin: 0 0 var(--space-1);
+    font: 500 20px/1.25 var(--font-display);
   }
-  .choose-card h2 {
-    margin: var(--space-half) 0 0;
-    font: 500 22px/1.25 var(--font-display);
-  }
-  .choose-card p {
-    margin: 0;
+  .empty p {
+    margin: 0 0 var(--space-2);
     color: var(--muted);
+    font-size: 14px;
     line-height: 1.55;
-    font-size: 15px;
   }
-  .choose-card .btn {
-    margin-top: var(--space-1);
-  }
-  .choose-card .cc-quiet {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: var(--space-1);
-    font-size: 13px;
-  }
-  .cc-quiet :global(.icon) {
-    color: var(--ok);
-  }
-  @media (hover: hover) {
-    .ppick:hover {
-      border-color: var(--control);
-    }
-    .link:hover {
-      text-decoration-color: currentColor;
-    }
-  }
-  .phone-block {
+  .nbar,
+  .back {
     display: none;
   }
   @media (max-width: 75rem) {
@@ -359,29 +304,67 @@
       grid-template-columns: 340px minmax(0, 1fr);
     }
   }
-  @media (max-width: 40rem) {
-    .bar,
-    .body {
-      display: none;
+  @media (width < 56.25rem) {
+    .bar {
+      padding: 0 12px 0 var(--space-2);
     }
-    .phone-block {
-      flex: 1;
+    .body {
+      position: relative;
       display: flex;
       flex-direction: column;
+    }
+    .side {
+      flex: 1;
+      min-height: 0;
+      border-right: 0;
+    }
+    .stage {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+    }
+    .body:not(.previewing) .stage {
+      display: none;
+    }
+    .body.previewing .side {
+      visibility: hidden;
+    }
+    .nbar {
+      flex: none;
+      display: flex;
       align-items: center;
-      justify-content: center;
       gap: 12px;
-      padding: var(--space-4) var(--space-3);
-      text-align: center;
+      padding: 10px var(--space-2) calc(10px + env(safe-area-inset-bottom, 0px));
+      background: var(--surface);
+      border-top: 1px solid var(--line-strong);
     }
-    .phone-block h2 {
-      margin: var(--space-1) 0 0;
-      font: 500 24px/1.25 var(--font-display);
+    .body.previewing .nbar {
+      visibility: hidden;
     }
-    .phone-block p {
-      margin: 0 0 12px;
+    .counts {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .counts b {
+      display: block;
+      font-weight: 600;
+    }
+    .counts span {
       color: var(--muted);
-      line-height: 1.55;
+    }
+    .back {
+      display: inline-flex;
+    }
+  }
+  @media (max-width: 40rem) {
+    .skip {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      box-sizing: border-box;
     }
   }
 </style>

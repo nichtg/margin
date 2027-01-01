@@ -11,6 +11,15 @@ export class RuleSetDecodeError extends Error {
 
 export const CURRENT_FORMAT_VERSION = 1;
 
+export const canonicalJson = (value: unknown): string =>
+  JSON.stringify(value, (_, value: unknown) =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
+      : value,
+  );
+
+export const sameRuleSet = (a: RuleSet, b: RuleSet): boolean => canonicalJson(a) === canonicalJson(b);
+
 const migrations: Record<number, (old: Record<string, unknown>) => Record<string, unknown>> = {};
 
 const FRAGMENT_KEY = 'rule-set=';

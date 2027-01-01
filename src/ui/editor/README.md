@@ -1,15 +1,17 @@
 # editor
 
-The Editor on a Source PDF: Questions drawn over its pages, tools to move, promote and mark, and the selected Question's panel with its Question toolbar.
+The Question Editor on a Source PDF: Questions drawn over its pages, tools to move, promote and mark, and the selected Question's panel with its Question toolbar.
 
 | File | Purpose |
 | --- | --- |
-| `editor.ts` | Helpers: overlay boxes, page range text, warnings, status line, zoom steps, tools, the Question toolbar's keys and its shape (`QuestionToolbar`, shared by panel and dock), Sub-part actions (`subPartActions`: boundaries, Split and Merge), shortcut checks (single keys and Ctrl/⌘+Z), edge handles and their chips (`questionEdges`; an end sits after the "Not a question"s that run on from it), the chip while an end is dragged past the next Question (`edgeSidesWhileMoving`: "Removes Q7") and the words once it is (`removedNotice`), nudges, mark points, and the mark line's chip (`markEdge`: what a click would end and start, named by running the engine's own mark and naming on a copy). All pure except the shortcut check, which looks for an open dialog in `document`. |
+| `editor.ts` | Helpers: overlay boxes, page range text, warnings, status line, zoom steps and keys (`zoomByKey`), tools, the Question toolbar's keys and its shape (`QuestionToolbar`, shared by panel and dock), Sub-part actions (`subPartActions`: boundaries, Split and Merge), shortcut checks (single keys and Ctrl/⌘+Z), edge handles and their chips (`questionEdges`; an end sits after the "Not a question"s that run on from it), the chip while an end is dragged past the next Question (`edgeSidesWhileMoving`: "Removes Q7") and the words once it is (`removedNotice`), nudges, mark points, and the mark line's chip (`markEdge`: what a click would end and start, named by running the engine's own mark and naming on a copy). All pure except the shortcut check, which looks for an open dialog in `document`. |
 | `EditorCanvas.svelte` | Source PDF pages with Question buttons, Sub-part lines, skipped matches ("Make this a question"), a struck-through strip for each "Not a question", Move/Mark sliders; both carry the same edge chip (the side being made full strength, the other faded); the "Removed Q7 as a question." note under the end line's chip after a join. |
 | `QuestionPanel.svelte` | Selected Question: header with name (editable when marked by hand), pages, Undo and the ⋯ menu; warnings; the Question toolbar as one segmented strip (Move M, Split S, Merge); a switch per Sub-part boundary; "Make it a question again". |
 | `QuestionDock.svelte` | Phones: the Question toolbar docked at the bottom. The selected Question's name and Sub-part count open its Sub-part list (with Previous and Next question), beside Undo and the ⋯ menu; the same segmented Move, Split, Merge strip; Move opens Earlier and Later; "Make it a question again" with Undo; Looks right on a paper that needs a check (the paper panel is hidden on phones). |
 | `QuestionMenu.svelte` | The ⋯ menu ("More question actions", a Bits dropdown menu) holding "Not a question", shared by panel and dock. |
 | `EdgeSteps.svelte` | Earlier and Later for where a Question starts and ends, one block per tap. In the dock, and in the panel while Move is on. |
+| `ZoomControl.svelte` | Zoom out, the percentage and Zoom in, for a Bits toolbar; shared with the Rule Set Editor's preview. |
+| `tabStop.ts` | `keepTabStop`: gives a Bits toolbar a tab stop again when the button holding it is disabled or gone. |
 | `ToolButton.svelte` | Icon toolbar button (zoom) with a Bits tooltip naming it and its shortcut key. |
 
 ## Connects

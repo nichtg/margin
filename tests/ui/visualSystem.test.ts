@@ -36,6 +36,7 @@ describe('colour tokens meet WCAG 2.2 AA contrast', () => {
     ['--danger', '--danger-soft'],
     ['--warn-ink', '--warn-soft'],
     ['--ink', '--highlight'],
+    ['--placeholder', '--paper'],
   ])('text in %s on %s reaches 4.5:1', (fg, bg) => {
     expect(contrast(colour(fg), colour(bg))).toBeGreaterThanOrEqual(4.5);
   });
@@ -187,6 +188,92 @@ describe('the tool\'s buttons rest flat, on a pressed-paper edge', () => {
   });
 });
 
+describe('the rule set editor\'s controls', () => {
+  const BLACK_FILL = /var\(--accent(-hover)?\)/;
+  const EDITOR_CONTROLS = /\.f-seg|\.view-switch|\.key\b/;
+  const blackFills = (rules: CssRule[]) =>
+    rules.flatMap((r) => fills(r).filter((fill) => BLACK_FILL.test(fill)).map((fill) => `${r.path} ${r.selector}: ${fill}`));
+
+  it('fill nothing black but Done and the cover page switch when on', () => {
+    const shared = cssRules(globalStylesheet()).filter((r) => EDITOR_CONTROLS.test(r.selector));
+    const own = componentStylesheets()
+      .filter((s) => s.path.startsWith('src/ui/ruleSets/'))
+      .flatMap(cssRules)
+      .filter((r) => !/^\.tag\b/.test(r.selector));
+    expect(blackFills([...shared, ...own])).toEqual([]);
+  });
+
+  it('have one solid main button, Done', () => {
+    const mainButtons = componentSources()
+      .filter((c) => c.path.startsWith('src/ui/ruleSets/'))
+      .flatMap((c) => [...c.source.matchAll(/<(button|a)\b[^>]*\bclass(?:="(?:[^"]*\s)?|:)btn\b[\s\S]*?<\/\1>/g)].map(([markup]) => markup.replace(/<[^>]*>/g, '').trim()));
+    expect(mainButtons).toEqual(['Done']);
+  });
+});
+
+describe('selected controls are easy on the eyes', () => {
+  const shared = cssRules(globalStylesheet());
+  const component = (path: string) => cssRules(componentStylesheets().find((s) => s.path === path)!);
+  const selectors = (rule: CssRule) => rule.selector.split(/,\s*(?![^(]*\))/).map((part) => part.trim());
+
+  function styleOf(rules: CssRule[], selector: string, property: string): string | undefined {
+    return rules
+      .filter((r) => selectors(r).includes(selector) && !r.atRules.some((a) => /width|reduced-motion/.test(a)))
+      .flatMap((r) => declarations(r, property))
+      .at(-1)
+      ?.replace(/\s+/g, ' ');
+  }
+
+  const SELECTED_KEY = ".key[aria-checked='true']";
+
+  it.each([SELECTED_KEY, `${SELECTED_KEY}:hover:not(:disabled)`])('%s is pale ribbon in a 1px Graphite outline, 2px lower', (selector) => {
+    expect(styleOf(shared, selector, 'background')).toBe('var(--selected)');
+    expect(styleOf(shared, selector, 'border-color')).toBe('var(--control)');
+    expect(styleOf(shared, selector, 'box-shadow')).toBe('none');
+    expect(styleOf(shared, selector, 'transform')).toBe('translateY(2px)');
+  });
+
+  it('keeps a selected key\'s ink text at the weight of its neighbours', () => {
+    expect(styleOf(shared, SELECTED_KEY, 'color')).toBe('var(--ink)');
+    expect(styleOf(shared, SELECTED_KEY, 'font-weight')).toBeUndefined();
+  });
+
+  it('mixes the pale ribbon from 55% Ribbon Wash in Raised Sheet, readable and edged at 3:1', () => {
+    expect(tokens.get('--selected')).toBe('color-mix(in srgb, var(--accent-soft) 55%, var(--raised))');
+    const paleRibbon = mix(colour('--accent-soft'), colour('--raised'), 0.55);
+    expect(contrast(colour('--ink'), paleRibbon)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colour('--control'), paleRibbon)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each([".f-seg button[aria-checked='true']", ".view-switch button[aria-pressed='true']"])('%s is Raised Sheet ringed in Ruled Edge', (selector) => {
+    expect(styleOf(shared, selector, 'background')).toBe('var(--raised)');
+    expect(styleOf(shared, selector, 'color')).toBe('var(--ink)');
+    expect(styleOf(shared, selector, 'box-shadow')).toBe('0 0 0 1px var(--line-strong)');
+  });
+
+  it('fits each view switch option to its label, 12px either side and 2px apart', () => {
+    expect(styleOf(shared, '.view-switch', 'gap')).toBe('2px');
+    expect(styleOf(shared, '.view-switch', 'grid-auto-columns')).toBeUndefined();
+    expect(styleOf(shared, '.view-switch button', 'padding')).toBe('0 12px');
+  });
+
+  it.each([
+    ['src/ui/editor/QuestionPanel.svelte', '.act.on'],
+    ['src/ui/editor/QuestionPanel.svelte', '.act.on:hover:not(:disabled)'],
+    ['src/ui/editor/QuestionDock.svelte', '.seg .act.on'],
+  ])('outlines a pressed tool in Graphite in %s %s', (path, pressed) => {
+    expect(tokens.get('--pressed-tool')).toBe('inset 0 0 0 1px var(--control), var(--inset)');
+    expect(styleOf(component(path), pressed, 'box-shadow')).toBe('var(--pressed-tool)');
+  });
+
+  it('keeps the preview\'s paper picker flat, darkening only its outline on hover', () => {
+    const picker = component('src/ui/ruleSets/PreviewPicker.svelte');
+    expect(styleOf(picker, '.ppick', 'box-shadow')).toBeUndefined();
+    const hovered = picker.find((r) => r.selector === '.ppick:hover')!;
+    expect(hovered.body).toBe('border-color: var(--control);');
+  });
+});
+
 describe('the tool\'s breakpoints', () => {
   const named = new Set<string>(Object.values(MEDIA));
   const toolSheets = allStylesheets().filter((s) => !s.path.startsWith('src/ui/landing/'));
@@ -276,6 +363,14 @@ describe('the landing page follows the Flat Desk Rule', () => {
     expect(outline, 'Nav.svelte sets --outline as a color-mix of two tokens').not.toBeNull();
     const [, ink, weight, paper] = outline!;
     expect(contrast(mix(colour(ink), colour(paper), Number(weight) / 100), colour('--bg'))).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('placeholders', () => {
+  it('are italic and lighter than typed text, so an empty field never looks filled', () => {
+    const rule = cssRules(globalStylesheet()).find((r) => r.selector.includes('input::placeholder'));
+    expect(rule?.body).toMatch(/color:\s*var\(--placeholder\)/);
+    expect(rule?.body).toMatch(/font-style:\s*italic/);
   });
 });
 

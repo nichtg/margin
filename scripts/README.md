@@ -9,7 +9,7 @@ Generators for committed assets, run by hand when the source changes and never a
 | `cffFont.ts` | Reads glyph outlines and widths from a bare CFF font (pdf.js's Foxit serif fonts) for `linkPreview.ts`. |
 | `raster.ts` | Anti-aliased polygon fill on an RGB canvas; rectangles, rounded rectangles, `hex` colours. |
 | `png.ts` | Encodes and decodes 8-bit RGB PNGs (unfiltered rows only). |
-| `samplePaper.ts` | Builds the sample paper Rule Set mode previews on → `src/ui/ruleSets/samplePaper.generated.ts` (base64). Run `npm run sample:paper`. |
+| `samplePaper.ts` | Builds the sample paper the landing page's "Try it with a sample paper" adds to the Batch → `src/ui/ruleSets/samplePaper.generated.ts` (base64). Run `npm run sample:paper`. |
 | `checkBundleBudget.ts` | CI step after the build: fails when the tool's entry chunk and its preloads in `dist/app.html` pass `BUDGET_KB`. Run `node scripts/checkBundleBudget.ts`. |
 | `e2eLinux.ts` | Runs the Playwright journeys on Linux, as CI does: the official Playwright image for the installed version, a fresh `npm ci` and build inside it, results in `test-results/`. Run `npm run test:e2e:linux` (needs Docker), with Playwright arguments after `--`. |
 | `make_label_examples.py` | Renders the label-style mock-ups in `docs/label-examples/` for the hover help. Run `python scripts/make_label_examples.py docs/label-examples` (Windows fonts, Pillow). |
@@ -31,4 +31,4 @@ Generators for committed assets, run by hand when the source changes and never a
 - Link preview: drawn in plain TypeScript (no browser, no system fonts) so every machine draws the same pixels. The staleness test compares decoded pixels, not PNG bytes, since zlib output can vary between Node versions. Redraw after `npm run landing:paper`, a token change, or a pdfjs-dist upgrade (it changes the fonts).
 - The link preview tags in `index.html` use the live origin (`https://margin-293.pages.dev`, see the root README): chats need absolute image URLs, so branch previews show the live picture.
 - `cffFont.ts` maps characters to glyphs through CFF standard string ids (ASCII, `'`, `²`); it throws on any other character, so add one there when the paper needs it.
-- Label mock-ups: original wording imitating real layouts; Question Labels highlighted yellow, Sub-part markers blue.
+- Label mock-ups: original wording imitating real layouts; Question Labels highlighted yellow, Sub-part markers blue. Drawn 400px wide and saved at double that, so the pop-up (480px) shows them at about full size: break lines by hand to fit 360px, since the script doesn't wrap.

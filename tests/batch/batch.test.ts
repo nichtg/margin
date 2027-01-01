@@ -39,6 +39,7 @@ describe('runBatch', () => {
       questions: [],
       detected: [],
       rejectedCandidates: [],
+      nearMisses: [],
       warnings: [],
     },
     worksheetPdf: pdf,

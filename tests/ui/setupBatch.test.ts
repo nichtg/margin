@@ -18,6 +18,7 @@ const plan = (status: Plan['status'], extra: Partial<Plan> = {}): Plan => ({
   questions: [],
   detected: [],
   rejectedCandidates: [],
+  nearMisses: [],
   warnings: [],
   ...extra,
 });
@@ -99,9 +100,9 @@ describe('the set-up card’s Batch list', () => {
   });
 
   it('shows the re-run message', async () => {
-    const html = list(await batch(['Final.pdf']), 'Running 1 paper again with QN. Working space is now Full.');
+    const html = list(await batch(['Final.pdf']), 'Running 1 paper again with QN.');
 
-    expect(visibleText(html)).toContain('Running 1 paper again with QN. Working space is now Full.');
+    expect(visibleText(html)).toContain('Running 1 paper again with QN.');
   });
 });
 

@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Not production code; mock data only.
+     Question: does this proposal make the effect on the Worksheet visible and understandable in the Rule Set Editor?
+     - Working Space and Front Matter move into their own last section, "Worksheet defaults", with the setup card's controls and wording.
+     - The preview gets a two-way switch: "Questions found" (detection marked on the paper) and "Worksheet" (each Question followed by its Working Space).
+     - Working Space, Front Matter and Split Policy visibly change the Worksheet view; the Split Policy also shows in Questions found.
+     - Below 900px (phones, portrait tablets) settings take the full width and the preview sits behind a "Preview" button.
+     The Worksheet layout is a small port of src/engine/renderWorksheet.ts (page margin, fractions, new-page rules) over one mock paper.
+     Update: Working Space options relabelled in size order (¼ page · ½ page · 1 page · 2 pages; '1 page' is the code's 'page',
+     '2 pages' the code's 'full'), and the setting reads "Space under each question or sub-part".
+     Controls copy master's (after PR #83): app.css buttons (2px press edge at rest), BatchSettings Working Space keys,
+     .f-switch, .f-toggles, and the Question Editor's Worksheet / Source PDF view switch. Name and description sit at the top of the settings column. When a paper finds no (or not all)
+     Questions, one plain line offers the fix that finds the most; pressing it changes the draft at once, with Undo (Q18).
+     Earlier rounds showed the settled decisions: Cancel/Escape confirm only when the draft changed; Done checks the whole Batch
+     (5 mock papers) and warns (an incomplete Rule Set is refused: Done opens the first section to fix); editing a Starter opens an unsaved copy; a New Rule Set opens blank with
+     placeholders that read as placeholders; no sample paper (a Batch paper or a preview-only PDF, else an empty state);
+     an "Advanced pattern" disclosure with plain errors; near-misses when a paper finds no Questions; "?" examples that
+     open on click or hover and are never clipped; a "Skip to preview" link; the preview only scrolls, and the wide
+     readout drops the page count.
+     Open by double-clicking, or serve the folder. Every state is reachable from the page and the PROTOTYPE dock (bottom right). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Margin prototype: rule set editor, worksheet preview</title>
+<style>
+:root {
+  --bg: #f3efe6; --surface: #faf7f1; --raised: #fdfbf7; --sunken: #ebe6da; --paper: #fffdf9;
+  --ink: #23201b; --ink-2: #4a443a; --muted: #615b50; --line: #e0d9ca; --line-strong: #c4bba8; --control: #8c8373;
+  --accent: #2a2620; --accent-hover: #110f0c; --accent-ink: #faf7f1; --accent-soft: #f3e8b8; --highlight: #f5d76e;
+  --ok: #38714b; --warn: #9a6a08; --warn-soft: #f6ead0;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Iowan Old Style', 'Charter', 'Cambria', Georgia, serif;
+  --inset: inset 0 1px 2px rgb(60 45 20 / 0.12);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.25 0 0 0 0 0.15 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --hatch: repeating-linear-gradient(135deg, color-mix(in srgb, var(--control) 10%, transparent) 0 5px, color-mix(in srgb, var(--control) 24%, transparent) 5px 10px);
+  --r-sm: 10px; --r-xs: 6px;
+  --press-edge: 0 2px 0 var(--line-strong);
+  --btn-bg: var(--ink-2); --btn-bg-hover: #413c33; --btn-ink: var(--accent-ink); --btn-edge: var(--ink);
+  --e1: 0 1px 1px rgb(60 45 20 / 0.05), 0 2px 6px rgb(60 45 20 / 0.06);
+  --e2: 0 1px 2px rgb(60 45 20 / 0.06), 0 8px 24px -6px rgb(60 45 20 / 0.14);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: #d9d3c6; color: var(--ink); font: 15px/1.5 var(--font-ui); -webkit-font-smoothing: antialiased; overflow: hidden; }
+h1, h2, h3, p { margin: 0; }
+[hidden] { display: none !important; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 5px var(--highlight); }
+
+/* Device frame: the prototype can squeeze the app to a tablet or phone width */
+#frame { container: app / inline-size; height: 100%; margin: 0 auto; background: var(--grain), var(--bg); display: flex; flex-direction: column; overflow: hidden; }
+#frame.sim { border-left: 1px solid var(--line-strong); border-right: 1px solid var(--line-strong); }
+
+button { font: 500 14px/1 var(--font-ui); color: var(--ink); cursor: pointer; }
+/* Controls copied from master (after PR #83): src/ui/app.css button / .btn / .btn.small / .f-label / .f-toggles / .f-switch,
+   BatchSettings.svelte .keys/.key, and the Question Editor toolbar's view switch (PageCanvas.svelte .seg).
+   Master rests buttons and keys on a 2px solid press edge (--press-edge), not a blurred shadow; the prototype follows it. */
+.btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid var(--line-strong); background: var(--raised); color: var(--ink); font: 500 14px/1 var(--font-ui); white-space: nowrap; box-shadow: var(--press-edge); transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out), background-color 140ms, border-color 140ms; }
+.btn:hover:not(:disabled) { background: var(--paper); border-color: var(--ink-2); box-shadow: var(--press-edge), var(--e2); transform: translateY(-1px); }
+.btn:active { background: var(--sunken); box-shadow: var(--inset); transform: none; }
+.btn.primary { height: 36px; padding: 0 14px; border-color: var(--btn-edge); background: var(--btn-bg); color: var(--btn-ink); font-size: 14px; box-shadow: 0 2px 0 var(--btn-edge); }
+.btn.primary:hover:not(:disabled) { background: var(--btn-bg-hover); border-color: var(--btn-edge); box-shadow: 0 2px 0 var(--btn-edge); transform: none; }
+.btn.primary:active { background: var(--btn-bg-hover); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.3); transform: none; }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; font-size: 13px; }
+
+/* Top bar */
+.bar { flex: none; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 16px 0 20px; background: var(--grain), var(--surface); border-bottom: 1px solid var(--line-strong); }
+.bar .ttl { flex: 1; min-width: 0; }
+.bar .eyebrow { font: 600 11px/1.45 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.bar .name { font: 500 19px/1.2 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Body: side by side */
+.body { flex: 1; min-height: 0; display: grid; grid-template-columns: 380px 1fr; }
+@container app (max-width: 1100px) { .body { grid-template-columns: 340px 1fr; } }
+.settings { overflow: auto; border-right: 1px solid var(--line-strong); background: var(--grain), var(--surface); }
+.stage { min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+
+/* Sections */
+.sec { border-bottom: 1px solid var(--line); }
+.sec > h2 { margin: 0; }
+.sec-head { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 12px 20px; border: 0; background: none; text-align: left; }
+.sec-head:hover { background: color-mix(in srgb, var(--sunken) 50%, transparent); }
+.sec-title { font: 600 16px/1.3 var(--font-ui); flex: none; }
+.sec-sum { flex: 1; text-align: right; color: var(--muted); font-size: 13px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chev { flex: none; width: 10px; height: 10px; border-right: 1.6px solid var(--muted); border-bottom: 1.6px solid var(--muted); transform: rotate(45deg) translateY(-3px); transition: transform 200ms; }
+.sec.open .chev { transform: rotate(-135deg) translate(-2px, -1px); }
+.sec-body { padding: 0 20px 22px; display: flex; flex-direction: column; gap: 18px; }
+.sec:not(.open) .sec-body { display: none; }
+.sec.last { border-top: 1px solid var(--line-strong); }
+.stub { color: var(--muted); font-size: 13px; font-style: italic; }
+.f-label { display: block; font: 500 13px/18px var(--font-ui); color: var(--ink); margin-bottom: 6px; }
+.f-help { display: block; font-size: 12px; line-height: 1.42; color: var(--muted); }
+.f-help.top { margin: -4px 0 0; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 14px; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+.toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Toggles look like master's Working Space keys (BatchSettings .key); they stay multi-select (aria-pressed). */
+.toggles button { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 40px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--raised); color: var(--ink-2); font: 500 14px/1.1 var(--font-ui); white-space: nowrap; box-shadow: var(--press-edge); transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out), background-color 140ms, border-color 140ms; }
+.toggles button:hover:not(:disabled) { border-color: var(--ink-2); background: var(--paper); box-shadow: var(--press-edge); transform: none; }
+.toggles button[aria-pressed='true'], .toggles button[aria-pressed='true']:hover:not(:disabled) { border-color: var(--accent); background: var(--sunken); color: var(--ink); font-weight: 650; box-shadow: inset 0 0 0 1px var(--accent), var(--inset); transform: translateY(2px); }
+/* View switch: master PageCanvas.svelte .seg (Worksheet / Source PDF) */
+.seg { display: flex; padding: 3px; background: var(--sunken); border-radius: var(--r-sm); }
+.seg button { min-height: 30px; border: 0; padding: 0 12px; background: transparent; color: var(--muted); font: 500 13px/1 var(--font-ui); border-radius: var(--r-xs); white-space: nowrap; box-shadow: none; }
+.seg button:hover:not([aria-selected='true']) { color: var(--ink); background: var(--line); }
+.seg button[aria-selected='true'] { background: var(--accent); color: var(--accent-ink); }
+/* Working Space keys: master BatchSettings.svelte .keys.amounts / .key */
+.keys { display: grid; gap: 8px; }
+.keys.amounts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* master: the keys go 2 x 2 when their container is 320px or narrower */
+.sec-body > div:has(> .keys) { container-type: inline-size; }
+@container (max-width: 320px) { .keys.amounts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.key { display: inline-flex; align-items: center; justify-content: center; min-width: 0; min-height: 44px; padding: 8px 4px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--raised); color: var(--ink-2); font: 500 14px/1.1 var(--font-ui); white-space: normal; box-shadow: var(--press-edge); transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out), background-color 140ms, border-color 140ms; }
+.key:hover:not(:disabled) { border-color: var(--ink-2); background: var(--paper); box-shadow: var(--press-edge); transform: none; }
+.key[aria-checked='true'], .key[aria-checked='true']:hover:not(:disabled) { border-color: var(--accent); background: var(--sunken); color: var(--ink); font-weight: 650; box-shadow: inset 0 0 0 1px var(--accent), var(--inset); transform: translateY(2px); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 4px 8px; margin: 0 -8px; width: calc(100% + 16px); border: 0; border-radius: var(--r-sm); background: none; text-align: left; font: 14px/20px var(--font-ui); }
+.row:hover { background: var(--sunken); }
+.row .rtext { display: flex; flex-direction: column; }
+.switch { flex: none; width: 36px; height: 20px; padding: 3px; border-radius: 999px; background: var(--raised); box-shadow: inset 0 0 0 1.5px var(--control); transition: background-color 240ms, box-shadow 240ms; }
+.switch::after { content: ''; display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--control); transition: transform 240ms var(--ease-out), background-color 240ms; }
+.switch.on { background: var(--accent); box-shadow: none; }
+.switch.on::after { background: var(--paper); box-shadow: var(--e1); transform: translateX(16px); }
+.ws-tile { font-size: 12px; color: var(--muted); }
+
+/* Stage */
+.stagebar { flex: none; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 20px; border-bottom: 1px solid var(--line); background: var(--grain), color-mix(in srgb, var(--surface) 70%, var(--bg)); }
+.stagebar .seg { flex: none; }
+.readout { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.readout .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.legend { flex: none; display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; padding: 8px 20px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.legend .sw { display: inline-block; width: 22px; height: 12px; vertical-align: -2px; margin-right: 6px; border-radius: 2px; }
+.nudge { display: flex; align-items: center; gap: 10px; padding: 8px 20px; font-size: 13px; background: var(--accent-soft); border-bottom: 1px solid var(--line); }
+.pages { flex: 1; overflow: auto; padding: 28px 28px 96px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 380px)); justify-content: center; align-content: start; gap: 28px; }
+.pcap { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; }
+
+/* Pages */
+.page { position: relative; aspect-ratio: 1 / 1.4142; background: var(--paper); border: 1px solid var(--line-strong); container-type: inline-size; overflow: hidden; }
+.it { position: absolute; left: 9%; right: 9%; font-family: 'Times New Roman', Times, serif; font-size: 2.4cqw; line-height: 1.32; color: #222; }
+.it b { font-weight: 700; }
+.it .sp { padding-left: 5%; }
+.it .opt { padding-left: 11%; display: block; }
+.it .ln { display: block; }
+.band { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 9%; font: 2.2cqw/1 'Times New Roman', serif; color: #444; }
+.band.hatch { background: var(--hatch); }
+.cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 16% 12% 0; text-align: center; font-family: 'Times New Roman', serif; color: #222; }
+.cover .u { font-size: 3.4cqw; letter-spacing: .06em; }
+.cover .c { font-size: 5cqw; font-weight: 700; margin-top: 8%; }
+.cover .e { font-size: 3.6cqw; margin-top: 2%; }
+.cover .t { font-size: 3cqw; margin-top: 8%; }
+.cover ol { text-align: left; font-size: 2.7cqw; margin: 8% 0 0; padding-left: 6%; line-height: 1.5; }
+.cover .box { margin-top: 10%; border: 1px solid #333; width: 60%; padding: 3% 4%; font-size: 2.7cqw; text-align: left; }
+
+/* Overlays: Questions found */
+.qbox { position: absolute; left: 6.5%; right: 6.5%; border: 1.5px solid var(--ink-2); border-radius: 4px; pointer-events: none; }
+.sbox { position: absolute; left: 8%; right: 8%; border: 1.5px dashed var(--control); border-radius: 3px; pointer-events: none; }
+.sbox.joined { border-style: dotted; border-color: color-mix(in srgb, var(--control) 55%, transparent); border-width: 1px; }
+.tag { position: absolute; z-index: 2; height: 20px; padding: 0 7px; display: inline-flex; align-items: center; border-radius: 999px; background: var(--raised); border: 1px solid var(--control); color: var(--ink); font: 600 11px/1 var(--font-ui); white-space: nowrap; }
+.tag.q { right: 5%; transform: translateY(-55%); }
+.tag.s { left: 1.5%; transform: translateY(-2px); height: 18px; padding: 0 5px; }
+.tag.fm { left: 4%; top: 4%; }
+.tag.fm.off { border-style: dashed; color: var(--muted); }
+.fmshade { position: absolute; left: 0; right: 0; background: color-mix(in srgb, var(--sunken) 55%, transparent); pointer-events: none; }
+.fmshade.off { background: repeating-linear-gradient(45deg, transparent 0 7px, color-mix(in srgb, var(--control) 14%, transparent) 7px 8px); }
+.endline { position: absolute; left: 6%; right: 6%; border-top: 1.5px dashed var(--ink-2); }
+.endline .tag { right: 0; top: 0; transform: translateY(-55%); }
+
+/* Overlays: Worksheet */
+.ws { position: absolute; left: 4.3%; right: 4.3%; border: 1px dashed var(--line-strong); border-radius: 3px; display: flex; align-items: flex-start; justify-content: flex-end; padding: 6px; transition: background 600ms; }
+.ws .wl { font: 600 11px/1.2 var(--font-ui); color: var(--muted); background: var(--paper); padding: 1px 4px; }
+.ws.flash { background: color-mix(in srgb, var(--accent-soft) 85%, transparent); transition: none; }
+.newpage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+
+/* Narrow: settings full width, preview behind a button */
+.nbar { display: none; }
+.pback { display: none; }
+@container app (max-width: 899px) {
+  .body { grid-template-columns: 1fr; position: relative; }
+  .settings { border-right: 0; padding-bottom: 88px; }
+  .stage { position: absolute; inset: 0; background: var(--grain), var(--bg); z-index: 5; }
+  .body:not(.showPreview) .stage { display: none; }
+  .body.showPreview .settings { visibility: hidden; }
+  .nbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; align-items: center; gap: 12px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--grain), var(--surface); border-top: 1px solid var(--line-strong); }
+  .body.showPreview .nbar { display: none; }
+  .nbar .ntext { flex: 1; min-width: 0; font-size: 13px; line-height: 1.35; }
+  .nbar .ntext b { display: block; font-weight: 600; }
+  .nbar .ntext span { color: var(--muted); }
+  .pback { display: inline-flex; }
+  .stagebar { padding: 10px 12px; }
+  .readout { margin-left: 0; width: 100%; order: 3; }
+  .legend, .nudge { padding: 8px 12px; }
+  .pages { padding: 16px 16px 96px; grid-template-columns: minmax(0, 440px); }
+  .sec-head { padding: 12px 16px; }
+  .sec-body { padding: 0 16px 22px; }
+  .bar { padding: 0 12px 0 16px; }
+}
+@container app (max-width: 420px) {
+  .bar .btn { padding: 0 12px; }
+}
+
+
+/* PROTOTYPE dock: pink, clearly not part of the design */
+.proto { position: fixed; right: 10px; bottom: 76px; z-index: 100; font: 500 13px/1.3 system-ui, sans-serif; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.proto .pill { height: 30px; padding: 0 12px; border-radius: 999px; border: 0; background: #ff4fa3; color: #0d0d0f; font: 800 11px/1 system-ui, sans-serif; letter-spacing: .1em; }
+@media (max-width: 600px) {
+  .proto { top: 64px; bottom: auto; right: 0; flex-direction: column-reverse; }
+  .proto .pill { width: 16px; height: 64px; padding: 0; border-radius: 8px 0 0 8px; font-size: 0; }
+  .proto-panel { margin-right: 8px; }
+}
+.proto-panel { width: min(330px, calc(100vw - 20px)); max-height: calc(100vh - 140px); overflow: auto; padding: 12px; border-radius: 12px; background: #0d0d0f; color: #fff; display: flex; flex-direction: column; gap: 8px; border: 1px solid #3a3a40; }
+.proto-panel h3 { font: 700 11px/1 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #ff9bcb; margin-top: 4px; }
+.proto-panel .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.proto-panel button { min-height: 32px; padding: 4px 10px; background: #1c1c21; color: #fff; border: 1px solid #3a3a40; border-radius: 8px; font: 600 12px/1.2 system-ui, sans-serif; }
+.proto-panel button[aria-pressed='true'] { background: #ff4fa3; color: #0d0d0f; border-color: #ff4fa3; }
+.proto-panel pre { margin: 0; padding: 8px; background: #1c1c21; border-radius: 8px; font: 11px/1.45 ui-monospace, Consolas, monospace; color: #cfcfd6; white-space: pre-wrap; }
+.proto-panel .w { color: #a9a9b3; font-size: 12px; }
+/* ---------- Settled decisions (round 3) ---------- */
+:root { --danger: #a3361f; --warn-ink: #7a5206; }
+.skip { position: absolute; left: 12px; top: 8px; z-index: 30; padding: 8px 12px; border-radius: var(--r-sm); background: var(--paper); border: 1px solid var(--ink); color: var(--ink); font-weight: 600; font-size: 14px; transform: translateY(-200%); }
+.skip:focus { transform: none; outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 5px var(--highlight); }
+.settings { position: relative; }
+.bar .name.ph { color: var(--muted); font-style: italic; }
+.f-input { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--paper); color: var(--ink); font: 15px/1 var(--font-ui); }
+.f-input:hover:not(:disabled) { border-color: var(--control); }
+.f-input:focus { border-color: var(--ink); }
+.f-input.code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+.f-input::placeholder { color: #776f62; font-style: italic; opacity: 1; } /* lighter than typed text, still 4.5:1 on Page White */
+.f-input:disabled { background: var(--sunken); color: var(--muted); cursor: not-allowed; }
+.f-input[aria-invalid='true'] { border-color: var(--danger); }
+.f-err { display: flex; gap: 6px; align-items: baseline; margin-top: 6px; font-size: 12px; line-height: 1.42; color: var(--danger); font-weight: 600; }
+.f-err::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--danger); transform: translateY(-1px); }
+.sec-sum.need { color: var(--danger); font-weight: 600; }
+.toggles button:disabled { background: var(--sunken); border-color: var(--line-strong); color: var(--muted); font-weight: 500; cursor: not-allowed; box-shadow: none; transform: none; }
+.lab { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.lab .f-label { margin: 0; }
+.qmark { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--raised); color: var(--ink-2); font: 700 12px/1 var(--font-ui); display: inline-grid; place-items: center; padding: 0; }
+.qmark:hover, .qmark[aria-expanded='true'] { border-color: var(--ink-2); background: var(--paper); }
+details.adv { border-top: 1px dashed var(--line-strong); padding-top: 10px; }
+details.adv > summary { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; }
+details.adv > summary::-webkit-details-marker { display: none; }
+details.adv > summary .tri { width: 0; height: 0; border-left: 5px solid var(--ink-2); border-top: 4px solid transparent; border-bottom: 4px solid transparent; transition: transform 160ms; }
+details.adv[open] > summary .tri { transform: rotate(90deg); }
+details.adv .advbody { padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.disabled-note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+/* Example popover: fixed, so the settings column never cuts it off */
+.pop { position: fixed; z-index: 60; width: 300px; padding: 12px 14px; background: var(--raised); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: 0 2px 4px rgb(60 45 20 / 0.06), 0 24px 48px -12px rgb(60 45 20 / 0.25); font-size: 13px; line-height: 1.45; }
+.pop h4 { margin: 0 0 6px; font: 600 13px/1.3 var(--font-ui); }
+.pop .ex { margin: 8px 0; padding: 8px 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; font: 13px/1.6 'Times New Roman', serif; }
+.pop .ex mark { background: var(--accent-soft); color: inherit; padding: 0 2px; border-radius: 2px; }
+.pop .no { color: var(--muted); }
+.pop code { font: 12px ui-monospace, Consolas, monospace; background: var(--sunken); padding: 1px 4px; border-radius: 4px; }
+
+/* Paper picker and empty state */
+.picker { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; min-width: 0; max-width: 100%; }
+.picker select { height: 36px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--paper); font: 14px var(--font-ui); color: var(--ink); max-width: 240px; }
+.empty { grid-column: 1 / -1; justify-self: center; margin-top: 8vh; width: min(420px, 100%); text-align: center; padding: 32px 24px; border: 2px dashed var(--control); border-radius: 14px; background: var(--raised); }
+.empty h3 { margin: 0 0 6px; font: 500 20px/1.25 var(--font-display); }
+.empty p { color: var(--muted); font-size: 14px; margin-bottom: 16px; }
+.readout .dot.warn { background: var(--warn); }
+
+/* Finds no questions */
+.miss { grid-column: 1 / -1; width: min(760px, 100%); justify-self: center; padding: 18px 20px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--raised); }
+.miss h3 { margin: 0 0 4px; font: 600 18px/1.3 var(--font-display); }
+.miss .lead { color: var(--ink-2); font-size: 14px; }
+.miss ol { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+.miss li { display: grid; grid-template-columns: 64px 1fr auto; gap: 4px 12px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--line); }
+.miss .pg { font-size: 12px; color: var(--muted); font-weight: 600; }
+.miss .line { font: 15px/1.35 'Times New Roman', serif; }
+.miss .why { grid-column: 2; font-size: 13px; color: var(--ink-2); }
+.miss .fix { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
+.miss .foot { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.btn.small { height: 32px; padding: 0 12px; font-size: 13px; }
+
+/* Name and description at the top of the settings column (Q27) */
+.head-fields { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 20px; border-bottom: 1px solid var(--line-strong); }
+.f-input.area { height: auto; min-height: 56px; padding: 8px 12px; line-height: 1.4; resize: vertical; font-size: 14px; }
+.f-label .opt { color: var(--muted); font-weight: 400; }
+@container app (max-width: 899px) { .head-fields { padding: 16px; } }
+
+/* Q18 help */
+mark.nm { background: transparent; color: inherit; border-radius: 2px; transition: background-color 200ms, box-shadow 200ms; }
+mark.nm.lit { background: var(--highlight); box-shadow: 0 0 0 2px var(--highlight); }
+mark.nm.ping { box-shadow: 0 0 0 2px var(--highlight), 0 0 0 4px var(--ink); }
+
+/* Q18 final: one plain line per state */
+.nqwrap { grid-column: 1 / -1; width: min(780px, 100%); justify-self: center; display: flex; flex-direction: column; gap: 8px; }
+.nq1 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 10px 12px 10px 16px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: var(--paper); font-size: 15px; line-height: 1.45; }
+.nq1 > span { flex: 1 1 260px; }
+.nq1 b { font-weight: 600; }
+.nq1.done { background: color-mix(in srgb, var(--ok) 7%, var(--paper)); }
+.nq1 .linkbtn { font-size: 14px; }
+.nqhead { font-size: 15px; }
+.nqhead b { font-weight: 600; }
+.nqlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.nq1.miss { cursor: pointer; }
+.nq1.miss:hover, .nq1.miss:focus-visible { border-color: var(--ink-2); }
+.showit { display: none; }
+@container app (max-width: 899px) { .showit { display: inline; } }
+
+/* Dialog */
+dialog.dlg { width: min(440px, calc(100vw - 32px)); padding: 28px 28px 24px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--ink); box-shadow: 0 2px 4px rgb(60 45 20 / 0.06), 0 24px 48px -12px rgb(60 45 20 / 0.25); }
+dialog.dlg::backdrop { background: rgb(35 32 27 / .35); }
+dialog.dlg h2 { margin: 0 0 8px; font: 600 20px/1.3 var(--font-display); }
+dialog.dlg p { color: var(--ink-2); font-size: 14px; }
+dialog.dlg ul { margin: 8px 0 0; padding-left: 20px; font-size: 14px; }
+dialog.dlg .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; flex-wrap: wrap; }
+
+/* Closed (after Cancel or Done) */
+.closed { position: absolute; inset: 60px 0 0; z-index: 40; display: grid; place-items: center; background: var(--grain), var(--bg); }
+.closed .cbox { width: min(420px, 90%); text-align: center; padding: 28px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+.closed h2 { font: 500 22px/1.3 var(--font-display); margin-bottom: 6px; }
+.closed p { color: var(--muted); font-size: 14px; margin-bottom: 16px; }
+#frame { position: relative; }
+.proto-panel .note { padding: 8px; border: 1px dashed #ff9bcb; border-radius: 8px; color: #ffd0e6; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="frame">
+  <header class="bar">
+    <div class="ttl">
+      <div class="eyebrow" id="eyebrow">Editing rule set</div>
+      <div class="name" id="rsName"></div>
+    </div>
+    <button class="btn" type="button" id="cancelBtn">Cancel</button>
+    <button class="btn primary" type="button" id="doneBtn">Done</button>
+  </header>
+
+  <div class="body" id="body">
+    <div class="settings" id="settings">
+      <a class="skip" href="#stage" id="skip">Skip to preview</a>
+      <div id="settingsInner"></div>
+    </div>
+
+    <section class="stage" aria-label="Preview" id="stage" tabindex="-1">
+      <div class="stagebar">
+        <button class="btn pback" type="button" id="pback">&larr; Settings</button>
+        <div class="seg" role="tablist" aria-label="Preview shows">
+          <button role="tab" data-view="found" type="button">Questions found</button>
+          <button role="tab" data-view="worksheet" type="button">Worksheet</button>
+        </div>
+        <div class="picker" id="picker"></div>
+        <div class="readout" role="status" id="readout"></div>
+      </div>
+      <div class="nudge" id="nudge" hidden></div>
+      <div class="legend" id="legend"></div>
+      <div class="pages" id="pages"></div>
+    </section>
+
+    <div class="nbar">
+      <div class="ntext" id="ntext"></div>
+      <button class="btn" type="button" id="openPreview">Preview</button>
+    </div>
+  </div>
+
+  <div class="closed" id="closed" hidden><div class="cbox"><h2 id="closedTitle"></h2><p id="closedText"></p><button class="btn" type="button" id="reopen">Open the rule set editor again</button></div></div>
+</div>
+
+<div class="pop" id="pop" role="dialog" hidden></div>
+<dialog class="dlg" id="dlg" aria-labelledby="dlgTitle"></dialog>
+<input type="file" id="pickPdf" accept="application/pdf,.pdf" hidden>
+
+<nav class="proto" aria-label="Prototype controls">
+  <div class="proto-panel" id="protoPanel" hidden>
+    <div class="w">Throwaway prototype. Settings, Cancel, Done, the paper picker and the "?" buttons on the page are live. The dock jumps to states.</div>
+    <h3>Open the rule set editor on</h3>
+    <div class="opts" id="modes"></div>
+    <h3>Batch</h3>
+    <div class="opts" id="batchOpts"></div>
+    <h3>Jump to</h3>
+    <div class="opts" id="jumps"></div>
+    <div class="note" id="leaveNote"></div>
+    <h3>Screen width</h3>
+    <div class="opts" id="widths"></div>
+    <h3>Narrow: Preview opens on</h3>
+    <div class="opts" id="openOn"></div>
+    <h3>State</h3>
+    <div class="opts"><button type="button" id="reset">Reset all settings</button></div>
+    <pre id="stateOut"></pre>
+  </div>
+  <button class="pill" type="button" id="protoBtn" aria-expanded="false" aria-controls="protoPanel">PROTOTYPE</button>
+</nav>
+
+<script>
+/* ---------------- Mock paper (positions are fractions of page height) ---------------- */
+const PAPER = [
+  { page: 1, cover: true },
+  { page: 2, items: [
+    { id: 'intro', y: .08, h: .035, html: '<i>Answer all questions. Write your answers in the space provided.</i>' },
+    { id: 'q1', y: .13, h: .08, html: '<b>Question 1</b><span class="ln">A queue is built from two stacks, an inbox and an outbox. Explain why each operation takes O(1) amortised time.</span>' },
+    { id: 'q2', y: .23, h: .05, html: '<b>Question 2</b><span class="ln">Let T be a binary search tree with n keys.</span>' },
+    { id: 'q2a', y: .28, h: .05, html: '<div class="sp">(a) Give the worst-case height of T, and an insertion order that causes it.</div>' },
+    { id: 'q2b', y: .33, h: .05, html: '<div class="sp">(b) Describe how an AVL tree keeps its height in O(log n). Show one rotation on a tree of your choice.</div>' },
+    { id: 'q3', y: .40, h: .05, html: '<b>Question 3</b><span class="ln">Choose one answer for each part.</span>' },
+    { id: 'q3a', y: .45, h: .14, html: '<div class="sp">(a) Which traversal of a BST lists its keys in order?</div><span class="opt">A. Pre-order</span><span class="opt">B. In-order</span><span class="opt">C. Post-order</span><span class="opt">D. Level-order</span>' },
+    { id: 'q3b', y: .60, h: .16, html: '<div class="sp">(b) A hash table with chaining holds n keys in m slots. Its expected search time is</div><span class="opt">A. O(1)</span><span class="opt">B. O(n/m + 1)</span><span class="opt">C. O(log n)</span><span class="opt">D. O(n)</span>' },
+  ] },
+  { page: 3, items: [
+    { id: 'q4', y: .08, h: .05, html: '<b>Question 4</b><span class="ln">Dijkstra\'s algorithm runs on a graph with V vertices and E edges.</span>' },
+    { id: 'q4a', y: .13, h: .03, html: '<div class="sp">(a) Give its running time with a binary heap.</div>' },
+    { id: 'q4b', y: .16, h: .03, html: '<div class="sp">(b) Draw a small graph with a negative edge on which it fails.</div>' },
+    { id: 'q4c', y: .19, h: .05, html: '<div class="sp">(c) Explain why the Bellman-Ford algorithm still finds the shortest paths on your graph from (b).</div>' },
+    { id: 'end', y: .27, h: .03, html: '<div style="text-align:center"><b>END OF PAPER</b></div>' },
+  ] },
+];
+const ITEM = Object.fromEntries(PAPER.flatMap(p => (p.items || []).map(it => [it.id, { ...it, page: p.page }])));
+const QUESTIONS = [
+  { n: 1, kind: 'plain', stem: 'q1', subs: [] },
+  { n: 2, kind: 'structured', stem: 'q2', subs: ['q2a', 'q2b'] },
+  { n: 3, kind: 'mcq', stem: 'q3', subs: ['q3a', 'q3b'] },
+  { n: 4, kind: 'structured', stem: 'q4', subs: ['q4a', 'q4b', 'q4c'] },
+];
+const IGNORE = { top: .055, bottom: .05 };
+const MARGIN = 36 / 842;
+// Size order. 'page' (old "Own page"): each question starts a new page, the rest of it is space. 'full' (old "1 page"): a whole blank page after it.
+const AMOUNTS = [['quarter', '¼ page', .25], ['half', '½ page', .5], ['page', '1 page', null], ['full', '2 pages', 1]];
+const FORMATS = [['plain', '3'], ['dot', '3.'], ['colon', '3:'], ['letter', '3A'], ['paren', '3)']];
+// Each punctuation toggle shows what it matches, with the student's own first label word ("Question 3:", "Q3.").
+const fmtSample = t => { const w = wordList()[0]; return w ? `${w}${w.length > 2 ? ' ' : ''}${t}` : t; };
+
+/* Papers. Each Question's label is a word and a punctuation style; the mock paper is drawn with those labels.
+   word null = a bare number ("1)"), which no label word can match. */
+const SUFFIX = { plain: '', dot: '.', colon: ':', letter: 'A', paren: ')' };
+const lbl = (word, fmt) => ({ word, fmt });
+const labelText = (l, n) => `${l.word ? l.word + (l.word === 'Q' ? '' : ' ') : ''}${n}${SUFFIX[l.fmt]}`;
+const mk = (file, labels, extra = {}) => ({ file, labels: labels.map((l, i) => ({ ...l, text: labelText(l, i + 1) })), ...extra });
+const all4 = (w, f) => [1, 2, 3, 4].map(() => lbl(w, f));
+const BATCH = [
+  mk('tut1.pdf', all4('Question', 'plain')),
+  mk('tut2.pdf', all4('Question', 'plain')),
+  mk('tut3.pdf', all4('Qn', 'dot')),
+  mk('tut4.pdf', all4('Q', 'dot')),
+  mk('tut5.pdf', all4('Problem', 'plain')),
+];
+const CHOSEN = mk('cs0000-final-2023.pdf', all4('Question', 'plain'), { previewOnly: true });
+// Dock-only preview PDFs for Q18 states
+const EXTRA = {
+  mixed: mk('mixed-final.pdf', [lbl('Qn', 'dot'), lbl('Qn', 'dot'), lbl('Qn', 'dot'), lbl('Question', 'paren')], { previewOnly: true }),
+  nofix: mk('scanned-notes.pdf', all4(null, 'paren'), { previewOnly: true }),
+};
+
+/* ---------------- State ---------------- */
+const BASE = () => ({ name: '', desc: '', words: '', formats: { plain: true, dot: true, colon: true, letter: true, paren: false }, pattern: '',
+  subStyleA: true, splitStructured: true, splitMcq: false, workingSpace: 'quarter', keepFrontMatter: true });
+const START = {
+  edit: () => ({ ...BASE(), name: 'CS0000 finals', desc: 'Final papers. Labels like "Question 3" or "Q3."', words: 'Question, Q' }),
+  starter: () => ({ ...BASE(), name: 'Question N (copy)', desc: 'Labels like "Question 3", "Question 3:" or "Question 7A".', words: 'Question', workingSpace: 'half' }),
+  new: () => BASE(),
+};
+// Name and description sit above the sections (Q27), so only these collapse.
+const OPEN_DEFAULT = { edit: { labels: false, subparts: true, zones: false, end: false, worksheet: true },
+  starter: { labels: false, subparts: false, zones: false, end: false, worksheet: false },
+  new: { labels: true, subparts: false, zones: false, end: false, worksheet: false } };
+let mode = 'edit';
+let saved = START.edit();
+let rs = START.edit();
+let ui = { extra: null, fixes: [], markQs: [], view: 'found', width: 'fit', showPreview: false, openOn: 'last', lastChange: null, nudge: null, flash: false,
+  open: { ...OPEN_DEFAULT.edit }, batchOn: true, chosen: false, paper: 'tut1.pdf', touched: {}, triedDone: false,
+  ex: null, exPinned: false, closed: null, advOpen: false };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const dirty = () => JSON.stringify(rs) !== JSON.stringify(saved);
+const wordList = () => rs.words.split(/[,\s]+/).filter(Boolean);
+
+function patternError(p) {
+  if (!p) return null;
+  try { new RegExp(p); return null; } catch (e) {
+    const m = e.message;
+    if (/Unterminated group|missing \)/i.test(m)) return 'Unclosed bracket';
+    if (/Unmatched '\)'/i.test(m)) return 'A closing bracket has no opening one';
+    if (/Unterminated character class/i.test(m)) return 'Unclosed square bracket';
+    if (/Nothing to repeat/i.test(m)) return '*, + or ? has nothing before it';
+    if (/at end of pattern/i.test(m)) return 'Ends with a lone \\';
+    if (/Invalid group/i.test(m)) return 'Unknown kind of group after (?';
+    return 'This pattern can’t be read';
+  }
+}
+const patternOn = () => rs.pattern.trim() !== '';
+function matchLabel(l, words = wordList(), formats = rs.formats) {
+  if (patternOn()) return !patternError(rs.pattern) && new RegExp(rs.pattern).test(l.text);
+  return !!l.word && words.some(w => w.toLowerCase() === l.word.toLowerCase()) && !!formats[l.fmt];
+}
+const foundQs = (p, words, formats) => p ? QUESTIONS.filter(q => matchLabel(p.labels[q.n - 1], words, formats)) : [];
+const finds = p => foundQs(p).length > 0;
+/* Q18: every near-miss on the paper, grouped by the label it would take ("Qn N.", "Question N)"), in page order.
+   A group is fixable in one tap if adding its word and/or allowing its punctuation would match it. */
+const labelKey = l => `${l.word || ''}|${l.fmt}`;
+const labelPattern = l => labelText(l, 'N');
+function nearMisses(p) {
+  if (!p || patternOn()) return [];
+  const groups = new Map();
+  QUESTIONS.forEach(q => {
+    const l = p.labels[q.n - 1];
+    if (matchLabel(l)) return;
+    const k = labelKey(l);
+    if (!groups.has(k)) groups.set(k, { key: k, label: l, qs: [], pages: [], fixable: !!l.word });
+    const g = groups.get(k); g.qs.push(q.n); const pg = ITEM[q.stem].page; if (!g.pages.includes(pg)) g.pages.push(pg);
+  });
+  return [...groups.values()];
+}
+function fixGroup(label) {
+  // what one tap changes: add the word if missing, allow the punctuation if off
+  return { words: label.word && !wordList().some(w => w.toLowerCase() === label.word.toLowerCase()) ? [...wordList(), label.word].join(', ') : rs.words, formats: { ...rs.formats, [label.fmt]: true } };
+}
+const papers = () => [...(ui.batchOn ? BATCH : []), ...(ui.chosen ? [CHOSEN] : []), ...(ui.extra ? [EXTRA[ui.extra]] : [])];
+const paper = () => papers().find(p => p.file === ui.paper) || papers()[0] || null;
+
+/* Errors per section, in section order. Shown once the field was left or Done was pressed. */
+function errors() {
+  const e = {};
+  if (!rs.name.trim()) e.name = 'Give the rule set a name';
+  if (patternOn() && patternError(rs.pattern)) e.labels = patternError(rs.pattern);
+  else if (!patternOn() && !wordList().length) e.labels = 'Add a label word, such as Question';
+  return e;
+}
+const shownErr = k => (ui.triedDone || ui.touched[k]) ? errors()[k] : (k === 'labels' && patternOn() ? errors().labels : null);
+
+const subLetter = id => '(' + id.slice(-1) + ')';
+const split = q => rs.subStyleA && q.subs.length > 0 && ((q.kind === 'structured' && rs.splitStructured) || (q.kind === 'mcq' && rs.splitMcq));
+const subsFound = () => rs.subStyleA ? foundQs(paper()).reduce((s, q) => s + q.subs.length, 0) : 0;
+function pieces(q) {
+  if (!split(q)) return [{ ids: [q.stem, ...q.subs], label: String(q.n) }];
+  return q.subs.map((s, i) => ({ ids: i === 0 ? [q.stem, s] : [s], label: q.n + subLetter(s) }));
+}
+
+/* ---------------- Worksheet layout: port of renderWorksheet.ts ---------------- */
+function layOut() {
+  const pages = [];
+  if (rs.keepFrontMatter) pages.push({ cover: true, src: 1, parts: [] });
+  const amt = AMOUNTS.find(a => a[0] === rs.workingSpace);
+  const space = amt[2] === null ? 0 : Math.min(amt[2], 1 - 2 * MARGIN);
+  const ownPage = rs.workingSpace === 'page';
+  let page, cursor;
+  const newPage = () => { page = { parts: [] }; pages.push(page); cursor = MARGIN; };
+  const atTop = () => cursor === MARGIN;
+  const remaining = () => 1 - MARGIN - cursor;
+  newPage();
+  const blocks = [];
+  if (rs.keepFrontMatter) blocks.push({ ids: ['intro'], ws: false });
+  foundQs(paper()).forEach(q => pieces(q).forEach(p => blocks.push({ ids: p.ids, ws: true, label: p.label })));
+  for (const b of blocks) {
+    const h = b.ids.reduce((s, id) => s + ITEM[id].h, 0);
+    const sp = b.ws ? space : 0;
+    if (!atTop() && ((b.ws && ownPage) || h + sp > remaining())) newPage();
+    for (const id of b.ids) { page.parts.push({ type: 'item', id, top: cursor }); cursor += ITEM[id].h; }
+    if (b.ws && ownPage) { page.parts.push({ type: 'ws', top: cursor, bottom: 1 - MARGIN, label: b.label }); cursor = 1 - MARGIN; }
+    else if (sp > 0) {
+      if (sp > remaining()) newPage();
+      page.parts.push({ type: 'ws', top: cursor, bottom: cursor + sp, label: b.label }); cursor += sp;
+    }
+  }
+  return pages;
+}
+
+/* ---------------- Rendering ---------------- */
+const pct = f => (f * 100).toFixed(2) + '%';
+const coverHtml = () => `<div class="cover"><div class="u">NATIONAL UNIVERSITY OF SOMEWHERE</div><div class="c">CS0000 Data Structures</div><div class="e">Final examination, Semester 1</div><div class="t">Time allowed: 2 hours</div><ol><li>This paper has 4 questions on 3 pages.</li><li>Answer all questions.</li><li>This is a closed-book examination.</li><li>Write your student number below. Do not write your name.</li></ol><div class="box">Student number: ______________</div></div>`;
+// Q18: every near-miss label in the list is highlighted on the page (ui.markQs)
+const itemHtml = (id, top) => `<div class="it" style="top:${pct(top)};height:${pct(ITEM[id].h)}">${ITEM[id].html.replace(/<b>Question (\d)<\/b>/, (_, n) => { const t = `<b>${esc(paper().labels[n - 1].text)}</b>`; return ui.markQs.includes(+n) ? `<mark class="nm lit" id="nm-${n}">${t}</mark>` : t; })}</div>`;
+
+function renderFound(detect) {
+  return PAPER.map(p => {
+    let h = '';
+    if (p.cover) {
+      h += coverHtml();
+      if (detect) {
+        h += `<div class="fmshade ${rs.keepFrontMatter ? '' : 'off'}" style="top:0;bottom:0"></div>`;
+        h += `<span class="tag fm ${rs.keepFrontMatter ? '' : 'off'}">Front matter · ${rs.keepFrontMatter ? 'kept' : 'left out'}</span>`;
+      }
+    } else {
+      h += `<div class="band hatch" style="top:0;height:${pct(IGNORE.top)}"><span>CS0000 Final examination</span><span>Semester 1</span></div>`;
+      h += `<div class="band hatch" style="bottom:0;height:${pct(IGNORE.bottom)}"><span></span><span>Page ${p.page} of 3</span><span></span></div>`;
+      p.items.forEach(it => h += itemHtml(it.id, it.y));
+      if (detect) {
+        if (p.page === 2) {
+          const it = ITEM.intro;
+          h += `<div class="fmshade ${rs.keepFrontMatter ? '' : 'off'}" style="top:${pct(it.y - .01)};height:${pct(it.h + .01)}"></div>`;
+        }
+        foundQs(paper()).filter(q => ITEM[q.stem].page === p.page).forEach(q => {
+          const ids = [q.stem, ...q.subs]; const top = ITEM[ids[0]].y - .006; const last = ITEM[ids.at(-1)];
+          const bottom = last.y + last.h + .004;
+          const sp = split(q);
+          const spaces = sp ? q.subs.length : 1;
+          h += `<div class="qbox" style="top:${pct(top)};height:${pct(bottom - top)}"></div>`;
+          h += `<span class="tag q" style="top:${pct(top)}">Question ${q.n}${q.subs.length && rs.subStyleA ? ` · ${spaces} working space${spaces > 1 ? 's' : ''}` : ''}</span>`;
+          if (rs.subStyleA) q.subs.forEach((s, i) => {
+            const it = ITEM[s]; const t = (i === 0 && sp ? ITEM[q.stem].y : it.y) - .002;
+            const b = it.y + it.h;
+            if (sp) h += `<div class="sbox" style="top:${pct(t)};height:${pct(b - t)}"></div><span class="tag s" style="top:${pct(t)}">${subLetter(s)}</span>`;
+            else h += `<div class="sbox joined" style="top:${pct(it.y)};height:${pct(it.h)}"></div>`;
+          });
+        });
+        if (p.page === 3) h += `<div class="endline" style="top:${pct(ITEM.end.y - .008)}"><span class="tag">End marker</span></div>`;
+      }
+    }
+    const cap = p.cover ? 'Page 1 · cover' : `Page ${p.page}`;
+    return `<div><div class="pcap"><span>${cap}</span></div><div class="page">${h}</div></div>`;
+  }).join('');
+}
+
+function renderWorksheet(pages) {
+  return pages.map((pg, i) => {
+    let h = '';
+    if (pg.cover) h += coverHtml();
+    pg.parts.forEach(part => {
+      if (part.type === 'item') h += itemHtml(part.id, part.top);
+      else h += `<div class="ws ${ui.flash ? 'flash' : ''}" style="top:${pct(part.top)};height:${pct(part.bottom - part.top)}"><span class="wl">Working space · ${part.label}</span></div>`;
+    });
+    const cap = pg.cover ? 'Cover page (front matter)' : '';
+    return `<div><div class="pcap"><span>Worksheet page ${i + 1}</span><span>${cap}</span></div><div class="page">${h}</div></div>`;
+  }).join('');
+}
+
+/* ---------------- Q18: when the preview paper finds no (or not all) Questions ----------------
+   One plain line, one button. Pressing it changes the draft at once and says what it finds now, with Undo.
+   Only the fix that finds the most is shown; once applied, the next one appears. Done saves what is on screen. */
+const quote = w => `“${esc(w)}”`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+function batchPart() {
+  const ps = papers().filter(x => !x.previewOnly);
+  return ps.length ? ` · ${ps.filter(finds).length} of ${ps.length} papers in your batch` : '';
+}
+const pagesText = ps => ps.length === 1 ? `page ${ps[0]}` : `pages ${ps.slice(0, -1).join(', ')} and ${ps.at(-1)}`;
+function helpHtml(p) {
+  ui.markQs = [];
+  const found = foundQs(p).length, lines = [];
+  const showIt = q => `<button class="linkbtn showit" type="button" data-show="${q}">Show it on the page</button>`;
+  if (patternOn()) {
+    if (found || patternError(rs.pattern)) return '';
+    ui.markQs = [1];
+    return `<div class="nqwrap" role="status"><div class="nq1"><span><b>No questions found.</b> Margin saw ${quote(p.labels[0].text)} on page 2, but your pattern doesn’t match it. ${showIt(1)}</span><button class="btn" type="button" data-editpat>Edit the pattern</button></div></div>`;
+  }
+  const misses = nearMisses(p).filter(g => g.fixable);
+  const fixedHere = ui.fixes.filter(f => f.paper === p.file);
+  if (!misses.length && !fixedHere.length) {
+    return found ? '' : `<div class="nqwrap" role="status"><div class="nq1"><span><b>No questions found.</b> <button class="linkbtn" type="button" data-golabels>Check the question labels</button></span></div></div>`;
+  }
+  const last = ui.fixes.at(-1);
+  const items = [
+    ...fixedHere.map(f => ({ page: f.pages[0], html: f === last
+      ? `<li class="nq1 done"><span><b>Added ${quote(f.pattern)} as a label.</b> Now finds ${plural(found, 'question')}${batchPart()}</span><button class="btn" type="button" data-undo>Undo</button></li>`
+      : `<li class="nq1 done"><span>Added ${quote(f.pattern)} as a label.</span></li>` })),
+    ...misses.map(g => {
+      ui.markQs.push(...g.qs);
+      const first = quote(g.label.text.replace(/\d+/, g.qs[0]));
+      const more = g.qs.length > 1 ? ` and ${g.qs.length - 1} more like it` : '';
+      return { page: g.pages[0], html: `<li class="nq1 miss" tabindex="0" data-point="${g.qs[0]}"><span>Margin saw ${first}${more} on ${pagesText(g.pages)}. ${showIt(g.qs[0])}</span><button class="btn" type="button" data-fix="${esc(g.key)}">Add ${quote(labelPattern(g.label))} as a label</button></li>` };
+    }),
+  ].sort((a, b) => a.page - b.page);
+  const head = misses.length ? `<p class="nqhead"><b>${found ? `Finds ${plural(found, 'question')}.` : 'No questions found.'}</b></p>` : '';
+  return `<div class="nqwrap" role="status">${head}<ul class="nqlist">${items.map(x => x.html).join('')}</ul></div>`;
+}
+function applyFix(key) {
+  const p = paper(), g = nearMisses(p).find(x => x.key === key);
+  if (!g) return;
+  ui.fixes.push({ paper: p.file, key, pattern: labelPattern(g.label), pages: g.pages, words: rs.words, formats: { ...rs.formats } });
+  const next = fixGroup(g.label); rs.words = next.words; rs.formats = next.formats;
+  ui.lastChange = 'detect'; render();
+  restoreFocus('[data-undo]');
+}
+
+function renderPicker() {
+  const ps = papers();
+  if (!ps.length) { $('picker').innerHTML = ''; return; }
+  $('picker').innerHTML = `<label for="paperSel">Paper</label><select id="paperSel">${ps.map(p => `<option value="${esc(p.file)}" ${paper().file === p.file ? 'selected' : ''}>${esc(p.file)}${p.previewOnly ? ' (preview only)' : ''}</option>`).join('')}</select>
+    ${ui.chosen ? '' : `<button class="btn" type="button" id="chooseMore" style="height:36px">Choose a PDF…</button>`}`;
+  $('paperSel').onchange = e => { ui.paper = e.target.value; render(); $('paperSel').focus(); };
+  if ($('chooseMore')) $('chooseMore').onclick = choosePdf;
+}
+function choosePdf() { ui.chosen = true; ui.paper = CHOSEN.file; render(); }
+
+function render() {
+  const p = paper();
+  const ok = p && finds(p);
+  const patBad = patternOn() && patternError(rs.pattern);
+  $('body').classList.toggle('showPreview', ui.showPreview);
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === ui.view)));
+  const pages = ok ? layOut() : [];
+  const spaces = pages.reduce((s, pg) => s + pg.parts.filter(x => x.type === 'ws').length, 0);
+  const subs = subsFound();
+  const nFound = foundQs(p).length;
+  const found = `Finds ${plural(nFound, 'question')} · ${plural(subs, 'sub-part')}`;
+  // Wide readout: no page count (the pages are right there). Narrow bottom bar keeps the live counts.
+  let readout, ntext;
+  if (!p) { readout = 'No paper to preview'; ntext = '<b>No paper to preview</b><span>Choose a PDF to see what this finds</span>'; }
+  else if (patBad) { readout = '<span class="dot warn"></span>Fix the advanced pattern to preview'; ntext = `<b>Fix the advanced pattern</b><span>${esc(patBad)}</span>`; }
+  else if (!ok) { readout = '<span class="dot warn"></span>Finds no questions'; ntext = `<b>Finds no questions in ${esc(p.file)}</b><span>${nearMisses(p).some(g => g.fixable) ? 'See the preview for what Margin saw' : 'Check the question labels'}</span>`; }
+  else { readout = `<span class="dot"></span>${ui.view === 'found' ? found : `${spaces} working spaces`}`; ntext = `<b>${found}</b><span>Worksheet: ${pages.length} pages · ${spaces} working spaces</span>`; }
+  $('readout').innerHTML = readout;
+  $('ntext').innerHTML = ntext;
+  $('legend').hidden = !ok;
+  $('legend').innerHTML = ui.view === 'found'
+    ? `<span><span class="sw" style="border:1.5px dashed var(--control)"></span>Sub-part with its own working space</span><span><span class="sw" style="border:1px dotted var(--control)"></span>Sub-part sharing its question's space</span><span><span class="sw" style="background:var(--hatch)"></span>Ignored</span>`
+    : `<span>Each question is followed by its working space. Working space is blank here: lined or grid is chosen in batch settings.</span>`;
+  if (!p) $('pages').innerHTML = `<div class="empty"><h3>No paper to preview</h3><p>Pick a PDF to see what this rule set finds. It’s only for the preview and isn’t added to your batch.</p><button class="btn" type="button" id="emptyChoose">Choose a PDF to preview</button></div>`;
+  else if (patBad) $('pages').innerHTML = `<div class="miss"><h3>Fix the advanced pattern to preview</h3><p class="lead">${esc(patBad)}. The preview updates once the pattern can be read.</p></div>` + renderFound(false);
+  else if (!ok) { const h = helpHtml(p); $('pages').innerHTML = h + renderFound(false); }
+  else { const h = helpHtml(p); $('pages').innerHTML = h + (ui.view === 'found' ? renderFound(true) : renderWorksheet(pages)); }
+  if ($('emptyChoose')) $('emptyChoose').onclick = choosePdf;
+  document.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => applyFix(b.dataset.fix));
+  document.querySelectorAll('[data-undo]').forEach(b => b.onclick = () => { const f = ui.fixes.pop(); rs.words = f.words; rs.formats = f.formats; ui.lastChange = 'detect'; render(); restoreFocus(`[data-fix="${f.key}"]`); });
+  // Hovering, focusing or tapping a line points at its highlight on the page
+  const point = (q, scroll) => { const m = $('nm-' + q); if (!m) return; if (scroll) m.scrollIntoView({ block: 'center', behavior: 'smooth' }); document.querySelectorAll(`mark.nm`).forEach(x => x.classList.remove('ping')); m.classList.add('ping'); };
+  const unpoint = () => document.querySelectorAll('mark.nm.ping').forEach(x => x.classList.remove('ping'));
+  document.querySelectorAll('[data-show]').forEach(b => b.onclick = e => { e.stopPropagation(); point(b.dataset.show, true); });
+  document.querySelectorAll('[data-point]').forEach(li => {
+    li.onmouseenter = () => point(li.dataset.point, false); li.onmouseleave = unpoint;
+    li.onfocus = () => point(li.dataset.point, false); li.onblur = unpoint;
+    li.onclick = e => { if (!e.target.closest('button')) point(li.dataset.point, true); };
+  });
+  document.querySelectorAll('[data-editpat]').forEach(b => b.onclick = () => { ui.open.labels = true; ui.advOpen = true; render(); restoreFocus('#patIn'); });
+  document.querySelectorAll('[data-golabels]').forEach(b => b.onclick = () => { ui.open.labels = true; if (ui.showPreview) ui.showPreview = false; render(); const sec = document.querySelector('[data-sec="labels"]'); sec.scrollIntoView({ block: 'start', behavior: 'smooth' }); restoreFocus(patternOn() ? '#patIn' : '#wordsIn'); });
+  if (ui.nudge && ui.view === 'found' && ok) {
+    $('nudge').hidden = false;
+    $('nudge').innerHTML = `<span>${ui.nudge} changes the worksheet, not what Margin finds.</span><button class="linkbtn" type="button" id="goWs">Show the worksheet</button>`;
+    $('goWs').onclick = () => { ui.view = 'worksheet'; ui.nudge = null; render(); };
+  } else $('nudge').hidden = true;
+  $('eyebrow').textContent = mode === 'edit' ? 'Editing rule set' : mode === 'starter' ? 'Editing a copy' : 'New rule set';
+  $('rsName').textContent = rs.name.trim() || 'Untitled rule set';
+  $('rsName').classList.toggle('ph', !rs.name.trim());
+  $('closed').hidden = !ui.closed;
+  if (ui.closed) { $('closedTitle').textContent = ui.closed.title; $('closedText').textContent = ui.closed.text; }
+  renderPicker();
+  renderSettings();
+  renderDock();
+  placePop();
+  const q = new URLSearchParams({ view: ui.view, width: ui.width }); history.replaceState(null, '', '?' + q);
+  if (ui.flash) setTimeout(() => { ui.flash = false; document.querySelectorAll('.ws.flash').forEach(e => e.classList.remove('flash')); }, 450);
+}
+
+/* ---------------- Settings column ---------------- */
+const qmark = (key, name) => `<button type="button" class="qmark" data-ex="${key}" aria-label="Example: ${name}" aria-expanded="${ui.ex === key}" aria-controls="pop">?</button>`;
+function section(key, title, summary, body, extra = '', need = false) {
+  const open = ui.open[key];
+  return `<section class="sec ${open ? 'open' : ''} ${extra}"><h2><button class="sec-head" type="button" data-sec="${key}" aria-expanded="${open}"><span class="sec-title">${title}</span><span class="sec-sum ${need ? 'need' : ''}">${open ? '' : esc(summary)}</span><span class="chev" aria-hidden="true"></span></button></h2><div class="sec-body">${body}</div></section>`;
+}
+function renderSettings() {
+  const amt = AMOUNTS.find(a => a[0] === rs.workingSpace)[1];
+  const splitSum = !rs.subStyleA ? 'none' : [rs.splitStructured && 'structured', rs.splitMcq && 'multiple-choice'].filter(Boolean).join(', ') || 'none';
+  const stub = '<p class="stub">Not part of this prototype.</p>';
+  const nameErr = shownErr('name'), labErr = shownErr('labels');
+  const pat = patternOn();
+  const patErr = pat && patternError(rs.pattern);
+  const labelsSum = pat ? `Pattern: ${rs.pattern}` : wordList().length ? `"${wordList().join('", "')}"` : (labErr ? 'Needs a label word' : 'No label words yet');
+  const scrollTop = $('settings').scrollTop;
+  $('settingsInner').innerHTML =
+    `<div class="head-fields">
+      <div><label class="f-label" for="nameIn">Name</label>
+        <input class="f-input" id="nameIn" data-in="name" value="${esc(rs.name)}" placeholder="e.g. CS2040 tutorials" autocomplete="off" ${nameErr ? 'aria-invalid="true" aria-describedby="nameErr"' : ''}>
+        ${nameErr ? `<p class="f-err" id="nameErr">${nameErr}</p>` : ''}</div>
+      <div><label class="f-label" for="descIn">Description <span class="opt">optional</span></label>
+        <textarea class="f-input area" id="descIn" data-in="desc" rows="2" placeholder="e.g. Weekly tutorial sheets, labels like Q1." autocomplete="off">${esc(rs.desc)}</textarea>
+        <span class="f-help" style="margin-top:6px">Shown under the rule set’s name when someone picks it.</span></div>
+    </div>` +
+    section('labels', 'Question labels', labelsSum, `
+      <div><div class="lab"><label class="f-label" for="wordsIn">Label words</label>${qmark('labels', 'question labels')}</div>
+        <input class="f-input" id="wordsIn" data-in="words" value="${esc(rs.words)}" placeholder="e.g. Question, Q" autocomplete="off" ${pat ? 'disabled' : ''} ${labErr && !pat ? 'aria-invalid="true" aria-describedby="wordsErr"' : ''}>
+        ${labErr && !pat ? `<p class="f-err" id="wordsErr">${labErr}</p>` : '<span class="f-help" style="margin-top:6px">The word before each question’s number. Separate words with commas.</span>'}</div>
+      <div><span class="f-label" id="fmtL">Labels look like</span>
+        <div class="toggles" role="group" aria-labelledby="fmtL">${FORMATS.map(([k, t]) => `<button type="button" class="word" data-fmt="${k}" aria-pressed="${rs.formats[k]}" ${pat ? 'disabled' : ''}>${esc(fmtSample(t))}</button>`).join('')}</div>
+        ${pat ? '<p class="disabled-note">Off while an advanced pattern is filled in. Clear the pattern to use label words and these styles again.</p>' : `<span class="f-help" style="margin-top:6px">Shown with ${wordList().length ? `your first label word, “${esc(wordList()[0])}”` : 'a number only, until you add a label word'}.</span>`}</div>
+      <details class="adv" id="adv" ${ui.advOpen ? 'open' : ''}><summary><span class="tri" aria-hidden="true"></span>Advanced pattern</summary>
+        <div class="advbody">
+          <div class="lab"><label class="f-label" for="patIn" style="font-weight:500;font-size:13px">Regular expression</label>${qmark('pattern', 'advanced pattern')}</div>
+          <input class="f-input code" id="patIn" data-in="pattern" value="${esc(rs.pattern)}" placeholder="e.g. ^(Qn|Question)\\s*\\d+" autocomplete="off" spellcheck="false" ${patErr ? 'aria-invalid="true" aria-describedby="patErr"' : ''}>
+          ${patErr ? `<p class="f-err" id="patErr">${patErr}</p>` : '<span class="f-help">Matched at the start of each line. Replaces label words and number styles.</span>'}
+        </div></details>`, '', !!labErr) +
+    section('subparts', 'Sub-parts', `(a) · own space: ${splitSum}`, `
+      <div><div class="lab"><span class="f-label" id="spStyles">Sub-part styles</span>${qmark('subparts', 'sub-part styles')}</div>
+        <div class="toggles" role="group" aria-labelledby="spStyles">
+          <button type="button" data-tog="subStyleA" aria-pressed="${rs.subStyleA}">(a)</button>
+          ${[['dot', 'a.'], ['roman', '(i)'], ['num', '1.']].map(([k, t]) => `<button type="button" data-subo="${k}" aria-pressed="${!!(rs.subOther || {})[k]}">${t}</button>`).join('')}
+        </div>
+        <span class="f-help" style="margin-top:8px">Only (a) changes the preview in this prototype.</span></div>
+      <div><span class="f-label">Give each sub-part its own working space in</span>
+        <label class="check"><input type="checkbox" data-chk="splitStructured" ${rs.splitStructured ? 'checked' : ''} ${rs.subStyleA ? '' : 'disabled'}> Structured questions</label>
+        <label class="check"><input type="checkbox" data-chk="splitMcq" ${rs.splitMcq ? 'checked' : ''} ${rs.subStyleA ? '' : 'disabled'}> Multiple-choice questions</label>
+      </div>`) +
+    section('zones', 'Ignore zones', 'Found automatically', stub) +
+    section('end', 'End marker', 'Found automatically', stub) +
+    section('worksheet', 'Worksheet defaults', `${amt} · cover page ${rs.keepFrontMatter ? 'kept' : 'left out'}`, `
+      <p class="f-help top">Each batch made with this rule set starts with these. Changing them for one batch leaves the rule set as it is.</p>
+      <div><span class="f-label" id="amtL">Space under each question or sub-part</span>
+        <div class="keys amounts" role="radiogroup" aria-labelledby="amtL">${AMOUNTS.map(a => `<button type="button" class="key" role="radio" data-amt="${a[0]}" aria-checked="${rs.workingSpace === a[0]}">${a[1]}</button>`).join('')}</div></div>
+      <button class="row" type="button" role="switch" aria-checked="${rs.keepFrontMatter}" data-fm aria-describedby="fmHelp">
+        <span class="rtext"><span>Keep the cover page</span><span class="f-help" id="fmHelp">Cover and instructions stay at the start</span></span>
+        <span class="switch ${rs.keepFrontMatter ? 'on' : ''}" aria-hidden="true"></span>
+      </button>`, 'last');
+  $('settings').scrollTop = scrollTop;
+  document.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { ui.open[b.dataset.sec] = !ui.open[b.dataset.sec]; render(); restoreFocus(`[data-sec="${b.dataset.sec}"]`); });
+  document.querySelectorAll('[data-subo]').forEach(b => b.onclick = () => { rs.subOther = { ...(rs.subOther || {}), [b.dataset.subo]: !(rs.subOther || {})[b.dataset.subo] }; render(); restoreFocus(`[data-subo="${b.dataset.subo}"]`); });
+  document.querySelectorAll('[data-tog]').forEach(b => b.onclick = () => { rs.subStyleA = !rs.subStyleA; changed('detect', null, `[data-tog]`); });
+  document.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { rs.formats[b.dataset.fmt] = !rs.formats[b.dataset.fmt]; changed('detect', null, `[data-fmt="${b.dataset.fmt}"]`); });
+  document.querySelectorAll('[data-chk]').forEach(c => c.onchange = () => { rs[c.dataset.chk] = c.checked; changed('split', 'The split policy', `[data-chk="${c.dataset.chk}"]`); });
+  document.querySelectorAll('[data-amt]').forEach(b => b.onclick = () => { rs.workingSpace = b.dataset.amt; changed('ws', 'Space under each question or sub-part', `[data-amt="${b.dataset.amt}"]`); });
+  document.querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { rs.keepFrontMatter = !rs.keepFrontMatter; changed('ws', 'Keep the cover page', '[data-fm]'); });
+  document.querySelectorAll('[data-in]').forEach(inp => {
+    inp.oninput = () => { const pos = inp.selectionStart; rs[inp.dataset.in] = inp.value; ui.lastChange = 'detect'; render(); const el = $(inp.id); el.focus(); el.setSelectionRange(pos, pos); };
+    inp.onblur = e => { if (inp.dataset.in === 'desc') return; const k = inp.dataset.in === 'name' ? 'name' : 'labels'; if (!ui.touched[k] && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.proto'))) { ui.touched[k] = true; setTimeout(render, 0); } };
+  });
+  $('adv').ontoggle = () => { ui.advOpen = $('adv').open; };
+  document.querySelectorAll('[data-ex]').forEach(b => {
+    b.onclick = e => { e.stopPropagation(); if (ui.ex === b.dataset.ex && ui.exPinned) { closePop(); } else { ui.ex = b.dataset.ex; ui.exPinned = true; render(); } };
+    b.onmouseenter = () => { if (!ui.exPinned) { ui.ex = b.dataset.ex; placePop(); b.setAttribute('aria-expanded', 'true'); } };
+    b.onmouseleave = () => { if (!ui.exPinned) { ui.ex = null; placePop(); b.setAttribute('aria-expanded', 'false'); } };
+  });
+}
+function restoreFocus(sel) { const el = document.querySelector(sel); if (el) el.focus(); }
+
+/* ---------------- "?" examples ---------------- */
+const EXAMPLES = {
+  labels: ['Example: question labels', `A question starts at a line that begins with a label word and a number.<div class="ex"><mark>Question 3</mark> Explain why…<br><mark>Q3.</mark> Explain why…<br><mark>Question 7A</mark> Show that…</div><span class="no">Not a label: “see Question 2 above”, because it isn’t at the start of a line.</span>`],
+  subparts: ['Example: sub-part styles', `Sub-parts sit inside a question, at the start of a line.<div class="ex">Question 2 Let T be a tree.<br>&nbsp;&nbsp;<mark>(a)</mark> Give its height.<br>&nbsp;&nbsp;<mark>(b)</mark> Show one rotation.</div>`],
+  pattern: ['Example: advanced pattern', `For labels the words and number styles can’t describe.<div class="ex"><code>^(Qn|Question)\\s*\\d+</code><br>matches <mark>Qn 1.</mark> and <mark>Question 12</mark></div><span class="no">Most rule sets don’t need one.</span>`],
+};
+function placePop() {
+  const pop = $('pop');
+  const trig = ui.ex && document.querySelector(`[data-ex="${ui.ex}"]`);
+  if (!trig || ui.closed) { pop.hidden = true; return; }
+  const [title, body] = EXAMPLES[ui.ex];
+  pop.innerHTML = `<h4>${title}</h4>${body}`;
+  pop.setAttribute('aria-label', title);
+  pop.hidden = false;
+  const r = trig.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+  let left = r.right + 10, top = r.top - 10;
+  if (left + w > innerWidth - 8) { left = Math.max(8, Math.min(r.left - 8, innerWidth - w - 8)); top = r.bottom + 8; }
+  top = Math.max(8, Math.min(top, innerHeight - h - 8));
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+}
+function closePop() { const k = ui.ex; ui.ex = null; ui.exPinned = false; render(); if (k) restoreFocus(`[data-ex="${k}"]`); }
+// composedPath: the dock re-renders its buttons during the click, so e.target may already be detached.
+document.addEventListener('click', e => { if (ui.exPinned && !e.composedPath().some(n => n.matches && n.matches('#pop, [data-ex], .proto'))) closePop(); });
+$('settings').addEventListener('scroll', placePop);
+addEventListener('resize', placePop);
+
+function changed(kind, what, focusSel) {
+  ui.lastChange = kind;
+  ui.flash = kind !== 'detect';
+  ui.nudge = (kind === 'ws' && ui.view === 'found') ? what : null;
+  render();
+  restoreFocus(focusSel);
+}
+
+/* ---------------- Cancel, Escape, Done ---------------- */
+function dialog(title, bodyHtml, actions) {
+  const d = $('dlg');
+  d.innerHTML = `<h2 id="dlgTitle">${title}</h2>${bodyHtml}<div class="acts">${actions.map((a, i) => `<button type="button" class="btn ${a.primary ? 'primary' : ''}" data-act="${i}">${a.label}</button>`).join('')}</div>`;
+  actions.forEach((a, i) => d.querySelector(`[data-act="${i}"]`).onclick = () => { d.close(); a.run(); });
+  d.showModal();
+  d.querySelector('[data-act="0"]').focus();
+}
+function closeEditor(title, text) { ui.fixes = []; ui.closed = { title, text }; ui.ex = null; ui.exPinned = false; render(); $('reopen').focus(); }
+function cancel() {
+  if (!dirty()) return closeEditor('Rule set editor closed', 'Nothing had changed, so Cancel closed it straight away.');
+  dialog('Discard your changes?', `<p>Your changes to ${esc(rs.name.trim() || 'this rule set')} haven’t been saved.</p>`, [
+    { label: 'Keep editing', run: () => $('cancelBtn').focus() },
+    { label: 'Discard changes', run: () => closeEditor('Changes discarded', 'The rule set is as it was before you opened the rule set editor.') },
+  ]);
+}
+function done() {
+  const errs = Object.keys(errors());
+  if (errs.length) {
+    // Only the first section needing a fix opens by itself.
+    ui.triedDone = true; if (errs[0] !== 'name') ui.open[errs[0]] = true; render();
+    restoreFocus(errs[0] === 'name' ? '#nameIn' : (patternOn() ? '#patIn' : '#wordsIn'));
+    return;
+  }
+  const none = ui.batchOn ? BATCH.filter(p => !finds(p)) : [];
+  const save = () => closeEditor('Rule set saved', `${rs.name} is saved${ui.batchOn ? ' and your batch has been checked again with it' : ''}.`);
+  if (!none.length) return save();
+  const n = none.length;
+  dialog(`${n} paper${n > 1 ? 's' : ''} in your batch would find no questions`,
+    `<p>${none.map(p => esc(p.file)).join(', ')}</p><p style="margin-top:8px">You can still save. Those papers will need their questions marked in the question editor.</p>`, [
+    { label: 'Keep editing', run: () => { const f = none[0]; ui.paper = f.file; ui.view = 'found'; render(); $('doneBtn').focus(); } },
+    { label: 'Save anyway', primary: true, run: save },
+  ]);
+}
+$('cancelBtn').onclick = cancel;
+$('doneBtn').onclick = done;
+$('reopen').onclick = () => { ui.closed = null; render(); };
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || $('dlg').open || ui.closed) return;
+  if (e.target.closest && e.target.closest('.proto')) return;
+  if (ui.ex) { e.preventDefault(); closePop(); return; }
+  e.preventDefault(); setTimeout(cancel, 0); // deferred: the same Escape would otherwise close the dialog it opens
+});
+
+/* ---------------- Stage controls ---------------- */
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { ui.view = b.dataset.view; ui.nudge = null; render(); });
+$('openPreview').onclick = () => {
+  if (ui.openOn === 'last' && ui.lastChange) ui.view = ui.lastChange === 'detect' ? 'found' : 'worksheet';
+  ui.nudge = null; ui.showPreview = true; render(); $('pback').focus();
+};
+$('pback').onclick = () => { ui.showPreview = false; render(); $('openPreview').focus(); };
+$('skip').onclick = e => { e.preventDefault(); if (getComputedStyle($('openPreview')).display !== 'none' && $('openPreview').offsetParent) { $('openPreview').click(); } else $('stage').focus(); };
+
+/* ---------------- PROTOTYPE dock ---------------- */
+const WIDTHS = [['fit', 'Fit window'], ['1440', 'Desktop 1440'], ['1024', 'Landscape tablet 1024'], ['820', 'Portrait tablet 820'], ['390', 'Phone 390']];
+function openAs(m) {
+  mode = m; rs = START[m](); saved = START[m](); ui.extra = null; ui.fixes = []; ui.paper = (papers()[0] || {}).file;
+  ui.open = { ...OPEN_DEFAULT[m] }; ui.touched = {}; ui.triedDone = false; ui.closed = null; ui.ex = null; ui.exPinned = false; ui.advOpen = false; ui.view = 'found'; ui.nudge = null;
+  render();
+}
+const JUMPS = [
+  ['dirty', 'Make a change (Cancel then asks)', () => { if (ui.closed) ui.closed = null; rs.splitMcq = !rs.splitMcq; ui.open.subparts = true; render(); }],
+  ['noq', 'Q18: paper that finds no questions (tut3.pdf, one fix)', () => { ui.batchOn = true; ui.paper = 'tut3.pdf'; ui.view = 'found'; render(); }],
+  ['mixed', 'Q18: two kinds of near-miss (mixed-final.pdf)', () => { ui.extra = 'mixed'; ui.paper = EXTRA.mixed.file; ui.view = 'found'; render(); }],
+  ['nofix', 'Q18: nothing to fix in one tap (scanned-notes.pdf)', () => { ui.extra = 'nofix'; ui.paper = EXTRA.nofix.file; ui.view = 'found'; render(); }],
+  ['donewarn', 'Press Done (batch warning)', () => { openAs('edit'); done(); }],
+  ['newerr', 'New rule set, Done pressed empty', () => { openAs('new'); ui.triedDone = true; render(); }],
+  ['pat', 'Advanced pattern with an error', () => { ui.advOpen = true; ui.open.labels = true; rs.pattern = '^(Qn|Question\\s*\\d+'; render(); }],
+  ['patok', 'Advanced pattern that works', () => { ui.advOpen = true; ui.open.labels = true; rs.pattern = '^(Qn|Question|Q|Problem)\\s*\\d+'; render(); }],
+  ['ex', 'Open the question labels example', () => { ui.open.labels = true; ui.ex = 'labels'; ui.exPinned = true; render(); }],
+  ['skip', 'Show the skip link', () => { $('settings').scrollTop = 0; $('skip').focus(); }],
+];
+function renderDock() {
+  $('modes').innerHTML = [['edit', 'Own rule set (CS0000 finals)'], ['starter', 'Starter: Question N (makes a copy)'], ['new', 'New rule set']].map(([k, l]) => `<button type="button" data-mode="${k}" aria-pressed="${mode === k}">${l}</button>`).join('');
+  $('batchOpts').innerHTML = [['on', '5 papers'], ['off', 'No papers yet']].map(([k, l]) => `<button type="button" data-batch="${k}" aria-pressed="${ui.batchOn === (k === 'on')}">${l}</button>`).join('') + `<button type="button" data-chosen aria-pressed="${ui.chosen}">${ui.chosen ? 'Forget the preview-only PDF' : 'Pick a preview-only PDF'}</button>`;
+  $('jumps').innerHTML = JUMPS.map(([k, l]) => `<button type="button" data-jump="${k}">${l}</button>`).join('');
+  $('leaveNote').textContent = dirty()
+    ? 'Leave-page warning: ON. The draft has unsaved changes, so closing or reloading the tab shows the browser’s own “Leave site?” warning (not drawn here).'
+    : 'Leave-page warning: off. Nothing unsaved, so the tab closes without a browser warning.';
+  $('widths').innerHTML = WIDTHS.map(([k, l]) => `<button type="button" data-w="${k}" aria-pressed="${ui.width === k}">${l}</button>`).join('');
+  $('openOn').innerHTML = [['last', 'View the last change affects'], ['keep', 'Last view used']].map(([k, l]) => `<button type="button" data-open="${k}" aria-pressed="${ui.openOn === k}">${l}</button>`).join('');
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => openAs(b.dataset.mode));
+  document.querySelectorAll('[data-batch]').forEach(b => b.onclick = () => { ui.batchOn = b.dataset.batch === 'on'; render(); });
+  document.querySelectorAll('[data-chosen]').forEach(b => b.onclick = () => { ui.chosen = !ui.chosen; if (ui.chosen) ui.paper = CHOSEN.file; render(); });
+  document.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => JUMPS.find(j => j[0] === b.dataset.jump)[2]());
+  document.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { ui.width = b.dataset.w; applyWidth(); render(); });
+  document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { ui.openOn = b.dataset.open; render(); });
+  const p = paper();
+  $('stateOut').textContent = JSON.stringify({ opened: mode, dirty: dirty(), errors: errors(), ruleSetDraft: { name: rs.name, labelWords: wordList(), pattern: rs.pattern || null, subPartStyles: rs.subStyleA ? ['(a)'] : [], splitPolicy: { structured: rs.splitStructured, mcq: rs.splitMcq }, defaults: { workingSpace: rs.workingSpace, keepFrontMatter: rs.keepFrontMatter } },
+    batch: ui.batchOn ? BATCH.map(b => `${b.file}: ${finds(b) ? 'finds questions' : 'finds none'}`) : [], preview: { paper: p ? p.file : null, view: ui.view, narrowPreviewOpen: ui.showPreview }, frameWidth: ui.width , oneTapFixes: ui.fixes.map(f => `${f.paper}: ${f.pattern}`), previewFinds: p ? foundQs(p).length : null, nearMisses: p ? nearMisses(p).map(g => `${labelPattern(g.label)} (questions ${g.qs.join(', ')})${g.fixable ? '' : ', not fixable in one tap'}`) : [] }, null, 1);
+}
+function applyWidth() {
+  const f = $('frame');
+  f.style.maxWidth = ui.width === 'fit' ? '' : ui.width + 'px';
+  f.classList.toggle('sim', ui.width !== 'fit');
+}
+$('protoBtn').onclick = () => { const p = $('protoPanel'); p.hidden = !p.hidden; $('protoBtn').setAttribute('aria-expanded', String(!p.hidden)); };
+$('reset').onclick = () => { ui.lastChange = null; ui.showPreview = false; openAs(mode); };
+
+/* Restore view and width from the URL (mirrors only; the page never needs URL edits) */
+const qp = new URLSearchParams(location.search);
+if (['found', 'worksheet'].includes(qp.get('view'))) ui.view = qp.get('view');
+if (WIDTHS.some(w => w[0] === qp.get('width'))) ui.width = qp.get('width');
+applyWidth();
+render();
+</script>
+</body>
+</html>

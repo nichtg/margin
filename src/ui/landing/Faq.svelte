@@ -15,7 +15,7 @@
     },
     {
       q: 'What about scanned papers?',
-      a: 'Margin can’t read the text on a scan, so it can’t find the questions itself. You can still mark them by hand in the editor.',
+      a: 'Margin can’t read the text on a scan, so it can’t find the questions itself. You can still mark them by hand in the question editor.',
     },
   ];
 </script>

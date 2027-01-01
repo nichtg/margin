@@ -10,6 +10,7 @@ colors:
   notebook-ink: "#23201b"
   soft-ink: "#4a443a"
   pencil-grey: "#615b50"
+  faded-pencil: "#776f62"
   faint-rule: "#e0d9ca"
   ruled-edge: "#c4bba8"
   graphite: "#8c8373"
@@ -130,8 +131,17 @@ components:
     rounded: "7px"
     height: "34px"
   segmented-option-selected:
-    backgroundColor: "{colors.bound-black}"
-    textColor: "{colors.bound-black-ink}"
+    backgroundColor: "{colors.raised-sheet}"
+    textColor: "{colors.notebook-ink}"
+  view-switch-option:
+    textColor: "{colors.pencil-grey}"
+    rounded: "7px"
+    height: "30px"
+    padding: "0 12px"
+  choice-key-selected:
+    backgroundColor: "color-mix(in srgb, #f3e8b8 55%, #fdfbf7)"
+    textColor: "{colors.notebook-ink}"
+    rounded: "{rounded.sm}"
   switch-on:
     backgroundColor: "{colors.bound-black}"
     width: "36px"
@@ -201,15 +211,15 @@ Rules:
 - The Ink, Not Signal Rule. Status colours are inks on paper: small dots, text and washes.
 - The Serif Is Paper Rule. Serif belongs to things that are read: headings, the page, margin notes.
 - The Sentence Case Rule. Interface copy is sentence case; domain terms are lowercase in the interface ("Download the worksheet").
-- The Flat Desk Rule. Nothing casts a shadow at rest except a dialog.
-- The Pressed Paper Rule. A press goes into the paper, not out of it: pressed controls take Pressed Paper and an inset shadow, and move down (2px in the calm mood).
+- The Flat Desk Rule. No blurred shadow at rest. A raised control keeps its 2px solid resting edge; blurred elevation is only for hover, the on switch's knob, and menus, pop-ups and dialogs that sit above the page. Exception: a paper's pages in the Question Editor and the Rule Set Editor's preview rest on e2.
+- The Pressed Paper Rule. A press goes into the paper, not out of it: pressed controls take Pressed Paper and an inset shadow, and move down (2px in the calm mood). A choice that stays selected keeps the 2px drop, but rests in pale ribbon with a Graphite outline and no shadow. A pressed tool in the Question toolbar stays level: Page White with the inset shadow and a Graphite outline.
 Elevation:
 - e1: 0 1px 1px rgb(60 45 20 / 0.05), 0 2px 6px rgb(60 45 20 / 0.06)
 - e2: 0 1px 2px rgb(60 45 20 / 0.06), 0 8px 24px -6px rgb(60 45 20 / 0.14)
 - e3: 0 2px 4px rgb(60 45 20 / 0.06), 0 24px 48px -12px rgb(60 45 20 / 0.25)
 - inset: inset 0 1px 2px rgb(60 45 20 / 0.12)
 Don't:
-- Don't cast a shadow at rest on a card, the page, the top bar or a button.
+- Don't cast a blurred shadow at rest on a card, the top bar, a button or any page but a paper's pages in the two editors. A raised control's 2px solid resting edge is not a shadow in this sense.
 - Don't use Highlighter Yellow as a solid block behind body text, or on more than one or two things per screen.
 - Don't fill a destructive button with red; outline it.
 - Don't use grey or black shadows, or neutral greys that lose the warm cast.
@@ -217,7 +227,7 @@ Don't:
 - Don't title-case interface copy or capitalise domain terms in the interface.
 Do:
 - Do keep the grain texture on the desk (`--grain` over Desk Cream) and on panels in the calm mood.
-- Do use Bound Black as the only strong fill, and only on the primary action and selected states.
+- Do use Bound Black as the only strong fill, and only on the primary action, a switch that is on and the landing page's Source PDF / Worksheet switch. Other selected states are pale: see Choice keys and Segmented control.
 - Do separate surfaces with a Faint Rule, a Ruled Edge outline or the stitch line, not a shadow.
 - (+5 more)
 Map: tests/ui/visualSystem.test.ts

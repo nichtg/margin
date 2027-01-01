@@ -8,7 +8,7 @@ describe('the built-in sample paper', async () => {
   const generated = await makeSamplePaper();
   const questionN = starterRuleSets[0];
 
-  it('is the file Rule Set mode previews on', async () => {
+  it('is the file the landing page’s sample adds to the batch', async () => {
     await expect(samplePaperModule(generated)).toMatchFileSnapshot('../../src/ui/ruleSets/samplePaper.generated.ts');
   });
 

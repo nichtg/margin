@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RuleSetInvalidError, RuleSetLibrary, type KeyValueStore } from '../../src/ruleSets/library';
+import { starterRuleSets } from '../../src/ruleSets/starters';
 
 function memoryStore(): KeyValueStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -9,6 +10,8 @@ function memoryStore(): KeyValueStore & { data: Map<string, string> } {
     setItem: (k, v) => void data.set(k, v),
   };
 }
+
+const named = (name: string) => ({ ...structuredClone(starterRuleSets[0]), name });
 
 describe('Rule Set library', () => {
   it('starts with the three read-only starters', () => {
@@ -41,7 +44,7 @@ describe('Rule Set library', () => {
     const store = memoryStore();
     const library = new RuleSetLibrary(store);
 
-    const created = library.create('CS2040 tutorials');
+    const created = library.create(named('CS2040 tutorials'));
     expect(created.ruleSet.name).toBe('CS2040 tutorials');
     expect(created.readOnly).toBe(false);
 
@@ -72,7 +75,7 @@ describe('Rule Set library', () => {
   it('refuses to save an invalid Rule Set, keeping the last good version', () => {
     const store = memoryStore();
     const library = new RuleSetLibrary(store);
-    const mine = library.create('Mine');
+    const mine = library.create(named('Mine'));
 
     const broken = structuredClone(mine.ruleSet);
     broken.questionLabel.advancedPattern = 'Q(\d+';
@@ -80,6 +83,16 @@ describe('Rule Set library', () => {
     expect(() => library.save(mine.id, { ...mine.ruleSet, name: 'QN' })).toThrow(/already called "QN"/);
 
     expect(new RuleSetLibrary(store).get(mine.id)?.ruleSet).toEqual(mine.ruleSet);
+  });
+
+  it('refuses to create an invalid Rule Set or one with a taken name', () => {
+    const store = memoryStore();
+    const library = new RuleSetLibrary(store);
+
+    expect(() => library.create(named(''))).toThrow(RuleSetInvalidError);
+    expect(() => library.create(named('QN'))).toThrow(/already called "QN"/);
+
+    expect(new RuleSetLibrary(store).list()).toHaveLength(3);
   });
 
   it('still opens with the starters when stored data is damaged', () => {
@@ -93,7 +106,7 @@ describe('Rule Set library', () => {
     function withMine(name: string) {
       const store = memoryStore();
       const library = new RuleSetLibrary(store);
-      const mine = library.create(name);
+      const mine = library.create(named(name));
       return { store, library, mine };
     }
     const shared = (name: string) => ({ ...structuredClone(library0().list()[1].ruleSet), name, description: 'Shared' });
@@ -156,7 +169,7 @@ describe('Rule Set library', () => {
   it('remembers Manual Ignore Zones and End Marker modes on the next visit, and refuses broken ones', () => {
     const store = memoryStore();
     const library = new RuleSetLibrary(store);
-    const created = library.create('Tutorials');
+    const created = library.create(named('Tutorials'));
     const edited = structuredClone(created.ruleSet);
     edited.ignoreZones = { mode: 'manual', top: 0.08, bottom: 0.05 };
     edited.endMarker = { mode: 'manual', text: 'End of tutorial' };

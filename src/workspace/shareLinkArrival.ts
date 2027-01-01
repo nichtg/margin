@@ -1,5 +1,6 @@
 import type { RuleSet } from '../engine';
 import { decodeShareLink, isShareLink } from '../ruleSets/codec';
+import { messageOf } from './words';
 
 export type ShareLinkArrival =
   | { status: 'none' }
@@ -24,6 +25,6 @@ export async function receiveShareLink(address: PageAddress): Promise<ShareLinkA
   try {
     return { status: 'shared', ruleSet: await decodeShareLink(link) };
   } catch (e) {
-    return { status: 'broken', message: e instanceof Error ? e.message : String(e) };
+    return { status: 'broken', message: messageOf(e) };
   }
 }

@@ -21,6 +21,7 @@ const plan = (status: Plan['status'], extra: Partial<Plan> = {}): Plan => ({
   questions: [],
   detected: [],
   rejectedCandidates: [],
+  nearMisses: [],
   warnings: [],
   ...extra,
 });
@@ -58,10 +59,10 @@ describe('the phone paper picker', () => {
 
     expect(visibleText(picker(state))).toContain('Working space: ½ page, blank · cover page kept');
     expect(visibleText(picker(state, { workingSpace: 'page', workingSpaceStyle: 'grid', keepFrontMatter: false }))).toContain(
-      'Working space: Own page, grid · no cover page',
+      'Working space: 1 page, grid · no cover page',
     );
     expect(visibleText(picker(state, { workingSpace: 'full', workingSpaceStyle: 'lined', keepFrontMatter: true }))).toContain(
-      'Working space: Full, lined · cover page kept',
+      'Working space: 2 pages, lined · cover page kept',
     );
   });
 
@@ -113,10 +114,11 @@ describe('the drop area on a phone', () => {
 });
 
 describe('the set-up card on a phone', () => {
-  it('says in one line that editing rule sets needs a larger screen', () => {
+  it('offers Edit rule set, with no word of a larger screen', () => {
     const html = render(SetupCard, { props: { ruleSet: questionNRuleSet, options: defaultOptions, onoptions: noop, onedit: noop, refusal: null, onfiles: noop } }).body;
 
-    expect(visibleText(html)).toContain('Editing rule sets needs a larger screen');
+    expect(visibleText(html)).toContain('Edit rule set');
+    expect(visibleText(html)).not.toContain('larger screen');
   });
 });
 
