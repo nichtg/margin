@@ -33,8 +33,8 @@ describe('the landing page', () => {
     expect(text).toContain(`${title} ${body}`);
   });
 
-  it('groups the whole-worksheet notes and shows no feature cards', () => {
-    expect(text).toContain('About the whole worksheet');
+  it('shows no heading for the whole-worksheet notes and no feature cards', () => {
+    expect(text).not.toContain('About the whole worksheet');
     expect(text).not.toContain('Space to work');
     expect(text).not.toContain('Fits your course');
   });

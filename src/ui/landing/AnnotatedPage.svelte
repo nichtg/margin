@@ -1,11 +1,15 @@
 <script lang="ts">
+  import FeatureGlyph from './FeatureGlyph.svelte';
   import { brace, bracket, leaders, marks, NOTES_LEFT, notes, SPREAD_HEIGHT, STACK_ROOM, workingSpace } from './marginNotes';
   import { PAGE_WIDTH, type PaperMode, shownHeight } from './paper';
   import PaperPage from './PaperPage.svelte';
+  import WorkingSpaceLabel from './WorkingSpaceLabel.svelte';
 
-  let { mode, onpick }: { mode: PaperMode; onpick: (choice: PaperMode) => void } = $props();
-
-  const firstWholePageNote = notes.findIndex((note) => note.wholePage);
+  let {
+    mode,
+    onpick,
+    picture = $bindable(),
+  }: { mode: PaperMode; onpick: (choice: PaperMode) => void; picture?: HTMLElement } = $props();
 </script>
 
 <div
@@ -17,7 +21,7 @@
   style:--stack-pt={STACK_ROOM}
   style:--shown-pt={shownHeight}
 >
-  <div class="frame">
+  <div class="frame" bind:this={picture}>
     <div class="pagebox">
       <div class="sheet back" aria-hidden="true"></div>
       <div class="sheet middle" aria-hidden="true"></div>
@@ -36,11 +40,10 @@
           class:hidden={mark.worksheetOnly && mode !== 'worksheet'}
           style:--x={mark.x}
           style:--y={mark.y(mode)}
-          style:--phone-x={mark.phoneX}
-          style:--phone-y={mark.phoneY(mode)}
           aria-hidden="true">{mark.number}</span
         >
       {/each}
+      <WorkingSpaceLabel shown={mode === 'worksheet'} />
     </div>
   </div>
 
@@ -67,13 +70,13 @@
     <span class="caption" aria-hidden="true">tutorial-3.pdf, page 1</span>
   </div>
 
-  <ol id="features" class="notes" aria-label="Features">
+  <ol id="features" class="notes" role="list" aria-label="Features">
     {#each notes as note, i (note.title)}
-      <li class="note" style:--top={note.top}>
-        {#if i === firstWholePageNote}
-          <p class="about">About the whole worksheet</p>
-        {/if}
+      <li class="note" class:shown-in-picture={note.narrowForm.kind === 'pictureLabel'} style:--top={note.top}>
         <span class="pin" aria-hidden="true">{i + 1}</span>
+        {#if note.narrowForm.kind === 'drawing'}
+          <span class="drawing"><FeatureGlyph drawing={note.narrowForm.drawing} /></span>
+        {/if}
         <p><strong>{note.title}</strong> {note.body}</p>
       </li>
     {/each}
@@ -297,15 +300,17 @@
     font: italic 500 18px/1.3 var(--font-display);
     color: var(--ink);
   }
-  .note .about {
+  .drawing {
     display: none;
   }
 
   @media (max-width: 52rem) {
     .spread {
-      --crop-width-pt: 360;
-      --crop-height-pt: 310;
-      --crop-top-pt: 24;
+      --crop-width-pt: 540;
+      --crop-height-pt: 450;
+      --crop-top-pt: 20;
+      --right-fade-from: 0.8;
+      --bottom-fade-from: 0.94;
       width: auto;
       height: auto;
       display: flex;
@@ -319,18 +324,15 @@
       padding-top: calc(100% * var(--crop-top-pt) / var(--crop-width-pt));
       box-sizing: border-box;
       overflow: hidden;
-      mask-image: linear-gradient(to right, var(--ink) 80%, transparent), linear-gradient(to bottom, var(--ink) 72%, transparent);
+      mask-image:
+        linear-gradient(to right, var(--ink) calc(var(--right-fade-from) * 100%), transparent),
+        linear-gradient(to bottom, var(--ink) calc(var(--bottom-fade-from) * 100%), transparent);
       mask-composite: intersect;
     }
     .pagebox {
       width: calc(100% * var(--page-pt) / var(--crop-width-pt));
     }
-    .pagebox .pin {
-      left: calc(var(--phone-x) * var(--u));
-      top: calc(var(--phone-y) * var(--u));
-      width: 22px;
-      height: 22px;
-    }
+    .pin,
     .bracket,
     .leaders {
       display: none;
@@ -342,23 +344,39 @@
       flex-wrap: wrap;
     }
     .notes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
       margin-top: 28px;
-      border-top: 1px solid var(--line-strong);
+      scroll-margin-top: 96px;
     }
     .note {
       position: static;
-      padding: 14px 0;
-      border-bottom: 1px solid var(--line);
+      grid-template-columns: 28px 1fr;
+      gap: 16px;
     }
-    .note .about {
+    .note.shown-in-picture {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .note p {
+      margin: 0;
+    }
+    .drawing {
       display: block;
-      grid-column: 1 / -1;
-      margin: 14px 0 0;
-      font: italic 400 15px/1.4 var(--font-display);
-      color: var(--muted);
+      margin-top: 1px;
     }
   }
   @media (max-width: 40rem) {
+    .spread {
+      --crop-width-pt: 360;
+    }
+    .notes {
+      grid-template-columns: 1fr;
+    }
     .toggle {
       flex: 1;
     }

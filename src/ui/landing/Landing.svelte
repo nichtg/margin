@@ -40,6 +40,19 @@
     letter-spacing: -0.01em;
     margin: 0 0 48px;
   }
+  :global(.landing .line-drawing) {
+    fill: none;
+    stroke: var(--control);
+    stroke-width: 1.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  :global(.landing .line-drawing .gesture) {
+    stroke: var(--ink-2);
+  }
+  :global(.landing .line-drawing .faint) {
+    opacity: 0.7;
+  }
 
   @media (max-width: 40rem) {
     .landing {
