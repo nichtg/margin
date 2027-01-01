@@ -36,6 +36,7 @@
     ruleSet: RuleSet;
     errors: RuleSetError[];
     labelsMissing?: boolean;
+    stacked?: boolean;
     onrun?: (run: SampleRun) => void;
     onshowfield: (field: RuleSetField) => void;
     view?: PreviewView;
@@ -52,6 +53,7 @@
     ruleSet = $bindable(),
     errors,
     labelsMissing = false,
+    stacked = false,
     onrun,
     onshowfield,
     view = $bindable('found'),
@@ -279,17 +281,20 @@
 
 <div class="stagebar">
   {@render back?.()}
-  {#if paper}
-    <div class="view-switch" role="group" aria-label="Preview shows">
-      <button type="button" aria-pressed={shownView === 'found'} onclick={() => show('found')}>Questions found</button>
-      <button type="button" aria-pressed={shownView === 'worksheet'} disabled={!worksheet.length || errors.length > 0} onclick={() => show('worksheet')}
-        >Worksheet</button
-      >
-    </div>
-  {/if}
+  {#if paper && !stacked}{@render viewSwitch()}{/if}
   {@render source()}
+  {#if paper && stacked}{@render viewSwitch()}{/if}
   {#if paper}<PreviewZoom bind:zoom />{/if}
 </div>
+
+{#snippet viewSwitch()}
+  <div class="view-switch" role="group" aria-label="Preview shows">
+    <button type="button" aria-pressed={shownView === 'found'} onclick={() => show('found')}>Questions found</button>
+    <button type="button" aria-pressed={shownView === 'worksheet'} disabled={!worksheet.length || errors.length > 0} onclick={() => show('worksheet')}
+      >Worksheet</button
+    >
+  </div>
+{/snippet}
 
 {@render children?.()}
 
@@ -501,12 +506,46 @@
   }
   @media (width < 56.25rem) {
     .stagebar {
-      justify-content: flex-start;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--space-1);
       padding: 10px 12px;
-      white-space: normal;
+    }
+    .stagebar .view-switch {
+      grid-column: 1 / -1;
+      grid-auto-columns: minmax(0, 1fr);
+      height: 36px;
+      box-sizing: border-box;
+      padding: 2px;
+      border: 1px solid var(--line-strong);
+      box-shadow: var(--press-edge);
     }
     .note {
       padding: var(--space-1) 12px;
+    }
+  }
+  @media (max-width: 40rem) {
+    .stagebar .view-switch {
+      height: 44px;
+      padding: 0;
+    }
+    .stagebar .view-switch button {
+      isolation: isolate;
+      height: 44px;
+      margin-top: -1px;
+    }
+    .stagebar .view-switch button[aria-pressed='true']:enabled:not(:focus-visible) {
+      background: transparent;
+      box-shadow: none;
+    }
+    .stagebar .view-switch button[aria-pressed='true']::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 4px 3px;
+      border-radius: 7px;
+      background: var(--raised);
+      box-shadow: 0 0 0 1px var(--line-strong);
     }
   }
 </style>
