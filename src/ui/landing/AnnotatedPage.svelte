@@ -3,7 +3,11 @@
   import { PAGE_WIDTH, type PaperMode, shownHeight } from './paper';
   import PaperPage from './PaperPage.svelte';
 
-  let { mode, onpick }: { mode: PaperMode; onpick: (choice: PaperMode) => void } = $props();
+  let {
+    mode,
+    onpick,
+    picture = $bindable(),
+  }: { mode: PaperMode; onpick: (choice: PaperMode) => void; picture?: HTMLElement } = $props();
 
   const firstWholePageNote = notes.findIndex((note) => note.wholePage);
 </script>
@@ -17,7 +21,7 @@
   style:--stack-pt={STACK_ROOM}
   style:--shown-pt={shownHeight}
 >
-  <div class="frame">
+  <div class="frame" bind:this={picture}>
     <div class="pagebox">
       <div class="sheet back" aria-hidden="true"></div>
       <div class="sheet middle" aria-hidden="true"></div>
