@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { makeSourcePdf } from '../tests/fixtures/sourcePdf';
 import { readVisibleText } from '../tests/support/visibleText';
 import { dropFiles, expectButtonLabelsInOneRun, expectNoAxeViolations } from './support';
@@ -295,6 +295,109 @@ test('dragging an end past the next question joins it, says so beside the line, 
   await strip.click();
   await page.getByRole('complementary', { name: 'Selected question' }).getByRole('button', { name: 'Make it a question again' }).click();
   await expect(page.getByRole('button', { name: 'Question 2', exact: true })).toBeVisible();
+});
+
+test('arrow keys add up across the blank space below a question, and take the last one to the content further down', async ({ page }) => {
+  await page.goto('/app');
+  await dropFiles(page, [{ name: 'tutorial.pdf', bytes: await runOn() }]);
+  await page.getByRole('button', { name: 'Open tutorial.pdf' }).click();
+  await page.getByRole('button', { name: 'Source PDF' }).click();
+  await page.getByRole('button', { name: 'Question 1', exact: true }).click();
+  await page.keyboard.press('m');
+  const undo = page.getByRole('complementary', { name: 'Selected question' }).getByRole('button', { name: 'Undo' });
+  const rebuilt = () => expect(page.getByRole('button', { name: 'This worksheet', exact: true })).toBeEnabled();
+  const pointsDown = (line: Locator) => line.evaluate((el, pageHeight) => (parseFloat(el.style.top) / 100) * pageHeight, A4_HEIGHT);
+
+  const end = page.getByRole('slider', { name: 'End of Question 1, start of Question 2', exact: true });
+  await end.focus();
+  const from = await pointsDown(end);
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
+  await expect.poll(() => pointsDown(end)).toBeCloseTo(from + 32, 1);
+  await rebuilt();
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('ArrowDown');
+    await rebuilt();
+  }
+  await expect.poll(() => pointsDown(end)).toBeCloseTo(from + 56, 1);
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(() => pointsDown(end)).toBeCloseTo(from + 48, 1);
+  await expect(end).toBeFocused();
+
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => pointsDown(end)).toBeCloseTo(from + 56, 1);
+
+  for (let i = 0; i < 7; i++) await undo.click();
+  await expect(undo).toBeDisabled();
+
+  await page.getByRole('button', { name: 'Question 2', exact: true }).click();
+  const lastEnd = page.getByRole('slider', { name: 'End of Question 2', exact: true });
+  await lastEnd.focus();
+  for (let i = 0; i < 2; i++) await page.keyboard.press('Shift+ArrowUp');
+  const leftOut = page.getByText('Left out of the worksheet');
+  await expect(leftOut).toBeVisible();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+ArrowDown');
+  await expect(leftOut).toHaveCount(0);
+  await expect(lastEnd).toBeFocused();
+});
+
+const longQuestion = () =>
+  makeSourcePdf({
+    pages: [
+      { lines: [{ text: 'Question 1', x: 72, y: 100 }, { text: 'Find the derivative.', x: 72, y: 130 }, { text: 'Question 2', x: 72, y: 300 }, { text: 'Read the case.', x: 72, y: 330 }] },
+      { lines: [{ text: 'The case goes on.', x: 72, y: 100 }] },
+      { lines: [{ text: 'State the rule.', x: 72, y: 300 }, { text: 'Prove it.', x: 72, y: 400 }] },
+    ],
+  });
+
+test('an edge moved to another page with the arrow keys keeps the focus, so the next press still moves it', async ({ page }) => {
+  await page.goto('/app');
+  await dropFiles(page, [{ name: 'case.pdf', bytes: await longQuestion() }]);
+  await page.getByRole('button', { name: 'Open case.pdf' }).click();
+  await page.getByRole('button', { name: 'Source PDF' }).click();
+  await page.getByRole('button', { name: 'Question 2', exact: true }).first().click();
+  await page.keyboard.press('m');
+
+  const end = page.getByRole('slider', { name: 'End of Question 2', exact: true });
+  await end.focus();
+  await expect(end).toHaveAttribute('aria-valuetext', /^Page 3,/);
+  for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+ArrowUp');
+  await expect(end).toHaveAttribute('aria-valuetext', 'Page 2, 91% down');
+  await expect(end).toBeFocused();
+  await page.keyboard.press('Shift+ArrowUp');
+  await expect(end).toHaveAttribute('aria-valuetext', 'Page 2, 82% down');
+});
+
+test('stepping an end scrolls it into view once, and dragging the start afterwards leaves the page where it is', async ({ page }) => {
+  await page.goto('/app');
+  await dropFiles(page, [{ name: 'case.pdf', bytes: await longQuestion() }]);
+  await page.getByRole('button', { name: 'Open case.pdf' }).click();
+  await page.getByRole('button', { name: 'Source PDF' }).click();
+  await page.getByRole('button', { name: 'Question 2', exact: true }).first().click();
+  await page.keyboard.press('m');
+
+  const end = page.getByRole('slider', { name: 'End of Question 2', exact: true });
+  const start = page.getByRole('slider', { name: 'Start of Question 2, end of Question 1', exact: true });
+  await expect(end).not.toBeInViewport();
+  await page.getByRole('group', { name: 'Question 2 ends' }).getByRole('button', { name: 'Earlier' }).click();
+  await expect(end).toBeInViewport();
+
+  const pages = page.getByRole('region', { name: 'Pages' });
+  const scrolledTo = () => pages.evaluate((scroller) => scroller.scrollTop);
+  const rebuilt = () => expect(page.getByRole('button', { name: 'This worksheet', exact: true })).toBeEnabled();
+  await start.evaluate((line) => line.scrollIntoView({ block: 'center' }));
+  const before = await scrolledTo();
+  await rebuilt();
+  expect(await scrolledTo()).toBe(before);
+
+  const handle = (await start.boundingBox())!;
+  const middle = { x: handle.x + 40, y: handle.y + handle.height / 2 };
+  await page.mouse.move(middle.x, middle.y);
+  await page.mouse.down();
+  await page.mouse.move(middle.x, middle.y - 60, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(async () => (await start.boundingBox())!.y).toBeLessThan(handle.y - 50);
+  await rebuilt();
+  expect(await scrolledTo()).toBe(before);
 });
 
 test.describe('on a touch tablet', () => {

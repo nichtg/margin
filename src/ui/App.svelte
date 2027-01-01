@@ -1,17 +1,15 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
-  import { moveBoundary, nextQuestionId, promoteCandidate, stepBoundary, type Edge, type StepDirection } from '../engine/boundaries';
-  import { markQuestion, markSubPart, renameQuestion } from '../engine/handMarks';
-  import { editQuestion } from '../engine/editorEdits';
-  import type { EditorEdits, PagePosition, Plan, QuestionEdit, QuestionId, RejectedCandidate, WorksheetOptions } from '../engine';
+  import type { BoundaryMove, Edge, StepDirection } from '../engine/boundaries';
+  import type { PagePosition, WorksheetOptions } from '../engine';
   import { receiveSampleRequest, receiveShareLink } from '../workspace';
   import { optionsFrom } from '../ruleSets/starters';
   import { EngineClient } from '../worker/engineClient';
-  import { previewPapers, RuleSetMenu, Workspace } from '../workspace';
+  import { previewPapers, RuleSetMenu, Workspace, type EdgeNudge } from '../workspace';
   import { MEDIA } from './breakpoints';
   import ConfirmDialog from './dialogs/ConfirmDialog.svelte';
-  import { isUndoShortcut, removedNotice, type QuestionToolbar, type Tool } from './editor/editor';
+  import { isUndoShortcut, removedNotice, scrollToEdge, type QuestionToolbar, type Tool } from './editor/editor';
   import QuestionDock from './editor/QuestionDock.svelte';
   import { download, takeFiles } from './files';
   import { browserLibrary, browserStore } from './ruleSets/browserLibrary';
@@ -56,7 +54,6 @@
   let chipSlot = $state<HTMLElement>();
   let settingsOpen = $state(false);
   let tool = $state<Tool>('select');
-  let follow = $state<Edge | null>(null);
   let dockHeight = $state(0);
 
   $effect(() => {
@@ -71,7 +68,6 @@
   });
 
   function toggleMove() {
-    follow = null;
     tool = tool === 'move' ? 'select' : 'move';
     if (workspace.state.selection.view !== 'source') workspace.showView('source');
   }
@@ -108,7 +104,7 @@
   const row = $derived(open === null ? null : $workspace.rows[open]);
   const downloadNote = $derived($workspace.download.disabledReason ?? $workspace.download.skipLine);
   const single = $derived($workspace.rows.length === 1);
-  const plan = $derived(row?.item?.plan?.layout && row.status !== 'cant-open' ? row.item.plan : null);
+  const plan = $derived($workspace.currentPlan);
   const selected = $derived(plan?.questions.find((q) => q.id === $workspace.selection.question) ?? null);
 
   let replaceInput = $state<HTMLInputElement>();
@@ -117,34 +113,24 @@
     if (file && open !== null) void workspace.replace(open, file);
   }
 
-  function edit(question: QuestionId, change: QuestionEdit) {
-    const plan = row?.item?.plan;
-    if (!row || !plan || open === null) return;
-    void workspace.applyEdits(open, editQuestion(plan, row.edits, question, change));
-  }
-
-  function stepped(edge: Edge, direction: StepDirection) {
-    if (!row || !plan || !selected) return null;
-    const edits = stepBoundary(plan, row.edits, { id: selected.id, edge, direction });
-    return edits === row.edits ? null : edits;
-  }
-
-  const canStep = (edge: Edge, direction: StepDirection) => stepped(edge, direction) !== null;
+  const canStep = (edge: Edge, direction: StepDirection) => !!selected && workspace.canStep({ id: selected.id, edge, direction });
 
   function step(edge: Edge, direction: StepDirection) {
-    const edits = stepped(edge, direction);
-    if (!edits || !plan || open === null) return;
-    follow = edge;
-    applyBoundaryEdits(open, plan, edits);
+    const stepped = selected && workspace.stepEdge({ id: selected.id, edge, direction });
+    if (!stepped) return;
+    showJoinNotice(removedNotice(stepped.removed));
+    void tick().then(() => scrollToEdge(edge));
   }
 
-  function move(question: QuestionId, edge: Edge, to: PagePosition): boolean {
-    const plan = row?.item?.plan;
-    if (!row || !plan || open === null) return false;
-    const edits = moveBoundary(plan, row.edits, { id: question, edge, to });
-    if (edits === row.edits) return false;
-    applyBoundaryEdits(open, plan, edits);
-    return true;
+  function move(edgeMove: BoundaryMove): boolean {
+    const moved = workspace.moveEdge(edgeMove);
+    if (moved) showJoinNotice(removedNotice(moved.removed));
+    return moved !== null;
+  }
+
+  function nudge(edgeNudge: EdgeNudge) {
+    const nudged = workspace.nudgeEdge(edgeNudge);
+    if (nudged) showJoinNotice(removedNotice(nudged.removed));
   }
 
   const JOIN_NOTICE_MS = 4000;
@@ -164,44 +150,18 @@
     showJoinNotice(null);
   });
 
-  function applyBoundaryEdits(paper: number, before: Plan, edits: EditorEdits) {
-    showJoinNotice(removedNotice(before, edits));
-    void workspace.applyEdits(paper, edits);
-  }
-
   function undoEdit(paper: number) {
     showJoinNotice(null);
     void workspace.undoEdit(paper);
   }
 
-  function mark(at: PagePosition) {
-    const plan = row?.item?.plan;
-    if (!row || !plan || open === null) return;
-    void workspace.applyEdits(open, markQuestion(plan, row.edits, at, nextQuestionId(row.edits)));
-  }
-
-  function markPart(question: QuestionId, at: PagePosition) {
-    const plan = row?.item?.plan;
-    if (!row || !plan || open === null) return;
-    const edits = markSubPart(plan, row.edits, question, at);
-    if (edits !== row.edits) void workspace.applyEdits(open, edits);
-  }
-
-  function rename(question: QuestionId, name: string) {
-    if (!row || open === null) return;
-    const edits = renameQuestion(row.edits, question, name);
-    if (edits !== row.edits) void workspace.applyEdits(open, edits);
-  }
-
-  function promote(candidate: RejectedCandidate) {
-    const plan = row?.item?.plan;
-    if (!row || !plan || open === null) return;
-    const id = nextQuestionId(row.edits);
-    const edits = promoteCandidate(plan, row.edits, candidate, id);
-    if (edits === row.edits) return;
-    void workspace.applyEdits(open, edits);
-    workspace.selectQuestion(id);
-  }
+  const previews = $derived.by(() => {
+    void $workspace;
+    return {
+      previewMark: (at: PagePosition) => workspace.previewMark(at),
+      previewMove: (edgeMove: BoundaryMove) => workspace.previewMove(edgeMove),
+    };
+  });
 
   const narrowEditor = new MediaQuery(MEDIA.narrowEditor);
 
@@ -361,6 +321,7 @@
           {/if}
           <PageCanvas
             {row}
+            currentPlan={plan}
             bind:tool
             view={$workspace.selection.view}
             question={$workspace.selection.question}
@@ -370,11 +331,12 @@
             onview={(v) => workspace.showView(v)}
             onselect={(q) => workspace.selectQuestion(q)}
             ondownload={() => workspace.downloadOne(open)}
+            placedEdges={$workspace.placedEdges}
             onmove={move}
-            onmark={mark}
-            onmarkpart={markPart}
-            onpromote={promote}
-            {follow}
+            onnudge={nudge}
+            onmark={(at) => workspace.mark(at)}
+            {...previews}
+            onpromote={(match) => workspace.promote(match)}
             {joinNotice}
             onfailure={{
               replace: () => replaceInput?.click(),
@@ -396,6 +358,7 @@
         </div>
         <PaperPanel
           {row}
+          currentPlan={plan}
           options={$workspace.options}
           worksheets={$workspace.download.included}
           rebuilding={$workspace.rebuilding}
@@ -405,8 +368,8 @@
           downloadNote={single ? downloadNote : null}
           question={$workspace.selection.question}
           onselect={(q) => workspace.selectQuestion(q)}
-          onedit={edit}
-          onrename={rename}
+          onedit={(id, change) => workspace.changeQuestion(id, change)}
+          onrename={(id, name) => workspace.rename(id, name)}
         />
         {#if plan?.questions.length}
           <div class="qdock-slot" bind:clientHeight={dockHeight}>
@@ -415,8 +378,8 @@
               question={selected}
               rebuilding={row.rebuilding}
               {toolbar}
-              onsubparts={(subPartSplits) => selected && edit(selected.id, { subPartSplits })}
-              ondiscard={(discarded) => selected && edit(selected.id, { discarded })}
+              onsubparts={(subPartSplits) => selected && workspace.changeQuestion(selected.id, { subPartSplits })}
+              ondiscard={(discarded) => selected && workspace.changeQuestion(selected.id, { discarded })}
               onselect={(q) => workspace.selectQuestion(q)}
               needsCheck={row.status === 'worksheet-needs-check'}
             />

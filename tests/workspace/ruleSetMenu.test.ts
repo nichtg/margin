@@ -1,31 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildWorksheet, type Plan, type RuleSet } from '../../src/engine';
+import { buildWorksheet, type RuleSet } from '../../src/engine';
 import { encodeShareLink, fromFile, toFile } from '../../src/ruleSets/codec';
 import { RuleSetLibrary, type KeyValueStore } from '../../src/ruleSets/library';
 import { starterRuleSets } from '../../src/ruleSets/starters';
 import { applyNearMissFix } from '../../src/ui/ruleSets/preview';
 import { PREVIEW_ONLY, RuleSetMenu, Workspace, type BuildWorksheet, type ImportDialog, type RuleSetMenuState, type SavedFile, type WorkspaceState } from '../../src/workspace';
 import { makeSourcePdf } from '../fixtures/sourcePdf';
+import { okPlan, paper } from '../support/gatedBuild';
 
 function memoryStore(): KeyValueStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
   return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v) };
 }
-
-const paper = (name: string) => ({ name, size: 10, arrayBuffer: async () => new TextEncoder().encode(name).buffer as ArrayBuffer });
-
-const emptyPlan: Plan = {
-  status: 'ok',
-  pageCount: 1,
-  ignoreZones: { mode: 'auto', zones: [] },
-  frontMatter: null,
-  endMarker: null,
-  questions: [],
-  detected: [],
-  rejectedCandidates: [],
-  nearMisses: [],
-  warnings: [],
-};
 
 const settle = async () => {
   for (let i = 0; i < 20; i++) await Promise.resolve();
@@ -48,7 +34,7 @@ const pdfPaper = async (name: string, label: string) => {
   return { name, size: bytes.length, arrayBuffer: async () => bytes.slice().buffer as ArrayBuffer };
 };
 
-const fakeBuild: BuildWorksheet = async () => ({ plan: emptyPlan, worksheetPdf: new Uint8Array([1]) });
+const fakeBuild: BuildWorksheet = async () => ({ plan: okPlan(0), worksheetPdf: new Uint8Array([1]) });
 
 function menuWith(store = memoryStore(), options: { clipboardFails?: boolean; build?: BuildWorksheet } = {}) {
   const library = new RuleSetLibrary(store);
@@ -131,10 +117,12 @@ describe('Rule set menu: choosing', () => {
   });
 
   it('keeps the old choice until a re-run that discards edits is confirmed', async () => {
-    const { menu, workspace, current, ws } = menuWith();
+    const build: BuildWorksheet = async () => ({ plan: okPlan(), worksheetPdf: new Uint8Array([1]) });
+    const { menu, workspace, current, ws } = menuWith(undefined, { build });
     await workspace.add([paper('a.pdf')]);
     workspace.open(0);
-    await workspace.applyEdits(0, { questions: { d1: { discarded: true } } });
+    workspace.changeQuestion('d1', { discarded: true });
+    await settle();
     const qn = current().starters[1];
 
     menu.choose(qn.id);

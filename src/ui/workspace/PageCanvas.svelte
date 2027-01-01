@@ -2,9 +2,9 @@
   import { Toolbar, Tooltip } from 'bits-ui';
   import { tick } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
-  import type { Edge } from '../../engine/boundaries';
-  import type { PagePosition, QuestionId, RejectedCandidate } from '../../engine/types';
-  import { MARK_DONE, NO_WORKSHEET_YET, type FailureAction, type Row, type View } from '../../workspace';
+  import type { BoundaryMove } from '../../engine/boundaries';
+  import type { PagePosition, Plan, QuestionId, RejectedCandidate } from '../../engine/types';
+  import { MARK_DONE, NO_WORKSHEET_YET, type EdgeChange, type EdgeNudge, type FailureAction, type MarkPreview, type PlacedEdge, type Row, type View } from '../../workspace';
   import EditorCanvas from '../editor/EditorCanvas.svelte';
   import { isShortcut, MARK_TOOL, statusLine, zoomByKey, type Tool } from '../editor/editor';
   import { keepTabStop } from '../editor/tabStop';
@@ -17,6 +17,7 @@
 
   interface Props {
     row: Row;
+    currentPlan: Plan | null;
     view: View;
     question: QuestionId | null;
     keepSelection?: boolean;
@@ -27,23 +28,24 @@
     ondownload: () => void;
     onfailure: Partial<Record<FailureAction, () => void>>;
     tool?: Tool;
-    onmove?: (id: QuestionId, edge: Edge, to: PagePosition) => boolean;
+    placedEdges?: readonly PlacedEdge[];
+    onmove?: (move: BoundaryMove) => boolean;
+    onnudge?: (nudge: EdgeNudge) => void;
+    previewMove?: (move: BoundaryMove) => EdgeChange | null;
     onmark?: (at: PagePosition) => void;
-    onmarkpart?: (id: QuestionId, at: PagePosition) => void;
+    previewMark?: (at: PagePosition) => MarkPreview | null;
     onpromote?: (candidate: RejectedCandidate) => void;
-    follow?: Edge | null;
     joinNotice?: string | null;
   }
 
-  let { row, view, question, keepSelection = false, ruleSetName, readyCount, onview, onselect, ondownload, onfailure, tool = $bindable('select'), onmove, onmark, onmarkpart, onpromote, follow = null, joinNotice = null }: Props = $props();
+  let { row, currentPlan, view, question, keepSelection = false, ruleSetName, readyCount, onview, onselect, ondownload, onfailure, tool = $bindable('select'), placedEdges, onmove, onnudge, previewMove, onmark, previewMark, onpromote, joinNotice = null }: Props = $props();
 
-  const plan = $derived(row.item?.plan ?? null);
   const worksheet = $derived(row.item?.worksheetPdf ?? null);
-  const canEdit = $derived(!!plan?.layout && row.status !== 'cant-open');
-  const markable = $derived(canEdit && plan?.status !== 'ok');
+  const canEdit = $derived(currentPlan !== null);
+  const markable = $derived(canEdit && currentPlan?.status !== 'ok');
   const toCheck = $derived(row.status === 'needs-check');
   const failed = $derived(row.status === 'needs-check' || row.status === 'cant-open');
-  const selected = $derived(plan?.questions.find((q) => q.id === question) ?? null);
+  const selected = $derived(currentPlan?.questions.find((q) => q.id === question) ?? null);
   const editing = $derived(view === 'source' && canEdit);
   const onWorksheet = $derived(view === 'worksheet' && !!worksheet);
   const marking = $derived(editing && tool === 'mark');
@@ -181,9 +183,9 @@
 
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
   <div class="page-scroller canvas" tabindex="0" role="region" aria-label="Pages" bind:this={canvas} onscroll={track} onclick={clear}>
-    {#if view === 'source' && plan && canEdit}
+    {#if view === 'source' && currentPlan}
       <div class:dim={row.rebuilding}>
-        <EditorCanvas source={row.source} {plan} edits={row.edits} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} {tool} {onmove} {onmark} {onmarkpart} {onpromote} {follow} {joinNotice} />
+        <EditorCanvas source={row.source} plan={currentPlan} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} {tool} {placedEdges} {onmove} {onnudge} {previewMove} {onmark} {previewMark} {onpromote} {joinNotice} />
       </div>
     {:else if view === 'source' && toCheck}
       {#key row.source}
@@ -205,8 +207,8 @@
   <div class="status-bar" role="status">
     {#if row.rebuilding}
       <span>Rebuilding the worksheet…</span>
-    {:else if plan && canEdit && (!failed || view === 'source') && pagesShown}
-      <span>{statusLine(plan, selected, pageInView, pagesShown)} · {zoom}%</span>
+    {:else if currentPlan && (!failed || view === 'source') && pagesShown}
+      <span>{statusLine(currentPlan, selected, pageInView, pagesShown)} · {zoom}%</span>
     {:else}
       <span>{row.note}</span>
     {/if}

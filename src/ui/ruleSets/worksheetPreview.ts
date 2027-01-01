@@ -8,6 +8,8 @@ export const PREVIEW_WAITING = {
   reading: 'Reading the paper…',
 };
 
+export type PreviewWaiting = keyof typeof PREVIEW_WAITING;
+
 export type PreviewView = 'found' | 'worksheet';
 
 export interface PreviewShowing {

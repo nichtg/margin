@@ -1,6 +1,9 @@
 import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem, type BatchSource, type BatchZip } from '../batch';
 import { hasEdits } from '../engine/editorEdits';
-import type { BuildRequest, BuildResult, EditorEdits, QuestionId, RuleSet, WorksheetOptions } from '../engine';
+import type { BoundaryMove, EdgeStep } from '../engine/boundaries';
+import type { BuildRequest, BuildResult, EditorEdits, PagePosition, Plan, QuestionId, RejectedCandidate, RuleSet, WorksheetOptions } from '../engine';
+import type { EdgeNudge, PlacedEdge } from './edgePositions';
+import { changeQuestion, edgesStillPlaced, markAt, moveEdge, nudgeEdge, promoteMatch, rename, stepEdge, withCurrentQuestions, type CurrentQuestions, type EdgeChange, type EditWithoutEdges, type MarkPreview, type QuestionsChange } from './questionChanges';
 import { FAILURES, ROW_STATUSES, STATUS_WORDS, downloadCaption, plural, rerunMessage, startOverWords, type Failure, type PaperStatus, type RowStatus } from './words';
 
 export type BuildWorksheet = (sourcePdf: Uint8Array, request: BuildRequest) => Promise<BuildResult>;
@@ -83,6 +86,8 @@ export interface WorkspaceState {
   counts: Record<PaperStatus, number>;
   groups: RowGroup[];
   selection: Selection;
+  currentPlan: Plan | null;
+  placedEdges: readonly PlacedEdge[];
   download: DownloadPlan;
   refusal: string | null;
   hasEdits: boolean;
@@ -109,6 +114,12 @@ interface Built {
   edits: EditorEdits;
 }
 
+interface CurrentPlan {
+  rowId: number;
+  edits: EditorEdits;
+  plan: Plan;
+}
+
 interface BatchRun {
   abort: AbortController;
   done: number;
@@ -127,6 +138,7 @@ interface UndoClock {
   timer?: ReturnType<typeof setTimeout>;
 }
 
+const NO_PLACED_EDGES: readonly PlacedEdge[] = [];
 const NOTHING_SELECTED: Selection = { paper: null, question: null, view: 'worksheet' };
 
 export class Workspace {
@@ -139,6 +151,8 @@ export class Workspace {
   #batchSettings: Settings | null = null;
   #builtWith = new Map<number, Built>();
   #editHistory = new Map<number, readonly EditorEdits[]>();
+  #currentPlan: CurrentPlan | null = null;
+  #placedEdges = new WeakMap<EditorEdits, readonly PlacedEdge[]>();
   #lookedRight = new Set<number>();
   #rebuildLoop = false;
   #rebuildsDone = Promise.resolve();
@@ -405,9 +419,82 @@ export class Workspace {
     this.#changed();
   }
 
-  async applyEdits(paper: number, edits: EditorEdits): Promise<void> {
-    const row = this.#rows[paper];
-    if (!editable(row) || !this.#batchSettings || edits === row.edits) return;
+  mark(at: PagePosition): boolean {
+    return this.#changeQuestions((current) => markAt(current, at)) !== null;
+  }
+
+  previewMark(at: PagePosition): MarkPreview | null {
+    const current = this.#currentQuestions();
+    return current && markAt(current, at);
+  }
+
+  moveEdge(move: BoundaryMove): EdgeChange | null {
+    return this.#changeQuestions((current) => moveEdge(current, move));
+  }
+
+  previewMove(move: BoundaryMove): EdgeChange | null {
+    return this.#unlessRefused((current) => moveEdge(current, move));
+  }
+
+  nudgeEdge(edgeNudge: EdgeNudge): EdgeChange | null {
+    const current = this.#currentQuestions();
+    const nudged = current && nudgeEdge(current, edgeNudge);
+    if (!nudged) return null;
+    if (nudged.edits === current.edits) {
+      this.#placedEdges.set(nudged.edits, nudged.placedEdges);
+      this.#changed();
+      return null;
+    }
+    this.#applyChange(nudged.edits, nudged.placedEdges);
+    return nudged;
+  }
+
+  stepEdge(step: EdgeStep): EdgeChange | null {
+    return this.#changeQuestions((current) => stepEdge(current, step));
+  }
+
+  canStep(step: EdgeStep): boolean {
+    return this.#unlessRefused((current) => stepEdge(current, step)) !== null;
+  }
+
+  promote(match: RejectedCandidate): boolean {
+    const promotion = this.#changeQuestions((current) => promoteMatch(current, match));
+    if (promotion) this.selectQuestion(promotion.newQuestion);
+    return promotion !== null;
+  }
+
+  changeQuestion(question: QuestionId, change: EditWithoutEdges): boolean {
+    return this.#changeQuestions((current) => changeQuestion(current, question, change)) !== null;
+  }
+
+  rename(question: QuestionId, name: string): boolean {
+    return this.#changeQuestions((current) => rename(current, question, name)) !== null;
+  }
+
+  #changeQuestions<Change extends QuestionsChange>(change: (current: CurrentQuestions) => Change): Change | null {
+    const changed = this.#unlessRefused(change);
+    if (changed) this.#applyChange(changed.edits, this.#state.placedEdges);
+    return changed;
+  }
+
+  #applyChange(edits: EditorEdits, placedEdges: readonly PlacedEdge[]): void {
+    this.#placedEdges.set(edits, edgesStillPlaced(this.#state.currentPlan!, edits, placedEdges));
+    void this.#pushEdits(this.#openRow()!, edits);
+  }
+
+  #unlessRefused<Change extends QuestionsChange>(change: (current: CurrentQuestions) => Change): Change | null {
+    const current = this.#currentQuestions();
+    const changed = current && change(current);
+    return changed?.edits === current?.edits ? null : changed;
+  }
+
+  #currentQuestions(): CurrentQuestions | null {
+    const row = this.#openRow();
+    const { currentPlan: plan, placedEdges, selection } = this.#state;
+    return row && plan ? { plan, edits: row.edits, selected: selection.question, placedEdges } : null;
+  }
+
+  async #pushEdits(row: Row, edits: EditorEdits): Promise<void> {
     this.#editHistory.set(row.id, [...this.#historyOf(row), row.edits]);
     await this.#edit(row, edits);
   }
@@ -423,6 +510,10 @@ export class Workspace {
   async #edit(row: Row, edits: EditorEdits): Promise<void> {
     this.#updateRow(row.id, { edits });
     await this.#rebuildStale();
+  }
+
+  #placedEdgesOf(row: Row | undefined): readonly PlacedEdge[] {
+    return (row && this.#placedEdges.get(row.edits)) ?? NO_PLACED_EDGES;
   }
 
   #historyOf(row: Row): readonly EditorEdits[] {
@@ -494,11 +585,16 @@ export class Workspace {
     return change;
   }
 
-  async download(): Promise<void> {
-    if (this.#state.download.disabledReason) return;
+  async #rebuiltWorksheets(): Promise<BatchItem[]> {
+    if (this.#state.download.disabledReason) return [];
     await this.#rebuildsDone;
-    if (this.#state.download.disabledReason) return;
-    const items = this.#rows.filter(included).map((r) => r.item!);
+    if (this.#state.download.disabledReason) return [];
+    return this.#rows.filter(included).map((r) => r.item!);
+  }
+
+  async download(): Promise<void> {
+    const items = await this.#rebuiltWorksheets();
+    if (items.length === 0) return;
     if (items.length === 1) return this.#savePdf(items[0]);
     this.#zipping = true;
     this.#zipFailed = false;
@@ -519,9 +615,10 @@ export class Workspace {
     if (row && included(row) && !row.rebuilding) this.#savePdf(row.item!);
   }
 
-  downloadSeparately(): void {
-    if (this.#state.download.disabledReason) return;
-    for (const row of this.#rows.filter(included)) this.#savePdf(row.item!);
+  async downloadSeparately(): Promise<void> {
+    const items = await this.#rebuiltWorksheets();
+    if (items.length === 0) return;
+    for (const item of items) this.#savePdf(item);
     this.dismissDownloadError();
   }
 
@@ -570,6 +667,8 @@ export class Workspace {
       counts,
       groups: groupRows(rows),
       selection: this.#selection,
+      currentPlan: this.#planWithCurrentQuestions(),
+      placedEdges: this.#placedEdgesOf(this.#openRow()),
       download: this.#downloadPlan(),
       refusal: this.#refusal,
       hasEdits: edited,
@@ -582,10 +681,24 @@ export class Workspace {
     };
   }
 
-  #canUndoOpenPaper(): boolean {
+  #openRow(): Row | undefined {
     const paper = this.#selection.paper;
-    const row = paper === null ? undefined : this.#rows[paper];
+    return paper === null ? undefined : this.#rows[paper];
+  }
+
+  #canUndoOpenPaper(): boolean {
+    const row = this.#openRow();
     return !!row && this.#historyOf(row).length > 0;
+  }
+
+  #planWithCurrentQuestions(): Plan | null {
+    const row = this.#openRow();
+    const built = editable(row) ? row.item?.plan : null;
+    if (!row || !built?.layout) return null;
+    const { id, edits } = row;
+    const known = this.#currentPlan;
+    if (known?.rowId !== id || known.edits !== edits) this.#currentPlan = { rowId: id, edits, plan: withCurrentQuestions(built, edits) };
+    return this.#currentPlan!.plan;
   }
 
   #downloadPlan(): DownloadPlan {

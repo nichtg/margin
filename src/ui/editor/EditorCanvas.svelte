@@ -1,42 +1,35 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import type { BatchSource } from '../../batch';
-  import type { Edge } from '../../engine/boundaries';
-  import type { EditorEdits, PagePosition, Plan, QuestionId, RejectedCandidate } from '../../engine/types';
+  import type { BoundaryMove, Edge } from '../../engine/boundaries';
+  import type { PagePosition, Plan, QuestionId, RejectedCandidate } from '../../engine/types';
+  import type { EdgeChange, EdgeNudge, MarkPreview, PlacedEdge } from '../../workspace';
+  import { nudge } from '../../workspace/edgePositions';
   import SourcePages from '../workspace/SourcePages.svelte';
-  import { edgeSidesWhileMoving, editorOverlays, markEdge, markPoint, markTarget, nudge, positionText, questionEdges, type EdgeHandle, type EdgeSide, type MovingEdge, type Tool } from './editor';
+  import { editorOverlays, focusEdge, markPoint, markSides, positionText, questionEdges, removingSides, type EdgeHandle, type EdgeSide, type MovingEdge, type Tool } from './editor';
 
   interface Props {
     source: BatchSource;
     plan: Plan;
-    edits?: EditorEdits;
     selected: QuestionId | null;
     onselect: (id: QuestionId) => void;
     zoom: number;
     onpages?: (count: number) => void;
     tool?: Tool;
-    onmove?: (id: QuestionId, edge: Edge, to: PagePosition) => boolean;
+    placedEdges?: readonly PlacedEdge[];
+    onmove?: (move: BoundaryMove) => boolean;
+    onnudge?: (nudge: EdgeNudge) => void;
+    previewMove?: (move: BoundaryMove) => EdgeChange | null;
     onmark?: (at: PagePosition) => void;
-    onmarkpart?: (id: QuestionId, at: PagePosition) => void;
+    previewMark?: (at: PagePosition) => MarkPreview | null;
     onpromote?: (candidate: RejectedCandidate) => void;
-    follow?: Edge | null;
     joinNotice?: string | null;
   }
 
-  let { source, plan, edits = {}, selected, onselect, zoom, onpages, tool = 'select', onmove, onmark, onmarkpart, onpromote, follow = null, joinNotice = null }: Props = $props();
-
-  let host = $state<HTMLElement>();
-
-  const showEdge = (edge: Edge) => host?.querySelector(`[data-edge="${edge}"]`)?.scrollIntoView({ block: 'center' });
-
-  $effect(() => {
-    void plan;
-    const edge = follow;
-    if (edge) void tick().then(() => showEdge(edge));
-  });
+  let { source, plan, selected, onselect, zoom, onpages, tool = 'select', placedEdges = [], onmove, onnudge, previewMove, onmark, previewMark, onpromote, joinNotice = null }: Props = $props();
 
   const question = $derived(plan.questions.find((q) => q.id === selected) ?? null);
-  const handles = $derived(tool === 'move' && question ? questionEdges(plan, question) : []);
+  const handles = $derived(tool === 'move' && question ? questionEdges(plan, question, placedEdges) : []);
 
   let movingEdge = $state.raw<MovingEdge | null>(null);
 
@@ -47,12 +40,10 @@
 
   let markAt = $state.raw<PagePosition | null>(null);
   const markLine = (heights: number[]) => markAt ?? markPoint(plan, heights);
-  const markName = (at: PagePosition) => (markTarget(plan, selected, at) === 'sub-part' ? 'sub-part' : 'question');
 
   function mark(at: PagePosition) {
     markAt = at;
-    if (markTarget(plan, selected, at) === 'sub-part' && selected) onmarkpart?.(selected, { page: at.page, top: at.top });
-    else onmark?.({ page: at.page, top: at.top });
+    onmark?.(at);
   }
 
   function markKeys(event: KeyboardEvent, at: PagePosition, heights: number[]) {
@@ -69,7 +60,11 @@
 
   const shownAt = (h: EdgeHandle) => (movingEdge?.edge === h.edge ? movingEdge.at : h.at);
 
-  const shownSides = (h: EdgeHandle) => (movingEdge?.edge === h.edge && question && edgeSidesWhileMoving(plan, edits, question, movingEdge)) || h.sides;
+  function shownSides(h: EdgeHandle): EdgeSide[] {
+    if (!question || movingEdge?.edge !== h.edge) return h.sides;
+    const removed = previewMove?.({ id: question.id, edge: h.edge, to: movingEdge.at })?.removed;
+    return removed?.length ? removingSides(question, removed) : h.sides;
+  }
 
   const endHandle = $derived(handles.find((h) => h.edge === 'end'));
 
@@ -105,16 +100,16 @@
   }
 
   function commit(edge: Edge, at: PagePosition) {
-    if (!question || !onmove?.(question.id, edge, at)) movingEdge = null;
+    if (!question || !onmove?.({ id: question.id, edge, to: at })) movingEdge = null;
   }
 
   function nudgeHandle(event: KeyboardEvent, h: EdgeHandle, heights: number[]) {
     const by = step(event);
     if (!by) return;
     event.preventDefault();
-    const at = nudge(shownAt(h), by, heights);
-    movingEdge = { edge: h.edge, at };
-    commit(h.edge, at);
+    if (!question) return;
+    onnudge?.({ id: question.id, edge: h.edge, by, pageHeights: heights });
+    void tick().then(() => focusEdge(h.edge));
   }
 
   function followPointer(event: PointerEvent, heights: number[]) {
@@ -215,13 +210,14 @@
   {#if tool === 'mark' && heights.length}
     {@const at = markLine(heights)}
     {#if at.page === page}
+      {@const preview = previewMark?.(at) ?? null}
       <div
         class="line cut"
         data-keep-selection
         style:top={pct(at.top / heights[page - 1])}
         role="slider"
         tabindex="0"
-        aria-label="Where to mark a {markName(at)}"
+        aria-label="Where to mark a {preview?.makes ?? 'question'}"
         aria-keyshortcuts="Enter"
         aria-orientation="vertical"
         aria-valuemin={0}
@@ -232,7 +228,7 @@
         onpointermove={(e) => followPointer(e, heights)}
         onclick={() => mark(at)}
       >
-        {@render grip(markEdge(plan, edits, selected, at))}
+        {@render grip(preview ? markSides(preview) : [])}
       </div>
     {/if}
   {/if}
@@ -246,7 +242,7 @@
   {/if}
 {/snippet}
 
-<div class="host" bind:this={host}>
+<div class="host">
   <p class="sr-only" role="status">{joinNotice ?? ''}</p>
   {#key source}
     <SourcePages {source} {zoom} overlay={regions} {onpages} />

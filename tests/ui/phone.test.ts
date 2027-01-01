@@ -85,23 +85,23 @@ describe('the phone paper picker', () => {
 });
 
 describe('the phone preview', () => {
-  const canvas = (row: Row) =>
+  const canvas = (state: WorkspaceState) =>
     visibleText(
       render(PageCanvas, {
-        props: { row, view: 'source', ruleSetName: 'Question N', readyCount: 1, question: null, onview: noop, onselect: noop, ondownload: noop, onfailure: {} },
+        props: { row: state.rows[0], currentPlan: state.currentPlan, view: 'source', ruleSetName: 'Question N', readyCount: 1, question: null, onview: noop, onselect: noop, ondownload: noop, onfailure: {} },
       }).body,
     );
 
   it('no longer sends the student to a larger screen to edit', async () => {
     const state = await batch(['Midterm.pdf']);
 
-    expect(canvas(state.rows[0] as Row)).not.toContain('tablet or computer');
+    expect(canvas(state)).not.toContain('tablet or computer');
   });
 
   it('says marking Questions by hand needs a tablet or computer', async () => {
     const state = await batch(['Scan.pdf']);
 
-    expect(canvas(state.rows[0] as Row)).toContain('Open Margin on a tablet or computer to mark questions by hand.');
+    expect(canvas(state)).toContain('Open Margin on a tablet or computer to mark questions by hand.');
   });
 });
 
@@ -187,6 +187,14 @@ describe('the Question toolbar docked on a phone', () => {
 
     expect(text).toContain('Question 3 · not a question');
     expect(text).toContain('Make it a question again');
+  });
+
+  it('keeps every Question tool on while the Worksheet rebuilds', () => {
+    const rebuilding = { rebuilding: true, toolbar: { ...toolbar, onundo: noop } };
+    const off = (html: string) => buttons(html).filter(({ disabled }) => disabled).map(({ name }) => name);
+
+    expect(off(dock(threeParts, rebuilding))).toEqual([]);
+    expect(off(dock(question('3', { discarded: true }), rebuilding))).toEqual([]);
   });
 
   it('offers Looks right on a paper that needs a check', () => {

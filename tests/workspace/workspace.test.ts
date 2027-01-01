@@ -1,78 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BuildRequest, BuildResult, Plan } from '../../src/engine';
-import { FAILURES, MESSAGE_MS, ROW_STATUSES, Workspace, type WorkspaceState } from '../../src/workspace';
+import type { BuildResult, EditorEdits, Plan } from '../../src/engine';
+import { FAILURES, MESSAGE_MS, ROW_STATUSES, Workspace } from '../../src/workspace';
+import { gatedBuild, okPlan, paper, workspaceWith } from '../support/gatedBuild';
 import { defaultOptions, questionNRuleSet } from '../support/ruleSets';
-
-const paper = (name: string, size = 10) => ({
-  name,
-  size,
-  arrayBuffer: async () => new TextEncoder().encode(name).buffer as ArrayBuffer,
-});
-
-const okPlan = (count = 2): Plan => {
-  const questions = Array.from({ length: count }, (_, i) => ({
-    id: `d${i + 1}`,
-    number: String(i + 1),
-    labelText: `Question ${i + 1}`,
-    regions: [],
-    kind: 'plain' as const,
-    subParts: [],
-    discarded: false,
-  }));
-  return {
-    status: 'ok',
-    pageCount: 1,
-    ignoreZones: { mode: 'auto', zones: [] },
-    frontMatter: null,
-    endMarker: null,
-    questions,
-    detected: questions,
-    rejectedCandidates: [],
-    nearMisses: [],
-    warnings: [],
-  };
-};
-
-function gatedBuild() {
-  const waiting = new Map<string, { resolve: (r: BuildResult) => void; reject: (e: Error) => void }[]>();
-  const requests: { name: string; request: BuildRequest }[] = [];
-  const build = (bytes: Uint8Array, request: BuildRequest) =>
-    new Promise<BuildResult>((resolve, reject) => {
-      const name = new TextDecoder().decode(bytes);
-      requests.push({ name, request });
-      waiting.set(name, [...(waiting.get(name) ?? []), { resolve, reject }]);
-    });
-  const settle = async () => {
-    for (let i = 0; i < 10; i++) await Promise.resolve();
-  };
-  return {
-    build,
-    requests,
-    async finish(name: string, result: BuildResult = { plan: okPlan(), worksheetPdf: new TextEncoder().encode(`worksheet ${name}`) }) {
-      await settle();
-      waiting.get(name)!.shift()!.resolve(result);
-      await settle();
-    },
-    async fail(name: string, message: string) {
-      await settle();
-      waiting.get(name)!.shift()!.reject(new Error(message));
-      await settle();
-    },
-  };
-}
-
-function workspaceWith(build: ReturnType<typeof gatedBuild>) {
-  const saved: { name: string; type: string; bytes: Uint8Array }[] = [];
-  const workspace = new Workspace({
-    build: build.build,
-    save: (file) => saved.push(file),
-    ruleSet: questionNRuleSet,
-    options: defaultOptions,
-  });
-  let state!: WorkspaceState;
-  workspace.subscribe((s) => (state = s));
-  return { workspace, saved, current: () => state };
-}
 
 describe('Workspace: progress', () => {
   it('starts on the set-up card with nothing to download', () => {
@@ -606,7 +536,7 @@ describe('Workspace: download plan', () => {
     const { workspace, saved } = await batchOf({ 'a.pdf': null, 'c.pdf': notFound, 'b.pdf': null }, zip);
     await workspace.download();
 
-    workspace.downloadSeparately();
+    await workspace.downloadSeparately();
 
     expect(saved.map((f) => [f.name, f.type])).toEqual([
       ['a.pdf', 'application/pdf'],
@@ -674,12 +604,12 @@ describe('Workspace: adding papers and edits', () => {
     const running = workspace.add([paper('a.pdf')]);
     await gate.finish('a.pdf');
     await running;
+    workspace.open(0);
     expect(current().hasEdits).toBe(false);
 
-    const rebuild = workspace.applyEdits(0, { questions: { d2: { discarded: true } } });
+    workspace.changeQuestion('d2', { discarded: true });
     expect(current().rows[0].rebuilding).toBe(true);
     await gate.finish('a.pdf', { plan: okPlan(1), worksheetPdf: new Uint8Array([2]) });
-    await rebuild;
 
     const request = gate.requests[1].request;
     expect(request.edits).toEqual({ questions: { d2: { discarded: true } } });
@@ -699,9 +629,10 @@ describe('Workspace: edits made while a paper rebuilds', () => {
     await gate.finish('a.pdf');
     await gate.finish('b.pdf');
     await running;
+    workspace.open(0);
     const before = current();
 
-    void workspace.applyEdits(0, discard('d2'));
+    workspace.changeQuestion('d2', { discarded: true });
 
     expect(current().rows[0].rebuilding).toBe(true);
     expect(current().rebuilding).toBe(0);
@@ -714,8 +645,9 @@ describe('Workspace: edits made while a paper rebuilds', () => {
     const running = workspace.add([paper('a.pdf')]);
     await gate.finish('a.pdf');
     await running;
+    workspace.open(0);
 
-    void workspace.applyEdits(0, discard('d2'));
+    workspace.changeQuestion('d2', { discarded: true });
     const downloading = workspace.download();
     expect(saved).toEqual([]);
     await gate.finish('a.pdf', { plan: okPlan(1), worksheetPdf: new Uint8Array([2]) });
@@ -724,14 +656,33 @@ describe('Workspace: edits made while a paper rebuilds', () => {
     expect(saved.map((f) => [...f.bytes])).toEqual([[2]]);
   });
 
+  it('Download separately, pressed during the rebuild, waits for it and saves the rebuilt worksheets', async () => {
+    const gate = gatedBuild();
+    const { workspace, saved } = workspaceWith(gate);
+    const running = workspace.add([paper('a.pdf'), paper('b.pdf')]);
+    await gate.finish('a.pdf');
+    await gate.finish('b.pdf', { plan: okPlan(), worksheetPdf: new Uint8Array([1]) });
+    await running;
+    workspace.open(0);
+
+    workspace.changeQuestion('d2', { discarded: true });
+    const downloading = workspace.downloadSeparately();
+    expect(saved).toEqual([]);
+    await gate.finish('a.pdf', { plan: okPlan(1), worksheetPdf: new Uint8Array([2]) });
+    await downloading;
+
+    expect(saved.map((f) => [f.name, ...f.bytes])).toEqual([['a.pdf', 2], ['b.pdf', 1]]);
+  });
+
   it('still counts the paper as rebuilding when a settings change joins the edit', async () => {
     const gate = gatedBuild();
     const { workspace, current } = workspaceWith(gate);
     const running = workspace.add([paper('a.pdf')]);
     await gate.finish('a.pdf');
     await running;
+    workspace.open(0);
 
-    void workspace.applyEdits(0, discard('d2'));
+    workspace.changeQuestion('d2', { discarded: true });
     workspace.setOptions({ ...defaultOptions, workingSpace: 'page' });
 
     expect(current().rebuilding).toBe(1);
@@ -747,10 +698,11 @@ describe('Workspace: edits made while a paper rebuilds', () => {
     const running = workspace.add([paper('a.pdf')]);
     await gate.finish('a.pdf', { plan: okPlan(3), worksheetPdf: new Uint8Array([1]) });
     await running;
+    workspace.open(0);
 
-    void workspace.applyEdits(0, discard('d1'));
+    workspace.changeQuestion('d1', { discarded: true });
     const both = { questions: { d1: { discarded: true }, d2: { discarded: true } } };
-    void workspace.applyEdits(0, both);
+    workspace.changeQuestion('d2', { discarded: true });
     expect(current().rows[0].edits).toEqual(both);
     await gate.finish('a.pdf');
     expect(current().rows[0].rebuilding).toBe(true);
@@ -767,9 +719,10 @@ describe('Workspace: edits made while a paper rebuilds', () => {
     const running = workspace.add([paper('a.pdf')]);
     await gate.finish('a.pdf');
     await running;
+    workspace.open(0);
 
     workspace.setOptions({ ...defaultOptions, workingSpace: 'page' });
-    void workspace.applyEdits(0, discard('d2'));
+    workspace.changeQuestion('d2', { discarded: true });
     await gate.finish('a.pdf');
     await gate.finish('a.pdf');
 
@@ -786,10 +739,11 @@ describe('Workspace: edits made while a paper rebuilds', () => {
     const running = workspace.add([paper('a.pdf')]);
     await gate.finish('a.pdf');
     await running;
+    workspace.open(0);
 
-    void workspace.applyEdits(0, discard('d2'));
+    workspace.changeQuestion('d2', { discarded: true });
     expect(current().hasEdits).toBe(true);
-    void workspace.applyEdits(0, { questions: {} });
+    workspace.changeQuestion('d2', { discarded: false });
     await gate.finish('a.pdf');
     await gate.finish('a.pdf');
 
@@ -803,8 +757,9 @@ describe('Workspace: edits made while a paper rebuilds', () => {
     const running = workspace.add([paper('locked.pdf')]);
     await gate.finish('locked.pdf', { plan: { ...okPlan(), status: 'invalid', invalidReason: 'password' }, worksheetPdf: null });
     await running;
+    workspace.open(0);
 
-    await workspace.applyEdits(0, discard('d1'));
+    workspace.changeQuestion('d1', { discarded: true });
 
     expect(gate.requests).toHaveLength(1);
     expect(current().hasEdits).toBe(false);
@@ -905,9 +860,12 @@ describe('Workspace: re-run with another rule set', () => {
 
   it('on the set-up card, never asks first, even with edits', async () => {
     const { gate, workspace, current } = await finishedBatch(['a.pdf']);
-    const edit = workspace.applyEdits(0, { questions: { d2: { discarded: true } } });
+    workspace.open(0);
+    workspace.changeQuestion('d2', { discarded: true });
     await gate.finish('a.pdf');
-    await edit;
+    workspace.remove(0);
+    workspace.undo();
+    expect(current()).toMatchObject({ screen: 'setup', hasEdits: true });
 
     void workspace.pickRuleSet(otherRuleSet);
 
@@ -929,9 +887,8 @@ describe('Workspace: re-run with another rule set', () => {
   it('in the editor with edits, asks first, saying how many papers run again, and Cancel keeps everything', async () => {
     const { gate, workspace, current } = await finishedBatch(['a.pdf', 'b.pdf']);
     workspace.open(1);
-    const edit = workspace.applyEdits(1, { questions: { d2: { discarded: true } } });
+    workspace.changeQuestion('d2', { discarded: true });
     await gate.finish('b.pdf');
-    await edit;
 
     workspace.pickRuleSet(otherRuleSet);
     expect(current().rerun).toEqual({ ruleSet: otherRuleSet, papers: 2 });
@@ -948,9 +905,8 @@ describe('Workspace: re-run with another rule set', () => {
   it('in the editor with edits, re-runs once confirmed and discards the edits', async () => {
     const { gate, workspace, current } = await finishedBatch(['a.pdf']);
     workspace.open(0);
-    const edit = workspace.applyEdits(0, { questions: { d2: { discarded: true } } });
+    workspace.changeQuestion('d2', { discarded: true });
     await gate.finish('a.pdf');
-    await edit;
 
     workspace.pickRuleSet(otherRuleSet);
     const rerun = workspace.confirmRerun();
@@ -1016,7 +972,8 @@ describe('Workspace: re-run and the open paper', () => {
     const run = workspace.add([paper('a.pdf')]);
     await gate.finish('a.pdf');
     await run;
-    void workspace.applyEdits(0, { questions: { d1: { discarded: true } } });
+    workspace.open(0);
+    workspace.changeQuestion('d1', { discarded: true });
 
     void workspace.pickRuleSet({ ...questionNRuleSet, name: 'Other' });
     const rerun = workspace.confirmRerun();
@@ -1104,9 +1061,9 @@ describe('Workspace: batch settings', () => {
     await gate.finish('a.pdf');
     await gate.finish('locked.pdf', { plan: { ...okPlan(), status: 'invalid', invalidReason: 'password' }, worksheetPdf: null });
     await running;
-    const edited = workspace.applyEdits(0, { questions: { d2: { discarded: true } } });
+    workspace.open(0);
+    workspace.changeQuestion('d2', { discarded: true });
     await gate.finish('a.pdf');
-    await edited;
 
     workspace.setOptions({ ...defaultOptions, keepFrontMatter: false });
     expect(current().rows.map((r) => r.rebuilding)).toEqual([true, false]);
@@ -1266,7 +1223,7 @@ describe('Workspace: questions marked by hand', () => {
     const questions = plan.questions.map((q) => ({ ...q, id: `e${q.id.slice(1)}`, byHand: true }));
     return { ...plan, status, questions, detected: [] };
   };
-  const mark = { added: [{ id: 'e1', start: { page: 1, top: 0 }, end: { page: 1, top: 400 }, byHand: true }] };
+  const markedFromTheTop = { added: [{ id: 'e1', start: { page: 1, top: 0 }, end: { page: 1, top: 842 }, byHand: true }] };
 
   it('keeps a scanned paper under Needs a check once its questions are marked, until Looks right makes it Ready for Download', async () => {
     const gate = gatedBuild();
@@ -1275,14 +1232,14 @@ describe('Workspace: questions marked by hand', () => {
     await gate.finish('scan.pdf', { plan: marked('unreadable', 0), worksheetPdf: null });
     await gate.finish('a.pdf');
     await running;
+    workspace.open(0);
     expect(current().counts).toEqual({ ready: 1, finding: 0, 'needs-check': 1, 'cant-open': 0 });
     expect(current().download.label).toBe('Download 1 of 2');
 
-    const rebuild = workspace.applyEdits(0, mark);
+    workspace.mark({ page: 1, top: 0 });
     await gate.finish('scan.pdf', { plan: marked('unreadable', 2), worksheetPdf: new Uint8Array([3]) });
-    await rebuild;
 
-    expect(gate.requests[2].request).toMatchObject({ edits: mark, previousPlan: { status: 'unreadable' } });
+    expect(gate.requests[2].request).toMatchObject({ edits: markedFromTheTop, previousPlan: { status: 'unreadable' } });
     expect(current().rows[0]).toMatchObject({ status: 'worksheet-needs-check', failure: null, note: '2 questions · marked by hand' });
     expect(current().counts).toEqual({ ready: 1, finding: 0, 'needs-check': 1, 'cant-open': 0 });
     expect(current().download.label).toBe('Download 1 of 2');
@@ -1301,13 +1258,13 @@ describe('Workspace: questions marked by hand', () => {
     const running = workspace.add([paper('none.pdf')]);
     await gate.finish('none.pdf', { plan: marked('no-questions', 0), worksheetPdf: null });
     await running;
+    workspace.open(0);
 
-    const marking = workspace.applyEdits(0, mark);
+    workspace.mark({ page: 1, top: 0 });
     await gate.finish('none.pdf', { plan: marked('no-questions', 1), worksheetPdf: new Uint8Array([3]) });
-    await marking;
     expect(current().rows[0]).toMatchObject({ status: 'worksheet-needs-check', note: '1 question · marked by hand' });
 
-    const unmarking = workspace.applyEdits(0, {});
+    const unmarking = workspace.undoEdit(0);
     await gate.finish('none.pdf', { plan: marked('no-questions', 0), worksheetPdf: null });
     await unmarking;
     expect(current().rows[0]).toMatchObject({ status: 'needs-check', failure: 'no-questions' });
@@ -1319,16 +1276,16 @@ describe('Workspace: questions marked by hand', () => {
     const running = workspace.add([paper('none.pdf')]);
     await gate.finish('none.pdf', { plan: marked('no-questions', 0), worksheetPdf: null });
     await running;
-    const marking = workspace.applyEdits(0, mark);
+    workspace.open(0);
+    workspace.mark({ page: 1, top: 0 });
     await gate.finish('none.pdf', { plan: marked('no-questions', 1), worksheetPdf: new Uint8Array([3]) });
-    await marking;
 
     workspace.setOptions({ workingSpace: 'quarter', workingSpaceStyle: 'lined', keepFrontMatter: false });
     expect(current().rows[0].rebuilding).toBe(true);
     await gate.finish('none.pdf', { plan: marked('no-questions', 1), worksheetPdf: new Uint8Array([4]) });
 
     expect(gate.requests.at(-1)!.request).toMatchObject({
-      edits: mark,
+      edits: markedFromTheTop,
       options: { workingSpace: 'quarter', workingSpaceStyle: 'lined', keepFrontMatter: false },
     });
     expect(current().rows[0]).toMatchObject({ status: 'worksheet-needs-check', rebuilding: false });
@@ -1355,7 +1312,7 @@ describe('Workspace: Undo in the editor', () => {
     const gate = gatedBuild();
     const view = workspaceWith(gate);
     const running = view.workspace.add(names.map((n) => paper(n)));
-    for (const name of names) await gate.finish(name, { plan: okPlan(3), worksheetPdf: new Uint8Array([1]) });
+    for (const name of names) await gate.finish(name, { plan: planWithSubParts(), worksheetPdf: new Uint8Array([1]) });
     await running;
     view.workspace.open(0);
     return { gate, ...view };
@@ -1363,9 +1320,9 @@ describe('Workspace: Undo in the editor', () => {
 
   it('steps back through several Not a question changes, one at a time, rebuilding with the earlier edits', async () => {
     const { gate, workspace, current } = await openPapers('a.pdf');
-    void workspace.applyEdits(0, discard('d1'));
+    workspace.changeQuestion('d1', { discarded: true });
     await gate.finish('a.pdf');
-    void workspace.applyEdits(0, discard('d1', 'd2'));
+    workspace.changeQuestion('d2', { discarded: true });
     await gate.finish('a.pdf');
     expect(current().canUndoEdit).toBe(true);
 
@@ -1380,37 +1337,59 @@ describe('Workspace: Undo in the editor', () => {
     expect(current().canUndoEdit).toBe(false);
   });
 
-  const kinds = {
-    split: (n: number) => ({ questions: { d1: { subPartSplits: { [n]: true } } } }),
-    merge: (n: number) => ({ questions: { d1: { subPartSplits: { [n]: false } } } }),
-    rename: (n: number) => ({ added: [{ id: 'e1', name: { number: String(n), labelText: `Part ${n}` }, start: { page: 1, top: 0 }, end: { page: 1, top: 400 }, byHand: true }] }),
-    move: (n: number) => ({ questions: { d2: { start: { page: 1, top: 100 * n } } } }),
+  const splitUpToTheThird = [200, 220, 240, 260, 280].map((top, k) => ({ label: `(${'abcde'[k]})`, page: 1, top, regions: [], split: k === 1 || k === 2 }));
+  const planWithSubParts = (): Plan => {
+    const questions = okPlan(3).questions.map((q) => (q.id === 'd3' ? { ...q, subParts: splitUpToTheThird } : q));
+    return { ...okPlan(3), questions, detected: questions };
+  };
+  const kinds: Record<string, ((workspace: Workspace) => unknown)[]> = {
+    split: [
+      (workspace) => workspace.changeQuestion('d3', { subPartSplits: { 3: true } }),
+      (workspace) => workspace.changeQuestion('d3', { subPartSplits: { 4: true } }),
+    ],
+    merge: [
+      (workspace) => workspace.changeQuestion('d3', { subPartSplits: { 1: false } }),
+      (workspace) => workspace.changeQuestion('d3', { subPartSplits: { 2: false } }),
+    ],
+    rename: [
+      (workspace) => workspace.mark({ page: 1, top: 400 }),
+      (workspace) => workspace.rename('e1', 'Part 1'),
+      (workspace) => workspace.rename('e1', 'Part 2'),
+    ],
+    move: [
+      (workspace) => workspace.moveEdge({ id: 'd2', edge: 'start', to: { page: 1, top: 120 } }),
+      (workspace) => workspace.moveEdge({ id: 'd2', edge: 'start', to: { page: 1, top: 150 } }),
+    ],
   };
 
-  for (const [kind, step] of Object.entries(kinds)) {
-    it(`undoes several ${kind} changes in turn, last first`, async () => {
+  for (const [kind, steps] of Object.entries(kinds)) {
+    it(`undoes each ${kind} in turn, last first`, async () => {
       const { gate, workspace, current } = await openPapers('a.pdf');
-      for (const n of [1, 2, 3]) {
-        void workspace.applyEdits(0, step(n));
-        await gate.finish('a.pdf');
+      const before: EditorEdits[] = [];
+      for (const step of steps) {
+        before.push(current().rows[0].edits);
+        expect(step(workspace)).toBeTruthy();
+        await gate.finish('a.pdf', { plan: planWithSubParts(), worksheetPdf: new Uint8Array([1]) });
       }
 
-      for (const expected of [step(2), step(1), {}]) {
+      for (const expected of before.reverse()) {
         void workspace.undoEdit(0);
         await gate.finish('a.pdf');
         expect(current().rows[0].edits).toEqual(expected);
       }
       await workspace.undoEdit(0);
-      expect(gate.requests).toHaveLength(7);
+      expect(gate.requests).toHaveLength(1 + 2 * steps.length);
     });
   }
 
   it('keeps each paper’s history apart, so Undo on one paper never changes another', async () => {
     const { gate, workspace, current } = await openPapers('a.pdf', 'b.pdf');
-    void workspace.applyEdits(0, discard('d1'));
+    workspace.changeQuestion('d1', { discarded: true });
     await gate.finish('a.pdf');
-    void workspace.applyEdits(1, discard('d2'));
+    workspace.open(1);
+    workspace.changeQuestion('d2', { discarded: true });
     await gate.finish('b.pdf');
+    workspace.open(0);
 
     void workspace.undoEdit(0);
     await gate.finish('a.pdf');
@@ -1426,7 +1405,7 @@ describe('Workspace: Undo in the editor', () => {
 
   it('clears the history when the batch re-runs with another rule set, so Undo does nothing', async () => {
     const { gate, workspace, current } = await openPapers('a.pdf');
-    void workspace.applyEdits(0, discard('d1'));
+    workspace.changeQuestion('d1', { discarded: true });
     await gate.finish('a.pdf');
 
     await workspace.pickRuleSet({ ...questionNRuleSet, name: 'Other' });
@@ -1442,7 +1421,7 @@ describe('Workspace: Undo in the editor', () => {
 
   it('clears the history when a paper is built afresh from a new copy', async () => {
     const { gate, workspace, current } = await openPapers('a.pdf');
-    void workspace.applyEdits(0, discard('d1'));
+    workspace.changeQuestion('d1', { discarded: true });
     await gate.finish('a.pdf');
 
     const replacing = workspace.replace(0, paper('a.pdf'));
@@ -1456,11 +1435,11 @@ describe('Workspace: Undo in the editor', () => {
 
   it('Start over drops every history, and an edit undone back to nothing leaves “and your edits” out', async () => {
     const { gate, workspace, current } = await openPapers('a.pdf');
-    void workspace.applyEdits(0, discard('d1'));
+    workspace.changeQuestion('d1', { discarded: true });
     await gate.finish('a.pdf');
     void workspace.undoEdit(0);
     await gate.finish('a.pdf');
-    void workspace.applyEdits(0, discard('d2'));
+    workspace.changeQuestion('d2', { discarded: true });
     await gate.finish('a.pdf');
     void workspace.undoEdit(0);
     await gate.finish('a.pdf');
@@ -1474,7 +1453,7 @@ describe('Workspace: Undo in the editor', () => {
 
   it('keeps a paper’s history through its removal and the removal’s Undo', async () => {
     const { gate, workspace, current } = await openPapers('a.pdf', 'b.pdf');
-    void workspace.applyEdits(0, discard('d1'));
+    workspace.changeQuestion('d1', { discarded: true });
     await gate.finish('a.pdf');
     workspace.remove(0);
     workspace.undo();
@@ -1533,7 +1512,7 @@ describe('Workspace: Looks right', () => {
 
   it('changes alone never clear Needs a check, even when the rebuilt paper has no warning left', async () => {
     const { gate, workspace, current } = await batch();
-    void workspace.applyEdits(0, { questions: { d1: { discarded: true } } });
+    workspace.changeQuestion('d1', { discarded: true });
     await gate.finish('warned.pdf', clean);
 
     expect(ROW_STATUSES[current().rows[0].status].label).toBe('Needs a check');
@@ -1543,7 +1522,7 @@ describe('Workspace: Looks right', () => {
   it('keeps the mark through later changes and Undo', async () => {
     const { gate, workspace, current } = await batch();
     workspace.looksRight(0);
-    void workspace.applyEdits(0, { questions: { d1: { discarded: true } } });
+    workspace.changeQuestion('d1', { discarded: true });
     await gate.finish('warned.pdf', warned(2));
     void workspace.undoEdit(0);
     await gate.finish('warned.pdf', warned());
@@ -1588,9 +1567,8 @@ describe('Workspace: start over', () => {
 
   it('says 1 paper and mentions edits when the Question Editor has changes', async () => {
     const { workspace, current, gate } = await editorOpen(['a.pdf']);
-    const rebuild = workspace.applyEdits(0, { questions: { d2: { discarded: true } } });
+    workspace.changeQuestion('d2', { discarded: true });
     await gate.finish('a.pdf');
-    await rebuild;
 
     workspace.askStartOver();
 

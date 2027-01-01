@@ -184,3 +184,53 @@ test('Done and Mark questions swap colours in the same frame as their words, so 
     expect(first).toBe(settled);
   }
 });
+
+test('marks made in quick succession on a scan give one question each, ending where the next one starts', async ({ page }) => {
+  await page.goto('/app');
+  await dropFiles(page, [{ name: 'Scanned midterm.pdf', bytes: await makeSourcePdf({ pages: [scanPage] }) }]);
+  await page.getByRole('button', { name: 'Check Scanned midterm.pdf' }).click();
+  await page.getByRole('button', { name: 'Mark questions', exact: true }).first().click();
+  const sheet = page.locator('[data-page="1"]');
+  await expect(sheet).toBeVisible();
+
+  await sheet.evaluate((pageElement) => {
+    const { left, top, width, height } = pageElement.getBoundingClientRect();
+    for (const fraction of [0.1, 0.1, 0.3]) {
+      const clientX = left + width / 2;
+      const clientY = top + height * fraction;
+      document.elementFromPoint(clientX, clientY)!.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX, clientY, detail: 1 }));
+    }
+  });
+
+  const questions = page.getByRole('button', { name: /^Question \d$/ });
+  await expect(questions).toHaveCount(2);
+  const [first, second] = [(await questions.nth(0).boundingBox())!, (await questions.nth(1).boundingBox())!];
+  expect(Math.abs(first.y + first.height - second.y)).toBeLessThan(1);
+
+  const editor = page.getByRole('region', { name: 'Question editor' });
+  await expect(editor.getByRole('status').locator('span').first()).toContainText('2 questions');
+  await editor.getByRole('button', { name: 'Worksheet', exact: true }).click();
+  await expect(page.getByRole('group', { name: 'Worksheet pages' }).getByRole('img')).toHaveCount(2);
+});
+
+test('a question can be named straight after it is marked, and emptying the name brings the numbered one back', async ({ page }) => {
+  await page.goto('/app');
+  await dropFiles(page, [{ name: 'Scanned midterm.pdf', bytes: await makeSourcePdf({ pages: [scanPage] }) }]);
+  await page.getByRole('button', { name: 'Check Scanned midterm.pdf' }).click();
+  await page.getByRole('button', { name: 'Mark questions', exact: true }).first().click();
+  const sheet = (await page.locator('[data-page="1"]').boundingBox())!;
+  await page.mouse.click(sheet.x + sheet.width / 2, sheet.y + sheet.height * 0.1);
+  await page.keyboard.press('q');
+  await page.getByRole('button', { name: 'Question 1', exact: true }).click();
+
+  const name = page.getByRole('textbox', { name: 'Question name' });
+  await name.fill('Section B');
+  await name.press('Enter');
+  await expect(page.getByRole('button', { name: 'Section B', exact: true })).toBeVisible();
+  await name.fill('');
+  await name.press('Enter');
+  await expect(name).toHaveValue('Question 1');
+  await name.fill('');
+  await name.press('Enter');
+  await expect(name).toHaveValue('Question 1');
+});

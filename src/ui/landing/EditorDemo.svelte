@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from '../Icon.svelte';
+  import { STARTING_FRACTION } from './editorDemo';
   import { paper, type PaperBlock } from './paper';
 
   const [partA, partB, next] = paper.blocks.filter((b) => /^Question [12]\b/.test(b.label ?? ''));
@@ -8,10 +9,13 @@
   const strayTop = partB.lines.find((l) => l.top > partB.lines[0].top + 1)!.top;
   const cut = partB.source.bottom - partB.source.top - strayTop + 3;
 
-  let visible = $state(false);
+  let playing = $state(false);
   function watch(node: HTMLElement) {
     if (typeof IntersectionObserver !== 'function') return;
-    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting), { threshold: 0.3 });
+    const io = new IntersectionObserver(
+      ([entry]) => (playing = entry.isIntersecting && (playing || entry.intersectionRatio >= STARTING_FRACTION)),
+      { threshold: [0, STARTING_FRACTION] },
+    );
     io.observe(node);
     return { destroy: () => io.disconnect() };
   }
@@ -32,7 +36,7 @@
   </div>
 {/snippet}
 
-<div class="demo" class:play={visible} use:watch aria-hidden="true">
+<div class="demo" class:play={playing} use:watch aria-hidden="true">
   <div class="page" style:--w={WIDTH}>
     <div class="q1">
       {@render block(partA)}
