@@ -1,6 +1,7 @@
 import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem, type BatchSource, type BatchZip } from '../batch';
 import { hasEdits } from '../engine/editorEdits';
-import type { BuildRequest, BuildResult, EditorEdits, QuestionId, RuleSet, WorksheetOptions } from '../engine';
+import type { BuildRequest, BuildResult, EditorEdits, PagePosition, Plan, QuestionId, RuleSet, WorksheetOptions } from '../engine';
+import { markAt, withCurrentQuestions, type CurrentQuestions, type MarkPreview } from './questionChanges';
 import { FAILURES, ROW_STATUSES, STATUS_WORDS, downloadCaption, plural, rerunMessage, startOverWords, type Failure, type PaperStatus, type RowStatus } from './words';
 
 export type BuildWorksheet = (sourcePdf: Uint8Array, request: BuildRequest) => Promise<BuildResult>;
@@ -83,6 +84,7 @@ export interface WorkspaceState {
   counts: Record<PaperStatus, number>;
   groups: RowGroup[];
   selection: Selection;
+  currentPlan: Plan | null;
   download: DownloadPlan;
   refusal: string | null;
   hasEdits: boolean;
@@ -107,6 +109,12 @@ interface Settings {
 interface Built {
   settings: Settings;
   edits: EditorEdits;
+}
+
+interface CurrentPlan {
+  row: number;
+  edits: EditorEdits;
+  plan: Plan;
 }
 
 interface BatchRun {
@@ -139,6 +147,7 @@ export class Workspace {
   #batchSettings: Settings | null = null;
   #builtWith = new Map<number, Built>();
   #editHistory = new Map<number, readonly EditorEdits[]>();
+  #currentPlan: CurrentPlan | null = null;
   #lookedRight = new Set<number>();
   #rebuildLoop = false;
   #rebuildsDone = Promise.resolve();
@@ -405,9 +414,38 @@ export class Workspace {
     this.#changed();
   }
 
+  mark(at: PagePosition): boolean {
+    return this.#changeQuestions((current) => markAt(current, at).edits);
+  }
+
+  previewMark(at: PagePosition): MarkPreview | null {
+    const current = this.#currentQuestions();
+    return current && markAt(current, at);
+  }
+
+  #changeQuestions(change: (current: CurrentQuestions) => EditorEdits): boolean {
+    const row = this.#openRow();
+    const current = this.#currentQuestions();
+    if (!row || !current) return false;
+    const edits = change(current);
+    if (edits === row.edits) return false;
+    void this.#pushEdits(row, edits);
+    return true;
+  }
+
+  #currentQuestions(): CurrentQuestions | null {
+    const row = this.#openRow();
+    const { currentPlan: plan, selection } = this.#state;
+    return row && plan ? { plan, edits: row.edits, selected: selection.question } : null;
+  }
+
   async applyEdits(paper: number, edits: EditorEdits): Promise<void> {
     const row = this.#rows[paper];
     if (!editable(row) || !this.#batchSettings || edits === row.edits) return;
+    await this.#pushEdits(row, edits);
+  }
+
+  async #pushEdits(row: Row, edits: EditorEdits): Promise<void> {
     this.#editHistory.set(row.id, [...this.#historyOf(row), row.edits]);
     await this.#edit(row, edits);
   }
@@ -570,6 +608,7 @@ export class Workspace {
       counts,
       groups: groupRows(rows),
       selection: this.#selection,
+      currentPlan: this.#planWithCurrentQuestions(),
       download: this.#downloadPlan(),
       refusal: this.#refusal,
       hasEdits: edited,
@@ -582,10 +621,24 @@ export class Workspace {
     };
   }
 
-  #canUndoOpenPaper(): boolean {
+  #openRow(): Row | undefined {
     const paper = this.#selection.paper;
-    const row = paper === null ? undefined : this.#rows[paper];
+    return paper === null ? undefined : this.#rows[paper];
+  }
+
+  #canUndoOpenPaper(): boolean {
+    const row = this.#openRow();
     return !!row && this.#historyOf(row).length > 0;
+  }
+
+  #planWithCurrentQuestions(): Plan | null {
+    const row = this.#openRow();
+    const built = editable(row) ? row.item?.plan : null;
+    if (!row || !built?.layout) return null;
+    const { id, edits } = row;
+    const known = this.#currentPlan;
+    if (known?.row !== id || known.edits !== edits) this.#currentPlan = { row: id, edits, plan: withCurrentQuestions(built, edits) };
+    return this.#currentPlan!.plan;
   }
 
   #downloadPlan(): DownloadPlan {
