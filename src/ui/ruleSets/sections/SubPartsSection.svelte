@@ -1,6 +1,7 @@
 <script lang="ts">
   import HoverExample from '../HoverExample.svelte';
   import { labelExamples } from '../labelExamples';
+  import ChoiceList from './ChoiceList.svelte';
   import FieldError from './FieldError.svelte';
   import { errorFor, type SectionProps } from './types';
 
@@ -8,7 +9,10 @@
 
   const OFFERED_STYLES = ['(a)', 'a.', '(i)', '1.'];
 
-  const styleOptions = $derived([...OFFERED_STYLES, ...ruleSet.subPartStyles.filter((s) => !OFFERED_STYLES.includes(s))]);
+  const styleOptions = [...new Set([...OFFERED_STYLES, ...ruleSet.subPartStyles])];
+  const styleChoices = $derived(
+    styleOptions.map((style) => ({ key: style, example: style, ticked: ruleSet.subPartStyles.includes(style), toggle: () => toggleStyle(style) })),
+  );
 
   function toggleStyle(style: string) {
     const on = ruleSet.subPartStyles.includes(style);
@@ -18,11 +22,7 @@
 
 <div class="f-field">
   <span class="f-label"><span id="sub-part-styles">Sub-part styles</span> <HoverExample example={labelExamples.subpartsBracketed} name="sub-part styles" /></span>
-  <div class="f-toggles" role="group" aria-labelledby="sub-part-styles">
-    {#each styleOptions as s (s)}
-      <button type="button" aria-pressed={ruleSet.subPartStyles.includes(s)} onclick={() => toggleStyle(s)}>{s}</button>
-    {/each}
-  </div>
+  <ChoiceList labelledby="sub-part-styles" choices={styleChoices} />
   <span class="f-help">
     Found at the start of a line, or right after the question label on its line
     <HoverExample example={labelExamples.subpartSameLine} name="a sub-part on the label’s line" />. When styles nest, only the outermost counts.

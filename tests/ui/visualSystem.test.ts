@@ -190,7 +190,7 @@ describe('the tool\'s buttons rest flat, on a pressed-paper edge', () => {
 
 describe('the rule set editor\'s controls', () => {
   const BLACK_FILL = /var\(--accent(-hover)?\)/;
-  const EDITOR_CONTROLS = /\.f-toggles|\.f-seg|\.view-switch|\.key\b/;
+  const EDITOR_CONTROLS = /\.f-seg|\.view-switch|\.key\b/;
   const blackFills = (rules: CssRule[]) =>
     rules.flatMap((r) => fills(r).filter((fill) => BLACK_FILL.test(fill)).map((fill) => `${r.path} ${r.selector}: ${fill}`));
 
@@ -224,18 +224,18 @@ describe('selected controls are easy on the eyes', () => {
       ?.replace(/\s+/g, ' ');
   }
 
-  const SELECTED_KEYS = [".key[aria-checked='true']", ".f-toggles button[aria-pressed='true']"];
+  const SELECTED_KEY = ".key[aria-checked='true']";
 
-  it.each(SELECTED_KEYS.flatMap((key) => [key, `${key}:hover:not(:disabled)`]))('%s is pale ribbon in a 1px Graphite outline, 2px lower', (selector) => {
+  it.each([SELECTED_KEY, `${SELECTED_KEY}:hover:not(:disabled)`])('%s is pale ribbon in a 1px Graphite outline, 2px lower', (selector) => {
     expect(styleOf(shared, selector, 'background')).toBe('var(--selected)');
     expect(styleOf(shared, selector, 'border-color')).toBe('var(--control)');
     expect(styleOf(shared, selector, 'box-shadow')).toBe('none');
     expect(styleOf(shared, selector, 'transform')).toBe('translateY(2px)');
   });
 
-  it.each(SELECTED_KEYS)('%s keeps ink text at the weight of its neighbours', (selector) => {
-    expect(styleOf(shared, selector, 'color')).toBe('var(--ink)');
-    expect(styleOf(shared, selector, 'font-weight')).toBeUndefined();
+  it('keeps a selected key\'s ink text at the weight of its neighbours', () => {
+    expect(styleOf(shared, SELECTED_KEY, 'color')).toBe('var(--ink)');
+    expect(styleOf(shared, SELECTED_KEY, 'font-weight')).toBeUndefined();
   });
 
   it('mixes the pale ribbon from 55% Ribbon Wash in Raised Sheet, readable and edged at 3:1', () => {

@@ -17,18 +17,22 @@ const ruleSet = (change: (r: RuleSet) => void = () => {}): RuleSet => {
 const renderSection = (component: typeof QuestionLabelSection, r: RuleSet) =>
   render(component, { props: { ruleSet: r, errors: [], sample: { plan: null, heights: [] } } }).body;
 
-function toggles(html: string, group: string) {
-  const start = html.indexOf(`aria-labelledby="${group}"`);
-  const groupHtml = html.slice(start, html.indexOf('</div>', start));
-  return [...groupHtml.matchAll(/<button([^>]*)>(.*?)<\/button>/gs)].map(([, attributes, inner]) => ({
+function choices(html: string, group: string) {
+  const start = html.indexOf(`role="group" aria-labelledby="${group}"`);
+  const groupHtml = html.slice(start, html.indexOf('class="f-help', start));
+  return [...groupHtml.matchAll(/<label[^>]*>.*?<input([^>]*)>(.*?)<\/label>/gs)].map(([, attributes, inner]) => ({
     text: visibleText(inner),
-    pressed: /aria-pressed="true"/.test(attributes),
+    ticked: /\schecked/.test(attributes),
     disabled: /\sdisabled/.test(attributes),
+    describedBy: /aria-describedby="([^"]+)"/.exec(attributes)?.[1],
   }));
 }
 
-const texts = (html: string, group: string) => toggles(html, group).map((t) => t.text);
-const pressed = (html: string, group: string) => toggles(html, group).filter((t) => t.pressed).map((t) => t.text);
+const texts = (html: string, group: string) => choices(html, group).map((c) => c.text);
+const ticked = (html: string, group: string) => choices(html, group).filter((c) => c.ticked).map((c) => c.text);
+const disabled = (html: string, group: string) => choices(html, group).filter((c) => c.disabled).map((c) => c.text);
+const button = (html: string, name: string) =>
+  [...html.matchAll(/<button([^>]*)>(.*?)<\/button>/gs)].find(([, attributes, inner]) => attributes.includes(`aria-label="${name}"`) || visibleText(inner) === name)?.[1];
 
 describe('the Question labels section', () => {
   it('shows each label look with the first label word and a space', () => {
@@ -41,9 +45,9 @@ describe('the Question labels section', () => {
       'Question 3A',
       'Question 3)',
       'Question 3-',
-      '+ Other',
     ]);
-    expect(pressed(html, 'labels-look')).toEqual(['Question 3', 'Question 3.', 'Question 3:', 'Question 3A']);
+    expect(ticked(html, 'labels-look')).toEqual(['Question 3', 'Question 3.', 'Question 3:', 'Question 3A']);
+    expect(button(html, 'Other')).toBeDefined();
     expect(visibleText(html)).toContain('The space after the word is optional');
   });
 
@@ -52,25 +56,54 @@ describe('the Question labels section', () => {
     expect(texts(short, 'labels-look').slice(0, 3)).toEqual(['Q 3', 'Q 3.', 'Q 3:']);
 
     const bare = renderSection(QuestionLabelSection, ruleSet((r) => (r.questionLabel.words = [])));
-    expect(texts(bare, 'labels-look')).toEqual(['3', '3.', '3:', '3A', '3)', '3-', '+ Other']);
+    expect(texts(bare, 'labels-look')).toEqual(['3', '3.', '3:', '3A', '3)', '3-']);
   });
 
-  it('shows a custom symbol after the number as a pressed toggle that removes it', () => {
+  it('lists a custom symbol after the number as a ticked choice with a button that removes it', () => {
     const html = renderSection(QuestionLabelSection, ruleSet((r) => (r.questionLabel.trailingPunctuation = ['', '*'])));
 
-    expect(texts(html, 'labels-look')).toContain('Question 3* ×');
-    expect(pressed(html, 'labels-look')).toContain('Question 3* ×');
-    expect(html).toContain('aria-label="Remove Question 3*"');
+    expect(texts(html, 'labels-look').at(-1)).toBe('Question 3*');
+    expect(ticked(html, 'labels-look')).toContain('Question 3*');
+    expect(button(html, 'Remove Question 3*')).toBeDefined();
+    expect(button(html, 'Remove Question 3.')).toBeUndefined();
+  });
+
+  it('keeps the only ticked ending ticked, and says why', () => {
+    const two = renderSection(QuestionLabelSection, ruleSet((r) => (r.questionLabel.trailingPunctuation = ['', '.'])));
+    expect(disabled(two, 'labels-look')).toEqual([]);
+    expect(visibleText(two)).not.toContain('Keep at least one.');
+
+    const html = renderSection(QuestionLabelSection, ruleSet((r) => (r.questionLabel.trailingPunctuation = ['.'])));
+    expect(ticked(html, 'labels-look')).toEqual(['Question 3.', 'Question 3A']);
+    expect(disabled(html, 'labels-look')).toEqual(['Question 3.']);
+    const reason = choices(html, 'labels-look').find((c) => c.disabled)!.describedBy;
+    expect(visibleText(new RegExp(`<p[^>]*id="${reason}"[^>]*>.*?</p>`, 's').exec(html)![0])).toBe('Keep at least one.');
+  });
+
+  it('counts no symbols at all as nothing after the number, the only ending', () => {
+    const html = renderSection(QuestionLabelSection, ruleSet((r) => (r.questionLabel.trailingPunctuation = [])));
+    expect(disabled(html, 'labels-look')).toEqual(['Question 3']);
+  });
+
+  it('keeps a custom symbol that is the only ending from being removed', () => {
+    const html = renderSection(QuestionLabelSection, ruleSet((r) => (r.questionLabel.trailingPunctuation = ['*'])));
+    expect(disabled(html, 'labels-look')).toEqual(['Question 3*']);
+    expect(button(html, 'Remove Question 3*')).toMatch(/\sdisabled/);
   });
 
   it('keeps the advanced pattern closed, and turns off the options it replaces while set', () => {
     const plain = renderSection(QuestionLabelSection, ruleSet());
     expect(plain).toMatch(/<details class="advanced[^"]*"(?![^>]*open)/);
-    expect(toggles(plain, 'labels-look').some((t) => t.disabled)).toBe(false);
+    expect(disabled(plain, 'labels-look')).toEqual([]);
 
-    const html = renderSection(QuestionLabelSection, ruleSet((r) => (r.questionLabel.advancedPattern = '^Problem (\\d+)')));
+    const html = renderSection(QuestionLabelSection, ruleSet((r) => {
+      r.questionLabel.advancedPattern = '^Problem (\\d+)';
+      r.questionLabel.trailingPunctuation = ['.'];
+    }));
     expect(html).toMatch(/<details class="advanced[^"]*"(?![^>]*open)/);
-    expect(toggles(html, 'labels-look').every((t) => t.disabled)).toBe(true);
+    expect(disabled(html, 'labels-look')).toEqual(texts(html, 'labels-look'));
+    expect(button(html, 'Other')).toMatch(/\sdisabled/);
+    expect(visibleText(html)).not.toContain('Keep at least one.');
     expect(html).toMatch(/<input[^>]*id="label-words"[^>]*disabled/);
     expect(html).toMatch(/<select[^>]*id="number-style"[^>]*disabled/);
     expect(visibleText(html)).toContain('Off while an advanced pattern is filled in.');
@@ -82,6 +115,11 @@ describe('the Sub-parts section', () => {
     const html = renderSection(SubPartsSection, ruleSet((r) => (r.subPartStyles = ['(a)', 'a)'])));
 
     expect(texts(html, 'sub-part-styles')).toEqual(['(a)', 'a.', '(i)', '1.', 'a)']);
-    expect(pressed(html, 'sub-part-styles')).toEqual(['(a)', 'a)']);
+    expect(ticked(html, 'sub-part-styles')).toEqual(['(a)', 'a)']);
+  });
+
+  it('lets every sub-part style be unticked', () => {
+    const html = renderSection(SubPartsSection, ruleSet((r) => (r.subPartStyles = ['(a)'])));
+    expect(disabled(html, 'sub-part-styles')).toEqual([]);
   });
 });

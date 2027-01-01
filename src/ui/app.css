@@ -475,66 +475,37 @@ details > summary {
   flex: none;
   margin-top: 1px;
 }
-.f-toggles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
 .keys {
   display: grid;
   gap: var(--space-1);
 }
-.key,
-.f-toggles button {
+.key {
   height: auto;
   border-color: var(--line-strong);
   background: var(--raised);
   color: var(--ink-2);
   font: 500 14px/1.1 var(--font-ui);
   box-shadow: var(--press-edge);
-}
-.key {
   min-width: 0;
   min-height: 44px;
   padding: var(--space-1) var(--space-half);
   white-space: normal;
 }
-.f-toggles button {
-  min-width: 48px;
-  min-height: 40px;
-  padding: var(--space-1) 12px;
-  border-radius: var(--radius-sm);
-  white-space: nowrap;
-}
-.key[aria-checked='true'],
-.f-toggles button[aria-pressed='true'] {
+.key[aria-checked='true'] {
   border-color: var(--control);
   background: var(--selected);
   color: var(--ink);
   box-shadow: none;
   transform: translateY(2px);
 }
-.f-toggles button:disabled {
-  border-color: var(--line-strong);
-  background: var(--sunken);
-  color: var(--muted);
-  box-shadow: none;
-  transform: none;
-  cursor: not-allowed;
-}
-.f-toggles button[aria-pressed='true']:disabled {
-  font-weight: 650;
-}
 @media (hover: hover) {
-  .key:hover:not(:disabled),
-  .f-toggles button:hover:not(:disabled) {
+  .key:hover:not(:disabled) {
     border-color: var(--ink-2);
     background: var(--paper);
     box-shadow: var(--press-edge);
     transform: none;
   }
-  .key[aria-checked='true']:hover:not(:disabled),
-  .f-toggles button[aria-pressed='true']:hover:not(:disabled) {
+  .key[aria-checked='true']:hover:not(:disabled) {
     border-color: var(--control);
     background: var(--selected);
     box-shadow: none;
@@ -561,7 +532,6 @@ details > summary {
     height: 44px;
   }
   .view-switch button,
-  .f-toggles button,
   .f-check {
     min-height: 44px;
   }

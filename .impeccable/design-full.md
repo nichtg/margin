@@ -348,8 +348,8 @@ Pressable objects: a lip on hover, a press into the paper.
 - **View switch:** the same control in both editors' toolbars ("Questions found / Worksheet", "Worksheet / Source PDF"), with options 30px tall (44px on narrow screens). Each option fits its own label, 12px either side, never equal widths. The landing page's Source PDF / Worksheet switch is its own and stays Bound Black.
 
 ### Choice keys
-- **Style:** the Working Space amounts, Blank / Lined / Grid and the Question Label toggles: Raised Sheet keys with a 1px Ruled Edge border, 10px corners, 14px/500 Soft Ink text and the 2px resting edge; 44px tall (toggles 40px, 44px on narrow screens).
-- **Selected, at rest and on hover:** pale ribbon (`--selected`: 55% Ribbon Wash in Raised Sheet), a 1px Graphite outline and Notebook Ink text at the same weight, 2px lower with no edge or shadow. No tick. A toggle turned off by an advanced pattern takes the Disabled look, its selected ones in 650 weight so they can still be told apart.
+- **Style:** the Working Space amounts and Blank / Lined / Grid: Raised Sheet keys with a 1px Ruled Edge border, 10px corners, 14px/500 Soft Ink text and the 2px resting edge; 44px tall.
+- **Selected, at rest and on hover:** pale ribbon (`--selected`: 55% Ribbon Wash in Raised Sheet), a 1px Graphite outline and Notebook Ink text at the same weight, 2px lower with no edge or shadow. No tick.
 - **Pressed tools** in the Question toolbar, such as "Move": Page White with the inset shadow and a 1px Graphite outline (`--pressed-tool`).
 
 ### Switch

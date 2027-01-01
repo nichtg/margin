@@ -107,7 +107,7 @@ test('one tap adds a near-miss as a label, says what it finds now, Undo takes ba
 
   await mode.getByRole('button', { name: 'Add “Question N*” as a label' }).click();
   await expect(list).toHaveText(['Added “Qn N.” as a label.', 'Added “Question N*” as a label. Now finds 3 questions · 1 of 2 papers in your batch Undo']);
-  await expect(mode.getByRole('group', { name: 'Labels look like' }).getByRole('button', { name: 'Remove Question 3*' })).toBeVisible();
+  await expect(mode.getByRole('group', { name: 'Labels look like' }).getByRole('checkbox', { name: 'Question 3*' })).toBeChecked();
   await expectNoAxeViolations(page);
   await expectButtonLabelsInOneRun(page);
 
@@ -115,7 +115,7 @@ test('one tap adds a near-miss as a label, says what it finds now, Undo takes ba
   await expect(list).toHaveText([/^Added “Qn N.” as a label. Now finds 2 questions/, /^Margin saw “Question 3\*” on page 2\./]);
   await expect(mode.getByRole('button', { name: 'Add “Question N*” as a label' })).toBeFocused();
   await expect(mode.getByRole('textbox', { name: 'Label words' })).toHaveValue('Question, Qn');
-  await expect(mode.getByRole('group', { name: 'Labels look like' }).getByRole('button', { name: 'Remove Question 3*' })).toHaveCount(0);
+  await expect(mode.getByRole('group', { name: 'Labels look like' }).getByRole('checkbox', { name: 'Question 3*' })).toHaveCount(0);
 
   await mode.getByRole('combobox', { name: 'Paper to preview' }).selectOption({ label: 'notes.pdf' });
   await expect(mode.getByRole('img', { name: 'notes.pdf, page 1 of 1' })).toBeVisible();
