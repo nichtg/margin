@@ -29,7 +29,7 @@ interface Segment {
   y: number;
 }
 
-export function twoColumnPages(pages: PdfTextPage[]): number[] {
+function twoColumnPages(pages: PdfTextPage[]): number[] {
   return pages.filter((page) => isTwoColumn(page)).map((page) => page.pageNumber);
 }
 

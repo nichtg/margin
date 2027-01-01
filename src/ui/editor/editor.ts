@@ -10,7 +10,7 @@ export type EditorBox =
   | { kind: 'rejected'; top: number; bottom: number; label: string; candidate: RejectedCandidate | null }
   | { kind: 'left-out'; top: number; bottom: number; label: string };
 
-export const LEFT_OUT_LABEL = 'Left out of the worksheet';
+const LEFT_OUT_LABEL = 'Left out of the worksheet';
 
 const REASONS: Record<RejectedReason, string> = {
   'out-of-sequence': 'out of sequence',
@@ -213,7 +213,7 @@ export function questionEdges(plan: Plan, q: PlannedQuestion): EdgeHandle[] {
   ];
 }
 
-export function removedBy(plan: Plan, edits: EditorEdits): string[] {
+function removedBy(plan: Plan, edits: EditorEdits): string[] {
   return plan.questions.filter((q) => !q.discarded && edits.questions?.[q.id]?.discarded).map((q) => q.labelText);
 }
 

@@ -25,7 +25,7 @@ interface Stored {
   ruleSets: { id: string; ruleSet: RuleSet }[];
 }
 
-export const STORAGE_KEY = 'margin.ruleSets';
+const STORAGE_KEY = 'margin.ruleSets';
 
 const starterEntries: readonly LibraryEntry[] = starterRuleSets.map((ruleSet, i) => ({
   id: `starter:${i}`,

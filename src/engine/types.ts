@@ -1,7 +1,5 @@
 import type { InvalidReason } from './fileMessages';
 
-export type { InvalidReason };
-
 export type NumberStyle = '1' | '1.' | '1)' | '(1)' | 'roman';
 export type WorkingSpaceAmount = 'page' | 'quarter' | 'half' | 'full';
 export type WorkingSpaceStyle = 'blank' | 'lined' | 'grid';

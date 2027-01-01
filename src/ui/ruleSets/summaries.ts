@@ -96,7 +96,7 @@ export function sectionFor(field: RuleSetField): SectionKey | undefined {
 
 export type FieldPlace = SectionKey | 'name';
 
-export const placeOf = (field: RuleSetField): FieldPlace => sectionFor(field) ?? 'name';
+const placeOf = (field: RuleSetField): FieldPlace => sectionFor(field) ?? 'name';
 
 export function shownErrors(errors: RuleSetError[], left: readonly FieldPlace[], triedDone: boolean): RuleSetError[] {
   return triedDone ? errors : errors.filter((e) => left.includes(placeOf(e.field)));

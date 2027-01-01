@@ -1,5 +1,5 @@
-export const MAX_BATCH_FILES = 100;
-export const MAX_BATCH_BYTES = 500 * 1024 * 1024;
+const MAX_BATCH_FILES = 100;
+const MAX_BATCH_BYTES = 500 * 1024 * 1024;
 
 export function checkBatchSize(files: readonly { size: number }[]): string | null {
   if (files.length > MAX_BATCH_FILES) {
