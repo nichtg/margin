@@ -501,6 +501,26 @@ test.describe('the editor section', () => {
     await playsThenRestsOnTheEdit(page);
   });
 
+  test('keeps playing its demo when only just enough of it is on screen to start', async ({ page }) => {
+    const STARTING_FRACTION = 0.3;
+    const PX_PAST_START = 8;
+    const MS_UNTIL_TALLEST = 720;
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+
+    await editorDemo(page).evaluate(
+      (demo, { fraction, extra }) => {
+        const { top, height } = demo.getBoundingClientRect();
+        window.scrollTo({ top: window.scrollY + top + height * fraction + extra - window.innerHeight, behavior: 'instant' });
+      },
+      { fraction: STARTING_FRACTION, extra: PX_PAST_START },
+    );
+
+    const playedMs = () =>
+      editorDemo(page).evaluate((demo) => Math.max(0, ...demo.getAnimations({ subtree: true }).map((a) => Number(a.currentTime))));
+    await expect.poll(playedMs).toBeGreaterThan(MS_UNTIL_TALLEST);
+  });
+
   test('starts each play with the stray lines muted, as before the edit', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
