@@ -15,6 +15,7 @@ async function editRuleSetFromPanel(page: Page) {
 async function editRuleSetFromSheet(page: Page) {
   await page.getByRole('button', { name: 'Settings' }).click();
   await editRuleSetFromPanel(page);
+  await expect(page.getByRole('dialog', { name: 'Batch settings', includeHidden: true })).toHaveCount(0);
 }
 
 async function closeRuleSetEditor(page: Page, button: 'Cancel' | 'Done') {
