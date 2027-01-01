@@ -41,7 +41,15 @@ async function expectTouchTargets(page: Page) {
 
 const boxOf = async (locator: Locator) => (await locator.boundingBox())!;
 
-test('the set-up card’s Batch list at 390 × 844: rows on one line, no sideways scroll, a pinned download bar, 44px targets', async ({ page }) => {
+const PHONE_WIDTHS_PX = [375, 390, 440];
+
+const spaceToRightEdgeInside = async (box: Locator, control: Locator) => {
+  const innerRight = await box.evaluate((el) => el.getBoundingClientRect().left + el.clientLeft + el.clientWidth);
+  const { x, width } = await boxOf(control);
+  return innerRight - (x + width);
+};
+
+test('the set-up card’s Batch list at 390 × 844: rows on one line, Add PDFs 12px inside the box, no sideways scroll, a pinned download bar, 44px targets', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/app');
   const bar = page.locator('#download-why');
@@ -65,6 +73,15 @@ test('the set-up card’s Batch list at 390 × 844: rows on one line, no sideway
   expect([open.x, open.width]).toEqual([check.x, check.width]);
   expect(open.width).toBe(86);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+  const batch = page.getByRole('region', { name: '6 papers' });
+  for (const width of PHONE_WIDTHS_PX) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await spaceToRightEdgeInside(batch, page.getByRole('button', { name: 'Add PDFs' }))).toBeCloseTo(12, 0);
+    expect(await spaceToRightEdgeInside(batch, page.getByRole('button', { name: 'Remove calculus.pdf' }))).toBeCloseTo(0, 0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
 
   const pinned = await boxOf(page.locator('section.card .foot:has(#download-why)'));
   expect(pinned.y + pinned.height).toBeCloseTo(844, 0);
