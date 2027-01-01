@@ -2,15 +2,14 @@
   import { onDestroy, tick, untrack, type Snippet } from 'svelte';
   import type { RuleSet } from '../../engine';
   import type { PDFDocumentProxy } from '../../pdf/pdfjs';
-  import { canonicalJson } from '../../ruleSets/codec';
   import { optionsFrom } from '../../ruleSets/starters';
   import type { RuleSetError, RuleSetField } from '../../ruleSets/validate';
   import { EngineClient } from '../../worker/engineClient';
   import { foundQuestions, type BuildWorksheet, type PreviewPaper } from '../../workspace';
   import { drawPage } from '../pageImages';
-  import { addedFixes, fixResultLine, undoableFix, withFix, withoutLatest, type BatchCount, type FixUpdate, type LabelFixStep } from './fixHistory';
+  import type { QuestionLabel } from './fixHistory';
   import NearMisses from './NearMisses.svelte';
-  import { batchFinding, nearMissBoxes, nearMissReport, previewOverlays, readout, type NearMissReport } from './preview';
+  import { nearMissBoxes, nearMissReport, previewOverlays, readout, type NearMissReport } from './preview';
   import { PreviewRun } from './previewRun';
   import PreviewZoom from './PreviewZoom.svelte';
   import type { SampleRun } from './sections/types';
@@ -62,7 +61,6 @@
     children,
   }: Props = $props();
 
-  const DEBOUNCE_MS = 250;
   const FLASH_MS = 700;
 
   let engine: EngineClient | null = null;
@@ -102,35 +100,28 @@
           : readout(plan),
   );
 
-  let fixes = $state.raw<LabelFixStep[]>([]);
-  let batchCount = $state.raw<BatchCount | null>(null);
   let focusFix: string | null = null;
   let nearMissList = $state<HTMLElement>();
 
   const drafted = $derived($state.snapshot(ruleSet) as RuleSet);
-  const undoable = $derived(undoableFix(fixes, paper?.source, drafted.questionLabel));
-  const added = $derived(addedFixes(fixes, paper?.source, undoable));
-  const result = $derived(fixResultLine({ undoable, plan, builtWith, ruleSet: drafted, batchCount }));
 
   const NO_REPORT: NearMissReport = { kind: 'none' };
-  const report = $derived(plan && !broken ? nearMissReport(plan, ruleSet, added) : NO_REPORT);
+  const report = $derived(plan && !broken ? nearMissReport(plan, ruleSet, $run.fixes) : NO_REPORT);
 
   async function fix(group: number) {
-    if (report.kind !== 'fixable' || !paper) return;
-    apply(withFix(fixes, drafted, report.groups[group], paper.source));
+    if (report.kind !== 'fixable') return;
+    putInDraft(run.addFix(report.groups[group]));
     await tick();
     nearMissList?.querySelector<HTMLElement>('[data-undo]')?.focus();
   }
 
   function undo() {
-    if (!undoable) return;
-    focusFix = undoable.form;
-    apply(withoutLatest(fixes, undoable));
+    focusFix = $run.fixes.find((added) => added.undo)?.form ?? null;
+    putInDraft(run.undoFix());
   }
 
-  function apply(update: FixUpdate) {
-    fixes = update.steps;
-    ruleSet.questionLabel = update.questionLabel;
+  function putInDraft(questionLabel: QuestionLabel | null) {
+    if (questionLabel) ruleSet.questionLabel = questionLabel;
   }
 
   $effect(() => {
@@ -141,21 +132,6 @@
     button.focus();
   });
 
-  $effect(() => {
-    if (!undoable || !batch.length || broken) return;
-    const snapshot = drafted;
-    const key = canonicalJson(snapshot);
-    const papers = batch;
-    let stale = false;
-    const timer = setTimeout(async () => {
-      const finding = await batchFinding(papers, snapshot, build);
-      if (!stale) batchCount = { key, finding };
-    }, DEBOUNCE_MS);
-    return () => {
-      stale = true;
-      clearTimeout(timer);
-    };
-  });
   const highlights = $derived(nearMissBoxes(report, sizes));
   let pointed = $state<number | null>(null);
   let pagesView = $state<HTMLElement>();
@@ -178,7 +154,7 @@
     return pdfjsLoad;
   }
 
-  $effect(() => run.update({ ruleSet: drafted, errors, paper }));
+  $effect(() => run.update({ ruleSet: drafted, errors, paper, batch }));
 
   $effect(() => {
     const opening = sourcePdf;
@@ -289,7 +265,7 @@
   {#key doc}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div class="page-scroller" role="region" aria-label="Pages of {paper.name}" tabindex="0" bind:this={pagesView}>
-      <NearMisses bind:list={nearMissList} {report} {result} onpoint={point} {onshowfield} onfix={fix} onundo={undo} />
+      <NearMisses bind:list={nearMissList} {report} result={$run.fixResult} onpoint={point} {onshowfield} onfix={fix} onundo={undo} />
       <div class="page-column" style:--zoom={zoom / 100}>
         {#each sizes as size, i (i)}
           <div class="pdf-page" style:aspect-ratio="{size.width} / {size.height}">

@@ -3,7 +3,7 @@ import type { Plan, RuleSet } from '../../engine';
 import { canonicalJson } from '../../ruleSets/codec';
 import { applyNearMissFix, fixResult, type AddedFix, type BatchFinding, type NearMissGroup } from './preview';
 
-type QuestionLabel = RuleSet['questionLabel'];
+export type QuestionLabel = RuleSet['questionLabel'];
 
 export interface LabelFixStep {
   source: BatchSource;
@@ -25,8 +25,8 @@ export interface BatchCount {
 
 export interface FixResultInput {
   undoable: LabelFixStep | null;
-  plan: Plan | null;
-  builtWith: RuleSet | null;
+  plan: Plan;
+  builtWith: RuleSet;
   ruleSet: RuleSet;
   batchCount: BatchCount | null;
 }
@@ -51,7 +51,7 @@ export const withoutLatest = (steps: readonly LabelFixStep[], latest: LabelFixSt
 });
 
 export function fixResultLine({ undoable, plan, builtWith, ruleSet, batchCount }: FixResultInput): string | null {
-  if (!undoable || !plan || !builtWith) return null;
+  if (!undoable) return null;
   const key = canonicalJson(ruleSet);
   if (canonicalJson(builtWith) !== key) return null;
   return fixResult(plan.questions.length, batchCount?.key === key ? batchCount.finding : null);
