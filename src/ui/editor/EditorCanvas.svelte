@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import type { BatchSource } from '../../batch';
   import type { BoundaryMove, Edge } from '../../engine/boundaries';
   import type { PagePosition, Plan, QuestionId, RejectedCandidate } from '../../engine/types';
-  import type { EdgeChange, MarkPreview } from '../../workspace';
+  import type { EdgeChange, EdgeNudge, MarkPreview, PlacedEdge } from '../../workspace';
+  import { nudge } from '../../workspace/edgePositions';
   import SourcePages from '../workspace/SourcePages.svelte';
-  import { editorOverlays, markPoint, markSides, nudge, positionText, questionEdges, removingSides, type EdgeHandle, type EdgeSide, type MovingEdge, type Tool } from './editor';
+  import { editorOverlays, focusEdge, markPoint, markSides, positionText, questionEdges, removingSides, type EdgeHandle, type EdgeSide, type MovingEdge, type Tool } from './editor';
 
   interface Props {
     source: BatchSource;
@@ -14,7 +16,9 @@
     zoom: number;
     onpages?: (count: number) => void;
     tool?: Tool;
+    placedEdges?: readonly PlacedEdge[];
     onmove?: (move: BoundaryMove) => boolean;
+    onnudge?: (nudge: EdgeNudge) => void;
     previewMove?: (move: BoundaryMove) => EdgeChange | null;
     onmark?: (at: PagePosition) => void;
     previewMark?: (at: PagePosition) => MarkPreview | null;
@@ -22,10 +26,10 @@
     joinNotice?: string | null;
   }
 
-  let { source, plan, selected, onselect, zoom, onpages, tool = 'select', onmove, previewMove, onmark, previewMark, onpromote, joinNotice = null }: Props = $props();
+  let { source, plan, selected, onselect, zoom, onpages, tool = 'select', placedEdges = [], onmove, onnudge, previewMove, onmark, previewMark, onpromote, joinNotice = null }: Props = $props();
 
   const question = $derived(plan.questions.find((q) => q.id === selected) ?? null);
-  const handles = $derived(tool === 'move' && question ? questionEdges(plan, question) : []);
+  const handles = $derived(tool === 'move' && question ? questionEdges(plan, question, placedEdges) : []);
 
   let movingEdge = $state.raw<MovingEdge | null>(null);
 
@@ -103,9 +107,9 @@
     const by = step(event);
     if (!by) return;
     event.preventDefault();
-    const at = nudge(shownAt(h), by, heights);
-    movingEdge = { edge: h.edge, at };
-    commit(h.edge, at);
+    if (!question) return;
+    onnudge?.({ id: question.id, edge: h.edge, by, pageHeights: heights });
+    void tick().then(() => focusEdge(h.edge));
   }
 
   function followPointer(event: PointerEvent, heights: number[]) {

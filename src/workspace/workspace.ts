@@ -2,7 +2,8 @@ import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem, typ
 import { hasEdits } from '../engine/editorEdits';
 import type { BoundaryMove, EdgeStep } from '../engine/boundaries';
 import type { BuildRequest, BuildResult, EditorEdits, PagePosition, Plan, QuestionId, RejectedCandidate, RuleSet, WorksheetOptions } from '../engine';
-import { changeQuestion, markAt, moveEdge, promoteMatch, rename, stepEdge, withCurrentQuestions, type CurrentQuestions, type EdgeChange, type EditWithoutEdges, type MarkPreview, type QuestionsChange } from './questionChanges';
+import type { EdgeNudge, PlacedEdge } from './edgePositions';
+import { changeQuestion, edgesStillPlaced, markAt, moveEdge, nudgeEdge, promoteMatch, rename, stepEdge, withCurrentQuestions, type CurrentQuestions, type EdgeChange, type EditWithoutEdges, type MarkPreview, type QuestionsChange } from './questionChanges';
 import { FAILURES, ROW_STATUSES, STATUS_WORDS, downloadCaption, plural, rerunMessage, startOverWords, type Failure, type PaperStatus, type RowStatus } from './words';
 
 export type BuildWorksheet = (sourcePdf: Uint8Array, request: BuildRequest) => Promise<BuildResult>;
@@ -86,6 +87,7 @@ export interface WorkspaceState {
   groups: RowGroup[];
   selection: Selection;
   currentPlan: Plan | null;
+  placedEdges: readonly PlacedEdge[];
   download: DownloadPlan;
   refusal: string | null;
   hasEdits: boolean;
@@ -113,7 +115,7 @@ interface Built {
 }
 
 interface CurrentPlan {
-  row: number;
+  rowId: number;
   edits: EditorEdits;
   plan: Plan;
 }
@@ -136,6 +138,7 @@ interface UndoClock {
   timer?: ReturnType<typeof setTimeout>;
 }
 
+const NO_PLACED_EDGES: readonly PlacedEdge[] = [];
 const NOTHING_SELECTED: Selection = { paper: null, question: null, view: 'worksheet' };
 
 export class Workspace {
@@ -149,6 +152,7 @@ export class Workspace {
   #builtWith = new Map<number, Built>();
   #editHistory = new Map<number, readonly EditorEdits[]>();
   #currentPlan: CurrentPlan | null = null;
+  #placedEdges = new WeakMap<EditorEdits, readonly PlacedEdge[]>();
   #lookedRight = new Set<number>();
   #rebuildLoop = false;
   #rebuildsDone = Promise.resolve();
@@ -432,6 +436,19 @@ export class Workspace {
     return this.#unlessRefused((current) => moveEdge(current, move));
   }
 
+  nudgeEdge(edgeNudge: EdgeNudge): EdgeChange | null {
+    const current = this.#currentQuestions();
+    const nudged = current && nudgeEdge(current, edgeNudge);
+    if (!nudged) return null;
+    if (nudged.edits === current.edits) {
+      this.#placedEdges.set(nudged.edits, nudged.placedEdges);
+      this.#changed();
+      return null;
+    }
+    this.#applyChange(nudged.edits, nudged.placedEdges);
+    return nudged;
+  }
+
   stepEdge(step: EdgeStep): EdgeChange | null {
     return this.#changeQuestions((current) => stepEdge(current, step));
   }
@@ -442,7 +459,7 @@ export class Workspace {
 
   promote(match: RejectedCandidate): boolean {
     const promotion = this.#changeQuestions((current) => promoteMatch(current, match));
-    if (promotion) this.selectQuestion(promotion.select);
+    if (promotion) this.selectQuestion(promotion.newQuestion);
     return promotion !== null;
   }
 
@@ -456,8 +473,13 @@ export class Workspace {
 
   #changeQuestions<Change extends QuestionsChange>(change: (current: CurrentQuestions) => Change): Change | null {
     const changed = this.#unlessRefused(change);
-    if (changed) void this.#pushEdits(this.#openRow()!, changed.edits);
+    if (changed) this.#applyChange(changed.edits, this.#state.placedEdges);
     return changed;
+  }
+
+  #applyChange(edits: EditorEdits, placedEdges: readonly PlacedEdge[]): void {
+    this.#placedEdges.set(edits, edgesStillPlaced(this.#state.currentPlan!, edits, placedEdges));
+    void this.#pushEdits(this.#openRow()!, edits);
   }
 
   #unlessRefused<Change extends QuestionsChange>(change: (current: CurrentQuestions) => Change): Change | null {
@@ -468,8 +490,8 @@ export class Workspace {
 
   #currentQuestions(): CurrentQuestions | null {
     const row = this.#openRow();
-    const { currentPlan: plan, selection } = this.#state;
-    return row && plan ? { plan, edits: row.edits, selected: selection.question } : null;
+    const { currentPlan: plan, placedEdges, selection } = this.#state;
+    return row && plan ? { plan, edits: row.edits, selected: selection.question, placedEdges } : null;
   }
 
   async #pushEdits(row: Row, edits: EditorEdits): Promise<void> {
@@ -488,6 +510,10 @@ export class Workspace {
   async #edit(row: Row, edits: EditorEdits): Promise<void> {
     this.#updateRow(row.id, { edits });
     await this.#rebuildStale();
+  }
+
+  #placedEdgesOf(row: Row | undefined): readonly PlacedEdge[] {
+    return (row && this.#placedEdges.get(row.edits)) ?? NO_PLACED_EDGES;
   }
 
   #historyOf(row: Row): readonly EditorEdits[] {
@@ -642,6 +668,7 @@ export class Workspace {
       groups: groupRows(rows),
       selection: this.#selection,
       currentPlan: this.#planWithCurrentQuestions(),
+      placedEdges: this.#placedEdgesOf(this.#openRow()),
       download: this.#downloadPlan(),
       refusal: this.#refusal,
       hasEdits: edited,
@@ -670,7 +697,7 @@ export class Workspace {
     if (!row || !built?.layout) return null;
     const { id, edits } = row;
     const known = this.#currentPlan;
-    if (known?.row !== id || known.edits !== edits) this.#currentPlan = { row: id, edits, plan: withCurrentQuestions(built, edits) };
+    if (known?.rowId !== id || known.edits !== edits) this.#currentPlan = { rowId: id, edits, plan: withCurrentQuestions(built, edits) };
     return this.#currentPlan!.plan;
   }
 
