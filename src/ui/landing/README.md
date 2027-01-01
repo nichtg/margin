@@ -26,6 +26,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `links.ts` | Where the landing page links go: the tool (`TOOL`), the tool with the sample paper (`SAMPLE_PAPER`) and the source code (`SOURCE_CODE`); the hero call to action's id (`HERO_CTA_ID`) the nav watches. |
 | `centreInk.ts` | Svelte action: moves a glyph so its ink, measured from the loaded font, sits on its tile's centre (the "M" mark). Only the ink comes from the canvas, measured at 1000px because canvas rounds ink bounds to whole pixels; the advance and the baseline are read from layout, which rounds font metrics differently per platform (Linux put the baseline 0.7px off the font's own metrics). |
 | `PaperPage.svelte` | First page of the synthetic paper or its Worksheet, blocks sliding between the two. |
+| `editorDemo.ts` | How much of `EditorDemo` must be on screen before it plays (`STARTING_FRACTION`); its browser test scrolls to just past it. |
 | `EditorDemo.svelte` | Picture of the editor: drag a Question's end down, then merge Sub-parts; plays twice each time it comes into view, then rests on the edit. |
 | `paper.ts` | Types for `paper.json`, and the page geometry the landing and link preview share (page size, foot margin, line baselines, block heights, Worksheet positions, shown height). |
 | `reveal.ts` | Svelte action: fades an element in the first time it scrolls into view. |

@@ -6,14 +6,12 @@ import { starterRuleSets } from '../../src/ruleSets/starters';
 import { applyNearMissFix } from '../../src/ui/ruleSets/preview';
 import { PREVIEW_ONLY, RuleSetMenu, Workspace, type BuildWorksheet, type ImportDialog, type RuleSetMenuState, type SavedFile, type WorkspaceState } from '../../src/workspace';
 import { makeSourcePdf } from '../fixtures/sourcePdf';
-import { okPlan } from '../support/gatedBuild';
+import { okPlan, paper } from '../support/gatedBuild';
 
 function memoryStore(): KeyValueStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
   return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v) };
 }
-
-const paper = (name: string) => ({ name, size: 10, arrayBuffer: async () => new TextEncoder().encode(name).buffer as ArrayBuffer });
 
 const settle = async () => {
   for (let i = 0; i < 20; i++) await Promise.resolve();

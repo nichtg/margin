@@ -43,7 +43,7 @@ interface Draft {
 
 type Listener = (state: PreviewRunState) => void;
 
-const WAIT_MS = 250;
+export const WAIT_AFTER_CHANGE_MS = 250;
 const FINDS_NONE_WITHOUT: RuleSetField = 'questionLabel.words';
 const RUNS_WITHOUT: readonly RuleSetField[] = ['name', FINDS_NONE_WITHOUT];
 
@@ -145,7 +145,7 @@ export class PreviewRun {
     const paper = this.#paper;
     if (!draft || draft.broken || !paper?.bytes) return;
     const bytes = paper.bytes;
-    this.#buildTimer = setTimeout(() => void this.#buildFor(draft, paper, bytes), WAIT_MS);
+    this.#buildTimer = setTimeout(() => void this.#buildFor(draft, paper, bytes), WAIT_AFTER_CHANGE_MS);
   }
 
   async #buildFor(draft: Draft, paper: PaperRead, bytes: Uint8Array): Promise<void> {
@@ -166,7 +166,7 @@ export class PreviewRun {
     const draft = this.#draft;
     const paper = this.#paper;
     if (!draft || draft.broken || !paper || !this.#batch.length || !this.#undoable()) return;
-    this.#countTimer = setTimeout(() => void this.#countFor(draft, paper, this.#batch), WAIT_MS);
+    this.#countTimer = setTimeout(() => void this.#countFor(draft, paper, this.#batch), WAIT_AFTER_CHANGE_MS);
   }
 
   async #countFor(draft: Draft, paper: PaperRead, batch: readonly PreviewPaper[]): Promise<void> {
