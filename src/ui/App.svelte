@@ -207,6 +207,7 @@
 
   const toolbar: QuestionToolbar = $derived({
     toolsHidden: narrowEditor.current && $workspace.selection.view !== 'source',
+    behindRuleSetEditor: !!$menu.editing,
     moving: tool === 'move',
     onmove: toggleMove,
     canStep,
@@ -218,7 +219,7 @@
   });
 
   function undoEditByShortcut(event: KeyboardEvent) {
-    if (open === null || workspace.state.removed || !isUndoShortcut(event)) return;
+    if (open === null || menu.state.editing || workspace.state.removed || !isUndoShortcut(event)) return;
     event.preventDefault();
     undoEdit(open);
   }

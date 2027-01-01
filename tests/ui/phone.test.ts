@@ -139,7 +139,7 @@ const threeParts = question('2', {
 });
 
 describe('the Question toolbar docked on a phone', () => {
-  const toolbar = { toolsHidden: false, moving: false, onmove: noop, onstep: noop, canStep: () => true, onlooksright: noop };
+  const toolbar = { toolsHidden: false, behindRuleSetEditor: false, moving: false, onmove: noop, onstep: noop, canStep: () => true, onlooksright: noop };
   const props = { rebuilding: false, toolbar, onsubparts: noop, ondiscard: noop, onselect: noop };
   const dock = (selected: PlannedQuestion | null, change: Record<string, unknown> = {}) =>
     render(QuestionDock, { props: { ...props, plan: plan('ok', { questions: [question('1'), threeParts, question('3')] }), question: selected, ...change } }).body;

@@ -24,7 +24,7 @@
   const subParts = $derived(subPartActions(question));
 
   function onkey(e: KeyboardEvent) {
-    if (toolbar.toolsHidden || question.discarded || !isShortcut(e)) return;
+    if (toolbar.toolsHidden || toolbar.behindRuleSetEditor || question.discarded || !isShortcut(e)) return;
     const key = e.key.toUpperCase();
     if (key === QUESTION_KEYS.move) toolbar.onmove();
     else if (key === QUESTION_KEYS.split && subParts.canSplit && !rebuilding) onsubparts(subParts.splitAll);

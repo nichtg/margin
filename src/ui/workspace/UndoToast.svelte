@@ -13,8 +13,10 @@
 
   let { name, onundo, ondismiss, onpause, onresume }: Props = $props();
 
+  let toast: HTMLElement;
+
   function undoByShortcut(e: KeyboardEvent) {
-    if (!isUndoShortcut(e)) return;
+    if (!isUndoShortcut(e) || !toast.checkVisibility()) return;
     e.preventDefault();
     onundo();
   }
@@ -22,7 +24,7 @@
 
 <svelte:window onkeydown={undoByShortcut} />
 
-<div class="toast" role="status" onpointerenter={onpause} onpointerleave={onresume} onfocusin={onpause} onfocusout={onresume}>
+<div bind:this={toast} class="toast" role="status" onpointerenter={onpause} onpointerleave={onresume} onfocusin={onpause} onfocusout={onresume}>
   <span class="msg">Removed <span class="name"><FileName {name} /></span>.</span>
   <button type="button" class="undo" aria-keyshortcuts={UNDO_KEYS} onclick={onundo}>Undo</button>
   <button type="button" class="x" aria-label="Dismiss" onclick={ondismiss}><Icon name="x" size={16} /></button>
