@@ -37,7 +37,7 @@
           style:--x={mark.x}
           style:--y={mark.y(mode)}
           style:--phone-x={mark.phoneX}
-          style:--phone-y={mark.phoneY}
+          style:--phone-y={mark.phoneY(mode)}
           aria-hidden="true">{mark.number}</span
         >
       {/each}

@@ -12,7 +12,7 @@ export interface PageMark {
   x: number;
   y: (mode: PaperMode) => number;
   phoneX: number;
-  phoneY: number;
+  phoneY: (mode: PaperMode) => number;
   worksheetOnly: boolean;
 }
 
@@ -102,7 +102,7 @@ export const marks: PageMark[] = [
     x: LABEL_MARK_X,
     y: (mode) => labelMiddle[mode],
     phoneX: LABEL_MARK_X,
-    phoneY: labelMiddle.worksheet,
+    phoneY: (mode) => labelMiddle[mode],
     worksheetOnly: false,
   },
   {
@@ -110,7 +110,7 @@ export const marks: PageMark[] = [
     x: bracket.left + BRACKET_WIDTH / 2,
     y: () => workingSpaceMiddle,
     phoneX: PHONE_BRACKET_MARK_X,
-    phoneY: workingSpace.top + PHONE_BRACKET_MARK_DROP,
+    phoneY: () => workingSpace.top + PHONE_BRACKET_MARK_DROP,
     worksheetOnly: true,
   },
 ];

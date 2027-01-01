@@ -38,6 +38,7 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 
 ## Why and gotchas
 
+- At 52rem and below the margin notes' marks have their own phone positions: “1” follows Question 1's label in both views, as on a desktop; “2” moves to the left of the Working Space, because the page's right side is cropped.
 - The landing page never takes files; every call to action opens the tool.
 - One component per section so each can change on its own. A section's state (such as the hero's before/after mode) lives in that section.
 - The shared `h2` rule is `:global(.landing h2)`, not `.landing :global(h2)`: Svelte 5 scopes later selector parts with `:where()`, so the latter would tie with sections' own `.x h2` overrides and win by source order.
