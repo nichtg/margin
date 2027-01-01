@@ -8,6 +8,10 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `Nav.svelte` | Sticky nav: brand mark, section links, the "Make a worksheet" call to action (an outline while the hero's is on screen, solid after). |
 | `Hero.svelte` | Headline with its highlighter, lede, call to action, the sample link and the annotated page; owns the before/after mode and when it flips. |
 | `AnnotatedPage.svelte` | The hero's Worksheet page on its stack, the Source PDF / Worksheet toggle and the four margin notes (the "Features" target), with their marks, brace and leaders. |
+| `phoneHeroPrototype.ts` | PROTOTYPE, throwaway: which phone hero variant is shown, and the variants' names. |
+| `PrototypeSwitcher.svelte` | PROTOTYPE, throwaway: the A / B / C strip under the nav at 52rem and below. |
+| `PhonePictureLabel.svelte` | PROTOTYPE, throwaway: each variant's words in the picture's Working Space. |
+| `PhoneFeatures.svelte` | PROTOTYPE, throwaway: each variant's unnumbered feature list. |
 | `marginNotes.ts` | The margin notes' copy and where their marks, brace and leaders sit, in PDF points. |
 | `highlighter.ts` | Svelte action: measures the headline highlighter's band from the loaded font. |
 | `fontMeasure.ts` | Measures text ink in em with a canvas, and runs a step once the fonts have loaded, for `highlighter.ts` and `centreInk.ts`. |

@@ -2,14 +2,15 @@
   import { brace, bracket, leaders, marks, NOTES_LEFT, notes, SPREAD_HEIGHT, STACK_ROOM, workingSpace } from './marginNotes';
   import { PAGE_WIDTH, type PaperMode, shownHeight } from './paper';
   import PaperPage from './PaperPage.svelte';
+  import PhoneFeatures from './PhoneFeatures.svelte';
+  import PhonePictureLabel from './PhonePictureLabel.svelte';
+  import { phoneHeroVariant } from './phoneHeroPrototype';
 
   let { mode, onpick }: { mode: PaperMode; onpick: (choice: PaperMode) => void } = $props();
-
-  const firstWholePageNote = notes.findIndex((note) => note.wholePage);
 </script>
 
 <div
-  class="spread"
+  class="spread variant-{$phoneHeroVariant}"
   class:worksheet={mode === 'worksheet'}
   style:--page-pt={PAGE_WIDTH}
   style:--notes-left-pt={NOTES_LEFT}
@@ -36,11 +37,10 @@
           class:hidden={mark.worksheetOnly && mode !== 'worksheet'}
           style:--x={mark.x}
           style:--y={mark.y(mode)}
-          style:--phone-x={mark.phoneX}
-          style:--phone-y={mark.phoneY(mode)}
           aria-hidden="true">{mark.number}</span
         >
       {/each}
+      <PhonePictureLabel {mode} />
     </div>
   </div>
 
@@ -67,17 +67,17 @@
     <span class="caption" aria-hidden="true">tutorial-3.pdf, page 1</span>
   </div>
 
-  <ol id="features" class="notes" aria-label="Features">
+  <div id="features">
+  <ol class="notes" aria-label="Features">
     {#each notes as note, i (note.title)}
       <li class="note" style:--top={note.top}>
-        {#if i === firstWholePageNote}
-          <p class="about">About the whole worksheet</p>
-        {/if}
         <span class="pin" aria-hidden="true">{i + 1}</span>
         <p><strong>{note.title}</strong> {note.body}</p>
       </li>
     {/each}
   </ol>
+  <PhoneFeatures />
+  </div>
 </div>
 
 <style>
@@ -297,19 +297,22 @@
     font: italic 500 18px/1.3 var(--font-display);
     color: var(--ink);
   }
-  .note .about {
-    display: none;
-  }
 
   @media (max-width: 52rem) {
     .spread {
       --crop-width-pt: 360;
-      --crop-height-pt: 310;
+      --crop-height-pt: 346;
       --crop-top-pt: 24;
+      --fade-from: 78%;
       width: auto;
       height: auto;
       display: flex;
       flex-direction: column;
+    }
+    .variant-C {
+      --crop-height-pt: 450;
+      --crop-top-pt: 20;
+      --fade-from: 94%;
     }
     .frame {
       position: relative;
@@ -319,18 +322,14 @@
       padding-top: calc(100% * var(--crop-top-pt) / var(--crop-width-pt));
       box-sizing: border-box;
       overflow: hidden;
-      mask-image: linear-gradient(to right, var(--ink) 80%, transparent), linear-gradient(to bottom, var(--ink) 72%, transparent);
+      mask-image: linear-gradient(to right, var(--ink) 80%, transparent), linear-gradient(to bottom, var(--ink) var(--fade-from), transparent);
       mask-composite: intersect;
     }
     .pagebox {
       width: calc(100% * var(--page-pt) / var(--crop-width-pt));
     }
-    .pagebox .pin {
-      left: calc(var(--phone-x) * var(--u));
-      top: calc(var(--phone-y) * var(--u));
-      width: 22px;
-      height: 22px;
-    }
+    .pagebox .pin,
+    .notes,
     .bracket,
     .leaders {
       display: none;
@@ -341,21 +340,10 @@
       margin-top: 12px;
       flex-wrap: wrap;
     }
-    .notes {
-      margin-top: 28px;
-      border-top: 1px solid var(--line-strong);
-    }
-    .note {
-      position: static;
-      padding: 14px 0;
-      border-bottom: 1px solid var(--line);
-    }
-    .note .about {
-      display: block;
-      grid-column: 1 / -1;
-      margin: 14px 0 0;
-      font: italic 400 15px/1.4 var(--font-display);
-      color: var(--muted);
+  }
+  @media (min-width: 40.01rem) and (max-width: 52rem) {
+    .variant-C {
+      --crop-width-pt: 540;
     }
   }
   @media (max-width: 40rem) {

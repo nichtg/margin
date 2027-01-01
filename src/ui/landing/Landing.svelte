@@ -6,11 +6,13 @@
   import Hero from './Hero.svelte';
   import HowItWorks from './HowItWorks.svelte';
   import Nav from './Nav.svelte';
+  import PrototypeSwitcher from './PrototypeSwitcher.svelte';
   import ReadyToWrite from './ReadyToWrite.svelte';
 </script>
 
 <div class="landing">
   <Nav />
+  <PrototypeSwitcher />
   <main>
     <Hero />
     <HowItWorks />
