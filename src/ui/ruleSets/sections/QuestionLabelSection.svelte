@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
   import type { NumberStyle } from '../../../engine';
+  import { allowedSymbols } from '../../../engine/questionLabels';
   import HoverExample from '../HoverExample.svelte';
   import { labelExamples } from '../labelExamples';
   import { exampleLabel } from '../summaries';
@@ -19,12 +20,16 @@
     { value: '(1)', text: '(3)' },
     { value: 'roman', text: 'iii or III' },
   ];
-  const PRESET_SYMBOLS = ['', '.', ':', ')', '-'];
+  const SYMBOLS_ABOVE_LETTER = ['', '.', ':'];
+  const SYMBOLS_BELOW_LETTER = [')', '-'];
+  const PRESET_SYMBOLS = [...SYMBOLS_ABOVE_LETTER, ...SYMBOLS_BELOW_LETTER];
 
   const patternOn = $derived(!!label.advancedPattern?.trim());
-  const symbols = $derived(label.trailingPunctuation.length ? [...new Set(label.trailingPunctuation)] : ['']);
+  const symbols = $derived([...new Set(allowedSymbols(label))]);
   let untickedCustom = $state<string[]>([]);
   const customSymbols = $derived([...new Set([...symbols.filter((s) => !PRESET_SYMBOLS.includes(s)), ...untickedCustom])].sort());
+
+  const oneEndingLeft = $derived(symbols.length === 1);
 
   const endingChoice = (symbol: string): Choice => {
     const ticked = symbols.includes(symbol);
@@ -32,7 +37,7 @@
       key: `ending ${symbol}`,
       example: exampleLabel(label, symbol),
       ticked,
-      locked: ticked && symbols.length === 1,
+      locked: ticked && oneEndingLeft,
       toggle: () => (ticked ? untick(symbol) : tickEnding(symbol)),
     };
   };
@@ -44,12 +49,11 @@
     toggle: () => (label.allowLetterSuffix = !label.allowLetterSuffix),
   });
   const looks = $derived([
-    ...['', '.', ':'].map(endingChoice),
+    ...SYMBOLS_ABOVE_LETTER.map(endingChoice),
     letterChoice(),
-    ...[')', '-'].map(endingChoice),
+    ...SYMBOLS_BELOW_LETTER.map(endingChoice),
     ...customSymbols.map(customChoice),
   ]);
-  const oneEndingLeft = $derived(!patternOn && symbols.length === 1);
 
   let wordsText = $state(ruleSet.questionLabel.words.join(', '));
   let addingOther = $state(false);
@@ -148,7 +152,7 @@
 
 <div class="f-field">
   <span class="f-label"><span id="labels-look">Labels look like</span> <HoverExample example={labelExamples.qn} name="labels look like" /></span>
-  <ChoiceList labelledby="labels-look" choices={looks} disabled={patternOn} lockedReason="one-ending-left">
+  <ChoiceList labelledby="labels-look" choices={looks} disabled={patternOn} lockedReasonId="one-ending-left">
     {#snippet lastRow()}
       <div class="other" class:adding={addingOther} bind:this={otherRow}>
         {#if addingOther}
@@ -163,13 +167,13 @@
           />
           <button type="button" disabled={patternOn} onclick={addOther}>Add</button>
         {:else}
-          <button type="button" class="open-other" disabled={patternOn} onclick={openOther}><Icon name="plus" size={16} />Other</button>
+          <button type="button" class="row-button open-other" disabled={patternOn} onclick={openOther}><Icon name="plus" size={16} />Other</button>
         {/if}
       </div>
     {/snippet}
   </ChoiceList>
   <div>
-    <p id="one-ending-left" class="f-help" role="status">{oneEndingLeft ? 'Keep at least one.' : ''}</p>
+    <p id="one-ending-left" class="f-help" role="status">{oneEndingLeft && !patternOn ? 'Keep at least one.' : ''}</p>
     {#if patternOn}
       <p class="f-help">Off while an advanced pattern is filled in. Clear the pattern to use label words and these styles again.</p>
     {:else}
@@ -220,18 +224,7 @@
     flex: 1;
     justify-content: flex-start;
     gap: 11px;
-    height: auto;
-    min-height: 0;
     padding: 0 13px;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    color: var(--muted);
-    box-shadow: none;
-    transform: none;
-  }
-  .other .open-other:focus-visible {
-    outline-offset: -2px;
   }
   .advanced summary {
     width: fit-content;
@@ -243,10 +236,6 @@
     margin-bottom: var(--space-1);
   }
   @media (hover: hover) {
-    .other .open-other:hover:not(:disabled) {
-      background: color-mix(in srgb, var(--sunken) 55%, transparent);
-      color: var(--ink);
-    }
     .advanced summary:hover {
       color: var(--ink);
     }

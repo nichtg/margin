@@ -17,11 +17,11 @@
     labelledby: string;
     choices: Choice[];
     disabled?: boolean;
-    lockedReason?: string;
+    lockedReasonId?: string;
     lastRow?: Snippet;
   }
 
-  let { labelledby, choices, disabled = false, lockedReason, lastRow }: Props = $props();
+  let { labelledby, choices, disabled = false, lockedReasonId, lastRow }: Props = $props();
 </script>
 
 <div class="choices" class:off={disabled} role="group" aria-labelledby={labelledby}>
@@ -33,13 +33,13 @@
           type="checkbox"
           checked={choice.ticked}
           disabled={disabled || choice.locked}
-          aria-describedby={locked ? lockedReason : undefined}
+          aria-describedby={locked ? lockedReasonId : undefined}
           onchange={choice.toggle}
         />
         <span>{choice.example}</span>
       </label>
       {#if choice.remove}
-        <button type="button" class="remove" aria-label="Remove {choice.example}" disabled={disabled || choice.locked} onclick={choice.remove}>
+        <button type="button" class="row-button remove" aria-label="Remove {choice.example}" disabled={disabled || choice.locked} onclick={choice.remove}>
           <Icon name="x" size={14} />
         </button>
       {/if}
@@ -93,12 +93,17 @@
   input:disabled {
     cursor: not-allowed;
   }
-  .row .remove {
-    flex: none;
-    width: 40px;
+  .row:has(input[type='checkbox']:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  input:focus-visible {
+    outline-color: transparent;
+  }
+  .row :global(.row-button) {
+    align-self: stretch;
     height: auto;
-    min-height: var(--row-height);
-    padding: 0;
+    min-height: 0;
     border: 0;
     border-radius: 0;
     background: transparent;
@@ -106,15 +111,24 @@
     box-shadow: none;
     transform: none;
   }
-  .row .remove:focus-visible {
+  .row :global(.row-button:focus-visible) {
     outline-offset: -2px;
+  }
+  .row .remove {
+    flex: none;
+    width: 40px;
+    padding: 0;
   }
   @media (hover: hover) {
     .choices:not(.off) label:not(.locked):hover,
-    .row .remove:hover:not(:disabled) {
+    .row :global(.row-button:hover:not(:disabled)) {
       background: color-mix(in srgb, var(--sunken) 55%, transparent);
       color: var(--ink);
     }
+  }
+  .row :global(.row-button:active:not(:disabled)) {
+    background: var(--sunken);
+    box-shadow: var(--inset);
   }
   @media (max-width: 40rem) {
     .choices {

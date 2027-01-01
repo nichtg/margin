@@ -7,7 +7,7 @@ One component per collapsible section of Rule Set Editor's settings.
 | `index.ts` | `editorSections`: key, title and component, top to bottom. |
 | `types.ts` | `SectionProps`, `SampleRun` (preview's latest Plan and page heights), `errorFor`. |
 | `QuestionLabelSection.svelte` | Label words, number style, "Labels look like" checkbox list (symbols after the number, letter suffix, "+ Other" custom symbols), line start, advanced pattern. |
-| `ChoiceList.svelte` | A bordered list of checkbox rows, each named by its example, with an optional × per row and an optional last row; "Labels look like" and "Sub-part styles". |
+| `ChoiceList.svelte` | A bordered list of checkbox rows, each named by its example, with an optional × per row and an optional last row, whose button takes `.row-button` to look like a row; "Labels look like" and "Sub-part styles". |
 | `SubPartsSection.svelte` | Sub-part styles (checkbox list: (a), a., (i), 1.) and Split Policy. |
 | `IgnoreZonesSection.svelte` | Ignore Zones: auto, manual bands, none. |
 | `EndMarkerSection.svelte` | End Marker: auto, manual text, none. |

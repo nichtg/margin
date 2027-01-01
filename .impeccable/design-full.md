@@ -352,6 +352,12 @@ Pressable objects: a lip on hover, a press into the paper.
 - **Selected, at rest and on hover:** pale ribbon (`--selected`: 55% Ribbon Wash in Raised Sheet), a 1px Graphite outline and Notebook Ink text at the same weight, 2px lower with no edge or shadow. No tick.
 - **Pressed tools** in the Question toolbar, such as "Move": Page White with the inset shadow and a 1px Graphite outline (`--pressed-tool`).
 
+### Checkbox list
+- **Use:** "Labels look like" and "Sub-part styles" in the Rule Set Editor, where several choices can be on at once.
+- **Style:** one Page White list with a 1px Ruled Edge and 10px corners, a full-width row per choice split by 1px Faint Rules; 34px rows, 44px on phones. Checkbox, then the example in 14px. The whole row toggles; hover is a light Pressed Paper wash. Keyboard focus outlines the row, not the checkbox.
+- **Row buttons:** × on custom rows and "+ Other" as the last row are flat, in Pencil Grey, and take Pressed Paper with the inset shadow while pressed.
+- **Locked:** the only ending left has a disabled checkbox, with "Keep at least one." under the list. **Disabled:** the whole list on Pressed Paper in Pencil Grey.
+
 ### Switch
 - **Style:** 36 × 20px pill. Off: Raised Sheet with a 1.5px Graphite ring and Graphite knob. On: Bound Black track, Page White knob, slides 16px with `--ease-out`.
 
