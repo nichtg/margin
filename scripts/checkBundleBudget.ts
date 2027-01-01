@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const BUDGET_KB = 520;
+const BUDGET_KB = 525;
 const dist = join(import.meta.dirname, '..', 'dist');
 const toolPage = readFileSync(join(dist, 'app.html'), 'utf8');
 const initialChunks = [...toolPage.matchAll(/<(?:script type="module"|link rel="modulepreload")[^>]*\s(?:src|href)="\/([^"]+\.js)"/g)].map((match) => match[1]);

@@ -17,10 +17,10 @@ const paper = () =>
     ],
   });
 
-async function choosePaper(page: Page) {
+async function choosePaper(page: Page, name = 'Midterm.pdf') {
   await page.goto('/app');
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Choose PDFs' }).click()]);
-  await chooser.setFiles([{ name: 'Midterm.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await paper()) }]);
+  await chooser.setFiles([{ name, mimeType: 'application/pdf', buffer: Buffer.from(await paper()) }]);
   await expect(page.getByRole('heading', { name: '1 paper 1 ready' })).toBeVisible();
 }
 
@@ -141,5 +141,127 @@ test('on a portrait tablet, the layout is stacked and “Skip to preview” open
   ]) {
     await page.setViewportSize({ width, height });
     await expectSideBySide(mode);
+  }
+});
+
+const LONG_NAME = 'CS2040 Data Structures and Algorithms AY23-24 Semester 1 Final Examination.pdf';
+const BAR_PADDING_PX = 12;
+
+const toolbarOf = (mode: Locator) => {
+  const views = mode.getByRole('group', { name: 'Preview shows' });
+  return {
+    settings: back(mode),
+    picker: mode.locator('label:has(select)'),
+    choose: mode.getByRole('button', { name: 'Choose a PDF…', exact: true }),
+    views,
+    found: views.getByRole('button', { name: 'Questions found' }),
+    worksheet: views.getByRole('button', { name: 'Worksheet' }),
+  };
+};
+
+const boxOf = async (control: Locator) => {
+  const { x, y, width, height } = (await control.boundingBox())!;
+  return { left: x, right: x + width, top: y, bottom: y + height, width, height };
+};
+
+const edgesOf = (control: Locator) =>
+  control.evaluate((el) => {
+    const { borderTopWidth, borderTopStyle, borderTopColor, borderTopLeftRadius, boxShadow } = getComputedStyle(el);
+    return { borderTopWidth, borderTopStyle, borderTopColor, borderTopLeftRadius, boxShadow };
+  });
+
+async function openThePreview(page: Page) {
+  await page.getByRole('button', { name: 'Edit rule set' }).click();
+  const mode = page.getByRole('main', { name: 'Edit “Question N (copy)”' });
+  await mode.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(toolbarOf(mode).worksheet).toBeEnabled();
+  return mode;
+}
+
+for (const [width, height] of [
+  [375, 740],
+  [390, 844],
+  [440, 956],
+  [820, 1180],
+] as const) {
+  test.describe(`the preview toolbar at ${width} × ${height} with touch`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+
+    test('is two full-width rows of controls alike in height and edges, whatever the file name’s length', async ({ page }) => {
+      await choosePaper(page, LONG_NAME);
+      const mode = await openThePreview(page);
+      const { settings, picker, choose, views, found, worksheet } = toolbarOf(mode);
+      const [s, p, c, v, f, w] = await Promise.all([settings, picker, choose, views, found, worksheet].map(boxOf));
+
+      expect([s.left, v.left]).toEqual([BAR_PADDING_PX, BAR_PADDING_PX]);
+      expect(c.right).toBeCloseTo(width - BAR_PADDING_PX, 1);
+      expect(v.right).toBeCloseTo(width - BAR_PADDING_PX, 1);
+      expect(s.right).toBeLessThan(p.left);
+      expect(p.right).toBeLessThan(c.left);
+      expect([p.top, c.top]).toEqual([s.top, s.top]);
+      expect(v.top).toBeGreaterThan(s.bottom);
+      expect([p.height, c.height, v.height]).toEqual([s.height, s.height, s.height]);
+      expect(w.width).toBeCloseTo(f.width, 1);
+      expect(p.width).toBeGreaterThan(s.width);
+      const edges = await edgesOf(settings);
+      for (const control of [picker, choose, views]) expect(await edgesOf(control)).toEqual(edges);
+
+      if (width <= 640) await expectTouchTargets(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      expect(await previewOf(mode).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await expectNoAxeViolations(page);
+      await expectButtonLabelsInOneRun(page);
+    });
+
+    test('is tabbed through as it reads, and its icon button chooses a PDF', async ({ page }) => {
+      await choosePaper(page);
+      const mode = await openThePreview(page);
+      const { settings, choose, found, worksheet } = toolbarOf(mode);
+      const select = mode.getByRole('combobox', { name: 'Paper to preview' });
+      await expect(settings).toBeFocused();
+      for (const next of [select, choose, found, worksheet]) {
+        await page.keyboard.press('Tab');
+        await expect(next).toBeFocused();
+      }
+
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), choose.click()]);
+      await chooser.setFiles([{ name: 'Tutorial.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await paper()) }]);
+      await expect(select.getByRole('option', { name: 'Tutorial.pdf (preview only)' })).toBeAttached();
+      await expect(mode.getByRole('region', { name: 'Pages of Tutorial.pdf' })).toBeVisible();
+    });
+
+    test('holds only Settings with no paper to preview', async ({ page }) => {
+      await page.goto('/app');
+      await page.getByRole('button', { name: 'Edit rule set' }).click();
+      const mode = page.getByRole('main', { name: 'Edit “Question N (copy)”' });
+      await mode.getByRole('button', { name: 'Preview', exact: true }).click();
+      await expect(back(mode)).toBeVisible();
+      await expect(previewOf(mode).getByRole('button')).toHaveText(['Settings', 'Choose a PDF to preview']);
+      await expect(previewOf(mode).getByRole('combobox')).toHaveCount(0);
+    });
+  });
+}
+
+test('on a desktop the preview toolbar is one row: the view switch, the picker, then “Choose a PDF…” in words', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await choosePaper(page);
+  await page.getByRole('button', { name: 'Edit rule set' }).click();
+  const mode = page.getByRole('main', { name: 'Edit “Question N (copy)”' });
+  const { picker, choose, views, found, worksheet } = toolbarOf(mode);
+  await expect(worksheet).toBeEnabled();
+  const [v, p, c, f, w] = await Promise.all([views, picker, choose, found, worksheet].map(boxOf));
+
+  expect(v.right).toBeLessThan(p.left);
+  expect(p.right).toBeLessThan(c.left);
+  expect([v, p, c].map((box) => box.height)).toEqual([36, 36, 36]);
+  expect(p.width).toBe(240);
+  expect(c.width).toBeGreaterThan(100);
+  expect(w.width).toBeLessThan(f.width);
+  await expect(choose.locator('svg')).toBeHidden();
+
+  await found.focus();
+  for (const next of [worksheet, mode.getByRole('combobox', { name: 'Paper to preview' }), choose]) {
+    await page.keyboard.press('Tab');
+    await expect(next).toBeFocused();
   }
 });

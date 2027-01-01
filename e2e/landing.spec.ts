@@ -169,6 +169,73 @@ test('on a phone the notes follow the toggle as a list, the whole-worksheet ones
   expect(about.y).toBeGreaterThan((await page.getByText('Space under every sub-part.').boundingBox())!.y);
 });
 
+const heroMarker = (page: Page, number: number) => page.locator('.hero .pagebox > .pin').filter({ hasText: String(number) });
+
+const markerAgainstText = (page: Page) =>
+  heroMarker(page, 1).evaluate((marker) => {
+    const middle = (box: DOMRect) => box.top + box.height / 2;
+    const lines = [...document.querySelectorAll('.hero .page .line')].map((line) => ({ text: line.textContent!.trim(), box: line.getBoundingClientRect() }));
+    const label = lines.find((line) => line.text === 'Question 1')!;
+    const at = marker.getBoundingClientRect();
+    return {
+      offLabel: Math.abs(middle(at) - middle(label.box)),
+      covered: lines
+        .filter(({ box }) => at.left < box.right && box.left < at.right && at.top < box.bottom && box.top < at.bottom)
+        .map((line) => line.text),
+    };
+  });
+
+async function expectMarkerBesideQuestion1(page: Page) {
+  await finishTransitions(page);
+  const { offLabel, covered } = await markerAgainstText(page);
+  expect(offLabel).toBeLessThanOrEqual(2);
+  expect(covered).toEqual([]);
+}
+
+for (const width of [375, 390, 440, 832]) {
+  test(`at ${width} the "1" marker stays beside Question 1 in both views, and "2" shows only on the Worksheet`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Source PDF' }).click();
+    await expectMarkerBesideQuestion1(page);
+    await expect(heroMarker(page, 2)).toHaveCSS('opacity', '0');
+
+    for (const [view, opacity] of [
+      ['Worksheet', '1'],
+      ['Source PDF', '0'],
+    ] as const) {
+      await page.getByRole('button', { name: view }).click();
+      await expectMarkerBesideQuestion1(page);
+      await expect(heroMarker(page, 2)).toHaveCSS('opacity', opacity);
+    }
+  });
+}
+
+test('on a phone the "1" marker glides with Question 1, covering no text on the way', async ({ page }) => {
+  await page.setViewportSize({ width: 440, height: 956 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Source PDF' }).click();
+  await finishTransitions(page);
+
+  for (const view of ['Worksheet', 'Source PDF']) {
+    await page.getByRole('button', { name: view }).click();
+    await page.evaluate(() => {
+      for (const animation of document.getAnimations()) animation.pause();
+    });
+    for (const ms of [0, 100, 200, 300, 400, 500]) {
+      await page.evaluate((time) => {
+        for (const animation of document.getAnimations()) animation.currentTime = time;
+      }, ms);
+      const { offLabel, covered } = await markerAgainstText(page);
+      expect(offLabel, `${view} at ${ms}ms`).toBeLessThanOrEqual(2);
+      expect(covered, `${view} at ${ms}ms`).toEqual([]);
+    }
+    await page.evaluate(() => {
+      for (const animation of document.getAnimations()) animation.finish();
+    });
+  }
+});
+
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
@@ -182,6 +249,15 @@ test.describe('with reduced motion', () => {
     await finishTransitions(page);
     const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
     expect(running).toBe(0);
+  });
+
+  test('on a phone shows both markers in place', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+
+    await expect(page.getByRole('button', { name: 'Worksheet' })).toHaveAttribute('aria-pressed', 'true');
+    await expectMarkerBesideQuestion1(page);
+    for (const number of [1, 2]) await expect(heroMarker(page, number)).toHaveCSS('opacity', '1');
   });
 });
 

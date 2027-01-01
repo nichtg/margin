@@ -35,7 +35,7 @@
       {#if previewOnly}<option value={PREVIEW_ONLY}>{previewOnly.name} (preview only)</option>{/if}
     </select>
   </label>
-  <button type="button" onclick={onchoose}>Choose a PDF…</button>
+  <button type="button" class="choose" onclick={onchoose}><Icon name="file-plus" size={18} /><span class="choose-text">Choose a PDF…</span></button>
 </div>
 
 <style>
@@ -84,6 +84,32 @@
   @media (hover: hover) {
     .ppick:hover {
       border-color: var(--control);
+    }
+  }
+  .choose :global(.icon) {
+    display: none;
+  }
+  @media (width < 56.25rem) {
+    .ppick {
+      flex: 1;
+      min-width: 0;
+      box-shadow: var(--press-edge);
+    }
+    .choose {
+      flex: none;
+      width: 44px;
+      padding: 0;
+    }
+    .choose :global(.icon) {
+      display: block;
+    }
+    .choose-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   }
   @media (max-width: 40rem) {

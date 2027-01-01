@@ -33,86 +33,90 @@
   const subPartCount = $derived(question?.subParts.length ? plural(question.subParts.length, 'sub-part', 'sub-parts') : 'No sub-parts');
 </script>
 
-<section class="qdock" aria-label="Question toolbar">
-  {#if needsCheck}
-    <div class="check">
-      <p><span class="dot warn" aria-hidden="true"></span>{STATUS_WORDS['needs-check'].label}</p>
-      <button type="button" disabled={rebuilding} onclick={toolbar.onlooksright}>{LOOKS_RIGHT.label}</button>
-    </div>
-  {/if}
-  {#if !question}
-    <p class="msg">Tap a question on the source PDF to change it.</p>
-  {:else if question.discarded}
-    <p class="msg"><span class="gone">{question.labelText}</span>&nbsp;· not a question</p>
-    <div class="acts">
-      <button type="button" class="act wide" disabled={rebuilding} onclick={() => ondiscard(false)}><Icon name="undo" size={16} /><span>Make it a question again</span></button>
-      {@render undo()}
-    </div>
-  {:else}
-    <div class="head">
-      <button type="button" class="qpick" aria-expanded={listOpen} aria-controls="{uid}-list" onclick={() => (listOpen = !listOpen)}>
-        <span class="qn">{question.labelText}</span>
-        <span class="sub">{subPartCount}</span>
-        <Icon name="chevron-down" size={18} />
-      </button>
-      <button type="button" class="icon-act" aria-label="Undo" disabled={!toolbar.onundo || rebuilding} onclick={() => toolbar.onundo?.()}><Icon name="undo" size={20} /></button>
-      <QuestionMenu {rebuilding} {ondiscard} />
-    </div>
-    {#if listOpen}
-      <div class="list" id="{uid}-list">
-        {#if question.subParts.length}
-          <ul aria-label="Sub-parts">
-            {#each question.subParts as subPart, k (k)}
-              {@const shares = k > 0 && !subPart.split}
-              <li class:joined={shares}>
-                <span class="pl">{subPart.label}</span>
-                <span class="nm">{shares ? 'Shares working space with the one before' : 'Own working space'}</span>
-                <span class="pg">p. {subPart.page}</span>
-              </li>
-            {/each}
-          </ul>
-        {:else}
-          <p class="help">This question has no sub-parts.</p>
+{#if needsCheck || !toolbar.toolsHidden}
+  <section class="qdock" aria-label="Question toolbar">
+    {#if needsCheck}
+      <div class="check">
+        <p><span class="dot warn" aria-hidden="true"></span>{STATUS_WORDS['needs-check'].label}</p>
+        <button type="button" disabled={rebuilding} onclick={toolbar.onlooksright}>{LOOKS_RIGHT.label}</button>
+      </div>
+    {/if}
+    {#if !toolbar.toolsHidden}
+      {#if !question}
+        <p class="msg">Tap a question on the source PDF to change it.</p>
+      {:else if question.discarded}
+        <p class="msg"><span class="gone">{question.labelText}</span>&nbsp;· not a question</p>
+        <div class="acts">
+          <button type="button" class="act wide" disabled={rebuilding} onclick={() => ondiscard(false)}><Icon name="undo" size={16} /><span>Make it a question again</span></button>
+          {@render undo()}
+        </div>
+      {:else}
+        <div class="head">
+          <button type="button" class="qpick" aria-expanded={listOpen} aria-controls="{uid}-list" onclick={() => (listOpen = !listOpen)}>
+            <span class="qn">{question.labelText}</span>
+            <span class="sub">{subPartCount}</span>
+            <Icon name="chevron-down" size={18} />
+          </button>
+          <button type="button" class="icon-act" aria-label="Undo" disabled={!toolbar.onundo || rebuilding} onclick={() => toolbar.onundo?.()}><Icon name="undo" size={20} /></button>
+          <QuestionMenu {rebuilding} {ondiscard} />
+        </div>
+        {#if listOpen}
+          <div class="list" id="{uid}-list">
+            {#if question.subParts.length}
+              <ul aria-label="Sub-parts">
+                {#each question.subParts as subPart, k (k)}
+                  {@const shares = k > 0 && !subPart.split}
+                  <li class:joined={shares}>
+                    <span class="pl">{subPart.label}</span>
+                    <span class="nm">{shares ? 'Shares working space with the one before' : 'Own working space'}</span>
+                    <span class="pg">p. {subPart.page}</span>
+                  </li>
+                {/each}
+              </ul>
+            {:else}
+              <p class="help">This question has no sub-parts.</p>
+            {/if}
+            <div class="nav">
+              <button type="button" disabled={!previous} onclick={() => previous && onselect(previous.id)}><Icon name="arrow-up" size={18} /><span>Previous question</span></button>
+              <button type="button" disabled={!next} onclick={() => next && onselect(next.id)}><Icon name="arrow-down" size={18} /><span>Next question</span></button>
+            </div>
+          </div>
         {/if}
-        <div class="nav">
-          <button type="button" disabled={!previous} onclick={() => previous && onselect(previous.id)}><Icon name="arrow-up" size={18} /><span>Previous question</span></button>
-          <button type="button" disabled={!next} onclick={() => next && onselect(next.id)}><Icon name="arrow-down" size={18} /><span>Next question</span></button>
-        </div>
-      </div>
+        {#if toolbar.moving}
+          <div class="panel">
+            <EdgeSteps name={question.labelText} disabled={rebuilding} canStep={toolbar.canStep} onstep={toolbar.onstep} />
+            <div class="foot"><button type="button" class="btn" onclick={toolbar.onmove}>Done</button></div>
+          </div>
+        {/if}
+        <Toolbar.Root aria-label="Question tools">
+          {#snippet child({ props: bar })}
+            <div {...bar} class="seg">
+              <Toolbar.Button>
+                {#snippet child({ props })}
+                  <button {...props} type="button" class="act" class:on={toolbar.moving} aria-pressed={toolbar.moving} aria-keyshortcuts={QUESTION_KEYS.move} onclick={toolbar.onmove}>
+                    <Icon name="move-v" size={18} /><span>Move</span><kbd aria-hidden="true">{QUESTION_KEYS.move}</kbd>
+                  </button>
+                {/snippet}
+              </Toolbar.Button>
+              <Toolbar.Button disabled={!subParts?.canSplit || rebuilding}>
+                {#snippet child({ props })}
+                  <button {...props} type="button" class="act" aria-keyshortcuts={QUESTION_KEYS.split} onclick={() => subParts && onsubparts(subParts.splitAll)}>
+                    <Icon name="scissors" size={18} /><span>Split</span><kbd aria-hidden="true">{QUESTION_KEYS.split}</kbd>
+                  </button>
+                {/snippet}
+              </Toolbar.Button>
+              <Toolbar.Button disabled={!subParts?.canMerge || rebuilding}>
+                {#snippet child({ props })}
+                  <button {...props} type="button" class="act" onclick={() => subParts && onsubparts(subParts.mergeAll)}><Icon name="merge" size={18} /><span>Merge</span></button>
+                {/snippet}
+              </Toolbar.Button>
+            </div>
+          {/snippet}
+        </Toolbar.Root>
+      {/if}
     {/if}
-    {#if toolbar.moving}
-      <div class="panel">
-        <EdgeSteps name={question.labelText} disabled={rebuilding} canStep={toolbar.canStep} onstep={toolbar.onstep} />
-        <div class="foot"><button type="button" class="btn" onclick={toolbar.onmove}>Done</button></div>
-      </div>
-    {/if}
-    <Toolbar.Root aria-label="Question tools">
-      {#snippet child({ props: bar })}
-        <div {...bar} class="seg">
-          <Toolbar.Button>
-            {#snippet child({ props })}
-              <button {...props} type="button" class="act" class:on={toolbar.moving} aria-pressed={toolbar.moving} aria-keyshortcuts={QUESTION_KEYS.move} onclick={toolbar.onmove}>
-                <Icon name="move-v" size={18} /><span>Move</span><kbd aria-hidden="true">{QUESTION_KEYS.move}</kbd>
-              </button>
-            {/snippet}
-          </Toolbar.Button>
-          <Toolbar.Button disabled={!subParts?.canSplit || rebuilding}>
-            {#snippet child({ props })}
-              <button {...props} type="button" class="act" aria-keyshortcuts={QUESTION_KEYS.split} onclick={() => subParts && onsubparts(subParts.splitAll)}>
-                <Icon name="scissors" size={18} /><span>Split</span><kbd aria-hidden="true">{QUESTION_KEYS.split}</kbd>
-              </button>
-            {/snippet}
-          </Toolbar.Button>
-          <Toolbar.Button disabled={!subParts?.canMerge || rebuilding}>
-            {#snippet child({ props })}
-              <button {...props} type="button" class="act" onclick={() => subParts && onsubparts(subParts.mergeAll)}><Icon name="merge" size={18} /><span>Merge</span></button>
-            {/snippet}
-          </Toolbar.Button>
-        </div>
-      {/snippet}
-    </Toolbar.Root>
-  {/if}
-</section>
+  </section>
+{/if}
 
 {#snippet undo()}
   <button type="button" class="act" disabled={!toolbar.onundo || rebuilding} onclick={() => toolbar.onundo?.()}><Icon name="undo" size={16} /><span>Undo</span></button>

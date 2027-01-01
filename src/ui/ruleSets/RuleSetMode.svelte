@@ -142,6 +142,7 @@
         bind:summary
         errors={previewErrors}
         {labelsMissing}
+        stacked={stacked.current}
         onrun={(run) => (sample = run)}
         onshowfield={(field) => fields?.showField(field)}
       >

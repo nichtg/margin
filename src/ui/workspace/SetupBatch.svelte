@@ -248,9 +248,6 @@
     }
   }
   @media (width < 37.5rem) {
-    .head {
-      padding-right: 0;
-    }
     .row {
       padding-right: 0;
     }
