@@ -13,6 +13,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 F = "C:/Windows/Fonts/"
 SCALE = 2
 PAD = 20
+FRAME_INSET = 8
 W = 400 * SCALE
 LABEL = (255, 221, 87, 255)
 SUB = (140, 190, 255, 255)
@@ -64,9 +65,9 @@ def render(name, lines, line_gap=10, boxes=()):
         bottoms[-1] = y
     for first, last in boxes:
         pad = 6 * SCALE
-        d.rectangle(((PAD + 8) * SCALE, tops[first] - pad, W - (PAD - 8) * SCALE, bottoms[last] - pad),
+        d.rectangle(((PAD + FRAME_INSET) * SCALE, tops[first] - pad, W - (PAD + FRAME_INSET) * SCALE, bottoms[last] - pad),
                     outline=(160, 160, 160, 255), width=2 * SCALE)
-    y += 20 * SCALE
+    y += PAD * SCALE
     out = Image.alpha_composite(Image.new("RGBA", img.size, "white"), hl)
     out = Image.alpha_composite(out, img).crop((0, 0, W, y)).convert("RGB")
     out.save(OUT / f"{name}.png", optimize=True)

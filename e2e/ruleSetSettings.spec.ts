@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page, type ViewportSize } from '@playwright/test';
 import { expectNoAxeViolations } from './support';
 
 async function openTheEditor(page: Page): Promise<Locator> {
@@ -15,11 +15,26 @@ const EXAMPLE_DRAWN_WIDTH_PX = 400;
 const EXAMPLE_DRAWN_TEXT_PX = 13;
 
 interface ExampleScreen {
-  viewport: { width: number; height: number };
+  viewport: ViewportSize;
   smallestTextPx: number;
+  mayScroll?: boolean;
 }
 
-async function expectExampleReadableAndClear(page: Page, mode: Locator, name: string, { viewport, smallestTextPx }: ExampleScreen) {
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+function expectOnScreen(box: Box, viewport: ViewportSize, name: string) {
+  expect(box.x, `${name}: left edge`).toBeGreaterThanOrEqual(0);
+  expect(box.y, `${name}: top edge`).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width, `${name}: right edge`).toBeLessThanOrEqual(viewport.width);
+  expect(box.y + box.height, `${name}: bottom edge`).toBeLessThanOrEqual(viewport.height);
+}
+
+async function expectExampleReadableAndClear(page: Page, mode: Locator, name: string, { viewport, smallestTextPx, mayScroll = false }: ExampleScreen) {
   const trigger = mode.getByRole('button', { name: `Example: ${name}` });
   const example = page.getByRole('dialog', { name: `Example: ${name}` });
   const picture = example.getByRole('img');
@@ -31,13 +46,12 @@ async function expectExampleReadableAndClear(page: Page, mode: Locator, name: st
   await expect(async () => {
     const box = (await example.boundingBox())!;
     const mark = (await trigger.boundingBox())!;
-    expect(box.x, `${name}: left edge`).toBeGreaterThanOrEqual(0);
-    expect(box.y, `${name}: top edge`).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width, `${name}: right edge`).toBeLessThanOrEqual(viewport.width);
-    expect(box.y + box.height, `${name}: bottom edge`).toBeLessThanOrEqual(viewport.height);
+    expectOnScreen(box, viewport, name);
     const apart =
       box.x >= mark.x + mark.width || box.x + box.width <= mark.x || box.y >= mark.y + mark.height || box.y + box.height <= mark.y;
     expect(apart, `${name}: clear of its “?”`).toBe(true);
+    const clippedPx = await example.evaluate((popup) => popup.scrollHeight - popup.clientHeight);
+    if (!mayScroll) expect(clippedPx, `${name}: shown in full`).toBe(0);
   }).toPass({ timeout: 5000 });
 }
 
@@ -98,10 +112,7 @@ test.describe('on a touch screen', () => {
     await expect(example.getByRole('img')).toBeVisible();
 
     const box = (await example.boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.y).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(1024);
-    expect(box.y + box.height).toBeLessThanOrEqual(768);
+    expectOnScreen(box, page.viewportSize()!, 'label words');
     for (const [x, y] of [
       [box.x + box.width / 2, box.y + 4],
       [box.x + box.width / 2, box.y + box.height - 4],
@@ -169,7 +180,7 @@ test.describe('on a phone', () => {
     await page.setViewportSize(landscape);
     const mode = await openTheEditor(page);
     await openSubParts(mode);
-    await tapEveryExample(page, mode, { viewport: landscape, smallestTextPx: 11 });
+    await tapEveryExample(page, mode, { viewport: landscape, smallestTextPx: 11, mayScroll: true });
   });
 });
 

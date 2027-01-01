@@ -37,26 +37,34 @@
     if (!trigger || !popup) return;
     const anchor = trigger.getBoundingClientRect();
     const width = popup.offsetWidth;
-    const fullHeight = popup.scrollHeight + popup.offsetHeight - popup.clientHeight;
-    const beside = anchor.right + GAP_PX;
-    if (beside + width <= innerWidth - EDGE_PX) {
-      left = beside;
-      maxHeight = innerHeight - 2 * EDGE_PX;
-      top = topOnScreen(anchor.top - GAP_PX, Math.min(fullHeight, maxHeight));
-      return;
-    }
-    const roomBelow = innerHeight - anchor.bottom - 2 * EDGE_PX;
-    const roomAbove = anchor.top - 2 * EDGE_PX;
-    const below = fullHeight <= roomBelow || roomBelow >= roomAbove;
-    left = Math.max(EDGE_PX, Math.min(anchor.left - EDGE_PX, innerWidth - width - EDGE_PX));
-    maxHeight = Math.min(below ? roomBelow : roomAbove, innerHeight - 2 * EDGE_PX);
-    const height = Math.min(fullHeight, maxHeight);
-    top = topOnScreen(below ? anchor.bottom + EDGE_PX : anchor.top - EDGE_PX - height, height);
+    const fullHeight = unclippedHeight(popup);
+    const fitsBeside = anchor.right + GAP_PX + width <= innerWidth - EDGE_PX;
+    if (fitsBeside) placeBeside(anchor, fullHeight);
+    else placeBelowOrAbove(anchor, width, fullHeight);
   }
 
-  function topOnScreen(wanted: number, height: number): number {
-    return Math.max(EDGE_PX, Math.min(wanted, innerHeight - height - EDGE_PX));
+  function placeBeside(anchor: DOMRect, fullHeight: number) {
+    left = anchor.right + GAP_PX;
+    maxHeight = screenRoom();
+    top = topOnScreen(anchor.top - GAP_PX, Math.min(fullHeight, maxHeight));
   }
+
+  function placeBelowOrAbove(anchor: DOMRect, width: number, fullHeight: number) {
+    const roomBelow = innerHeight - anchor.bottom - 2 * EDGE_PX;
+    const roomAbove = anchor.top - 2 * EDGE_PX;
+    const goesBelow = fullHeight <= roomBelow || roomBelow >= roomAbove;
+    left = Math.max(EDGE_PX, Math.min(anchor.left - EDGE_PX, innerWidth - width - EDGE_PX));
+    maxHeight = Math.min(goesBelow ? roomBelow : roomAbove, screenRoom());
+    const height = Math.min(fullHeight, maxHeight);
+    top = topOnScreen(goesBelow ? anchor.bottom + EDGE_PX : anchor.top - EDGE_PX - height, height);
+  }
+
+  const screenRoom = () => innerHeight - 2 * EDGE_PX;
+
+  const unclippedHeight = (element: HTMLElement) => element.scrollHeight + element.offsetHeight - element.clientHeight;
+
+  const topOnScreen = (wanted: number, height: number) =>
+    Math.max(EDGE_PX, Math.min(wanted, innerHeight - height - EDGE_PX));
 
   function closeOnEscape(event: KeyboardEvent) {
     if (event.key !== 'Escape') return;
