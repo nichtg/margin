@@ -7,8 +7,10 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 | `Landing.svelte` | The page: composes the sections in order and owns the page width and the shared `h2` style. |
 | `Nav.svelte` | Sticky nav: brand mark, section links, the "Make a worksheet" call to action (an outline while the hero's is on screen, solid after). |
 | `Hero.svelte` | Headline with its highlighter, lede, call to action, the sample link and the annotated page; owns the before/after mode and when it flips. |
-| `AnnotatedPage.svelte` | The hero's Worksheet page on its stack, the Source PDF / Worksheet toggle and the four margin notes (the "Features" target), with their marks, brace and leaders. |
-| `marginNotes.ts` | The margin notes' copy and where their marks, brace and leaders sit, in PDF points. |
+| `AnnotatedPage.svelte` | The hero's Worksheet page on its stack, the Source PDF / Worksheet toggle and the four margin notes (the "Features" target), with their marks, brace and leaders; at 52rem and below, the same notes as a plain list with drawings. |
+| `WorkingSpaceLabel.svelte` | At 52rem and below: the arrow spanning the first Working Space on the hero's Worksheet, and the words beside it. |
+| `FeatureGlyph.svelte` | SVG: the small line drawing beside a feature in the phone list (share, batch, private). |
+| `marginNotes.ts` | The margin notes' copy, which drawing each has in the phone list, and where their marks, brace, leaders and the first Working Space sit, in PDF points. |
 | `highlighter.ts` | Svelte action: measures the headline highlighter's band from the loaded font. |
 | `fontMeasure.ts` | Measures text ink in em with a canvas, and runs a step once the fonts have loaded, for `highlighter.ts` and `centreInk.ts`. |
 | `EditorSection.svelte` | "Wrong split? Fix it.": three verb-led ruled rows (Drag, Merge or split, Discard), each with a drawn gesture glyph, beside `EditorDemo`. |
@@ -38,7 +40,9 @@ The landing page at `/`: before/after of a synthetic paper, an editor demo, call
 
 ## Why and gotchas
 
-- At 52rem and below the margin notes' marks have their own phone positions: “1” follows Question 1's label in both views, as on a desktop; “2” moves to the left of the Working Space, because the page's right side is cropped.
+- At 52rem and below the hero has no numbers, because there are no lines to join them to the page. The picture labels its first Working Space itself (`WorkingSpaceLabel`), so that note (the one with no `drawing`) leaves the visible list but stays in it for screen readers. The label and the drawings are `aria-hidden`: every width has one “Features” list, each feature read once.
+- The Working Space label's box ends where the picture's right-hand fade starts (`--right-fade-from`), so a wider serif wraps the words instead of fading them.
+- The list sets `role="list"` because Safari drops list semantics from a list with no markers, and `scroll-margin-top` at 52rem and below so the nav's “Features” link lands it clear of the sticky nav.
 - The landing page never takes files; every call to action opens the tool.
 - One component per section so each can change on its own. A section's state (such as the hero's before/after mode) lives in that section.
 - The shared `h2` rule is `:global(.landing h2)`, not `.landing :global(h2)`: Svelte 5 scopes later selector parts with `:where()`, so the latter would tie with sections' own `.x h2` overrides and win by source order.
