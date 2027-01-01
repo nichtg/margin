@@ -139,7 +139,7 @@ const threeParts = question('2', {
 });
 
 describe('the Question toolbar docked on a phone', () => {
-  const toolbar = { moving: false, onmove: noop, onstep: noop, canStep: () => true, onlooksright: noop };
+  const toolbar = { toolsHidden: false, moving: false, onmove: noop, onstep: noop, canStep: () => true, onlooksright: noop };
   const props = { rebuilding: false, toolbar, onsubparts: noop, ondiscard: noop, onselect: noop };
   const dock = (selected: PlannedQuestion | null, change: Record<string, unknown> = {}) =>
     render(QuestionDock, { props: { ...props, plan: plan('ok', { questions: [question('1'), threeParts, question('3')] }), question: selected, ...change } }).body;
@@ -192,6 +192,14 @@ describe('the Question toolbar docked on a phone', () => {
   it('offers Looks right on a paper that needs a check', () => {
     expect(buttons(dock(threeParts, { needsCheck: true })).map(({ name }) => name)).toContain('Looks right');
     expect(buttons(dock(threeParts)).map(({ name }) => name)).not.toContain('Looks right');
+  });
+
+  it('while the Worksheet hides its tools, shows nothing, or only the check on a paper that needs one', () => {
+    const hidden = { toolbar: { ...toolbar, toolsHidden: true, moving: true } };
+
+    expect(visibleText(dock(threeParts, hidden))).toBe('');
+    expect(visibleText(dock(null, hidden))).toBe('');
+    expect(visibleText(dock(threeParts, { ...hidden, needsCheck: true }))).toBe('Needs a check Looks right');
   });
 
   it('asks the student to tap a Question when none is selected', () => {

@@ -125,6 +125,7 @@ export type Tool = 'select' | 'move' | 'mark';
 export const QUESTION_KEYS = { move: 'M', split: 'S' } as const;
 
 export interface QuestionToolbar {
+  toolsHidden: boolean;
   moving: boolean;
   onmove: () => void;
   canStep: (edge: Edge, direction: StepDirection) => boolean;

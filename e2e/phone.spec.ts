@@ -114,8 +114,8 @@ test('journey 6: at a phone viewport: open the settings sheet, change a setting,
   expect((await boxOf(download)).y).toBeGreaterThan((await boxOf(settings)).y + 20);
   await expect(page.getByRole('banner').getByRole('button', { name: /Rule set/ })).toHaveCount(0);
 
-  await expect(page.getByRole('region', { name: 'Question toolbar' })).toHaveText('Tap a question on the source PDF to change it.');
   await expect(page.getByRole('img', { name: /^Page 1 of / })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Question toolbar' })).toHaveCount(0);
   expect(await page.getByRole('region', { name: 'Pages' }).evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
   await expect(page.getByText('Working space: ¼ page, blank · cover page kept')).toBeVisible();
   await expectTouchTargets(page);
@@ -355,3 +355,120 @@ test.describe('the Question Editor on an 820 CSS px tablet with touch', () => {
     await expectNoAxeViolations(page);
   });
 });
+
+const inTwoColumns = () =>
+  makeSourcePdf({
+    pages: [
+      {
+        lines: [
+          { text: 'Question 1', x: 72, y: 80 },
+          ...Array.from({ length: 20 }, (_, i) => [
+            { text: 'Left column of body text here', x: 72, y: 110 + 25 * i },
+            { text: 'Right column of body text here', x: 320, y: 110 + 25 * i },
+          ]).flat(),
+        ],
+      },
+    ],
+  });
+
+const TAP_FROM_CORNER_PX = 20;
+
+async function expectPagesEndAt(page: Page, bottom: number) {
+  await expect
+    .poll(async () => {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const status = await boxOf(page.getByRole('region', { name: 'Question editor' }).getByRole('status'));
+      return Math.round(status.y + status.height);
+    })
+    .toBe(bottom);
+}
+
+for (const [width, height] of [
+  [390, 844],
+  [820, 1180],
+] as const) {
+  test.describe(`the Question toolbar beside the Worksheet at ${width} × ${height} with touch`, () => {
+    test.use({ viewport: { width, height } });
+
+    const toolbar = (page: Page) => page.getByRole('region', { name: 'Question toolbar' });
+    const show = (page: Page, view: 'Worksheet' | 'Source PDF') => page.getByRole('button', { name: view, exact: true }).click();
+    const tapWorksheet = async (page: Page) => {
+      const sheet = page.getByRole('img', { name: /^Page 1 of / });
+      await expect(sheet).toBeVisible();
+      await sheet.tap({ position: { x: TAP_FROM_CORNER_PX, y: TAP_FROM_CORNER_PX } });
+    };
+
+    test('goes away with its hint, leaving no blank strip, and comes back with the Source PDF', async ({ page }) => {
+      await page.goto('/app');
+      await openInEditor(page, 'across.pdf');
+      await expect(toolbar(page)).toHaveText('Tap a question on the source PDF to change it.');
+
+      await show(page, 'Worksheet');
+      await expect(page.getByRole('img', { name: /^Page 1 of / })).toBeVisible();
+      await expect(toolbar(page)).toHaveCount(0);
+      await expect(page.getByText('Tap a question on the source PDF')).toHaveCount(0);
+      await expectPagesEndAt(page, height);
+      await expectNoAxeViolations(page);
+
+      await show(page, 'Source PDF');
+      await expect(toolbar(page)).toHaveText('Tap a question on the source PDF to change it.');
+    });
+
+    test('keeps the Question, its open Sub-part list and Move through a visit to the Worksheet, whatever is tapped or pressed there', async ({ page }) => {
+      await page.goto('/app');
+      await openInEditor(page, 'across.pdf');
+      await page.getByRole('button', { name: 'Question 2', exact: true }).click();
+      const dock = toolbar(page);
+      const pick = dock.getByRole('button', { name: /^Question 2/ });
+      if ((await pick.getAttribute('aria-expanded')) === 'false') await pick.click();
+      await dock.getByRole('button', { name: 'Merge', exact: true }).click();
+      await expect(dock).toContainText('Shares working space with the one before');
+      await dock.getByRole('button', { name: 'Move', exact: true }).click();
+      await expect(dock.getByRole('group', { name: 'Question 2 starts', exact: true })).toBeVisible();
+
+      await show(page, 'Worksheet');
+      await expect(dock).toHaveCount(0);
+      await tapWorksheet(page);
+      for (const key of ['m', 's', 'Escape']) await page.keyboard.press(key);
+      await expect(page.getByRole('button', { name: 'Worksheet', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      await expect(dock).toHaveCount(0);
+      await expectPagesEndAt(page, height);
+
+      await show(page, 'Source PDF');
+      await expect(pick).toHaveAttribute('aria-expanded', 'true');
+      await expect(dock).toContainText('Shares working space with the one before');
+      await expect(dock.getByRole('button', { name: 'Move', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      await expect(dock.getByRole('group', { name: 'Question 2 starts', exact: true })).toBeVisible();
+
+      await page.keyboard.press('m');
+      await expect(dock.getByRole('button', { name: 'Move', exact: true })).toHaveAttribute('aria-pressed', 'false');
+      await page.keyboard.press('Escape');
+      await expect(dock).toHaveText('Tap a question on the source PDF to change it.');
+    });
+
+    test('keeps only the check beside the Worksheet, and Looks right works there', async ({ page }) => {
+      await page.goto('/app');
+      await choosePdfs(page, [{ name: 'columns.pdf', bytes: await inTwoColumns() }]);
+      await page.getByRole('button', { name: 'Check columns.pdf' }).click();
+      await show(page, 'Source PDF');
+      await page.getByRole('button', { name: 'Question 1', exact: true }).click();
+      await expect(toolbar(page).getByRole('button', { name: 'Move', exact: true })).toBeVisible();
+
+      await show(page, 'Worksheet');
+      const dock = toolbar(page);
+      await expect(dock).toHaveText('Needs a check Looks right');
+      const strip = await boxOf(dock);
+      expect(strip.y + strip.height).toBeCloseTo(height, 0);
+      await expectPagesEndAt(page, Math.round(strip.y));
+      expect((await boxOf(dock.getByRole('button', { name: 'Looks right' }))).height).toBeGreaterThanOrEqual(44);
+      await expectNoAxeViolations(page);
+
+      await dock.getByRole('button', { name: 'Looks right' }).click();
+      await expect(dock).toHaveCount(0);
+      await expectPagesEndAt(page, height);
+      await show(page, 'Source PDF');
+      await expect(dock.getByRole('button', { name: /^Question 1/ })).toBeVisible();
+      await expect(dock.getByRole('button', { name: 'Looks right' })).toHaveCount(0);
+    });
+  });
+}

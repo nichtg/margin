@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
+  import { MediaQuery } from 'svelte/reactivity';
   import { moveBoundary, nextQuestionId, promoteCandidate, stepBoundary, type Edge, type StepDirection } from '../engine/boundaries';
   import { markQuestion, markSubPart, renameQuestion } from '../engine/handMarks';
   import { editQuestion } from '../engine/editorEdits';
@@ -8,6 +9,7 @@
   import { optionsFrom } from '../ruleSets/starters';
   import { EngineClient } from '../worker/engineClient';
   import { previewPapers, RuleSetMenu, Workspace } from '../workspace';
+  import { MEDIA } from './breakpoints';
   import ConfirmDialog from './dialogs/ConfirmDialog.svelte';
   import { isUndoShortcut, removedNotice, type QuestionToolbar, type Tool } from './editor/editor';
   import QuestionDock from './editor/QuestionDock.svelte';
@@ -201,7 +203,10 @@
     workspace.selectQuestion(id);
   }
 
+  const narrowEditor = new MediaQuery(MEDIA.narrowEditor);
+
   const toolbar: QuestionToolbar = $derived({
+    toolsHidden: narrowEditor.current && $workspace.selection.view !== 'source',
     moving: tool === 'move',
     onmove: toggleMove,
     canStep,
@@ -358,6 +363,7 @@
             bind:tool
             view={$workspace.selection.view}
             question={$workspace.selection.question}
+            keepSelection={toolbar.toolsHidden}
             ruleSetName={$workspace.ruleSet.name}
             readyCount={$workspace.counts.ready}
             onview={(v) => workspace.showView(v)}
@@ -595,6 +601,9 @@
     }
     .work {
       padding-bottom: var(--dock-height);
+    }
+    .middle {
+      flex: 1 0 auto;
     }
     .qdock-slot {
       display: block;

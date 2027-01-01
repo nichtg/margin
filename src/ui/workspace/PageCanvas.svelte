@@ -19,6 +19,7 @@
     row: Row;
     view: View;
     question: QuestionId | null;
+    keepSelection?: boolean;
     ruleSetName: string;
     readyCount: number;
     onview: (view: View) => void;
@@ -34,7 +35,7 @@
     joinNotice?: string | null;
   }
 
-  let { row, view, question, ruleSetName, readyCount, onview, onselect, ondownload, onfailure, tool = $bindable('select'), onmove, onmark, onmarkpart, onpromote, follow = null, joinNotice = null }: Props = $props();
+  let { row, view, question, keepSelection = false, ruleSetName, readyCount, onview, onselect, ondownload, onfailure, tool = $bindable('select'), onmove, onmark, onmarkpart, onpromote, follow = null, joinNotice = null }: Props = $props();
 
   const plan = $derived(row.item?.plan ?? null);
   const worksheet = $derived(row.item?.worksheetPdf ?? null);
@@ -91,20 +92,29 @@
     track();
   }
 
+  function stepBack(): boolean {
+    if (question !== null) {
+      if (keepSelection) return false;
+      onselect(null);
+      return true;
+    }
+    if (tool !== MARK_TOOL.tool) return false;
+    tool = 'select';
+    return true;
+  }
+
   function onkey(e: KeyboardEvent) {
     if (!canEdit || !toolbar?.checkVisibility() || !isShortcut(e)) return;
     const key = e.key.toLowerCase();
     const zoomed = zoomByKey(key, zoom);
     if (zoomed !== null) zoom = zoomed;
     else if (key === MARK_TOOL.key.toLowerCase()) toggleMark();
-    else if (key === 'escape' && question !== null) onselect(null);
-    else if (key === 'escape' && tool === MARK_TOOL.tool) tool = 'select';
-    else return;
+    else if (key !== 'escape' || !stepBack()) return;
     e.preventDefault();
   }
 
   function clear(e: MouseEvent) {
-    if (question !== null && e.target instanceof Element && !e.target.closest('.q, [data-keep-selection]')) onselect(null);
+    if (!keepSelection && question !== null && e.target instanceof Element && !e.target.closest('.q, [data-keep-selection]')) onselect(null);
   }
 </script>
 
