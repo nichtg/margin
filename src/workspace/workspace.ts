@@ -559,11 +559,16 @@ export class Workspace {
     return change;
   }
 
-  async download(): Promise<void> {
-    if (this.#state.download.disabledReason) return;
+  async #rebuiltWorksheets(): Promise<BatchItem[]> {
+    if (this.#state.download.disabledReason) return [];
     await this.#rebuildsDone;
-    if (this.#state.download.disabledReason) return;
-    const items = this.#rows.filter(included).map((r) => r.item!);
+    if (this.#state.download.disabledReason) return [];
+    return this.#rows.filter(included).map((r) => r.item!);
+  }
+
+  async download(): Promise<void> {
+    const items = await this.#rebuiltWorksheets();
+    if (items.length === 0) return;
     if (items.length === 1) return this.#savePdf(items[0]);
     this.#zipping = true;
     this.#zipFailed = false;
@@ -584,9 +589,10 @@ export class Workspace {
     if (row && included(row) && !row.rebuilding) this.#savePdf(row.item!);
   }
 
-  downloadSeparately(): void {
-    if (this.#state.download.disabledReason) return;
-    for (const row of this.#rows.filter(included)) this.#savePdf(row.item!);
+  async downloadSeparately(): Promise<void> {
+    const items = await this.#rebuiltWorksheets();
+    if (items.length === 0) return;
+    for (const item of items) this.#savePdf(item);
     this.dismissDownloadError();
   }
 

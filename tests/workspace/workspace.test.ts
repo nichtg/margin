@@ -536,7 +536,7 @@ describe('Workspace: download plan', () => {
     const { workspace, saved } = await batchOf({ 'a.pdf': null, 'c.pdf': notFound, 'b.pdf': null }, zip);
     await workspace.download();
 
-    workspace.downloadSeparately();
+    await workspace.downloadSeparately();
 
     expect(saved.map((f) => [f.name, f.type])).toEqual([
       ['a.pdf', 'application/pdf'],
@@ -654,6 +654,24 @@ describe('Workspace: edits made while a paper rebuilds', () => {
     await downloading;
 
     expect(saved.map((f) => [...f.bytes])).toEqual([[2]]);
+  });
+
+  it('Download separately, pressed during the rebuild, waits for it and saves the rebuilt worksheets', async () => {
+    const gate = gatedBuild();
+    const { workspace, saved } = workspaceWith(gate);
+    const running = workspace.add([paper('a.pdf'), paper('b.pdf')]);
+    await gate.finish('a.pdf');
+    await gate.finish('b.pdf', { plan: okPlan(), worksheetPdf: new Uint8Array([1]) });
+    await running;
+    workspace.open(0);
+
+    workspace.changeQuestion('d2', { discarded: true });
+    const downloading = workspace.downloadSeparately();
+    expect(saved).toEqual([]);
+    await gate.finish('a.pdf', { plan: okPlan(1), worksheetPdf: new Uint8Array([2]) });
+    await downloading;
+
+    expect(saved.map((f) => [f.name, ...f.bytes])).toEqual([['a.pdf', 2], ['b.pdf', 1]]);
   });
 
   it('still counts the paper as rebuilding when a settings change joins the edit', async () => {
