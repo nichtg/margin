@@ -1,17 +1,17 @@
 <script lang="ts">
   import { MediaQuery } from 'svelte/reactivity';
+  import { MEDIA } from '../breakpoints';
   import Icon from '../Icon.svelte';
   import AnnotatedPage from './AnnotatedPage.svelte';
   import { highlighter } from './highlighter';
   import { HERO_CTA_ID, SAMPLE_PAPER, TOOL } from './links';
   import type { PaperMode } from './paper';
 
-  const PHONE_LAYOUT = '(max-width: 52rem)';
   const FIRST_FLIP_MS = 2800;
   const FLIP_EVERY_MS = 5200;
   const SEEN_FRACTION = 0.5;
 
-  const phoneLayout = new MediaQuery(PHONE_LAYOUT);
+  const narrow = new MediaQuery(MEDIA.narrowLanding);
   let mode = $state<PaperMode>('source');
   let picked = $state(false);
   let picture = $state<HTMLElement>();
@@ -22,7 +22,7 @@
       mode = 'worksheet';
       return;
     }
-    return phoneLayout.current ? flipOnceSeen(picture) : keepFlipping();
+    return narrow.current ? flipOnceSeen(picture) : keepFlipping();
   });
 
   function keepFlipping() {

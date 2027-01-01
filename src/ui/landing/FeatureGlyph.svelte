@@ -4,7 +4,7 @@
   let { drawing }: { drawing: FeatureDrawing } = $props();
 </script>
 
-<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false">
+<svg class="line-drawing" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false">
   {#if drawing === 'share'}
     <rect x="2.5" y="4" width="10" height="13" rx="1.2" />
     <path class="faint" d="M5 8h5M5 11h5" />
@@ -23,16 +23,5 @@
 <style>
   svg {
     display: block;
-    fill: none;
-    stroke: var(--control);
-    stroke-width: 1.25;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .gesture {
-    stroke: var(--ink-2);
-  }
-  .faint {
-    opacity: 0.7;
   }
 </style>

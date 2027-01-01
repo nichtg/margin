@@ -2,10 +2,12 @@ import { blockHeight, PAGE_WIDTH, paper, type PaperBlock, type PaperMode, shownH
 
 export type FeatureDrawing = 'share' | 'batch' | 'private';
 
+export type NarrowForm = { kind: 'pictureLabel' } | { kind: 'drawing'; drawing: FeatureDrawing };
+
 export interface MarginNote {
   title: string;
   body: string;
-  drawing: FeatureDrawing | null;
+  narrowForm: NarrowForm;
   wholePage: boolean;
   top: number;
 }
@@ -72,28 +74,28 @@ export const notes: MarginNote[] = [
   {
     title: 'Set up once per course, share it with your class.',
     body: 'A rule set teaches Margin how your school labels questions, and travels as a link.',
-    drawing: 'share',
+    narrowForm: { kind: 'drawing', drawing: 'share' },
     wholePage: false,
     top: STACK_ROOM + labelMiddle.worksheet + FIRST_NOTE_DROP,
   },
   {
     title: 'Space under every sub-part.',
     body: 'Ruled working space under each question and sub-part, ready to print or write on.',
-    drawing: null,
+    narrowForm: { kind: 'pictureLabel' },
     wholePage: false,
     top: STACK_ROOM + workingSpaceMiddle,
   },
   {
     title: 'A whole batch, one ZIP.',
     body: 'Up to 100 papers in one go, so a whole semester is one download.',
-    drawing: 'batch',
+    narrowForm: { kind: 'drawing', drawing: 'batch' },
     wholePage: true,
     top: pageFoot - THIRD_NOTE_RISE,
   },
   {
     title: 'Never uploaded.',
     body: 'Margin works on your PDFs right in your browser, so they’re never sent to us.',
-    drawing: 'private',
+    narrowForm: { kind: 'drawing', drawing: 'private' },
     wholePage: true,
     top: pageFoot - FOURTH_NOTE_RISE,
   },

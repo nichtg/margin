@@ -247,7 +247,7 @@ A warm, paper-and-ink palette: everything is cream, brown-grey ink, or the one y
 
 ### Semantic inks
 - **Ok Green** (`ok-green`): "Ready" status dot.
-- **Warn Ochre** (`warn-ochre`), **Warn Ochre Ink** (`warn-ochre-ink`), **Warn Wash** (`warn-wash`): a paper needs a check. The ink variant is for text; the wash for backgrounds. Mixed to about 30–55%, ochre also draws the margin rules and the bracket on the page.
+- **Warn Ochre** (`warn-ochre`), **Warn Ochre Ink** (`warn-ochre-ink`), **Warn Wash** (`warn-wash`): a paper needs a check. The ink variant is for text; the wash for backgrounds. Mixed to about 30–55%, ochre also draws the margin rules and the bracket on the page. One exception: the arrow labelling the Working Space in the narrow landing hero is full-strength Warn Ochre (see the annotated hero).
 - **Danger Rust** (`danger-rust`), **Danger Wash** (`danger-wash`): destructive actions and failures. Danger buttons are outlined, never filled.
 
 ### Named Rules
@@ -297,10 +297,10 @@ The landing page is a centred column, at most 72rem wide, with 32px side padding
 
 ### Landing pattern: the annotated hero
 The hero shows a Worksheet page and writes the features as margin notes beside it, instead of feature cards.
-- **The page:** about 600px wide at 1440 (text at least 11px), a 1px Ruled Edge outline with 3px corners and no shadow, on a stack of two straight offset outlines. An italic serif caption ("tutorial-3.pdf, page 1") sits under it, beside the Source PDF / Worksheet segmented control (no shadow, no press movement). It flips at 2.8s, then every 5.2s, until the visitor picks a side.
-- **The notes:** numbered italic serif notes (title 500 18px, body 15px) in the right margin. Spot notes carry a numbered circle on the page and a dashed Graphite leader to the note; the Working Space note adds a Warn Ochre bracket in Worksheet mode. Notes about the whole Worksheet hang off one solid brace down the page's right edge on short ticks, with no page marker.
-- **Wide (above 82rem):** copy | page | notes; the hero may run to 86rem while the sections below stay at 72rem. **Medium (52–82rem):** the copy above the annotated page. **Narrow (52rem and below):** the page cropped to Question 1 with faded right and bottom edges, the toggle under it, then the notes as a ruled numbered list, the whole-Worksheet notes under an italic "About the whole worksheet".
-- Marks, brace and leaders are decorative (hidden from assistive technology); the note text is real text in reading order.
+- **The page:** about 600px wide at 1440 (text at least 11px), a 1px Ruled Edge outline with 3px corners and no shadow, on a stack of two straight offset outlines. An italic serif caption ("tutorial-3.pdf, page 1") sits under it, beside the Source PDF / Worksheet segmented control (no shadow, no press movement). Above 52rem it flips at 2.8s, then every 5.2s, until the visitor picks a side. At 52rem and below it turns into the Worksheet once, 2.8s after half of the page is first on screen, and stays; picking a side first prevents that. With reduced motion it shows the Worksheet from the start.
+- **The notes (above 52rem):** numbered italic serif notes (title 500 18px, body 15px) in the right margin. Spot notes carry a numbered circle on the page and a dashed Graphite leader to the note; the Working Space note adds a Warn Ochre bracket in Worksheet mode. Notes about the whole Worksheet hang off one solid brace down the page's right edge on short ticks, with no page marker.
+- **Wide (above 82rem):** copy | page | notes; the hero may run to 86rem while the sections below stay at 72rem. **Medium (52–82rem):** the copy above the annotated page. **Narrow (52rem and below):** no numbers, bracket, leaders or brace, because nothing joins them to the page. The page is cropped to Question 1's Sub-parts (a) and (b), its right edge fading from 80% of the width and its bottom from 94% of the height, with the toggle under it. On the Worksheet, a 1.5px arrow with a head at each end spans the first Working Space, with "Space under every sub-part." (italic serif 17px) and "Ready to print or write on." (15px) beside it. The arrow is full-strength Warn Ochre, an exception to the 30–55% mix. The other three features follow as a plain list with no numbers, rules or heading, each beside a 28px line drawing in the fix list's style: stacked 24px apart at 40rem and below, in three equal columns from there to 52rem.
+- Marks, brace, leaders, the Working Space label and the drawings are decorative (hidden from assistive technology). The note text is real text in reading order: one list of all four features at every width, the Working Space one visually hidden at 52rem and below.
 
 ## Elevation & Depth
 

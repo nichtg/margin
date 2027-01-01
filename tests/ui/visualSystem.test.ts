@@ -274,12 +274,12 @@ describe('selected controls are easy on the eyes', () => {
   });
 });
 
-describe('the tool\'s breakpoints', () => {
-  const named = new Set<string>(Object.values(MEDIA));
+describe('breakpoints', () => {
+  const named = new Set<string>(Object.values(MEDIA).filter((query) => query !== MEDIA.narrowLanding));
   const toolSheets = allStylesheets().filter((s) => !s.path.startsWith('src/ui/landing/'));
   const widthFeature = /\((?:min-|max-)?width\b[^)]*\)/g;
 
-  it('are the named ones in breakpoints.ts, in every stylesheet', () => {
+  it('are the named ones in breakpoints.ts, in every stylesheet of the tool', () => {
     const unnamed = toolSheets
       .flatMap(cssRules)
       .flatMap((r) => r.atRules.filter((a) => a.startsWith('@media')).flatMap((a) => a.match(widthFeature) ?? []).map((feature) => `${r.path}: ${feature}`))
@@ -289,7 +289,7 @@ describe('the tool\'s breakpoints', () => {
 
   it('are read in scripts from breakpoints.ts, never written out', () => {
     const written = componentSources()
-      .filter((c) => !c.path.startsWith('src/ui/landing/') && /new MediaQuery\(\s*['"`]/.test(c.source))
+      .filter((c) => /new MediaQuery\((?!MEDIA\.)/.test(c.source))
       .map((c) => c.path);
     expect(written).toEqual([]);
   });
