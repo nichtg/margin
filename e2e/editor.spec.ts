@@ -297,6 +297,48 @@ test('dragging an end past the next question joins it, says so beside the line, 
   await expect(page.getByRole('button', { name: 'Question 2', exact: true })).toBeVisible();
 });
 
+const longQuestion = () =>
+  makeSourcePdf({
+    pages: [
+      { lines: [{ text: 'Question 1', x: 72, y: 100 }, { text: 'Find the derivative.', x: 72, y: 130 }, { text: 'Question 2', x: 72, y: 300 }, { text: 'Read the case.', x: 72, y: 330 }] },
+      { lines: [{ text: 'The case goes on.', x: 72, y: 100 }] },
+      { lines: [{ text: 'State the rule.', x: 72, y: 300 }, { text: 'Prove it.', x: 72, y: 400 }] },
+    ],
+  });
+
+test('stepping an end scrolls it into view once, and dragging the start afterwards leaves the page where it is', async ({ page }) => {
+  await page.goto('/app');
+  await dropFiles(page, [{ name: 'case.pdf', bytes: await longQuestion() }]);
+  await page.getByRole('button', { name: 'Open case.pdf' }).click();
+  await page.getByRole('button', { name: 'Source PDF' }).click();
+  await page.getByRole('button', { name: 'Question 2', exact: true }).first().click();
+  await page.keyboard.press('m');
+
+  const end = page.getByRole('slider', { name: 'End of Question 2', exact: true });
+  const start = page.getByRole('slider', { name: 'Start of Question 2, end of Question 1', exact: true });
+  await expect(end).not.toBeInViewport();
+  await page.getByRole('group', { name: 'Question 2 ends' }).getByRole('button', { name: 'Earlier' }).click();
+  await expect(end).toBeInViewport();
+
+  const pages = page.getByRole('region', { name: 'Pages' });
+  const scrolledTo = () => pages.evaluate((scroller) => scroller.scrollTop);
+  const rebuilt = () => expect(page.getByRole('button', { name: 'This worksheet', exact: true })).toBeEnabled();
+  await start.evaluate((line) => line.scrollIntoView({ block: 'center' }));
+  const before = await scrolledTo();
+  await rebuilt();
+  expect(await scrolledTo()).toBe(before);
+
+  const handle = (await start.boundingBox())!;
+  const middle = { x: handle.x + 40, y: handle.y + handle.height / 2 };
+  await page.mouse.move(middle.x, middle.y);
+  await page.mouse.down();
+  await page.mouse.move(middle.x, middle.y - 60, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(async () => (await start.boundingBox())!.y).toBeLessThan(handle.y - 50);
+  await rebuilt();
+  expect(await scrolledTo()).toBe(before);
+});
+
 test.describe('on a touch tablet', () => {
   test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true });
 

@@ -14,6 +14,11 @@ const foundQuestion = (number: number, top: number, bottom: number): PlannedQues
 const foundQuestions = [foundQuestion(1, 100, 500), foundQuestion(2, 500, 842)];
 const foundPlan: Plan = { ...okPlan(), layout: scanLayout, questions: foundQuestions, detected: foundQuestions };
 
+const lineTops = [100, 130, 200, 300, 330, 500, 530];
+const printedLayout: PlanLayout = { ...scanLayout, printed: [lineTops.map((top) => ({ top, bottom: top + 12 }))] };
+const printedQuestions = [foundQuestion(1, 100, 216), foundQuestion(2, 300, 346), foundQuestion(3, 500, 546)];
+const printedPlan: Plan = { ...okPlan(3), layout: printedLayout, questions: printedQuestions, detected: printedQuestions };
+
 async function openPapers(papers: Record<string, Plan>) {
   const gate = gatedBuild();
   const view = workspaceWith(gate);
@@ -185,5 +190,96 @@ describe('Workspace: what a mark would end and start', () => {
     expect(workspace.previewMark(at(700))).toMatchObject({ makes: 'question', ends: 'Question 2', starts: 'Question 3' });
     workspace.mark(at(300));
     expect(workspace.previewMark(at(300))).toMatchObject({ makes: 'sub-part', ...nothing });
+  });
+});
+
+describe('Workspace: moving and stepping edges while the paper rebuilds', () => {
+  type Opened = Awaited<ReturnType<typeof openPapers>>;
+  type Change = (workspace: Opened['workspace']) => unknown;
+
+  async function afterEach(plan: Plan, changes: Change[], waitForRebuilds: boolean) {
+    const opened = await openPapers({ 'paper.pdf': plan });
+    for (const change of changes) {
+      change(opened.workspace);
+      if (waitForRebuilds && opened.state().rows[0].rebuilding) await opened.finishRebuild();
+    }
+    return opened.current();
+  }
+
+  async function quickly(plan: Plan, ...changes: Change[]) {
+    const quick = await afterEach(plan, changes, false);
+    expect(quick).toEqual(await afterEach(plan, changes, true));
+    return ranges(quick);
+  }
+
+  const move = (id: string, edge: 'start' | 'end', top: number): Change => (workspace) => workspace.moveEdge({ id, edge, to: at(top) });
+
+  const step = (id: string, edge: 'start' | 'end', direction: 'earlier' | 'later'): Change => (workspace) => workspace.stepEdge({ id, edge, direction });
+  const mark = (top: number): Change => (workspace) => workspace.mark(at(top));
+
+  it('moves one edge twice, each time from where it is', async () => {
+    expect(await quickly(printedPlan, move('d1', 'end', 130), move('d1', 'end', 312))).toEqual([[[1, 100, 312]], [[1, 312, 346]], [[1, 500, 546]]]);
+  });
+
+  it('moves two edges of one Question', async () => {
+    expect(await quickly(printedPlan, move('d1', 'end', 330), move('d3', 'start', 530))).toEqual([[[1, 100, 316]], [[1, 330, 516]], [[1, 530, 546]]]);
+  });
+
+  it('moves an edge of a Question just marked', async () => {
+    expect(await quickly(scannedPlan, mark(100), mark(300), move('e1', 'end', 400))).toEqual([[[1, 100, 400]], [[1, 400, 842]]]);
+  });
+
+  it('steps an edge one block for every press, and stops offering a step once the edge can go no further', async () => {
+    expect(await quickly(printedPlan, step('d1', 'end', 'earlier'), step('d1', 'end', 'earlier'))).toEqual([[[1, 100, 116]], [[1, 130, 346]], [[1, 500, 546]]]);
+
+    const { workspace, state } = await openPapers({ 'paper.pdf': printedPlan });
+    const earlier = { id: 'd1', edge: 'end', direction: 'earlier' } as const;
+    workspace.stepEdge(earlier);
+    expect(workspace.canStep(earlier)).toBe(true);
+    workspace.stepEdge(earlier);
+    expect(workspace.canStep(earlier)).toBe(false);
+    expect(workspace.canStep({ ...earlier, direction: 'later' })).toBe(true);
+    const { edits } = state().rows[0];
+    expect(workspace.stepEdge(earlier)).toBeNull();
+    expect(state().rows[0].edits).toBe(edits);
+  });
+
+  it('refuses a move past the other edge as it is now, with no edits, Undo step or rebuild', async () => {
+    const { workspace, state, rebuilds, finishRebuild } = await openPapers({ 'paper.pdf': printedPlan });
+    expect(workspace.moveEdge({ id: 'd1', edge: 'end', to: at(50) })).toBeNull();
+    expect(state()).toMatchObject({ canUndoEdit: false, hasEdits: false });
+    expect(rebuilds()).toEqual([]);
+
+    workspace.moveEdge({ id: 'd1', edge: 'end', to: at(330) });
+    expect(workspace.moveEdge({ id: 'd3', edge: 'start', to: at(320) })).toBeNull();
+    await finishRebuild();
+    expect(rebuilds()).toHaveLength(1);
+    void workspace.undoEdit(0);
+    expect(state().canUndoEdit).toBe(false);
+  });
+
+  it('names the Questions a move removes before and after it, leaving out those already removed', async () => {
+    const { workspace, state } = await openPapers({ 'paper.pdf': printedPlan });
+    const endAt = (top: number) => ({ id: 'd1', edge: 'end', to: at(top) }) as const;
+
+    expect(workspace.previewMove(endAt(320))).toMatchObject({ removed: [] });
+    expect(workspace.previewMove(endAt(510))).toMatchObject({ removed: ['Question 2'] });
+    expect(workspace.previewMove(endAt(50))).toBeNull();
+    expect(state().canUndoEdit).toBe(false);
+
+    expect(workspace.moveEdge(endAt(510))).toMatchObject({ removed: ['Question 2'] });
+    expect(workspace.previewMove(endAt(842))).toMatchObject({ removed: ['Question 3'] });
+    expect(workspace.stepEdge({ id: 'd1', edge: 'end', direction: 'later' })).toMatchObject({ removed: [] });
+  });
+
+  it('takes back one of two quick moves at a time', async () => {
+    const { workspace, current } = await openPapers({ 'paper.pdf': printedPlan });
+    workspace.moveEdge({ id: 'd1', edge: 'end', to: at(330) });
+    workspace.moveEdge({ id: 'd3', edge: 'start', to: at(530) });
+
+    void workspace.undoEdit(0);
+    expect(ranges(current())).toEqual([[[1, 100, 316]], [[1, 330, 346]], [[1, 500, 546]]]);
+    void workspace.undoEdit(0);
+    expect(current()).toEqual(printedQuestions);
   });
 });

@@ -57,7 +57,7 @@
             <span class="sub">{subPartCount}</span>
             <Icon name="chevron-down" size={18} />
           </button>
-          <button type="button" class="icon-act" aria-label="Undo" disabled={!toolbar.onundo || rebuilding} onclick={() => toolbar.onundo?.()}><Icon name="undo" size={20} /></button>
+          <button type="button" class="icon-act" aria-label="Undo" disabled={!toolbar.onundo} onclick={() => toolbar.onundo?.()}><Icon name="undo" size={20} /></button>
           <QuestionMenu {rebuilding} {ondiscard} />
         </div>
         {#if listOpen}
@@ -84,7 +84,7 @@
         {/if}
         {#if toolbar.moving}
           <div class="panel">
-            <EdgeSteps name={question.labelText} disabled={rebuilding} canStep={toolbar.canStep} onstep={toolbar.onstep} />
+            <EdgeSteps name={question.labelText} canStep={toolbar.canStep} onstep={toolbar.onstep} />
             <div class="foot"><button type="button" class="btn" onclick={toolbar.onmove}>Done</button></div>
           </div>
         {/if}
@@ -119,7 +119,7 @@
 {/if}
 
 {#snippet undo()}
-  <button type="button" class="act" disabled={!toolbar.onundo || rebuilding} onclick={() => toolbar.onundo?.()}><Icon name="undo" size={16} /><span>Undo</span></button>
+  <button type="button" class="act" disabled={!toolbar.onundo} onclick={() => toolbar.onundo?.()}><Icon name="undo" size={16} /><span>Undo</span></button>
 {/snippet}
 
 <style>

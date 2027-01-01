@@ -1,7 +1,8 @@
 import { buildItem, checkBatchSize, runBatch, zipWorksheets, type BatchItem, type BatchSource, type BatchZip } from '../batch';
 import { hasEdits } from '../engine/editorEdits';
+import type { BoundaryMove, EdgeStep } from '../engine/boundaries';
 import type { BuildRequest, BuildResult, EditorEdits, PagePosition, Plan, QuestionId, RuleSet, WorksheetOptions } from '../engine';
-import { markAt, withCurrentQuestions, type CurrentQuestions, type MarkPreview } from './questionChanges';
+import { markAt, moveEdge, stepEdge, withCurrentQuestions, type CurrentQuestions, type EdgeChange, type MarkPreview, type QuestionsChange } from './questionChanges';
 import { FAILURES, ROW_STATUSES, STATUS_WORDS, downloadCaption, plural, rerunMessage, startOverWords, type Failure, type PaperStatus, type RowStatus } from './words';
 
 export type BuildWorksheet = (sourcePdf: Uint8Array, request: BuildRequest) => Promise<BuildResult>;
@@ -415,7 +416,7 @@ export class Workspace {
   }
 
   mark(at: PagePosition): boolean {
-    return this.#changeQuestions((current) => markAt(current, at).edits);
+    return this.#changeQuestions((current) => markAt(current, at)) !== null;
   }
 
   previewMark(at: PagePosition): MarkPreview | null {
@@ -423,14 +424,32 @@ export class Workspace {
     return current && markAt(current, at);
   }
 
-  #changeQuestions(change: (current: CurrentQuestions) => EditorEdits): boolean {
-    const row = this.#openRow();
+  moveEdge(move: BoundaryMove): EdgeChange | null {
+    return this.#changeQuestions((current) => moveEdge(current, move));
+  }
+
+  previewMove(move: BoundaryMove): EdgeChange | null {
+    return this.#unlessRefused((current) => moveEdge(current, move));
+  }
+
+  stepEdge(step: EdgeStep): EdgeChange | null {
+    return this.#changeQuestions((current) => stepEdge(current, step));
+  }
+
+  canStep(step: EdgeStep): boolean {
+    return this.#unlessRefused((current) => stepEdge(current, step)) !== null;
+  }
+
+  #changeQuestions<Change extends QuestionsChange>(change: (current: CurrentQuestions) => Change): Change | null {
+    const changed = this.#unlessRefused(change);
+    if (changed) void this.#pushEdits(this.#openRow()!, changed.edits);
+    return changed;
+  }
+
+  #unlessRefused<Change extends QuestionsChange>(change: (current: CurrentQuestions) => Change): Change | null {
     const current = this.#currentQuestions();
-    if (!row || !current) return false;
-    const edits = change(current);
-    if (edits === row.edits) return false;
-    void this.#pushEdits(row, edits);
-    return true;
+    const changed = current && change(current);
+    return changed?.edits === current?.edits ? null : changed;
   }
 
   #currentQuestions(): CurrentQuestions | null {

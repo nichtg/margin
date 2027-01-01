@@ -1,5 +1,5 @@
 import { applyEditorEdits } from '../engine/editorEdits';
-import { nextQuestionId, questionAround, samePosition } from '../engine/boundaries';
+import { moveBoundary, nextQuestionId, questionAround, samePosition, stepBoundary, type BoundaryMove, type EdgeStep } from '../engine/boundaries';
 import { markQuestion, markSubPart } from '../engine/handMarks';
 import type { EditorEdits, PagePosition, Plan, PlannedQuestion, QuestionId } from '../engine/types';
 
@@ -15,11 +15,29 @@ export interface MarkPreview {
   starts: string | null;
 }
 
-type Mark = MarkPreview & { edits: EditorEdits };
+export interface EdgeChange {
+  removed: string[];
+}
+
+export interface QuestionsChange {
+  edits: EditorEdits;
+}
+
+type Mark = MarkPreview & QuestionsChange;
+type MovedEdge = EdgeChange & QuestionsChange;
 
 export const withCurrentQuestions = (built: Plan, edits: EditorEdits): Plan => ({ ...built, questions: questionsWith(built, edits) });
 
 const questionsWith = (plan: Plan, edits: EditorEdits): PlannedQuestion[] => applyEditorEdits(plan.detected, edits, plan.layout);
+
+export const moveEdge = (current: CurrentQuestions, move: BoundaryMove): MovedEdge => movedEdge(current, moveBoundary(current.plan, current.edits, move));
+
+export const stepEdge = (current: CurrentQuestions, step: EdgeStep): MovedEdge => movedEdge(current, stepBoundary(current.plan, current.edits, step));
+
+const movedEdge = ({ plan }: CurrentQuestions, edits: EditorEdits): MovedEdge => ({
+  edits,
+  removed: plan.questions.filter((q) => !q.discarded && edits.questions?.[q.id]?.discarded).map((q) => q.labelText),
+});
 
 export function markAt(current: CurrentQuestions, at: PagePosition): Mark {
   const around = questionAround(current.plan, at);

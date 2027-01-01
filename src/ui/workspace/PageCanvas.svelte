@@ -2,9 +2,9 @@
   import { Toolbar, Tooltip } from 'bits-ui';
   import { tick } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
-  import type { Edge } from '../../engine/boundaries';
+  import type { BoundaryMove } from '../../engine/boundaries';
   import type { PagePosition, Plan, QuestionId, RejectedCandidate } from '../../engine/types';
-  import { MARK_DONE, NO_WORKSHEET_YET, type FailureAction, type MarkPreview, type Row, type View } from '../../workspace';
+  import { MARK_DONE, NO_WORKSHEET_YET, type EdgeChange, type FailureAction, type MarkPreview, type Row, type View } from '../../workspace';
   import EditorCanvas from '../editor/EditorCanvas.svelte';
   import { isShortcut, MARK_TOOL, statusLine, zoomByKey, type Tool } from '../editor/editor';
   import { keepTabStop } from '../editor/tabStop';
@@ -28,15 +28,15 @@
     ondownload: () => void;
     onfailure: Partial<Record<FailureAction, () => void>>;
     tool?: Tool;
-    onmove?: (id: QuestionId, edge: Edge, to: PagePosition) => boolean;
+    onmove?: (move: BoundaryMove) => boolean;
+    previewMove?: (move: BoundaryMove) => EdgeChange | null;
     onmark?: (at: PagePosition) => void;
     previewMark?: (at: PagePosition) => MarkPreview | null;
     onpromote?: (candidate: RejectedCandidate) => void;
-    follow?: Edge | null;
     joinNotice?: string | null;
   }
 
-  let { row, currentPlan, view, question, keepSelection = false, ruleSetName, readyCount, onview, onselect, ondownload, onfailure, tool = $bindable('select'), onmove, onmark, previewMark, onpromote, follow = null, joinNotice = null }: Props = $props();
+  let { row, currentPlan, view, question, keepSelection = false, ruleSetName, readyCount, onview, onselect, ondownload, onfailure, tool = $bindable('select'), onmove, previewMove, onmark, previewMark, onpromote, joinNotice = null }: Props = $props();
 
   const worksheet = $derived(row.item?.worksheetPdf ?? null);
   const canEdit = $derived(currentPlan !== null);
@@ -183,7 +183,7 @@
   <div class="page-scroller canvas" tabindex="0" role="region" aria-label="Pages" bind:this={canvas} onscroll={track} onclick={clear}>
     {#if view === 'source' && currentPlan}
       <div class:dim={row.rebuilding}>
-        <EditorCanvas source={row.source} plan={currentPlan} edits={row.edits} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} {tool} {onmove} {onmark} {previewMark} {onpromote} {follow} {joinNotice} />
+        <EditorCanvas source={row.source} plan={currentPlan} selected={question} onselect={(id) => onselect(id)} {zoom} onpages={shown} {tool} {onmove} {previewMove} {onmark} {previewMark} {onpromote} {joinNotice} />
       </div>
     {:else if view === 'source' && toCheck}
       {#key row.source}

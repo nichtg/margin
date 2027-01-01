@@ -1,17 +1,17 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
-  import { moveBoundary, nextQuestionId, promoteCandidate, stepBoundary, type Edge, type StepDirection } from '../engine/boundaries';
+  import { nextQuestionId, promoteCandidate, type BoundaryMove, type Edge, type StepDirection } from '../engine/boundaries';
   import { renameQuestion } from '../engine/handMarks';
   import { editQuestion } from '../engine/editorEdits';
-  import type { EditorEdits, PagePosition, Plan, QuestionEdit, QuestionId, RejectedCandidate, WorksheetOptions } from '../engine';
+  import type { PagePosition, QuestionEdit, QuestionId, RejectedCandidate, WorksheetOptions } from '../engine';
   import { receiveSampleRequest, receiveShareLink } from '../workspace';
   import { optionsFrom } from '../ruleSets/starters';
   import { EngineClient } from '../worker/engineClient';
   import { previewPapers, RuleSetMenu, Workspace } from '../workspace';
   import { MEDIA } from './breakpoints';
   import ConfirmDialog from './dialogs/ConfirmDialog.svelte';
-  import { isUndoShortcut, removedNotice, type QuestionToolbar, type Tool } from './editor/editor';
+  import { isUndoShortcut, removedNotice, scrollToEdge, type QuestionToolbar, type Tool } from './editor/editor';
   import QuestionDock from './editor/QuestionDock.svelte';
   import { download, takeFiles } from './files';
   import { browserLibrary, browserStore } from './ruleSets/browserLibrary';
@@ -56,7 +56,6 @@
   let chipSlot = $state<HTMLElement>();
   let settingsOpen = $state(false);
   let tool = $state<Tool>('select');
-  let follow = $state<Edge | null>(null);
   let dockHeight = $state(0);
 
   $effect(() => {
@@ -71,7 +70,6 @@
   });
 
   function toggleMove() {
-    follow = null;
     tool = tool === 'move' ? 'select' : 'move';
     if (workspace.state.selection.view !== 'source') workspace.showView('source');
   }
@@ -122,27 +120,19 @@
     void workspace.applyEdits(open, editQuestion(plan, row.edits, question, change));
   }
 
-  function stepped(edge: Edge, direction: StepDirection) {
-    if (!row || !plan || !selected) return null;
-    const edits = stepBoundary(plan, row.edits, { id: selected.id, edge, direction });
-    return edits === row.edits ? null : edits;
-  }
-
-  const canStep = (edge: Edge, direction: StepDirection) => stepped(edge, direction) !== null;
+  const canStep = (edge: Edge, direction: StepDirection) => !!selected && workspace.canStep({ id: selected.id, edge, direction });
 
   function step(edge: Edge, direction: StepDirection) {
-    const edits = stepped(edge, direction);
-    if (!edits || !plan || open === null) return;
-    follow = edge;
-    applyBoundaryEdits(open, plan, edits);
+    const stepped = selected && workspace.stepEdge({ id: selected.id, edge, direction });
+    if (!stepped) return;
+    showJoinNotice(removedNotice(stepped.removed));
+    void tick().then(() => scrollToEdge(edge));
   }
 
-  function move(question: QuestionId, edge: Edge, to: PagePosition): boolean {
-    if (!row || !plan || open === null) return false;
-    const edits = moveBoundary(plan, row.edits, { id: question, edge, to });
-    if (edits === row.edits) return false;
-    applyBoundaryEdits(open, plan, edits);
-    return true;
+  function move(edgeMove: BoundaryMove): boolean {
+    const moved = workspace.moveEdge(edgeMove);
+    if (moved) showJoinNotice(removedNotice(moved.removed));
+    return moved !== null;
   }
 
   const JOIN_NOTICE_MS = 4000;
@@ -162,19 +152,17 @@
     showJoinNotice(null);
   });
 
-  function applyBoundaryEdits(paper: number, before: Plan, edits: EditorEdits) {
-    showJoinNotice(removedNotice(before, edits));
-    void workspace.applyEdits(paper, edits);
-  }
-
   function undoEdit(paper: number) {
     showJoinNotice(null);
     void workspace.undoEdit(paper);
   }
 
-  const previewMark = $derived.by(() => {
+  const previews = $derived.by(() => {
     void $workspace;
-    return (at: PagePosition) => workspace.previewMark(at);
+    return {
+      previewMark: (at: PagePosition) => workspace.previewMark(at),
+      previewMove: (edgeMove: BoundaryMove) => workspace.previewMove(edgeMove),
+    };
   });
 
   function rename(question: QuestionId, name: string) {
@@ -362,9 +350,8 @@
             ondownload={() => workspace.downloadOne(open)}
             onmove={move}
             onmark={(at) => workspace.mark(at)}
-            {previewMark}
+            {...previews}
             onpromote={promote}
-            {follow}
             {joinNotice}
             onfailure={{
               replace: () => replaceInput?.click(),
