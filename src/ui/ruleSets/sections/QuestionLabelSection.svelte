@@ -4,6 +4,8 @@
   import HoverExample from '../HoverExample.svelte';
   import { labelExamples } from '../labelExamples';
   import { exampleLabel } from '../summaries';
+  import LabelChoices from '../../prototype/LabelChoices.svelte';
+  import { proto } from '../../prototype/state.svelte';
   import FieldError from './FieldError.svelte';
   import { errorFor, type SectionProps } from './types';
 
@@ -118,6 +120,19 @@
 
 <div class="f-field">
   <span class="f-label"><span id="labels-look">Labels look like</span> <HoverExample example={labelExamples.qn} name="labels look like" /></span>
+  {#if proto.labels !== 'buttons'}
+    <LabelChoices
+      mode={proto.labels}
+      labelledby="labels-look"
+      disabled={patternOn}
+      choices={[
+        ...looks.map((l) => ({ key: l.key, text: l.text, on: l.pressed, toggle: l.toggle })),
+        ...customSymbols.map((s) => ({ key: s, text: exampleLabel(label, s), on: true, custom: true, toggle: () => toggleSymbol(s) })),
+      ]}
+      describe={(s) => exampleLabel(label, s)}
+      onadd={(s) => !symbols.includes(s) && toggleSymbol(s)}
+    />
+  {:else}
   <div class="f-toggles" role="group" aria-labelledby="labels-look">
     {#each looks as look (look.key)}
       <button type="button" aria-pressed={look.pressed} disabled={patternOn} onclick={look.toggle}>{look.text}</button>
@@ -145,6 +160,7 @@
       <button type="button" bind:this={otherButton} disabled={patternOn} onclick={() => (addingOther = true)}>+ Other</button>
     {/if}
   </div>
+  {/if}
   {#if patternOn}
     <p class="disabled-note">Off while an advanced pattern is filled in. Clear the pattern to use label words and these styles again.</p>
   {:else}

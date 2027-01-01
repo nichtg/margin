@@ -1,0 +1,335 @@
+/* PROTOTYPE, throwaway. Selected-button styles (data-selected), flat toolbar and switch (data-bar), preview sizes (data-preview). */
+html:is([data-selected='A'], [data-selected='B'], [data-selected='E'], [data-selected='F']) {
+  --sel-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.3 5.4 3.9 8 8.8 2.3' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+  /* Padding adds up to the same total, so the tick never changes a button's width */
+  & .f-toggles button {
+    padding-inline: 15px;
+  }
+  & .f-toggles button[aria-pressed='true'] {
+    padding-inline: 23px 7px;
+  }
+  & .f-toggles button[aria-pressed='true']::before {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: calc(50% - 5px);
+    width: 10px;
+    height: 10px;
+    background: var(--sel-tick);
+    mask: var(--sel-check) center / contain no-repeat;
+  }
+  & .f-toggles button[aria-pressed='true']:not(:disabled, #x),
+  & .key[aria-checked='true']:not(:disabled, #x) {
+    border-color: var(--sel-edge);
+    background: var(--sel-fill);
+    color: var(--ink);
+    font-weight: 500;
+    box-shadow: none;
+    transform: translateY(2px);
+  }
+  & .f-toggles button[aria-pressed='true']:disabled::before {
+    background: var(--muted);
+  }
+}
+html[data-selected='A'] {
+  --sel-edge: var(--control);
+  --sel-fill: var(--sunken);
+  --sel-tick: var(--ink);
+}
+html[data-selected='B'] {
+  --sel-edge: var(--warn);
+  --sel-fill: var(--accent-soft);
+  --sel-tick: var(--warn-ink);
+}
+html[data-selected='E'] {
+  --sel-edge: var(--control);
+  --sel-fill: color-mix(in srgb, var(--accent-soft) 55%, var(--raised));
+  --sel-tick: var(--ink);
+}
+html[data-selected='F'] {
+  --sel-edge: var(--control);
+  --sel-fill: var(--sunken);
+  --sel-tick: var(--ink);
+
+  & .f-toggles button[aria-pressed='true']:not(:disabled) {
+    padding-inline: 25px 5px;
+  }
+  & .f-toggles button[aria-pressed='true']:not(:disabled)::after {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    left: 6px;
+    top: calc(50% - 7px);
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    background: var(--highlight);
+  }
+  & .f-toggles button[aria-pressed='true']::before {
+    z-index: 1;
+  }
+  & .key[aria-checked='true']::after {
+    content: '';
+    position: absolute;
+    left: calc(50% - 14px);
+    bottom: 4px;
+    width: 28px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--highlight);
+  }
+}
+html[data-selected='F'] .key.tile[aria-checked='true']::after {
+  bottom: 2px;
+  height: 2px;
+}
+html:is([data-selected='A'], [data-selected='B'], [data-selected='E'], [data-selected='F']) .act.on:not(#x) {
+  border-color: var(--sel-edge);
+}
+
+html[data-bar='new'] {
+  & .view-switch.view-switch {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: auto;
+    gap: 2px;
+  }
+  & .view-switch button:not(#x) {
+    border-radius: 7px;
+  }
+  & .view-switch button.on:not(#x) {
+    background: var(--raised);
+    color: var(--ink);
+    box-shadow: 0 0 0 1px var(--line-strong);
+  }
+
+  & .picker .ppick:not(#x) {
+    height: 36px;
+    border-color: var(--line-strong);
+    background: var(--raised);
+    box-shadow: none;
+  }
+  & .picker .ppick:not(#x):hover {
+    border-color: var(--control);
+  }
+}
+
+/* Preview: 'fill' is last round's fill-the-width sizing */
+html[data-preview='fill'] .mode .stage {
+  container: stage / inline-size;
+}
+html[data-preview='fill'] .mode .stage .pages {
+  grid-template-columns: minmax(0, 880px);
+}
+@container stage (min-width: 1376px) {
+  html[data-preview='fill'] .mode .stage .pages {
+    grid-template-columns: repeat(2, minmax(0, 880px));
+  }
+}
+.proto-view {
+  display: contents;
+}
+/* Preview: 'editor' copies PageCanvas .canvas, PdfPages .pages/.page, and EditorCanvas .q/.part/.tag */
+html[data-preview='editor'] .mode .stage .proto-view {
+  & .pages {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+  & .pages > :is(.page, .worksheet-page) {
+    flex: none;
+    box-sizing: border-box;
+    width: min(calc(46rem * var(--zoom, 1)), calc(100% * var(--zoom, 1)));
+    margin-inline: auto;
+  }
+  & .worksheet-page > .caption {
+    display: none;
+  }
+  & .page {
+    background: #fff;
+    border-radius: var(--radius-xs);
+    box-shadow: var(--e2);
+  }
+  & .near-misses {
+    flex: none;
+    align-self: center;
+    width: min(46rem, 100%);
+  }
+  & .space-label {
+    background: transparent;
+  }
+}
+@media (max-width: 75rem) {
+  html[data-preview='editor'] .mode .stage .proto-view .pages {
+    padding: var(--space-3);
+  }
+}
+@media (max-width: 40rem) {
+  html[data-preview='editor'] .mode .stage .proto-view .pages {
+    padding: var(--space-2);
+  }
+}
+.qe-q {
+  position: absolute;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  border: 1.5px solid var(--control);
+  border-radius: var(--radius-xs);
+  background: var(--overlay-question);
+  pointer-events: none;
+}
+.qe-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0 var(--space-half);
+  font: 500 11px/16px var(--font-ui);
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-bottom-right-radius: var(--radius-xs);
+  white-space: nowrap;
+}
+.qe-part {
+  position: absolute;
+  left: 12px;
+  right: 0;
+  border-top: 1px solid var(--ok);
+  pointer-events: none;
+}
+.qe-part .qe-tag {
+  left: auto;
+  right: 0;
+  background: var(--ok);
+}
+.qe-count {
+  position: absolute;
+  z-index: 1;
+  right: 32px;
+  bottom: 0;
+  transform: translateY(50%);
+  padding: 0 7px;
+  border: 1px solid var(--control);
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--ink);
+  font: 500 11px/16px var(--font-ui);
+  white-space: nowrap;
+}
+.proto-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  min-height: 32px;
+  box-sizing: border-box;
+  padding: 4px var(--space-2);
+  font-size: 12px;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  flex: none;
+}
+.proto-status [role='status'] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+@media (max-width: 40rem) {
+  html[data-bar='new'] :is(.stagebar > button, .picker > button, .picker .ppick):not(#x) {
+    height: 44px;
+  }
+}
+
+.proto-dock {
+  position: fixed;
+  z-index: 9999;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #b0146b;
+  color: #fff;
+  font: 600 12px/1.2 system-ui, sans-serif;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.3);
+}
+.proto-dock button:not(#x) {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid rgb(255 255 255 / 0.5);
+  border-radius: 7px;
+  background: transparent;
+  color: #fff;
+  font: 600 12px/1 system-ui, sans-serif;
+  box-shadow: none;
+  transform: none;
+}
+.proto-dock button[aria-pressed='true']:not(#x) {
+  background: #fff;
+  color: #8a0f54;
+}
+.proto-dock .group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-right: 8px;
+}
+.proto-dock.small {
+  left: auto;
+  right: 0;
+  bottom: 50%;
+  transform: none;
+  padding: 4px;
+  border-radius: 10px 0 0 10px;
+}
+.proto-dock.small > :not(.fold) {
+  display: none;
+}
+.proto-dock [hidden] {
+  display: none !important;
+}
+@media (min-width: 900px) {
+  .proto-dock:not(.small) {
+    left: auto;
+    right: 12px;
+    bottom: 40px;
+    transform: none;
+    max-width: 760px;
+  }
+}
+/* Narrow screens: the folded dock is a strip above the app, so it covers nothing */
+@media (width < 900px) {
+  body {
+    padding-top: 32px;
+  }
+  .mode.mode {
+    height: calc(100dvh - 32px);
+  }
+  header.bar:not(.mode *, #x) {
+    top: 32px;
+  }
+  .proto-dock.small {
+    inset: 0 0 auto 0;
+    height: 32px;
+    padding: 0;
+    border-radius: 0;
+  }
+  .proto-dock.small .fold:not(#x) {
+    min-height: 32px;
+    width: 100%;
+    border: 0;
+  }
+}

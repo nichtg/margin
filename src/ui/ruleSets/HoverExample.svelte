@@ -40,7 +40,7 @@
     let y = anchor.top - GAP_PX;
     if (x + width > innerWidth - EDGE_PX) {
       x = Math.max(EDGE_PX, Math.min(anchor.left - EDGE_PX, innerWidth - width - EDGE_PX));
-      y = anchor.bottom + EDGE_PX;
+      y = anchor.bottom + EDGE_PX; if (y + height > innerHeight - EDGE_PX) y = anchor.top - EDGE_PX - height;
     }
     left = x;
     top = Math.max(EDGE_PX, Math.min(y, innerHeight - height - EDGE_PX));
@@ -90,7 +90,7 @@
   <Portal>
     <div bind:this={popup} {id} class="example-popup" role="dialog" aria-label={title} style:left="{left}px" style:top="{top}px">
       <p class="title">{title}</p>
-      <img src={example.src} alt={example.caption} />
+      <img src={example.src} alt={example.caption} onload={place} />
       <p class="caption">{example.caption}</p>
     </div>
   </Portal>
@@ -157,7 +157,7 @@
     position: fixed;
     z-index: 60;
     box-sizing: border-box;
-    width: min(24rem, calc(100vw - 16px));
+    width: min(30rem, calc(100vw - 16px));
     padding: 12px 14px;
     background: var(--raised);
     border: 1px solid var(--line-strong);

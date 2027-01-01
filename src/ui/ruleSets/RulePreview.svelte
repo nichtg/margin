@@ -10,6 +10,8 @@
   import { foundQuestions, messageOf, previewRequest, type PreviewPaper } from '../../workspace';
   import { drawPage } from '../pageImages';
   import { addedFixes, fixResultLine, undoableFix, withFix, withoutLatest, type BatchCount, type FixUpdate, type LabelFixStep } from './fixHistory';
+  import { proto } from '../prototype/state.svelte';
+  import Zoomer from '../prototype/Zoomer.svelte';
   import NearMisses from './NearMisses.svelte';
   import { batchFinding, nearMissBoxes, nearMissReport, previewOverlays, readout, type NearMissReport } from './preview';
   import type { SampleRun } from './sections/types';
@@ -74,6 +76,9 @@
   let previous: PreviewShowing | null = null;
   let flashTimer: ReturnType<typeof setTimeout> | undefined;
   let error = $state('');
+  let zoom = $state(100);
+  const likeEditor = $derived(proto.preview === 'editor');
+  const named = (label: string) => label.split(/ · (?=\d+ working space)/);
   let engine: EngineClient | null = null;
   let runId = 0;
 
@@ -286,9 +291,11 @@
     </div>
   {/if}
   {@render source()}
+  {#if likeEditor}{#if paper}<Zoomer bind:zoom />{/if}{:else}
   <span class="found" role="status">
     {#if status}<span class="dot" class:warn={nothingFound} class:wait={!plan || errors.length > 0}></span>{status}{/if}
   </span>
+  {/if}
 </div>
 
 {@render children?.()}
@@ -296,7 +303,7 @@
 {#if paper && note && note.view !== shownView}
   <p class="note" role="status">{note.text} <button type="button" class="switch-view" onclick={() => show(note!.view)}>{note.action}</button></p>
 {/if}
-{#if paper && shownView === 'worksheet'}
+{#if paper && shownView === 'worksheet' && !likeEditor}
   <p class="caption">Each question is followed by its working space. Working space is blank here: lined or grid is chosen in batch settings.</p>
 {/if}
 
@@ -304,6 +311,7 @@
   <p class="error" role="alert">{error}</p>
 {/if}
 
+<div class="proto-view" style:--zoom={zoom / 100}>
 {#if paper && shownView === 'worksheet' && doc && plan?.layout}
   <WorksheetPages {doc} pages={worksheet} pageSize={plan.layout.pageSize} {sizes} {flashing} name={paper.name} />
 {:else if paper}
@@ -317,7 +325,15 @@
             <canvas use:renderPage={i + 1}></canvas>
           </div>
           {#each overlays[i] ?? [] as box, b (b)}
-            {#if !(manual && box.kind === 'ignore')}
+            {#if likeEditor && box.kind === 'question'}
+              {@const [name, count] = named(box.label ?? '')}
+              <div class="qe-q" style:top={pct(box.top)} style:height={pct(box.bottom - box.top)} aria-hidden="true">
+                <span class="qe-tag">{name}</span>
+                {#if count}<span class="qe-count">{count}</span>{/if}
+              </div>
+            {:else if likeEditor && box.kind === 'part'}
+              <div class="qe-part" style:top={pct(box.top)} style:height={pct(box.bottom - box.top)} aria-hidden="true"><span class="qe-tag">{box.label}</span></div>
+            {:else if !(manual && box.kind === 'ignore')}
               <div class="box {box.kind}" style:top={pct(box.top)} style:height={pct(box.bottom - box.top)} aria-hidden="true">
                 {#if box.label && box.kind !== 'part'}<span class="tag">{box.label}</span>{/if}
               </div>
@@ -344,6 +360,13 @@
       {/each}
     </div>
   {/key}
+{/if}
+</div>
+{#if paper && likeEditor}
+  <div class="proto-status">
+    <span role="status">{#if status}<span class="dot" class:warn={nothingFound} class:wait={!plan || errors.length > 0}></span>{status}{/if}</span>
+    {#if shownView === 'worksheet'}<span>Working space is blank here: lined or grid is chosen in batch settings.</span>{/if}
+  </div>
 {/if}
 
 <style>

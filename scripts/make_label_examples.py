@@ -12,7 +12,8 @@ OUT = Path(sys.argv[1])
 OUT.mkdir(parents=True, exist_ok=True)
 F = "C:/Windows/Fonts/"
 SCALE = 2
-W = 760 * SCALE
+PAD = 20
+W = 400 * SCALE
 LABEL = (255, 221, 87, 255)
 SUB = (140, 190, 255, 255)
 
@@ -36,7 +37,7 @@ def render(name, lines, line_gap=10, boxes=()):
     img = Image.new("RGBA", (W, 2000 * SCALE), (0, 0, 0, 0))
     hl = Image.new("RGBA", img.size, (0, 0, 0, 0))
     d, dh = ImageDraw.Draw(img), ImageDraw.Draw(hl)
-    y = 24 * SCALE
+    y = PAD * SCALE
     tops, bottoms = [], []
     for line in lines:
         tops.append(y)
@@ -44,11 +45,11 @@ def render(name, lines, line_gap=10, boxes=()):
         if line == "":
             y += 12 * SCALE
             continue
-        x = 32 * SCALE
+        x = PAD * SCALE
         height = 0
         for run in line:
             if isinstance(run, (int, float)):
-                x = (32 + run) * SCALE
+                x = (PAD + run) * SCALE
                 continue
             text, fname, size, colour = run
             f = font(fname, size)
@@ -63,12 +64,11 @@ def render(name, lines, line_gap=10, boxes=()):
         bottoms[-1] = y
     for first, last in boxes:
         pad = 6 * SCALE
-        d.rectangle((40 * SCALE, tops[first] - pad, W - 40 * SCALE, bottoms[last] - pad),
+        d.rectangle(((PAD + 8) * SCALE, tops[first] - pad, W - (PAD - 8) * SCALE, bottoms[last] - pad),
                     outline=(160, 160, 160, 255), width=2 * SCALE)
     y += 20 * SCALE
     out = Image.alpha_composite(Image.new("RGBA", img.size, "white"), hl)
     out = Image.alpha_composite(out, img).crop((0, 0, W, y)).convert("RGB")
-    out = out.resize((W // SCALE, y // SCALE), Image.LANCZOS)
     out.save(OUT / f"{name}.png", optimize=True)
 
 
@@ -80,8 +80,8 @@ def body(text, fname=SANS, size=13, indent=None):
 # Starter: "Question N"
 render("question-n", [
     [("Question 1", SANS_B, 14, LABEL)],
-    body("A shop records how many customers visit each hour. Describe how you"),
-    body("would find the busiest hour of the day."),
+    body("A shop records how many customers visit each hour."),
+    body("Describe how you would find the busiest hour of the day."),
     "",
     [("Question 2", SANS_B, 14, LABEL)],
     body("What does the following program print?"),
@@ -91,8 +91,9 @@ render("question-n", [
 
 # Starter: "QN" with colon, hanging indent, numeric Sub-parts
 render("qn", [
-    [("Q1:", SERIF, 15, LABEL), 36, ("Let R(x, y) = \u201cx is older than y\u201d, where x and y range", SERIF, 15, None)],
-    body("over the members of a club. Write each statement in symbols.", SERIF, 15, 36),
+    [("Q1:", SERIF, 15, LABEL), 36, ("Let R(x, y) = \u201cx is older than y\u201d, where", SERIF, 15, None)],
+    body("x and y range over the members of a club.", SERIF, 15, 36),
+    body("Write each statement in symbols.", SERIF, 15, 36),
     [52, ("1.", SERIF, 15, SUB), 72, ("Somebody is older than everyone else.", SERIF, 15, None)],
     [52, ("2.", SERIF, 15, SUB), 72, ("Nobody is older than themselves.", SERIF, 15, None)],
     "",
@@ -112,8 +113,8 @@ render("n-dot", [
 # Custom label word: "Discussion N"
 render("discussion-n", [
     [("Discussion 1", SANS_B, 14, LABEL)],
-    body("A list holds the marks of every student in a class. Explain the steps"),
-    body("to count how many students scored above 50."),
+    body("A list holds the marks of every student in a class."),
+    body("Explain the steps to count how many scored above 50."),
     "",
     [("Discussion 2", SANS_B, 14, LABEL)],
     body("Rewrite your answer to discussion #1 using a while loop."),
@@ -146,12 +147,13 @@ render("mcq-style", [
 # The textbook's bold numbers sit inside a pasted image (grey frame) and are not Question Labels.
 render("textbook-numbered", [
     [("Q7)", SANS, 12, LABEL), (" Textbook Ch4.2, p.180, Example 3", SANS, 12, None)],
-    [48, ("12.", SERIF_B, 14, None), 80, ("Let A be a 2 × 2 matrix with A² = A. Find every", SERIF, 14, None)],
-    [80, ("possible eigenvalue of A.", SERIF, 14, None)],
+    [20, ("12.", SERIF_B, 14, None), 52, ("Let A be a 2 × 2 matrix with A² = A.", SERIF, 14, None)],
+    [52, ("Find every possible eigenvalue of A.", SERIF, 14, None)],
     "",
     [("Q7A)", SANS, 12, LABEL), (" Textbook Ch4.5, p.201", SANS, 12, None)],
-    [48, ("3.", SERIF_B, 14, None), 80, ("Show that A and its transpose have the same eigenvalues.", SERIF, 14, None)],
+    [20, ("3.", SERIF_B, 14, None), 52, ("Show that A and its transpose have", SERIF, 14, None)],
+    [52, ("the same eigenvalues.", SERIF, 14, None)],
     "",
     [("Q8)", SANS, 12, LABEL), (" Textbook Ch4.3, p.188, Q9+11", SANS, 12, None)],
-], boxes=[(1, 2), (5, 5)])
+], boxes=[(1, 2), (5, 6)])
 print("\n".join(sorted(p.name for p in OUT.glob("*.png"))))

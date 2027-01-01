@@ -1,6 +1,6 @@
 import type { PDFDocumentProxy } from '../pdf/pdfjs';
 
-export const RENDER_SCALE = 1.5;
+export const RENDER_SCALE = 2.25;
 
 export function drawPage(doc: PDFDocumentProxy | null, canvas: HTMLCanvasElement, pageNumber: number) {
   let task: { cancel: () => void } | null = null;
