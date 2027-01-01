@@ -58,7 +58,6 @@
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-sm);
     background: var(--raised);
-    box-shadow: var(--press-edge);
     box-sizing: border-box;
   }
   .ppick:has(select:focus-visible) {

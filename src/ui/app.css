@@ -17,6 +17,7 @@
   --accent-hover: #110f0c;
   --accent-ink: #faf7f1;
   --accent-soft: #f3e8b8;
+  --selected: color-mix(in srgb, var(--accent-soft) 55%, var(--raised));
   --highlight: #f5d76e;
 
   --btn-bg: var(--ink-2);
@@ -368,16 +369,20 @@ details > summary {
   font: 12px/17px var(--font-ui);
   color: var(--muted);
 }
-.f-seg {
+.f-seg,
+.view-switch {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 1fr;
   padding: 3px;
   gap: 2px;
   background: var(--sunken);
   border-radius: var(--radius-sm);
 }
-.f-seg button {
+.f-seg {
+  grid-auto-columns: 1fr;
+}
+.f-seg button,
+.view-switch button {
   min-height: 0;
   height: 34px;
   padding: 0 var(--space-1);
@@ -391,38 +396,21 @@ details > summary {
     color var(--fast),
     background-color var(--fast);
 }
+.view-switch button {
+  height: 30px;
+  padding: 0 12px;
+}
 .f-seg button[aria-pressed='true'],
-.f-seg button[aria-checked='true'] {
+.f-seg button[aria-checked='true'],
+.view-switch button[aria-pressed='true'] {
   background: var(--raised);
   color: var(--ink);
   box-shadow: 0 0 0 1px var(--line-strong);
 }
-.f-seg button:focus-visible {
-  outline-offset: -2px;
-  box-shadow: inset 0 0 0 4px var(--raised);
-}
-.view-switch {
-  display: flex;
-  padding: 3px;
-  background: var(--sunken);
-  border-radius: var(--radius-sm);
-}
-.view-switch button {
-  min-height: 30px;
-  border: 0;
-  padding: 0 12px;
-  background: transparent;
-  box-shadow: none;
-  color: var(--muted);
-  font-size: 13px;
-  border-radius: var(--radius-xs);
-}
-.view-switch button.on {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
+.f-seg button:focus-visible,
 .view-switch button:focus-visible {
   outline-offset: -2px;
+  box-shadow: inset 0 0 0 4px var(--raised);
 }
 .view-switch button:disabled {
   background: transparent;
@@ -517,13 +505,10 @@ details > summary {
 }
 .key[aria-checked='true'],
 .f-toggles button[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--sunken);
+  border-color: var(--control);
+  background: var(--selected);
   color: var(--ink);
-  font-weight: 650;
-  box-shadow:
-    inset 0 0 0 1px var(--accent),
-    var(--inset);
+  box-shadow: none;
   transform: translateY(2px);
 }
 .f-toggles button:disabled {
@@ -533,6 +518,9 @@ details > summary {
   box-shadow: none;
   transform: none;
   cursor: not-allowed;
+}
+.f-toggles button[aria-pressed='true']:disabled {
+  font-weight: 650;
 }
 @media (hover: hover) {
   .key:hover:not(:disabled),
@@ -544,34 +532,25 @@ details > summary {
   }
   .key[aria-checked='true']:hover:not(:disabled),
   .f-toggles button[aria-pressed='true']:hover:not(:disabled) {
-    border-color: var(--accent);
-    background: var(--sunken);
-    box-shadow:
-      inset 0 0 0 1px var(--accent),
-      var(--inset);
+    border-color: var(--control);
+    background: var(--selected);
+    box-shadow: none;
     transform: translateY(2px);
   }
-  .f-seg button:hover:not(:disabled) {
+  .f-seg button:hover:not(:disabled),
+  .view-switch button:hover:not(:disabled) {
     border: 0;
     color: var(--ink);
     background: color-mix(in srgb, var(--line) 70%, transparent);
     box-shadow: none;
     transform: none;
   }
-  .view-switch button:hover:not(:disabled, .on) {
-    color: var(--ink);
-    background: var(--line);
-    box-shadow: none;
-    transform: none;
-  }
-  .view-switch button.on:hover {
-    background: var(--accent);
-    color: var(--accent-ink);
-  }
   .f-seg button[aria-checked='true']:hover:not(:disabled),
-  .f-seg button[aria-pressed='true']:hover:not(:disabled) {
+  .f-seg button[aria-pressed='true']:hover:not(:disabled),
+  .view-switch button[aria-pressed='true']:hover:not(:disabled) {
     background: var(--raised);
     color: var(--ink);
+    box-shadow: 0 0 0 1px var(--line-strong);
   }
 }
 

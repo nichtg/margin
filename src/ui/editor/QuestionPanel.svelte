@@ -358,7 +358,9 @@
   }
   .act.on {
     background: var(--paper);
-    box-shadow: var(--inset);
+    box-shadow:
+      inset 0 0 0 1px var(--control),
+      var(--inset);
   }
   @media (hover: hover) {
     .act:hover:not(:disabled) {
@@ -366,9 +368,11 @@
       box-shadow: none;
       transform: none;
     }
-    .act.on:hover {
+    .act.on:hover:not(:disabled) {
       background: var(--paper);
-      box-shadow: var(--inset);
+      box-shadow:
+        inset 0 0 0 1px var(--control),
+        var(--inset);
     }
   }
   @media (hover: none) and (pointer: coarse) {

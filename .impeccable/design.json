@@ -388,7 +388,7 @@
       {
         "name": "e1",
         "value": "0 1px 1px rgb(60 45 20 / 0.05), 0 2px 6px rgb(60 45 20 / 0.06)",
-        "purpose": "Card hover; on-switch knob. In code also at rest on buttons, the top bar, the M mark, the Rule Set chip, the selected segmented option and the selected Batch row (direction: remove at rest)."
+        "purpose": "Card hover; on-switch knob. In code also at rest on buttons, the top bar, the M mark, the Rule Set chip and the selected Batch row (direction: remove at rest)."
       },
       {
         "name": "e2",
@@ -489,9 +489,9 @@
       "name": "Segmented Control",
       "kind": "custom",
       "refersTo": "segmented-track",
-      "description": "Small sets of exclusive options, such as the Working Space size.",
-      "html": "<div class=\"ds-seg\" role=\"radiogroup\"><button role=\"radio\" aria-checked=\"false\">Small</button><button role=\"radio\" aria-checked=\"true\">Medium</button><button role=\"radio\" aria-checked=\"false\">Large</button></div>",
-      "css": ".ds-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:3px;max-width:320px;background:var(--sunken,#ebe6da);border-radius:var(--radius-sm,10px)}.ds-seg button{height:34px;border:0;border-radius:7px;background:transparent;color:var(--muted,#615b50);font:500 13px/1 system-ui,sans-serif;cursor:pointer;transition:color 140ms,background-color 140ms}.ds-seg button:hover{color:var(--ink,#23201b);background:color-mix(in srgb,var(--line,#e0d9ca) 70%,transparent)}.ds-seg button[aria-checked=true]{background:var(--accent,#2a2620);color:var(--accent-ink,#faf7f1)}.ds-seg button:focus-visible{outline:2px solid var(--accent,#2a2620);outline-offset:-2px}"
+      "description": "Small sets of exclusive options, such as Auto / Manual. The editors' view switch shares it, with each option fitted to its label.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\"><button role=\"radio\" aria-checked=\"true\">Auto</button><button role=\"radio\" aria-checked=\"false\">Manual</button></div>",
+      "css": ".ds-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:3px;max-width:320px;background:var(--sunken,#ebe6da);border-radius:var(--radius-sm,10px)}.ds-seg button{height:34px;border:0;border-radius:7px;background:transparent;color:var(--muted,#615b50);font:500 13px/1 system-ui,sans-serif;cursor:pointer;transition:color 140ms,background-color 140ms}.ds-seg button:hover{color:var(--ink,#23201b);background:color-mix(in srgb,var(--line,#e0d9ca) 70%,transparent)}.ds-seg button[aria-checked=true]{background:var(--raised,#fdfbf7);color:var(--ink,#23201b);box-shadow:0 0 0 1px var(--line-strong,#c4bba8)}.ds-seg button:focus-visible{outline:2px solid var(--accent,#2a2620);outline-offset:-2px}"
     },
     {
       "name": "Rule Set Chip",
@@ -577,13 +577,13 @@
       },
       {
         "name": "The Pressed Paper Rule",
-        "body": "A press goes into the paper, not out of it: pressed controls take Pressed Paper and an inset shadow, and move down (2px in the calm mood).",
+        "body": "A press goes into the paper, not out of it: pressed controls take Pressed Paper and an inset shadow, and move down (2px in the calm mood). A choice that stays selected keeps the 2px drop, but rests in pale ribbon with a Graphite outline and no shadow.",
         "section": "elevation"
       }
     ],
     "dos": [
       "Do keep the grain texture on the desk (`--grain` over Desk Cream) and on panels in the calm mood.",
-      "Do use Bound Black as the only strong fill, and only on the primary action and selected states.",
+      "Do use Bound Black as the only strong fill, and only on the primary action, a switch that is on and the landing page's Source PDF / Worksheet switch. Other selected states are pale: see Choice keys and Segmented control.",
       "Do separate surfaces with a Faint Rule, a Ruled Edge outline or the stitch line, not a shadow.",
       "Do tint every shadow warm brown (rgb 60 45 20).",
       "Do keep motion quiet: `--fast` 140ms for colour, `--base` 240ms for state, `--slow` 640ms only for landing reveals, easing `--ease-out`. Honour `prefers-reduced-motion` (already global in app.css).",

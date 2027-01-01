@@ -50,7 +50,7 @@ Rule Set Editor: edit a Rule Set's settings beside a live preview on the student
 - A question tag counts `workingSpacePieces` (imported by path, PDF-free), so it follows the Split Policy.
 - Scans excluded from preview even once hand-marked: no text to run rules on.
 - Only `browserLibrary.ts` touches localStorage (privacy test allow-list).
-- Picker: native `select` laid invisibly over a styled face, so system list and keyboard work.
+- Picker: native `select` laid invisibly over a styled face, so system list and keyboard work. The face is flat, as a field; "Choose a PDF…" beside it is a button, so it keeps the raised edge.
 - Preview outlines graphite, no fill: yellow is kept for the Question Editor's selected Question, and for near-miss highlights, which cover only a label's text.
 - Near-misses are grouped by the engine's `LabelFix` (the label word and symbol to add), so a one-tap fix applies one group's fix. Groups follow page order because the engine lists near-misses in reading order. Only fixable groups are listed; with an advanced pattern nothing is fixable, so the first near-miss is named instead.
 - A fix only edits the draft, so Done saves it like any other change. The fix history (paper, form, Question labels before and after) lives in `RulePreview.svelte` for the editing session, with its rules in `fixHistory.ts`: Undo restores the latest fix's "before" and is offered only on its paper while Question labels still match its "after", so a later hand edit is never undone. Undoing makes the fix before it the latest, as in the prototype. A group whose fix the draft already has is hidden, so the line goes at once instead of waiting for the rebuild; "Now finds" waits for a Plan built from the current draft. The headline is hidden while a result line shows. The Batch count builds every Batch paper (not a preview-only PDF) with the draft in the preview's worker.
@@ -59,5 +59,5 @@ Rule Set Editor: edit a Rule Set's settings beside a live preview on the student
 - The "Worksheet" view uses `engine/worksheetLayout.ts`, the layout the real Worksheet is drawn from, so the two can't disagree. It draws slices of the pdf.js page images, not the built Worksheet PDF, so labels and flashes know each Working Space.
 - The preview always builds with blank Style (`optionsFrom`): Style is chosen per Batch, and the caption says so.
 - The switch-views note compares what each view shows before and after a build, so it appears only when the change shows only in the hidden view. Changing paper resets it.
-- The view switch is the Question Editor's `.view-switch` (in `app.css`, shared so the two look alike). Flashes run only under `prefers-reduced-motion: no-preference`.
+- The view switch is the Question Editor's `.view-switch` (in `app.css`, shared so the two change together). Flashes run only under `prefers-reduced-motion: no-preference`.
 - Manual band handles: whole edge grabbable; keyboard step 0.5% of page height.

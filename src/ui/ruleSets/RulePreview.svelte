@@ -279,8 +279,8 @@
   {@render back?.()}
   {#if paper}
     <div class="view-switch" role="group" aria-label="Preview shows">
-      <button type="button" class:on={shownView === 'found'} aria-pressed={shownView === 'found'} onclick={() => show('found')}>Questions found</button>
-      <button type="button" class:on={shownView === 'worksheet'} aria-pressed={shownView === 'worksheet'} disabled={!worksheet.length || errors.length > 0} onclick={() => show('worksheet')}
+      <button type="button" aria-pressed={shownView === 'found'} onclick={() => show('found')}>Questions found</button>
+      <button type="button" aria-pressed={shownView === 'worksheet'} disabled={!worksheet.length || errors.length > 0} onclick={() => show('worksheet')}
         >Worksheet</button
       >
     </div>

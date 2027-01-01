@@ -126,7 +126,6 @@
                 {#snippet child({ props })}
                   <button
                     {...props}
-                    class:on={onWorksheet}
                     aria-pressed={onWorksheet}
                     title={!worksheet && markable ? NO_WORKSHEET_YET : undefined}
                     onclick={() => onview('worksheet')}>Worksheet</button
@@ -135,7 +134,7 @@
               </Toolbar.Button>
               <Toolbar.Button disabled={!canEdit && !toCheck}>
                 {#snippet child({ props })}
-                  <button {...props} class:on={view === 'source'} aria-pressed={view === 'source'} onclick={() => onview('source')}>Source PDF</button>
+                  <button {...props} aria-pressed={view === 'source'} onclick={() => onview('source')}>Source PDF</button>
                 {/snippet}
               </Toolbar.Button>
             </div>

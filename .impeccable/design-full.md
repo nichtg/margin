@@ -131,8 +131,17 @@ components:
     rounded: "7px"
     height: "34px"
   segmented-option-selected:
-    backgroundColor: "{colors.bound-black}"
-    textColor: "{colors.bound-black-ink}"
+    backgroundColor: "{colors.raised-sheet}"
+    textColor: "{colors.notebook-ink}"
+  view-switch-option:
+    textColor: "{colors.pencil-grey}"
+    rounded: "7px"
+    height: "30px"
+    padding: "0 12px"
+  choice-key-selected:
+    backgroundColor: "color-mix(in srgb, #f3e8b8 55%, #fdfbf7)"
+    textColor: "{colors.notebook-ink}"
+    rounded: "{rounded.sm}"
   switch-on:
     backgroundColor: "{colors.bound-black}"
     width: "36px"
@@ -214,13 +223,13 @@ The Worksheet preview is the subject of the tool screen. It sits at the centre l
 A warm, paper-and-ink palette: everything is cream, brown-grey ink, or the one yellow highlighter, with muted semantic colours that read as inks rather than signals.
 
 ### Primary
-- **Bound Black** (`bound-black`): the notebook's cover colour. Primary buttons, selected segmented options, the switch when on, the "M" mark, focus rings. It is the only strong fill on a screen.
+- **Bound Black** (`bound-black`): the notebook's cover colour. Primary buttons, the selected side of the landing page's Source PDF / Worksheet switch, the switch when on, the "M" mark, focus rings. It is the only strong fill on a screen.
 - **Bound Black Deep** (`bound-black-deep`): hover and press for Bound Black.
 - **Cover Cream on Black** (`bound-black-ink`): text and icons on Bound Black.
 
 ### Secondary
 - **Highlighter Yellow** (`highlighter-yellow`): the highlighter pen. Marks the one thing that matters right now: the selected Question's heading on the page, the open paper's edge in the Batch, the focus underline on a writing-line input, the landing headline. Used as a wash (about 35–45% mixed with transparent) on text, never as a solid fill behind body copy. *Exception:* the landing headline's "every question." takes a chisel-tip band at about 60% wash (56–62%), full height from just above cap height to just under the baseline, behind the ink; it wipes in left to right (drawn still under reduced motion), and ink on it keeps 4.5:1.
-- **Ribbon Wash** (`ribbon-wash`): a pale yellow for soft selected backgrounds.
+- **Ribbon Wash** (`ribbon-wash`): a pale yellow for soft selected backgrounds. Selected choice keys take it at 55% in Raised Sheet (`--selected`, "pale ribbon").
 
 ### Neutral
 - **Desk Cream** (`desk-cream`): the page background (the desk), always with the grain texture.
@@ -295,7 +304,7 @@ The hero shows a Worksheet page and writes the features as margin notes beside i
 
 ## Elevation & Depth
 
-*Direction:* **flat, depth for state.** Surfaces are drawn, not stacked: at rest no card, page, top bar or button casts a shadow. Panels are outlined regions on the desk (see Shapes). Shadow is reserved for three moments: a hover lift on buttons and cards, the inset of a press, and dialogs. *In code:* resting `e1` on buttons, the selected segmented option, the top bar, the "M" mark, the Rule Set chip and the selected Batch row; resting `e3` on the setup and progress cards. These resting shadows are what goes. Dialogs, the phone sheet, the Rule Set menu and toasts use `e3` while open.
+*Direction:* **flat, depth for state.** Surfaces are drawn, not stacked: at rest no card, page, top bar or button casts a shadow. Panels are outlined regions on the desk (see Shapes). Shadow is reserved for three moments: a hover lift on buttons and cards, the inset of a press, and dialogs. *In code:* resting `e1` on buttons, the top bar, the "M" mark, the Rule Set chip and the selected Batch row; resting `e3` on the setup and progress cards. These resting shadows are what goes. Dialogs, the phone sheet, the Rule Set menu and toasts use `e3` while open.
 
 ### Shadow Vocabulary
 All shadows are tinted warm brown (rgb 60 45 20), never grey or black.
@@ -305,9 +314,9 @@ All shadows are tinted warm brown (rgb 60 45 20), never grey or black.
 - **inset** (`inset 0 1px 2px rgb(60 45 20 / 0.12)`): pressed buttons and input wells.
 
 ### Named Rules
-**The Flat Desk Rule.** No blurred shadow at rest. A raised control (a button, a key, the preview's paper picker) keeps its 2px solid resting edge (`--press-edge`), which is drawn, not cast. Blurred elevation is only for hover, the on switch's knob, and menus, pop-ups and dialogs that sit above the page. If a surface needs separating, draw a rule or a stitched edge.
+**The Flat Desk Rule.** No blurred shadow at rest. A raised control (a button, a key) keeps its 2px solid resting edge (`--press-edge`), which is drawn, not cast. Blurred elevation is only for hover, the on switch's knob, and menus, pop-ups and dialogs that sit above the page. If a surface needs separating, draw a rule or a stitched edge. A field, such as the preview's paper picker, is not raised: it has no edge.
 
-**The Pressed Paper Rule.** A press goes into the paper, not out of it: pressed controls take Pressed Paper and an inset shadow, and move down (2px in the calm mood).
+**The Pressed Paper Rule.** A press goes into the paper, not out of it: pressed controls take Pressed Paper and an inset shadow, and move down (2px in the calm mood). A choice that stays selected keeps the 2px drop, but rests in pale ribbon with a Graphite outline and no shadow.
 
 ## Shapes
 
@@ -334,11 +343,14 @@ Pressable objects: a lip on hover, a press into the paper.
 - **Landing buttons** (scoped to the landing page; the tool's buttons above are unchanged): primary rests on solid Bound Black with the faint top highlight and no outer shadow, never a gradient, so its colour can ease. Hover fades to Bound Black Deep over `--base` (240ms) on `--ease-out` and back over about 320ms on a gentler curve, adding `e2`; nothing lifts. Press goes to Bound Black Deep with an inset shadow. Reduced motion keeps the colour fade only (no `e2`). Tested in `tests/ui/visualSystem.test.ts` and `e2e/landing.spec.ts`.
 
 ### Segmented control
-- **Style:** Pressed Paper track with 3px padding; options 34px tall (44px on narrow screens), 7px corners, transparent with Pencil Grey text.
-- **Selected:** Bound Black with Cover Cream text and, in code, `e1`. Hover on others: Faint Rule wash.
+- **Style:** Pressed Paper track with 3px padding; options 34px tall (44px on narrow screens), 2px apart, equal widths, 7px corners, transparent with Pencil Grey text.
+- **Selected:** Raised Sheet with Notebook Ink text and a 1px Ruled Edge ring. Hover on others: Faint Rule wash.
+- **View switch:** the same control in both editors' toolbars ("Questions found / Worksheet", "Worksheet / Source PDF"), with options 30px tall (44px on narrow screens). Each option fits its own label, 12px either side, never equal widths. The landing page's Source PDF / Worksheet switch is its own and stays Bound Black.
 
-### Toggle buttons
-- **Style:** small pressable keys for Question Label patterns: 32px tall, 6px corners, Page White, Ruled Edge border, mono 13px/500 (sans for word toggles), no shadow or lift. **Pressed:** Bound Black with Cover Cream text.
+### Choice keys
+- **Style:** the Working Space amounts, Blank / Lined / Grid and the Question Label toggles: Raised Sheet keys with a 1px Ruled Edge border, 10px corners, 14px/500 Soft Ink text and the 2px resting edge; 44px tall (toggles 40px, 44px on narrow screens).
+- **Selected, at rest and on hover:** pale ribbon (`--selected`: 55% Ribbon Wash in Raised Sheet), a 1px Graphite outline and Notebook Ink text at the same weight, 2px lower with no edge or shadow. No tick.
+- **Pressed tools** in the Question toolbar, such as "Move": Page White with the inset shadow and a 1px Graphite outline.
 
 ### Switch
 - **Style:** 36 × 20px pill. Off: Raised Sheet with a 1.5px Graphite ring and Graphite knob. On: Bound Black track, Page White knob, slides 16px with `--ease-out`.
@@ -347,6 +359,7 @@ Pressable objects: a lip on hover, a press into the paper.
 - **Style (in code):** Page White well, 1px Ruled Edge, 10px corners, 36px tall, a faint inset; 14px text. Selects have a Pencil Grey chevron.
 - **Hover:** border goes to Graphite. **Disabled:** Pressed Paper, Pencil Grey text.
 - **Direction (writing line):** single-line text inputs become a ruled writing line: no box, a 1.5px Ruled Edge underline, serif 16px text. Focus turns the underline Bound Black with a 2px Highlighter Yellow line beneath. Selects and textareas keep the box.
+- **Paper picker** (Rule Set Editor toolbar): a flat field, 36px tall (44px on narrow screens), Raised Sheet with a 1px Ruled Edge outline that goes Graphite on hover. Beside it, "Choose a PDF…" is a Secondary button, like "Mark questions" in the Question Editor.
 - **Field anatomy:** 13px/500 label, 6px gap, control, 12px help line in Pencil Grey.
 
 ### Rule Set chip
@@ -410,7 +423,7 @@ The Rule Set menu: 288px wide, Raised Sheet, 1px Faint Rule border, 14px corners
 
 ### Do:
 - **Do** keep the grain texture on the desk (`--grain` over Desk Cream) and on panels in the calm mood.
-- **Do** use Bound Black as the only strong fill, and only on the primary action and selected states.
+- **Do** use Bound Black as the only strong fill, and only on the primary action, a switch that is on and the landing page's Source PDF / Worksheet switch. Other selected states are pale: see Choice keys and Segmented control.
 - **Do** separate surfaces with a Faint Rule, a Ruled Edge outline or the stitch line, not a shadow.
 - **Do** tint every shadow warm brown (rgb 60 45 20).
 - **Do** keep motion quiet: `--fast` 140ms for colour, `--base` 240ms for state, `--slow` 640ms only for landing reveals, easing `--ease-out`. Honour `prefers-reduced-motion` (already global in app.css).

@@ -190,17 +190,76 @@ describe('the tool\'s buttons rest flat, on a pressed-paper edge', () => {
 
 describe('the rule set editor\'s controls', () => {
   const BLACK_FILL = /var\(--accent(-hover)?\)/;
-  const EDITOR_CONTROLS = /\.f-toggles|\.f-seg|\.key\b/;
+  const EDITOR_CONTROLS = /\.f-toggles|\.f-seg|\.view-switch|\.key\b/;
   const blackFills = (rules: CssRule[]) =>
     rules.flatMap((r) => fills(r).filter((fill) => BLACK_FILL.test(fill)).map((fill) => `${r.path} ${r.selector}: ${fill}`));
 
-  it('fill nothing black but Done, the selected view tab and the cover page switch when on', () => {
+  it('fill nothing black but Done and the cover page switch when on', () => {
     const shared = cssRules(globalStylesheet()).filter((r) => EDITOR_CONTROLS.test(r.selector));
     const own = componentStylesheets()
       .filter((s) => s.path.startsWith('src/ui/ruleSets/'))
       .flatMap(cssRules)
       .filter((r) => !/^\.tag\b/.test(r.selector));
     expect(blackFills([...shared, ...own])).toEqual([]);
+  });
+});
+
+describe('selected controls are easy on the eyes', () => {
+  const shared = cssRules(globalStylesheet());
+  const component = (path: string) => cssRules(componentStylesheets().find((s) => s.path === path)!);
+  const selectors = (rule: CssRule) => rule.selector.split(/,\s*(?![^(]*\))/).map((part) => part.trim());
+
+  function styleOf(rules: CssRule[], selector: string, property: string): string | undefined {
+    return rules
+      .filter((r) => selectors(r).includes(selector) && !r.atRules.some((a) => /width|reduced-motion/.test(a)))
+      .flatMap((r) => declarations(r, property))
+      .at(-1)
+      ?.replace(/\s+/g, ' ');
+  }
+
+  const SELECTED_KEYS = [".key[aria-checked='true']", ".f-toggles button[aria-pressed='true']"];
+
+  it.each(SELECTED_KEYS.flatMap((key) => [key, `${key}:hover:not(:disabled)`]))('%s is pale ribbon in a 1px Graphite outline, 2px lower', (selector) => {
+    expect(styleOf(shared, selector, 'background')).toBe('var(--selected)');
+    expect(styleOf(shared, selector, 'border-color')).toBe('var(--control)');
+    expect(styleOf(shared, selector, 'box-shadow')).toBe('none');
+    expect(styleOf(shared, selector, 'transform')).toBe('translateY(2px)');
+  });
+
+  it.each(SELECTED_KEYS)('%s keeps ink text at the weight of its neighbours', (selector) => {
+    expect(styleOf(shared, selector, 'color')).toBe('var(--ink)');
+    expect(styleOf(shared, selector, 'font-weight')).toBeUndefined();
+  });
+
+  it('mixes the pale ribbon from 55% Ribbon Wash in Raised Sheet, readable and edged at 3:1', () => {
+    expect(tokens.get('--selected')).toBe('color-mix(in srgb, var(--accent-soft) 55%, var(--raised))');
+    const paleRibbon = mix(colour('--accent-soft'), colour('--raised'), 0.55);
+    expect(contrast(colour('--ink'), paleRibbon)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colour('--control'), paleRibbon)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each([".f-seg button[aria-checked='true']", ".view-switch button[aria-pressed='true']"])('%s is Raised Sheet ringed in Ruled Edge', (selector) => {
+    expect(styleOf(shared, selector, 'background')).toBe('var(--raised)');
+    expect(styleOf(shared, selector, 'color')).toBe('var(--ink)');
+    expect(styleOf(shared, selector, 'box-shadow')).toBe('0 0 0 1px var(--line-strong)');
+  });
+
+  it('fits each view switch option to its label, 12px either side and 2px apart', () => {
+    expect(styleOf(shared, '.view-switch', 'gap')).toBe('2px');
+    expect(styleOf(shared, '.view-switch', 'grid-auto-columns')).toBeUndefined();
+    expect(styleOf(shared, '.view-switch button', 'padding')).toBe('0 12px');
+  });
+
+  it.each(['src/ui/editor/QuestionPanel.svelte', 'src/ui/editor/QuestionDock.svelte'])('outlines a pressed tool in Graphite in %s', (path) => {
+    const pressed = path.endsWith('Dock.svelte') ? '.seg .act.on' : '.act.on';
+    expect(styleOf(component(path), pressed, 'box-shadow')).toMatch(/^inset 0 0 0 1px var\(--control\), var\(--inset\)$/);
+  });
+
+  it('keeps the preview\'s paper picker flat, darkening only its outline on hover', () => {
+    const picker = component('src/ui/ruleSets/PreviewPicker.svelte');
+    expect(styleOf(picker, '.ppick', 'box-shadow')).toBeUndefined();
+    const hovered = picker.find((r) => r.selector === '.ppick:hover')!;
+    expect(hovered.body).toBe('border-color: var(--control);');
   });
 });
 

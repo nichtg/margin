@@ -7,7 +7,7 @@ Svelte 5 components and styles for the landing page and the tool.
 | `App.svelte` | The tool: builds the Workspace and rule set menu, wires worker and downloads, lays out top bar, batch list, canvas, panel; the Rule Set Editor over it. Holds the note naming Questions a boundary move removed, for a few seconds. |
 | `app.css` | Design tokens and global classes (buttons, form controls, dots, dialogs, sheets, tooltips, reveal). |
 | `breakpoints.ts` | `MEDIA`: every width the tool's layout changes at, by name. |
-| `BatchSettings.svelte` | Working Space amount, style, keep-cover-page switch; selected options pressed into the paper; the changed-for-this-batch note when given `changed`. Used in the set-up card, side panel and phone sheet. |
+| `BatchSettings.svelte` | Working Space amount, style, keep-cover-page switch; selected options in pale ribbon; the changed-for-this-batch note when given `changed`. Used in the set-up card, side panel and phone sheet. |
 | `BatchChangeNote.svelte` | "Changed for this batch · Reset" under a Batch setting that differs from the Rule Set's default. |
 | `WorkingSpaceKeys.svelte` | "Space under each question or sub-part": the four Working Space keys. Shared by `BatchSettings` and the Rule Set Editor's Worksheet defaults. |
 | `FrontMatterSwitch.svelte` | "Keep the cover page" switch row (whether the Worksheet keeps the Front Matter) with its help line. Shared like `WorkingSpaceKeys`. |
@@ -35,7 +35,8 @@ Svelte 5 components and styles for the landing page and the tool.
 ## Why and gotchas
 
 - Working Space words live in `../ruleSets/workingSpaceWords.ts`; its key order is the order on screen (¼ page, ½ page, 1 page, 2 pages). "1 page" stores `page`, "2 pages" stores `full`: only the words changed, never the stored values.
-- `.keys` / `.key` (pressed-into-the-paper choice keys) are global in `app.css`, so every settings surface and the Rule Set Editor's toggles share one look. In the Rule Set Editor only Done, the selected view tab and the cover-page switch are black-filled (`tests/ui/visualSystem.test.ts`); toggles and mode switches press in, never fill with `--accent`.
+- `.keys` / `.key` (choice keys) are global in `app.css`, so every settings surface and the Rule Set Editor's toggles share one look: selected is pale ribbon (`--selected`) in a Graphite outline, 2px lower. In the Rule Set Editor only Done and the cover-page switch are black-filled (`tests/ui/visualSystem.test.ts`).
+- `.view-switch` (both editors' toolbars) shares its rules with `.f-seg` (Auto / Manual), but fits each option to its label: equal widths left a large empty space around "Worksheet". Selected is read from `aria-pressed`, so there is no class to keep in step. The landing page's switch is its own, in `AnnotatedPage.svelte`.
 - Tokens only: components never hard-code colours (`tests/ui/visualSystem.test.ts` fails). New colour → token in `app.css`.
 - `:hover` only inside `@media (hover: hover)`; tapped controls on phones don't stay highlighted.
 - Never `outline: none`; no `@font-face` or `@import`: system fonts only.
