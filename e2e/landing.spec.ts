@@ -234,6 +234,7 @@ for (const width of PHONE_LAYOUT_WIDTHS) {
   test(`at ${width} three features follow the toggle, ${width <= 440 ? 'stacked' : 'in three columns'}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
+    await finishTransitions(page);
 
     const toggle = (await page.getByRole('group', { name: 'Show the paper as' }).boundingBox())!;
     const boxes = [];
