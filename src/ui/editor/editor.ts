@@ -126,6 +126,7 @@ export const QUESTION_KEYS = { move: 'M', split: 'S' } as const;
 
 export interface QuestionToolbar {
   toolsHidden: boolean;
+  behindRuleSetEditor: boolean;
   moving: boolean;
   onmove: () => void;
   canStep: (edge: Edge, direction: StepDirection) => boolean;

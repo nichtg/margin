@@ -334,7 +334,7 @@ describe('the selected question’s panel', () => {
       disabled: /\sdisabled/.test(attributes),
     }));
   const header = (html: string) => buttons(html).filter(({ name }) => ['Undo', 'More question actions'].includes(name));
-  const tools = { toolsHidden: false, moving: false, onmove: () => {}, canStep: () => true, onstep: () => {}, onlooksright: () => {} };
+  const tools = { toolsHidden: false, behindRuleSetEditor: false, moving: false, onmove: () => {}, canStep: () => true, onstep: () => {}, onlooksright: () => {} };
   const props = { rebuilding: false, toolbar: tools, onsubparts: () => {}, ondiscard: () => {}, onback: () => {} };
   const panel = (q: PlannedQuestion, plan = planWith([q])) => render(QuestionPanel, { props: { ...props, plan, question: q } }).body;
   const threeParts = (splits: boolean[]) =>
@@ -464,7 +464,7 @@ describe('Looks right in the editor', () => {
         rebuilding: 0,
         onoptions: () => {},
         ruleSet,
-        toolbar: { toolsHidden: false, moving: false, onmove: () => {}, canStep: () => true, onstep: () => {}, onlooksright: () => {} },
+        toolbar: { toolsHidden: false, behindRuleSetEditor: false, moving: false, onmove: () => {}, canStep: () => true, onstep: () => {}, onlooksright: () => {} },
         downloadNote: null,
         question,
         onselect: () => {},

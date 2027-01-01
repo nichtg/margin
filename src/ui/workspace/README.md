@@ -23,7 +23,7 @@ The tool's screens around the Workspace model: set-up (with its Batch list and t
 | `FileName.svelte` | File name truncated in the middle, end kept whole; a last word over 24 characters (or a name with no spaces) is not kept whole, so the name ends in an ellipsis. |
 | `RuleSetChip.svelte` | Rule set chip (top bar) or picker (set-up card) and its menu (pick, new, import, edit, duplicate, share, save, delete); a bottom sheet below 600px. |
 | `ImportDialog.svelte` | Import a Rule Set from a Share Link or file; name clash choice. |
-| `UndoToast.svelte` | "Removed" toast with Undo; Ctrl/⌘+Z does the same while it shows. |
+| `UndoToast.svelte` | "Removed" toast with Undo; Ctrl/⌘+Z does the same while it is on screen (not behind the Rule Set Editor). |
 | `ZipFailure.svelte` | ZIP failed: try again or download separately. |
 
 ## Connects
